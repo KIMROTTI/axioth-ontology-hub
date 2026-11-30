@@ -196,8 +196,9 @@ async function main() {
       relations.push({ from: `pub:${p.slug}`, to: r.slug, type: 'specifies', evidence: r.spec, basis: 'curated', checkedAt: now() });
     }
     for (const l of r.links || []) {
-      const p = addPub({ slug: slugify(l.title).slice(0, 60), kind: 'paper', title: l.title, url: l.url, doi: null, year: null, authors: [], venue: null, verifiedBy: 'curated' });
-      relations.push({ from: `pub:${p.slug}`, to: r.slug, type: 'related_publication', evidence: l.url, basis: 'curated', checkedAt: now() });
+      // 시드에 서지정보를 직접 적은 문헌(예: Crossref에 없는 arXiv 논문)은 그 값을 쓰고, 어디서 확인했는지 남긴다.
+      const p = addPub({ slug: l.slug || slugify(l.title).slice(0, 60), kind: 'paper', title: l.title, url: l.url, doi: l.doi || null, year: l.year || null, authors: l.authors || [], venue: l.venue || null, verifiedBy: l.verifiedBy || 'curated' });
+      relations.push({ from: `pub:${p.slug}`, to: r.slug, type: l.type || 'related_publication', evidence: l.url, basis: 'curated', checkedAt: now() });
     }
   }
 

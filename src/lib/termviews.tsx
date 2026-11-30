@@ -19,7 +19,17 @@ export function termLabel(t: Term, locale: string): { text: string; lang: string
 
 export function analyzeTerms(terms: { classes: Term[]; properties: Term[] }, locale: string, maxNodes = 110): TermViews {
   const classes = terms.classes.filter((c) => !c.deprecated);
+  // 파일에 선언은 없지만 상위 클래스·정의역·치역·제약으로 가리키는 외부 클래스도 그래프에 보이도록 자리만 만든다.
+  const declared = new Set(classes.map((c) => c.iri));
+  const mentioned = new Set<string>();
+  for (const c of classes) { if (!c.own) continue; for (const p of c.parents) mentioned.add(p); for (const [, t] of c.rel || []) mentioned.add(t); }
+  for (const p of terms.properties) if (p.own) for (const i of [...(p.domain || []), ...(p.range || [])]) mentioned.add(i);
+  for (const iri of mentioned) {
+    if (declared.has(iri) || /^http:\/\/www\.w3\.org\/(1999|2000|2001|2002)\//.test(iri) || classes.length > 4000) continue;
+    classes.push({ iri, own: false, label: iri.replace(/^.*[#/]/, '') || iri, labels: {}, comment: null, parents: [] });
+  }
   const byIri = new Map(classes.map((c) => [c.iri, c]));
+  const propLabel = new Map(terms.properties.map((p) => [p.iri, termLabel(p, locale).text]));
   const lab = (iri: string) => (byIri.has(iri) ? termLabel(byIri.get(iri)!, locale).text : iri.replace(/^.*[#/]/, ''));
   const edges: TLink[] = [];
   for (const c of classes) for (const p of c.parents) if (byIri.has(p)) edges.push({ s: c.iri, t: p, kind: 'sub', label: 'subClassOf' });
@@ -27,6 +37,16 @@ export function analyzeTerms(terms: { classes: Term[]; properties: Term[] }, loc
   for (const p of terms.properties) {
     if (p.deprecated) continue;
     for (const d of p.domain || []) for (const g of p.range || []) if (byIri.has(d) && byIri.has(g) && propEdges.length < 4000) propEdges.push({ s: d, t: g, kind: 'prop', label: termLabel(p, locale).text });
+  }
+  // 제약으로 적힌 관계도 속성 화살표로 그린다. 정의역·치역에서 이미 나온 것과 겹치면 한 번만 그린다.
+  const seenProp = new Set(propEdges.map((e) => `${e.s}|${e.t}|${e.label}`));
+  for (const c of classes) for (const [p, t] of c.rel || []) {
+    if (!byIri.has(t) || propEdges.length >= 4000) continue;
+    const label = propLabel.get(p) || p.replace(/^.*[#/]/, '');
+    const k = `${c.iri}|${t}|${label}`;
+    if (seenProp.has(k)) continue;
+    seenProp.add(k);
+    propEdges.push({ s: c.iri, t, kind: 'prop', label });
   }
   const deg = new Map<string, number>();
   for (const e of [...edges, ...propEdges]) { deg.set(e.s, (deg.get(e.s) || 0) + 1); deg.set(e.t, (deg.get(e.t) || 0) + 1); }

@@ -74,13 +74,6 @@ function analyze(quads: N3Quad[], locale: string): Result | { triples: number } 
   for (const t of terms) count.set(nsOf(t.iri), (count.get(nsOf(t.iri)) || 0) + 1);
   const ownNs = [...count].sort((a, b) => b[1] - a[1])[0][0];
   for (const t of terms) t.own = t.iri.startsWith(ownNs);
-  // 파일에 선언은 없지만 상위 클래스·정의역·치역으로 가리키는 외부 클래스도 그래프에 보이도록 자리만 만든다.
-  const known = new Set(ex.classes.map((c) => c.iri));
-  const referenced = new Set([...ex.classes.flatMap((c) => c.parents), ...ex.properties.flatMap((p) => [...(p.domain || []), ...(p.range || [])])]);
-  for (const iri of referenced) {
-    if (known.has(iri) || CORE.some((c) => iri.startsWith(c))) continue;
-    ex.classes.push({ iri, own: false, label: iri.replace(/^.*[#/]/, '') || iri, labels: {}, comment: null, parents: [] });
-  }
   // 다른 네임스페이스의 용어를 얼마나 쓰는지 센다 (RDF·RDFS·OWL·XSD는 모든 파일이 쓰므로 뺀다).
   const used = new Map<string, Set<string>>();
   for (const q of quads) for (const term of [q.subject, q.predicate, q.object]) {

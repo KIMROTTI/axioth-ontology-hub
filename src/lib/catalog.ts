@@ -18,7 +18,7 @@ export type Resource = {
 export type Publication = { slug: string; kind: 'paper' | 'standard'; title: string; url: string; doi: string | null; year: number | null; authors: string[]; venue: string | null; verifiedBy: string; about?: string };
 export type Relation = { from: string; to: string; type: string; evidence: string; basis: string; checkedAt: string; count?: number; examples?: string[] };
 export type Catalog = { generatedAt: string; sources: { id: string; label: string; url: string | null }[]; resources: Resource[]; publications: Publication[]; relations: Relation[]; collections: { slug: string; members: string[] }[] };
-export type Term = { iri: string; own: boolean; label: string; labels: Record<string, string>; comment: string | null; deprecated?: boolean; parents: string[]; kind?: string; domain?: string[]; range?: string[] };
+export type Term = { iri: string; own: boolean; label: string; labels: Record<string, string>; comment: string | null; deprecated?: boolean; parents: string[]; kind?: string; domain?: string[]; range?: string[]; rel?: [string, string][] };
 export type Terms = { slug: string; classes: Term[]; properties: Term[] };
 export type Sim = { id: string; score: number; shared: string[] };
 

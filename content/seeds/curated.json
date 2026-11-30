@@ -1,52 +1,833 @@
 {
   "_note": "운영자 큐레이션 시드. 이름·설명·버전·라이선스 표기는 가능한 한 정의 파일에서 추출하며, 여기에는 식별자·공식 위치·분류만 둔다. summaryKo는 AI 도움으로 작성한 미검토 초안이다.",
   "resources": [
-    { "slug": "rdf-schema", "name": "RDF Schema", "prefix": "rdfs", "namespace": "http://www.w3.org/2000/01/rdf-schema#", "kind": "vocabulary", "domain": "core-semantic-web", "defUrls": ["https://www.w3.org/2000/01/rdf-schema"], "spec": "https://www.w3.org/TR/rdf-schema/", "standard": "W3C Recommendation", "summaryKo": "클래스, 하위 클래스, 속성의 정의역·치역처럼 어휘를 정의할 때 쓰는 가장 기본적인 어휘." },
-    { "slug": "owl", "name": "OWL 2 Web Ontology Language", "prefix": "owl", "namespace": "http://www.w3.org/2002/07/owl#", "kind": "vocabulary", "domain": "core-semantic-web", "defUrls": ["https://www.w3.org/2002/07/owl"], "spec": "https://www.w3.org/TR/owl2-overview/", "standard": "W3C Recommendation", "summaryKo": "동치, 서로소, 제약, 속성 특성 등 논리적 공리를 표현하는 온톨로지 언어의 어휘." },
-    { "slug": "skos", "name": "SKOS Simple Knowledge Organization System", "prefix": "skos", "namespace": "http://www.w3.org/2004/02/skos/core#", "kind": "vocabulary", "domain": "core-semantic-web", "defUrls": ["https://www.w3.org/2009/08/skos-reference/skos.rdf"], "spec": "https://www.w3.org/TR/skos-reference/", "standard": "W3C Recommendation", "summaryKo": "시소러스·분류체계·주제어 목록 같은 개념 체계를 표현하는 어휘." },
-    { "slug": "shacl", "name": "SHACL Shapes Constraint Language", "prefix": "sh", "namespace": "http://www.w3.org/ns/shacl#", "kind": "vocabulary", "domain": "core-semantic-web", "defUrls": ["https://www.w3.org/ns/shacl.ttl"], "spec": "https://www.w3.org/TR/shacl/", "repo": "https://github.com/w3c/data-shapes", "standard": "W3C Recommendation", "summaryKo": "RDF 데이터가 지켜야 할 형태(shape)와 제약을 기술하고 검증하는 어휘." },
-    { "slug": "prov-o", "name": "PROV-O: The PROV Ontology", "prefix": "prov", "namespace": "http://www.w3.org/ns/prov#", "kind": "ontology", "domain": "provenance-policy", "defUrls": ["https://www.w3.org/ns/prov-o"], "spec": "https://www.w3.org/TR/prov-o/", "repo": "https://github.com/w3c/prov", "standard": "W3C Recommendation", "collection": "rights-policy-provenance", "summaryKo": "데이터가 누구에 의해, 어떤 활동으로, 무엇으로부터 만들어졌는지(출처·이력)를 표현하는 온톨로지." },
-    { "slug": "odrl", "name": "ODRL Vocabulary & Expression", "prefix": "odrl", "namespace": "http://www.w3.org/ns/odrl/2/", "kind": "vocabulary", "domain": "provenance-policy", "defUrls": ["https://www.w3.org/ns/odrl/2/ODRL22.ttl"], "spec": "https://www.w3.org/TR/odrl-vocab/", "repo": "https://github.com/w3c/poe", "standard": "W3C Recommendation", "collection": "rights-policy-provenance", "summaryKo": "콘텐츠와 서비스에 대한 허용·금지·의무를 정책으로 표현하는 권리 표현 어휘." },
-    { "slug": "dpv", "name": "Data Privacy Vocabulary (DPV)", "prefix": "dpv", "namespace": "https://w3id.org/dpv#", "kind": "vocabulary", "domain": "provenance-policy", "defUrls": ["https://w3id.org/dpv/dpv.ttl", "https://raw.githubusercontent.com/w3c/dpv/master/2.2/dpv/dpv.ttl"], "spec": "https://w3id.org/dpv/", "repo": "https://github.com/w3c-cg/dpv", "dois": ["10.1007/978-3-031-77847-6_10"], "collection": "rights-policy-provenance", "summaryKo": "개인정보 처리의 목적, 법적 근거, 처리 활동, 위험 등을 기술하는 어휘." },
-    { "slug": "dcat", "name": "Data Catalog Vocabulary (DCAT)", "prefix": "dcat", "namespace": "http://www.w3.org/ns/dcat#", "kind": "vocabulary", "domain": "metadata-catalog", "defUrls": ["https://www.w3.org/ns/dcat3.ttl", "https://www.w3.org/ns/dcat.ttl"], "spec": "https://www.w3.org/TR/vocab-dcat-3/", "repo": "https://github.com/w3c/dx-dcat", "standard": "W3C Recommendation", "collection": "rights-policy-provenance", "summaryKo": "데이터 카탈로그, 데이터셋, 배포판, 데이터 서비스를 기술하는 어휘." },
-    { "slug": "dcterms", "name": "DCMI Metadata Terms", "prefix": "dcterms", "namespace": "http://purl.org/dc/terms/", "kind": "vocabulary", "domain": "metadata-catalog", "defUrls": ["https://www.dublincore.org/specifications/dublin-core/dcmi-terms/dublin_core_terms.ttl"], "spec": "https://www.dublincore.org/specifications/dublin-core/dcmi-terms/", "repo": "https://github.com/dcmi/usage", "summaryKo": "제목, 작성자, 날짜, 라이선스 등 자원 일반의 서술 메타데이터 용어." },
-    { "slug": "void", "name": "VoID Vocabulary of Interlinked Datasets", "prefix": "void", "namespace": "http://rdfs.org/ns/void#", "kind": "vocabulary", "domain": "metadata-catalog", "defUrls": ["https://raw.githubusercontent.com/cygri/void/master/rdfs/void.ttl"], "repo": "https://github.com/cygri/void", "spec": "https://www.w3.org/TR/void/", "summaryKo": "RDF 데이터셋과 데이터셋 사이의 링크셋을 기술하는 어휘." },
-    { "slug": "dqv", "name": "Data Quality Vocabulary (DQV)", "prefix": "dqv", "namespace": "http://www.w3.org/ns/dqv#", "kind": "vocabulary", "domain": "metadata-catalog", "defUrls": ["https://www.w3.org/ns/dqv.ttl"], "spec": "https://www.w3.org/TR/vocab-dqv/", "summaryKo": "데이터셋의 품질 측정, 지표, 주석을 기술하는 어휘." },
-    { "slug": "adms", "name": "Asset Description Metadata Schema (ADMS)", "prefix": "adms", "namespace": "http://www.w3.org/ns/adms#", "kind": "vocabulary", "domain": "metadata-catalog", "defUrls": ["https://www.w3.org/ns/adms.ttl"], "spec": "https://www.w3.org/TR/vocab-adms/", "summaryKo": "표준·어휘·코드 목록 같은 의미 자산 자체를 기술하는 메타데이터 스키마." },
-    { "slug": "csvw", "name": "CSV on the Web Vocabulary", "prefix": "csvw", "namespace": "http://www.w3.org/ns/csvw#", "kind": "vocabulary", "domain": "metadata-catalog", "defUrls": ["https://www.w3.org/ns/csvw.ttl"], "spec": "https://www.w3.org/TR/tabular-metadata/", "standard": "W3C Recommendation", "summaryKo": "CSV 같은 표 형식 데이터의 구조와 의미를 기술하는 메타데이터 어휘." },
-    { "slug": "foaf", "name": "FOAF Friend of a Friend", "prefix": "foaf", "namespace": "http://xmlns.com/foaf/0.1/", "kind": "vocabulary", "domain": "people-org", "defUrls": ["http://xmlns.com/foaf/spec/index.rdf"], "spec": "http://xmlns.com/foaf/spec/", "summaryKo": "사람, 조직, 문서와 그 사이의 관계(아는 사람, 홈페이지 등)를 표현하는 어휘." },
-    { "slug": "org", "name": "The Organization Ontology", "prefix": "org", "namespace": "http://www.w3.org/ns/org#", "kind": "ontology", "domain": "people-org", "defUrls": ["https://www.w3.org/ns/org.ttl"], "spec": "https://www.w3.org/TR/vocab-org/", "standard": "W3C Recommendation", "summaryKo": "조직 구조, 소속, 직위, 역할, 조직 변경 이력을 표현하는 온톨로지." },
-    { "slug": "vcard", "name": "vCard Ontology", "prefix": "vcard", "namespace": "http://www.w3.org/2006/vcard/ns#", "kind": "ontology", "domain": "people-org", "defUrls": ["https://www.w3.org/2006/vcard/ns"], "spec": "https://www.w3.org/TR/vcard-rdf/", "summaryKo": "사람과 조직의 연락처 정보(주소, 전화, 이메일)를 표현하는 온톨로지." },
-    { "slug": "sioc", "name": "SIOC Core Ontology", "prefix": "sioc", "namespace": "http://rdfs.org/sioc/ns#", "kind": "ontology", "domain": "people-org", "defUrls": ["https://rdfs.org/sioc/ns", "http://rdfs.org/sioc/ns"], "spec": "http://rdfs.org/sioc/spec/", "summaryKo": "게시판, 블로그, 게시글, 사용자 계정 등 온라인 커뮤니티 정보를 표현하는 온톨로지." },
-    { "slug": "activitystreams", "name": "Activity Streams 2.0 Vocabulary", "prefix": "as", "namespace": "https://www.w3.org/ns/activitystreams#", "kind": "vocabulary", "domain": "people-org", "defUrls": ["https://www.w3.org/ns/activitystreams-owl"], "spec": "https://www.w3.org/TR/activitystreams-vocabulary/", "repo": "https://github.com/w3c/activitystreams", "standard": "W3C Recommendation", "summaryKo": "좋아요, 공유, 팔로우 같은 소셜 활동과 행위자·객체를 표현하는 어휘." },
-    { "slug": "owl-time", "name": "Time Ontology in OWL", "prefix": "time", "namespace": "http://www.w3.org/2006/time#", "kind": "ontology", "domain": "space-time", "defUrls": ["https://www.w3.org/2006/time"], "spec": "https://www.w3.org/TR/owl-time/", "repo": "https://github.com/w3c/sdw", "standard": "W3C Recommendation", "summaryKo": "시점, 구간, 기간과 그 사이의 선후·포함 관계를 표현하는 온톨로지." },
-    { "slug": "geosparql", "name": "OGC GeoSPARQL", "prefix": "geo", "namespace": "http://www.opengis.net/ont/geosparql#", "kind": "ontology", "domain": "space-time", "defUrls": ["https://schemas.opengis.net/geosparql/1.0/geosparql_vocab_all.rdf"], "defNote": "GeoSPARQL 1.0 배포 파일을 확인한다. 1.1 파일 위치는 미확인.", "spec": "https://www.ogc.org/standards/geosparql/", "repo": "https://github.com/opengeospatial/ogc-geosparql", "standard": "OGC Standard", "summaryKo": "지리 공간 객체와 기하(geometry), 공간 관계를 표현하고 질의하기 위한 온톨로지." },
-    { "slug": "locn", "name": "ISA Programme Location Core Vocabulary", "prefix": "locn", "namespace": "http://www.w3.org/ns/locn#", "kind": "vocabulary", "domain": "space-time", "defUrls": ["https://www.w3.org/ns/locn.ttl"], "spec": "https://www.w3.org/ns/locn", "summaryKo": "장소의 이름, 주소, 기하를 최소한의 용어로 기술하는 핵심 어휘." },
-    { "slug": "sosa", "name": "SOSA Sensor, Observation, Sample, and Actuator", "prefix": "sosa", "namespace": "http://www.w3.org/ns/sosa/", "kind": "ontology", "domain": "iot-built", "defUrls": ["https://www.w3.org/ns/sosa/"], "spec": "https://www.w3.org/TR/vocab-ssn/", "repo": "https://github.com/w3c/sdw", "standard": "W3C Recommendation", "dois": ["10.1016/j.websem.2018.06.003"], "summaryKo": "센서, 관측, 표본, 액추에이터를 가볍게 기술하는 핵심 온톨로지." },
-    { "slug": "ssn", "name": "Semantic Sensor Network Ontology (SSN)", "prefix": "ssn", "namespace": "http://www.w3.org/ns/ssn/", "kind": "ontology", "domain": "iot-built", "defUrls": ["https://www.w3.org/ns/ssn/"], "spec": "https://www.w3.org/TR/vocab-ssn/", "repo": "https://github.com/w3c/sdw", "standard": "W3C Recommendation", "dois": ["10.1016/j.websem.2012.05.003"], "summaryKo": "SOSA를 확장해 센서 시스템, 배치, 측정 능력까지 상세히 기술하는 온톨로지." },
-    { "slug": "saref", "name": "SAREF Smart Applications REFerence ontology", "prefix": "saref", "namespace": "https://saref.etsi.org/core/", "kind": "ontology", "domain": "iot-built", "defUrls": ["https://saref.etsi.org/core/v3.2.1/saref.ttl", "https://saref.etsi.org/core/v3.1.1/saref.ttl"], "spec": "https://saref.etsi.org/core/", "standard": "ETSI Technical Specification", "dois": ["10.1007/978-3-319-21545-7_9"], "summaryKo": "스마트 기기와 그 기능, 명령, 측정값을 표현하는 IoT 참조 온톨로지." },
-    { "slug": "bot", "name": "Building Topology Ontology (BOT)", "prefix": "bot", "namespace": "https://w3id.org/bot#", "kind": "ontology", "domain": "iot-built", "defUrls": ["https://w3id.org/bot/bot.ttl", "https://w3c-lbd-cg.github.io/bot/bot.ttl"], "spec": "https://w3c-lbd-cg.github.io/bot/", "repo": "https://github.com/w3c-lbd-cg/bot", "dois": ["10.3233/SW-200385"], "summaryKo": "건물, 층, 공간, 건축 요소의 위상 관계를 최소한으로 표현하는 온톨로지." },
-    { "slug": "schema-org", "name": "Schema.org", "prefix": "schema", "namespace": "https://schema.org/", "kind": "vocabulary", "domain": "web-commerce", "defUrls": ["https://schema.org/version/latest/schemaorg-current-https.ttl"], "spec": "https://schema.org/docs/schemas.html", "repo": "https://github.com/schemaorg/schemaorg", "dois": ["10.1145/2844544"], "summaryKo": "웹 페이지의 사람, 장소, 상품, 행사 등을 구조화 데이터로 표시하기 위한 범용 어휘." },
-    { "slug": "goodrelations", "name": "GoodRelations", "prefix": "gr", "namespace": "http://purl.org/goodrelations/v1#", "kind": "ontology", "domain": "web-commerce", "defUrls": ["http://purl.org/goodrelations/v1.owl", "http://www.heppnetz.de/ontologies/goodrelations/v1.owl"], "spec": "http://www.heppnetz.de/ontologies/goodrelations/v1", "dois": ["10.1007/978-3-540-87696-0_29"], "summaryKo": "상품, 가격, 판매 조건, 사업자 등 전자상거래 제안을 표현하는 온톨로지." },
-    { "slug": "web-annotation", "name": "Web Annotation Vocabulary", "prefix": "oa", "namespace": "http://www.w3.org/ns/oa#", "kind": "vocabulary", "domain": "web-commerce", "defUrls": ["https://www.w3.org/ns/oa.ttl"], "spec": "https://www.w3.org/TR/annotation-vocab/", "repo": "https://github.com/w3c/web-annotation", "standard": "W3C Recommendation", "summaryKo": "웹 자원에 붙이는 주석(본문, 대상, 선택 영역, 동기)을 표현하는 어휘." },
-    { "slug": "ldp", "name": "Linked Data Platform Vocabulary", "prefix": "ldp", "namespace": "http://www.w3.org/ns/ldp#", "kind": "vocabulary", "domain": "web-commerce", "defUrls": ["https://www.w3.org/ns/ldp.ttl"], "spec": "https://www.w3.org/TR/ldp/", "standard": "W3C Recommendation", "summaryKo": "HTTP로 읽고 쓰는 링크드 데이터 자원과 컨테이너를 기술하는 어휘." },
-    { "slug": "cidoc-crm", "name": "CIDOC Conceptual Reference Model", "prefix": "crm", "namespace": "http://www.cidoc-crm.org/cidoc-crm/", "kind": "ontology", "domain": "culture", "defUrls": ["https://cidoc-crm.org/rdfs/7.1.3/CIDOC_CRM_v7.1.3.rdf", "https://cidoc-crm.org/rdfs/7.1.3/CIDOC_CRM_v7.1.3.rdfs"], "spec": "https://cidoc-crm.org/", "standard": "ISO 21127", "collection": "music-heritage", "summaryKo": "박물관·문화유산 기록의 사건, 행위자, 사물, 장소, 시간을 통합하는 참조 모델." },
-    { "slug": "arco", "name": "ArCo: Architecture of Knowledge", "prefix": "arco", "namespace": "https://w3id.org/arco/ontology/arco/", "kind": "ontology", "domain": "culture", "defUrls": ["https://raw.githubusercontent.com/ICCD-MiBACT/ArCo/master/ArCo-release/ontologie/arco/arco.owl"], "spec": "https://github.com/ICCD-MiBACT/ArCo", "repo": "https://github.com/ICCD-MiBACT/ArCo", "dois": ["10.3233/SW-200422"], "collection": "music-heritage", "summaryKo": "이탈리아 문화유산 목록 기록을 표현하는 온톨로지 네트워크의 최상위 모듈." },
-    { "slug": "music-ontology", "name": "The Music Ontology", "prefix": "mo", "namespace": "http://purl.org/ontology/mo/", "kind": "ontology", "domain": "culture", "defUrls": ["https://raw.githubusercontent.com/motools/musicontology/master/rdf/musicontology.ttl", "https://raw.githubusercontent.com/motools/musicontology/master/rdf/musicontology.rdfs", "https://raw.githubusercontent.com/motools/musicontology/master/rdf/musicontology.n3"], "spec": "https://github.com/motools/musicontology", "repo": "https://github.com/motools/musicontology", "links": [{ "title": "The Music Ontology (Zenodo)", "url": "https://zenodo.org/records/1415966" }], "collection": "music-heritage", "summaryKo": "음악가, 앨범, 트랙, 공연, 녹음 등 음악 관련 정보를 표현하는 온톨로지." },
-    { "slug": "dolce-dul", "name": "DOLCE+DnS Ultralite (DUL)", "prefix": "dul", "namespace": "http://www.ontologydesignpatterns.org/ont/dul/DUL.owl#", "kind": "ontology", "domain": "upper", "defUrls": ["http://www.ontologydesignpatterns.org/ont/dul/DUL.owl"], "spec": "http://www.ontologydesignpatterns.org/ont/dul/DUL.owl", "dois": ["10.1007/3-540-45810-7_18"], "summaryKo": "사물, 사건, 성질, 상황 등 도메인에 독립적인 최상위 범주를 제공하는 경량 상위 온톨로지." },
-    { "slug": "uco", "name": "Unified Cyber Ontology (UCO)", "prefix": "uco", "namespace": "https://ontology.unifiedcyberontology.org/uco/", "kind": "ontology", "domain": "security", "defUrls": ["https://raw.githubusercontent.com/ucoProject/UCO/master/ontology/uco/core/core.ttl"], "defNote": "여러 모듈 중 core 모듈 파일만 확인한다.", "spec": "https://github.com/ucoProject/UCO", "repo": "https://github.com/ucoProject/UCO", "collection": "security-forensics", "summaryKo": "사이버 보안 영역의 객체, 행위, 도구, 관계를 통합 표현하기 위한 온톨로지." },
-    { "slug": "case", "name": "CASE Cyber-investigation Analysis Standard Expression", "prefix": "case", "namespace": "https://ontology.caseontology.org/case/", "kind": "ontology", "domain": "security", "defUrls": ["https://raw.githubusercontent.com/casework/CASE/master/ontology/investigation/investigation.ttl"], "defNote": "여러 모듈 중 investigation 모듈 파일만 확인한다.", "spec": "https://caseontology.org/", "repo": "https://github.com/casework/CASE", "links": [{ "title": "Advancing coordinated cyber-investigations and tool interoperability using a community developed specification language (NIST)", "url": "https://www.nist.gov/publications/advancing-coordinated-cyber-investigations-and-tool-interoperability-using-community" }], "collection": "security-forensics", "summaryKo": "디지털 수사의 증거, 조사 행위, 출처 기록을 UCO 위에서 표현하는 온톨로지." }
+    {
+      "slug": "rdf-schema",
+      "name": "RDF Schema",
+      "prefix": "rdfs",
+      "namespace": "http://www.w3.org/2000/01/rdf-schema#",
+      "kind": "vocabulary",
+      "domain": "core-semantic-web",
+      "defUrls": [
+        "https://www.w3.org/2000/01/rdf-schema"
+      ],
+      "spec": "https://www.w3.org/TR/rdf-schema/",
+      "standard": "W3C Recommendation",
+      "summaryKo": "클래스, 하위 클래스, 속성의 정의역·치역처럼 어휘를 정의할 때 쓰는 가장 기본적인 어휘."
+    },
+    {
+      "slug": "owl",
+      "name": "OWL 2 Web Ontology Language",
+      "prefix": "owl",
+      "namespace": "http://www.w3.org/2002/07/owl#",
+      "kind": "vocabulary",
+      "domain": "core-semantic-web",
+      "defUrls": [
+        "https://www.w3.org/2002/07/owl"
+      ],
+      "spec": "https://www.w3.org/TR/owl2-overview/",
+      "standard": "W3C Recommendation",
+      "summaryKo": "동치, 서로소, 제약, 속성 특성 등 논리적 공리를 표현하는 온톨로지 언어의 어휘."
+    },
+    {
+      "slug": "skos",
+      "name": "SKOS Simple Knowledge Organization System",
+      "prefix": "skos",
+      "namespace": "http://www.w3.org/2004/02/skos/core#",
+      "kind": "vocabulary",
+      "domain": "core-semantic-web",
+      "defUrls": [
+        "https://www.w3.org/2009/08/skos-reference/skos.rdf"
+      ],
+      "spec": "https://www.w3.org/TR/skos-reference/",
+      "standard": "W3C Recommendation",
+      "summaryKo": "시소러스·분류체계·주제어 목록 같은 개념 체계를 표현하는 어휘."
+    },
+    {
+      "slug": "shacl",
+      "name": "SHACL Shapes Constraint Language",
+      "prefix": "sh",
+      "namespace": "http://www.w3.org/ns/shacl#",
+      "kind": "vocabulary",
+      "domain": "core-semantic-web",
+      "defUrls": [
+        "https://www.w3.org/ns/shacl.ttl"
+      ],
+      "spec": "https://www.w3.org/TR/shacl/",
+      "repo": "https://github.com/w3c/data-shapes",
+      "standard": "W3C Recommendation",
+      "summaryKo": "RDF 데이터가 지켜야 할 형태(shape)와 제약을 기술하고 검증하는 어휘."
+    },
+    {
+      "slug": "prov-o",
+      "name": "PROV-O: The PROV Ontology",
+      "prefix": "prov",
+      "namespace": "http://www.w3.org/ns/prov#",
+      "kind": "ontology",
+      "domain": "provenance-policy",
+      "defUrls": [
+        "https://www.w3.org/ns/prov-o"
+      ],
+      "spec": "https://www.w3.org/TR/prov-o/",
+      "repo": "https://github.com/w3c/prov",
+      "standard": "W3C Recommendation",
+      "collection": "rights-policy-provenance",
+      "summaryKo": "데이터가 누구에 의해, 어떤 활동으로, 무엇으로부터 만들어졌는지(출처·이력)를 표현하는 온톨로지."
+    },
+    {
+      "slug": "odrl",
+      "name": "ODRL Vocabulary & Expression",
+      "prefix": "odrl",
+      "namespace": "http://www.w3.org/ns/odrl/2/",
+      "kind": "vocabulary",
+      "domain": "provenance-policy",
+      "defUrls": [
+        "https://www.w3.org/ns/odrl/2/ODRL22.ttl"
+      ],
+      "spec": "https://www.w3.org/TR/odrl-vocab/",
+      "repo": "https://github.com/w3c/poe",
+      "standard": "W3C Recommendation",
+      "collection": "rights-policy-provenance",
+      "summaryKo": "콘텐츠와 서비스에 대한 허용·금지·의무를 정책으로 표현하는 권리 표현 어휘."
+    },
+    {
+      "slug": "dpv",
+      "name": "Data Privacy Vocabulary (DPV)",
+      "prefix": "dpv",
+      "namespace": "https://w3id.org/dpv#",
+      "kind": "vocabulary",
+      "domain": "provenance-policy",
+      "defUrls": [
+        "https://w3id.org/dpv/dpv.ttl",
+        "https://raw.githubusercontent.com/w3c/dpv/master/2.2/dpv/dpv.ttl"
+      ],
+      "spec": "https://w3id.org/dpv/",
+      "repo": "https://github.com/w3c-cg/dpv",
+      "dois": [
+        "10.1007/978-3-031-77847-6_10"
+      ],
+      "collection": "rights-policy-provenance",
+      "summaryKo": "개인정보 처리의 목적, 법적 근거, 처리 활동, 위험 등을 기술하는 어휘."
+    },
+    {
+      "slug": "dcat",
+      "name": "Data Catalog Vocabulary (DCAT)",
+      "prefix": "dcat",
+      "namespace": "http://www.w3.org/ns/dcat#",
+      "kind": "vocabulary",
+      "domain": "metadata-catalog",
+      "defUrls": [
+        "https://www.w3.org/ns/dcat3.ttl",
+        "https://www.w3.org/ns/dcat.ttl"
+      ],
+      "spec": "https://www.w3.org/TR/vocab-dcat-3/",
+      "repo": "https://github.com/w3c/dx-dcat",
+      "standard": "W3C Recommendation",
+      "collection": "rights-policy-provenance",
+      "summaryKo": "데이터 카탈로그, 데이터셋, 배포판, 데이터 서비스를 기술하는 어휘."
+    },
+    {
+      "slug": "dcterms",
+      "name": "DCMI Metadata Terms",
+      "prefix": "dcterms",
+      "namespace": "http://purl.org/dc/terms/",
+      "kind": "vocabulary",
+      "domain": "metadata-catalog",
+      "defUrls": [
+        "https://www.dublincore.org/specifications/dublin-core/dcmi-terms/dublin_core_terms.ttl"
+      ],
+      "spec": "https://www.dublincore.org/specifications/dublin-core/dcmi-terms/",
+      "repo": "https://github.com/dcmi/usage",
+      "summaryKo": "제목, 작성자, 날짜, 라이선스 등 자원 일반의 서술 메타데이터 용어."
+    },
+    {
+      "slug": "void",
+      "name": "VoID Vocabulary of Interlinked Datasets",
+      "prefix": "void",
+      "namespace": "http://rdfs.org/ns/void#",
+      "kind": "vocabulary",
+      "domain": "metadata-catalog",
+      "defUrls": [
+        "https://raw.githubusercontent.com/cygri/void/master/rdfs/void.ttl"
+      ],
+      "repo": "https://github.com/cygri/void",
+      "spec": "https://www.w3.org/TR/void/",
+      "summaryKo": "RDF 데이터셋과 데이터셋 사이의 링크셋을 기술하는 어휘."
+    },
+    {
+      "slug": "dqv",
+      "name": "Data Quality Vocabulary (DQV)",
+      "prefix": "dqv",
+      "namespace": "http://www.w3.org/ns/dqv#",
+      "kind": "vocabulary",
+      "domain": "metadata-catalog",
+      "defUrls": [
+        "https://www.w3.org/ns/dqv.ttl"
+      ],
+      "spec": "https://www.w3.org/TR/vocab-dqv/",
+      "summaryKo": "데이터셋의 품질 측정, 지표, 주석을 기술하는 어휘."
+    },
+    {
+      "slug": "adms",
+      "name": "Asset Description Metadata Schema (ADMS)",
+      "prefix": "adms",
+      "namespace": "http://www.w3.org/ns/adms#",
+      "kind": "vocabulary",
+      "domain": "metadata-catalog",
+      "defUrls": [
+        "https://www.w3.org/ns/adms.ttl"
+      ],
+      "spec": "https://www.w3.org/TR/vocab-adms/",
+      "summaryKo": "표준·어휘·코드 목록 같은 의미 자산 자체를 기술하는 메타데이터 스키마."
+    },
+    {
+      "slug": "csvw",
+      "name": "CSV on the Web Vocabulary",
+      "prefix": "csvw",
+      "namespace": "http://www.w3.org/ns/csvw#",
+      "kind": "vocabulary",
+      "domain": "metadata-catalog",
+      "defUrls": [
+        "https://www.w3.org/ns/csvw.ttl"
+      ],
+      "spec": "https://www.w3.org/TR/tabular-metadata/",
+      "standard": "W3C Recommendation",
+      "summaryKo": "CSV 같은 표 형식 데이터의 구조와 의미를 기술하는 메타데이터 어휘."
+    },
+    {
+      "slug": "foaf",
+      "name": "FOAF Friend of a Friend",
+      "prefix": "foaf",
+      "namespace": "http://xmlns.com/foaf/0.1/",
+      "kind": "vocabulary",
+      "domain": "people-org",
+      "defUrls": [
+        "http://xmlns.com/foaf/spec/index.rdf"
+      ],
+      "spec": "http://xmlns.com/foaf/spec/",
+      "summaryKo": "사람, 조직, 문서와 그 사이의 관계(아는 사람, 홈페이지 등)를 표현하는 어휘."
+    },
+    {
+      "slug": "org",
+      "name": "The Organization Ontology",
+      "prefix": "org",
+      "namespace": "http://www.w3.org/ns/org#",
+      "kind": "ontology",
+      "domain": "people-org",
+      "defUrls": [
+        "https://www.w3.org/ns/org.ttl"
+      ],
+      "spec": "https://www.w3.org/TR/vocab-org/",
+      "standard": "W3C Recommendation",
+      "summaryKo": "조직 구조, 소속, 직위, 역할, 조직 변경 이력을 표현하는 온톨로지."
+    },
+    {
+      "slug": "vcard",
+      "name": "vCard Ontology",
+      "prefix": "vcard",
+      "namespace": "http://www.w3.org/2006/vcard/ns#",
+      "kind": "ontology",
+      "domain": "people-org",
+      "defUrls": [
+        "https://www.w3.org/2006/vcard/ns"
+      ],
+      "spec": "https://www.w3.org/TR/vcard-rdf/",
+      "summaryKo": "사람과 조직의 연락처 정보(주소, 전화, 이메일)를 표현하는 온톨로지."
+    },
+    {
+      "slug": "sioc",
+      "name": "SIOC Core Ontology",
+      "prefix": "sioc",
+      "namespace": "http://rdfs.org/sioc/ns#",
+      "kind": "ontology",
+      "domain": "people-org",
+      "defUrls": [
+        "https://rdfs.org/sioc/ns",
+        "http://rdfs.org/sioc/ns"
+      ],
+      "spec": "http://rdfs.org/sioc/spec/",
+      "summaryKo": "게시판, 블로그, 게시글, 사용자 계정 등 온라인 커뮤니티 정보를 표현하는 온톨로지."
+    },
+    {
+      "slug": "activitystreams",
+      "name": "Activity Streams 2.0 Vocabulary",
+      "prefix": "as",
+      "namespace": "https://www.w3.org/ns/activitystreams#",
+      "kind": "vocabulary",
+      "domain": "people-org",
+      "defUrls": [
+        "https://www.w3.org/ns/activitystreams-owl"
+      ],
+      "spec": "https://www.w3.org/TR/activitystreams-vocabulary/",
+      "repo": "https://github.com/w3c/activitystreams",
+      "standard": "W3C Recommendation",
+      "summaryKo": "좋아요, 공유, 팔로우 같은 소셜 활동과 행위자·객체를 표현하는 어휘."
+    },
+    {
+      "slug": "owl-time",
+      "name": "Time Ontology in OWL",
+      "prefix": "time",
+      "namespace": "http://www.w3.org/2006/time#",
+      "kind": "ontology",
+      "domain": "space-time",
+      "defUrls": [
+        "https://www.w3.org/2006/time"
+      ],
+      "spec": "https://www.w3.org/TR/owl-time/",
+      "repo": "https://github.com/w3c/sdw",
+      "standard": "W3C Recommendation",
+      "summaryKo": "시점, 구간, 기간과 그 사이의 선후·포함 관계를 표현하는 온톨로지."
+    },
+    {
+      "slug": "geosparql",
+      "name": "OGC GeoSPARQL",
+      "prefix": "geo",
+      "namespace": "http://www.opengis.net/ont/geosparql#",
+      "kind": "ontology",
+      "domain": "space-time",
+      "defUrls": [
+        "https://schemas.opengis.net/geosparql/1.0/geosparql_vocab_all.rdf"
+      ],
+      "defNote": "GeoSPARQL 1.0 배포 파일을 확인한다. 1.1 파일 위치는 미확인.",
+      "spec": "https://www.ogc.org/standards/geosparql/",
+      "repo": "https://github.com/opengeospatial/ogc-geosparql",
+      "standard": "OGC Standard",
+      "summaryKo": "지리 공간 객체와 기하(geometry), 공간 관계를 표현하고 질의하기 위한 온톨로지."
+    },
+    {
+      "slug": "locn",
+      "name": "ISA Programme Location Core Vocabulary",
+      "prefix": "locn",
+      "namespace": "http://www.w3.org/ns/locn#",
+      "kind": "vocabulary",
+      "domain": "space-time",
+      "defUrls": [
+        "https://www.w3.org/ns/locn.ttl"
+      ],
+      "spec": "https://www.w3.org/ns/locn",
+      "summaryKo": "장소의 이름, 주소, 기하를 최소한의 용어로 기술하는 핵심 어휘."
+    },
+    {
+      "slug": "sosa",
+      "name": "SOSA Sensor, Observation, Sample, and Actuator",
+      "prefix": "sosa",
+      "namespace": "http://www.w3.org/ns/sosa/",
+      "kind": "ontology",
+      "domain": "iot-built",
+      "defUrls": [
+        "https://www.w3.org/ns/sosa/"
+      ],
+      "spec": "https://www.w3.org/TR/vocab-ssn/",
+      "repo": "https://github.com/w3c/sdw",
+      "standard": "W3C Recommendation",
+      "dois": [
+        "10.1016/j.websem.2018.06.003"
+      ],
+      "summaryKo": "센서, 관측, 표본, 액추에이터를 가볍게 기술하는 핵심 온톨로지."
+    },
+    {
+      "slug": "ssn",
+      "name": "Semantic Sensor Network Ontology (SSN)",
+      "prefix": "ssn",
+      "namespace": "http://www.w3.org/ns/ssn/",
+      "kind": "ontology",
+      "domain": "iot-built",
+      "defUrls": [
+        "https://www.w3.org/ns/ssn/"
+      ],
+      "spec": "https://www.w3.org/TR/vocab-ssn/",
+      "repo": "https://github.com/w3c/sdw",
+      "standard": "W3C Recommendation",
+      "dois": [
+        "10.1016/j.websem.2012.05.003"
+      ],
+      "summaryKo": "SOSA를 확장해 센서 시스템, 배치, 측정 능력까지 상세히 기술하는 온톨로지."
+    },
+    {
+      "slug": "saref",
+      "name": "SAREF Smart Applications REFerence ontology",
+      "prefix": "saref",
+      "namespace": "https://saref.etsi.org/core/",
+      "kind": "ontology",
+      "domain": "iot-built",
+      "defUrls": [
+        "https://saref.etsi.org/core/v3.2.1/saref.ttl",
+        "https://saref.etsi.org/core/v3.1.1/saref.ttl"
+      ],
+      "spec": "https://saref.etsi.org/core/",
+      "standard": "ETSI Technical Specification",
+      "dois": [
+        "10.1007/978-3-319-21545-7_9"
+      ],
+      "summaryKo": "스마트 기기와 그 기능, 명령, 측정값을 표현하는 IoT 참조 온톨로지."
+    },
+    {
+      "slug": "bot",
+      "name": "Building Topology Ontology (BOT)",
+      "prefix": "bot",
+      "namespace": "https://w3id.org/bot#",
+      "kind": "ontology",
+      "domain": "iot-built",
+      "defUrls": [
+        "https://w3id.org/bot/bot.ttl",
+        "https://w3c-lbd-cg.github.io/bot/bot.ttl"
+      ],
+      "spec": "https://w3c-lbd-cg.github.io/bot/",
+      "repo": "https://github.com/w3c-lbd-cg/bot",
+      "dois": [
+        "10.3233/SW-200385"
+      ],
+      "summaryKo": "건물, 층, 공간, 건축 요소의 위상 관계를 최소한으로 표현하는 온톨로지."
+    },
+    {
+      "slug": "schema-org",
+      "name": "Schema.org",
+      "prefix": "schema",
+      "namespace": "https://schema.org/",
+      "kind": "vocabulary",
+      "domain": "web-commerce",
+      "defUrls": [
+        "https://schema.org/version/latest/schemaorg-current-https.ttl"
+      ],
+      "spec": "https://schema.org/docs/schemas.html",
+      "repo": "https://github.com/schemaorg/schemaorg",
+      "dois": [
+        "10.1145/2844544"
+      ],
+      "summaryKo": "웹 페이지의 사람, 장소, 상품, 행사 등을 구조화 데이터로 표시하기 위한 범용 어휘."
+    },
+    {
+      "slug": "goodrelations",
+      "name": "GoodRelations",
+      "prefix": "gr",
+      "namespace": "http://purl.org/goodrelations/v1#",
+      "kind": "ontology",
+      "domain": "web-commerce",
+      "defUrls": [
+        "http://purl.org/goodrelations/v1.owl",
+        "http://www.heppnetz.de/ontologies/goodrelations/v1.owl"
+      ],
+      "spec": "http://www.heppnetz.de/ontologies/goodrelations/v1",
+      "dois": [
+        "10.1007/978-3-540-87696-0_29"
+      ],
+      "summaryKo": "상품, 가격, 판매 조건, 사업자 등 전자상거래 제안을 표현하는 온톨로지."
+    },
+    {
+      "slug": "web-annotation",
+      "name": "Web Annotation Vocabulary",
+      "prefix": "oa",
+      "namespace": "http://www.w3.org/ns/oa#",
+      "kind": "vocabulary",
+      "domain": "web-commerce",
+      "defUrls": [
+        "https://www.w3.org/ns/oa.ttl"
+      ],
+      "spec": "https://www.w3.org/TR/annotation-vocab/",
+      "repo": "https://github.com/w3c/web-annotation",
+      "standard": "W3C Recommendation",
+      "summaryKo": "웹 자원에 붙이는 주석(본문, 대상, 선택 영역, 동기)을 표현하는 어휘."
+    },
+    {
+      "slug": "ldp",
+      "name": "Linked Data Platform Vocabulary",
+      "prefix": "ldp",
+      "namespace": "http://www.w3.org/ns/ldp#",
+      "kind": "vocabulary",
+      "domain": "web-commerce",
+      "defUrls": [
+        "https://www.w3.org/ns/ldp.ttl"
+      ],
+      "spec": "https://www.w3.org/TR/ldp/",
+      "standard": "W3C Recommendation",
+      "summaryKo": "HTTP로 읽고 쓰는 링크드 데이터 자원과 컨테이너를 기술하는 어휘."
+    },
+    {
+      "slug": "cidoc-crm",
+      "name": "CIDOC Conceptual Reference Model",
+      "prefix": "crm",
+      "namespace": "http://www.cidoc-crm.org/cidoc-crm/",
+      "kind": "ontology",
+      "domain": "culture",
+      "defUrls": [
+        "https://cidoc-crm.org/rdfs/7.1.3/CIDOC_CRM_v7.1.3.rdf",
+        "https://cidoc-crm.org/rdfs/7.1.3/CIDOC_CRM_v7.1.3.rdfs"
+      ],
+      "spec": "https://cidoc-crm.org/",
+      "standard": "ISO 21127",
+      "collection": "music-heritage",
+      "summaryKo": "박물관·문화유산 기록의 사건, 행위자, 사물, 장소, 시간을 통합하는 참조 모델."
+    },
+    {
+      "slug": "arco",
+      "name": "ArCo: Architecture of Knowledge",
+      "prefix": "arco",
+      "namespace": "https://w3id.org/arco/ontology/arco/",
+      "kind": "ontology",
+      "domain": "culture",
+      "defUrls": [
+        "https://raw.githubusercontent.com/ICCD-MiBACT/ArCo/master/ArCo-release/ontologie/arco/arco.owl"
+      ],
+      "spec": "https://github.com/ICCD-MiBACT/ArCo",
+      "repo": "https://github.com/ICCD-MiBACT/ArCo",
+      "dois": [
+        "10.3233/SW-200422"
+      ],
+      "collection": "music-heritage",
+      "summaryKo": "이탈리아 문화유산 목록 기록을 표현하는 온톨로지 네트워크의 최상위 모듈."
+    },
+    {
+      "slug": "music-ontology",
+      "name": "The Music Ontology",
+      "prefix": "mo",
+      "namespace": "http://purl.org/ontology/mo/",
+      "kind": "ontology",
+      "domain": "culture",
+      "defUrls": [
+        "https://raw.githubusercontent.com/motools/musicontology/master/rdf/musicontology.ttl",
+        "https://raw.githubusercontent.com/motools/musicontology/master/rdf/musicontology.rdfs",
+        "https://raw.githubusercontent.com/motools/musicontology/master/rdf/musicontology.n3"
+      ],
+      "spec": "https://github.com/motools/musicontology",
+      "repo": "https://github.com/motools/musicontology",
+      "links": [
+        {
+          "title": "The Music Ontology (Zenodo)",
+          "url": "https://zenodo.org/records/1415966"
+        }
+      ],
+      "collection": "music-heritage",
+      "summaryKo": "음악가, 앨범, 트랙, 공연, 녹음 등 음악 관련 정보를 표현하는 온톨로지."
+    },
+    {
+      "slug": "dolce-dul",
+      "name": "DOLCE+DnS Ultralite (DUL)",
+      "prefix": "dul",
+      "namespace": "http://www.ontologydesignpatterns.org/ont/dul/DUL.owl#",
+      "kind": "ontology",
+      "domain": "upper",
+      "defUrls": [
+        "http://www.ontologydesignpatterns.org/ont/dul/DUL.owl"
+      ],
+      "spec": "http://www.ontologydesignpatterns.org/ont/dul/DUL.owl",
+      "dois": [
+        "10.1007/3-540-45810-7_18"
+      ],
+      "summaryKo": "사물, 사건, 성질, 상황 등 도메인에 독립적인 최상위 범주를 제공하는 경량 상위 온톨로지."
+    },
+    {
+      "slug": "uco",
+      "name": "Unified Cyber Ontology (UCO)",
+      "prefix": "uco",
+      "namespace": "https://ontology.unifiedcyberontology.org/uco/",
+      "kind": "ontology",
+      "domain": "security",
+      "defUrls": [
+        "https://raw.githubusercontent.com/ucoProject/UCO/master/ontology/uco/core/core.ttl"
+      ],
+      "defNote": "여러 모듈 중 core 모듈 파일만 확인한다.",
+      "spec": "https://github.com/ucoProject/UCO",
+      "repo": "https://github.com/ucoProject/UCO",
+      "collection": "security-forensics",
+      "summaryKo": "사이버 보안 영역의 객체, 행위, 도구, 관계를 통합 표현하기 위한 온톨로지."
+    },
+    {
+      "slug": "case",
+      "name": "CASE Cyber-investigation Analysis Standard Expression",
+      "prefix": "case",
+      "namespace": "https://ontology.caseontology.org/case/",
+      "kind": "ontology",
+      "domain": "security",
+      "defUrls": [
+        "https://raw.githubusercontent.com/casework/CASE/master/ontology/investigation/investigation.ttl"
+      ],
+      "defNote": "여러 모듈 중 investigation 모듈 파일만 확인한다.",
+      "spec": "https://caseontology.org/",
+      "repo": "https://github.com/casework/CASE",
+      "links": [
+        {
+          "title": "Advancing coordinated cyber-investigations and tool interoperability using a community developed specification language (NIST)",
+          "url": "https://www.nist.gov/publications/advancing-coordinated-cyber-investigations-and-tool-interoperability-using-community"
+        }
+      ],
+      "collection": "security-forensics",
+      "summaryKo": "디지털 수사의 증거, 조사 행위, 출처 기록을 UCO 위에서 표현하는 온톨로지."
+    },
+    {
+      "slug": "pon",
+      "name": "Polifonia Ontology Network (PON)",
+      "prefix": "pon",
+      "namespace": "https://w3id.org/polifonia/ontology/ontology-network/",
+      "kind": "ontology",
+      "domain": "culture",
+      "defUrls": [
+        "https://raw.githubusercontent.com/polifonia-project/ontology-network/main/ontology/ontology-network.owl"
+      ],
+      "spec": "https://polifonia-project.github.io/ontology-network/",
+      "repo": "https://github.com/polifonia-project/ontology-network",
+      "summaryKo": "Polifonia 온톨로지 네트워크 전체. 아래 모듈을 모두 가져오는 최상위 온톨로지."
+    },
+    {
+      "slug": "pon-core",
+      "name": "Core Ontology (Polifonia)",
+      "prefix": "core",
+      "namespace": "https://w3id.org/polifonia/ontology/core/",
+      "kind": "ontology",
+      "domain": "culture",
+      "defUrls": [
+        "https://raw.githubusercontent.com/polifonia-project/core-ontology/main/ontology/core.owl"
+      ],
+      "spec": "https://polifonia-project.github.io/ontology-network/",
+      "repo": "https://github.com/polifonia-project/core-ontology",
+      "summaryKo": "여러 모듈이 함께 쓰는 일반 요소와 온톨로지 설계 패턴."
+    },
+    {
+      "slug": "pon-music-meta",
+      "name": "Music Meta Ontology (Polifonia)",
+      "prefix": "mm",
+      "namespace": "https://w3id.org/polifonia/ontology/music-meta/",
+      "kind": "ontology",
+      "domain": "culture",
+      "defUrls": [
+        "https://raw.githubusercontent.com/polifonia-project/musicmeta-ontology/main/ontology/musicmeta.owl"
+      ],
+      "spec": "https://polifonia-project.github.io/music-meta-ontology/",
+      "repo": "https://github.com/polifonia-project/musicmeta-ontology",
+      "summaryKo": "음악가, 작곡, 연주, 녹음, 방송 등 음악 메타데이터를 서로 다른 데이터셋 사이에서 통하게 하는 온톨로지.",
+      "links": [
+        {
+          "title": "The Music Meta Ontology: a flexible semantic model for the interoperability of music metadata",
+          "url": "https://arxiv.org/abs/2311.03942",
+          "slug": "arxiv-2311-03942",
+          "authors": [
+            "Jacopo de Berardinis",
+            "Valentina Anita Carriero",
+            "Albert Meroño-Peñuela",
+            "Andrea Poltronieri",
+            "Valentina Presutti"
+          ],
+          "year": 2023,
+          "venue": "Proceedings of the 24th International Society for Music Information Retrieval Conference (ISMIR 2023)",
+          "type": "introduces",
+          "verifiedBy": "arxiv"
+        }
+      ]
+    },
+    {
+      "slug": "pon-music-representation",
+      "name": "Music Representation Ontology (Polifonia)",
+      "prefix": "mr",
+      "namespace": "https://w3id.org/polifonia/ontology/music-representation/",
+      "kind": "ontology",
+      "domain": "culture",
+      "defUrls": [
+        "https://raw.githubusercontent.com/polifonia-project/music-representation-ontology/main/ontology/music-representation.owl"
+      ],
+      "spec": "https://polifonia-project.github.io/ontology-network/",
+      "repo": "https://github.com/polifonia-project/music-representation-ontology",
+      "summaryKo": "임의의 음악 내용을 기술하기 위한 기초 모델."
+    },
+    {
+      "slug": "pon-music-instrument",
+      "name": "Music Instrument Ontology (Polifonia)",
+      "prefix": "mop",
+      "namespace": "https://w3id.org/polifonia/ontology/music-instrument/",
+      "kind": "ontology",
+      "domain": "culture",
+      "defUrls": [
+        "https://raw.githubusercontent.com/polifonia-project/music-instrument-ontology/main/ontology/music-instrument.owl"
+      ],
+      "spec": "https://polifonia-project.github.io/ontology-network/",
+      "repo": "https://github.com/polifonia-project/music-instrument-ontology",
+      "summaryKo": "악기와 그 시대·지역에 따른 변천을 표현하는 온톨로지."
+    },
+    {
+      "slug": "pon-source",
+      "name": "Source Ontology (Polifonia)",
+      "prefix": "src",
+      "namespace": "https://w3id.org/polifonia/ontology/source/",
+      "kind": "ontology",
+      "domain": "culture",
+      "defUrls": [
+        "https://raw.githubusercontent.com/polifonia-project/source-ontology/main/ontology/source.owl"
+      ],
+      "spec": "https://polifonia-project.github.io/ontology-network/",
+      "repo": "https://github.com/polifonia-project/source-ontology",
+      "summaryKo": "악보·기록 같은 음악 자료와 그것이 만들어진 맥락을 표현하는 온톨로지."
+    },
+    {
+      "slug": "pon-tunes",
+      "name": "Tunes Ontology (Polifonia)",
+      "prefix": "tunes",
+      "namespace": "https://w3id.org/polifonia/ontology/tunes/",
+      "kind": "ontology",
+      "domain": "culture",
+      "defUrls": [
+        "https://raw.githubusercontent.com/polifonia-project/tunes-ontology/main/ontology/tunes.owl"
+      ],
+      "spec": "https://polifonia-project.github.io/ontology-network/",
+      "repo": "https://github.com/polifonia-project/tunes-ontology",
+      "summaryKo": "민속 음악을 위해 Music Meta를 특화한 온톨로지."
+    },
+    {
+      "slug": "pon-cometa",
+      "name": "CoMeta Ontology (Polifonia)",
+      "prefix": "com",
+      "namespace": "https://w3id.org/polifonia/ontology/cometa/",
+      "kind": "ontology",
+      "domain": "culture",
+      "defUrls": [
+        "https://raw.githubusercontent.com/polifonia-project/cometa-ontology/main/ontology/cometa.owl"
+      ],
+      "spec": "https://polifonia-project.github.io/ontology-network/",
+      "repo": "https://github.com/polifonia-project/cometa-ontology",
+      "summaryKo": "음악 말뭉치(코퍼스)를 표현하도록 Music Meta를 확장한 온톨로지."
+    },
+    {
+      "slug": "pon-music-projection",
+      "name": "Music Projection Ontology (Polifonia)",
+      "prefix": "mp",
+      "namespace": "https://w3id.org/polifonia/ontology/music-projection/",
+      "kind": "ontology",
+      "domain": "culture",
+      "defUrls": [
+        "https://raw.githubusercontent.com/polifonia-project/music-projection-ontology/main/ontology/music-projection.owl"
+      ],
+      "spec": "https://polifonia-project.github.io/ontology-network/",
+      "repo": "https://github.com/polifonia-project/music-projection-ontology",
+      "summaryKo": "서로 다른 기보 체계 사이의 상호운용을 위한 온톨로지."
+    },
+    {
+      "slug": "pon-organs",
+      "name": "Organs Ontology (Polifonia)",
+      "prefix": "organ",
+      "namespace": "https://w3id.org/polifonia/ontology/organs/",
+      "kind": "ontology",
+      "domain": "culture",
+      "defUrls": [
+        "https://raw.githubusercontent.com/polifonia-project/organs-ontology/main/ontology/organs.owl"
+      ],
+      "spec": "https://polifonia-project.github.io/ontology-network/",
+      "repo": "https://github.com/polifonia-project/organs-ontology",
+      "summaryKo": "오르간과 그 제작 방식을 상세히 기술하는 모델."
+    },
+    {
+      "slug": "pon-bells",
+      "name": "Bells Ontology (Polifonia)",
+      "prefix": "bell",
+      "namespace": "https://w3id.org/polifonia/ontology/bells/",
+      "kind": "ontology",
+      "domain": "culture",
+      "defUrls": [
+        "https://raw.githubusercontent.com/polifonia-project/bells-ontology/main/ontology/bells.owl"
+      ],
+      "spec": "https://polifonia-project.github.io/ontology-network/",
+      "repo": "https://github.com/polifonia-project/bells-ontology",
+      "summaryKo": "종, 종탑, 타종자를 기술하는 온톨로지."
+    },
+    {
+      "slug": "pon-music-algorithm",
+      "name": "Music Algorithm Ontology (Polifonia)",
+      "prefix": "mx",
+      "namespace": "https://w3id.org/polifonia/ontology/music-algorithm/",
+      "kind": "ontology",
+      "domain": "culture",
+      "defUrls": [
+        "https://raw.githubusercontent.com/polifonia-project/music-algorithm-ontology/main/ontology/music-algorithm.owl"
+      ],
+      "spec": "https://polifonia-project.github.io/ontology-network/",
+      "repo": "https://github.com/polifonia-project/music-algorithm-ontology",
+      "summaryKo": "음악을 다루는 계산 방법과 그 매개변수를 표현하는 온톨로지."
+    },
+    {
+      "slug": "pon-music-analysis",
+      "name": "Music Analysis Ontology (Polifonia)",
+      "prefix": "ma",
+      "namespace": "https://w3id.org/polifonia/ontology/music-analysis/",
+      "kind": "ontology",
+      "domain": "culture",
+      "defUrls": [
+        "https://raw.githubusercontent.com/polifonia-project/music-analysis-ontology/main/ontology/music-analysis.owl"
+      ],
+      "spec": "https://polifonia-project.github.io/ontology-network/",
+      "repo": "https://github.com/polifonia-project/music-analysis-ontology",
+      "summaryKo": "선법·조성 이론에 따른 추론으로 음악을 분석하기 위한 온톨로지."
+    },
+    {
+      "slug": "pon-music-annotation",
+      "name": "Music Annotation Ontology (Polifonia)",
+      "prefix": "ann",
+      "namespace": "https://w3id.org/polifonia/ontology/music-annotation/",
+      "kind": "ontology",
+      "domain": "culture",
+      "defUrls": [
+        "https://raw.githubusercontent.com/polifonia-project/music-annotation-ontology/main/ontology/music-annotation.owl"
+      ],
+      "spec": "https://polifonia-project.github.io/ontology-network/",
+      "repo": "https://github.com/polifonia-project/music-annotation-ontology",
+      "summaryKo": "음원·악보에 붙이는 음악 주석용 온톨로지들을 묶은 모듈."
+    },
+    {
+      "slug": "pon-meetups-ontology",
+      "name": "Meetups Ontology (Polifonia)",
+      "prefix": "mtps",
+      "namespace": "https://w3id.org/polifonia/ontology/meetups-ontology/",
+      "kind": "ontology",
+      "domain": "culture",
+      "defUrls": [
+        "https://raw.githubusercontent.com/polifonia-project/meetups-ontology/main/ontology/meetups-ontology.owl"
+      ],
+      "spec": "https://polifonia-project.github.io/ontology-network/",
+      "repo": "https://github.com/polifonia-project/meetups-ontology",
+      "summaryKo": "음악계 인물들의 만남을 나타내는 개념과 관계를 표현하는 온톨로지."
+    }
   ],
   "collections": [
-    { "slug": "rights-policy-provenance", "members": ["odrl", "prov-o", "dpv", "dcat"] },
-    { "slug": "security-forensics", "members": ["case", "uco"] },
-    { "slug": "music-heritage", "members": ["music-ontology", "arco", "cidoc-crm"] }
+    {
+      "slug": "rights-policy-provenance",
+      "members": [
+        "odrl",
+        "prov-o",
+        "dpv",
+        "dcat"
+      ]
+    },
+    {
+      "slug": "security-forensics",
+      "members": [
+        "case",
+        "uco"
+      ]
+    },
+    {
+      "slug": "music-heritage",
+      "members": [
+        "music-ontology",
+        "arco",
+        "cidoc-crm"
+      ]
+    }
   ],
   "catalogPapers": [
-    { "doi": "10.3233/SW-160213", "about": "catalog-design" },
-    { "doi": "10.1038/s41597-024-03185-4", "about": "catalog-design" },
-    { "doi": "10.1016/j.datak.2023.102210", "about": "catalog-design" },
-    { "doi": "10.1007/978-3-030-59833-4_2", "about": "catalog-design" },
-    { "doi": "10.1007/978-3-031-47243-5_3", "about": "catalog-design" }
+    {
+      "doi": "10.3233/SW-160213",
+      "about": "catalog-design"
+    },
+    {
+      "doi": "10.1038/s41597-024-03185-4",
+      "about": "catalog-design"
+    },
+    {
+      "doi": "10.1016/j.datak.2023.102210",
+      "about": "catalog-design"
+    },
+    {
+      "doi": "10.1007/978-3-030-59833-4_2",
+      "about": "catalog-design"
+    },
+    {
+      "doi": "10.1007/978-3-031-47243-5_3",
+      "about": "catalog-design"
+    }
   ]
 }

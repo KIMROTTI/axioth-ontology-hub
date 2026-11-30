@@ -545,6 +545,13 @@ M.update({
  "meta.tools": ["{count} source repositories where public ontologies are maintained, each linked to the ontologies it publishes.", "维护公开本体的 {count} 个源代码仓库，并关联到各自发布的本体。", "公開オントロジーが管理されているソースリポジトリ {count} 件。それぞれが公開するオントロジーにリンクしています。", "공개 온톨로지가 관리되는 소스 저장소 {count}곳. 저장소마다 배포하는 온톨로지와 연결해 보여 줍니다."],
  "meta.map": ["An interactive map of {count} public ontologies grouped by field, showing which ones import, depend on or reuse terms from which.", "{count} 个公开本体的交互式关系图，按领域分组，展示导入、依赖和术语复用关系。", "{count} 件の公開オントロジーを分野ごとにまとめたインタラクティブマップ。インポート・依存・用語再利用の関係を表示します。", "공개 온톨로지 {count}개를 분야별로 모은 인터랙티브 지도. 어떤 온톨로지가 어떤 것을 가져오고, 의존하고, 용어를 재사용하는지 보여 줍니다."],
 })
+M.update({
+ "basis.arxiv": ["arXiv metadata", "arXiv 元数据", "arXiv メタデータ", "arXiv 서지정보"],
+})
+M.update({
+ "graph.legendProp": ["property (domain to range, or a class restriction)", "属性（定义域指向值域，或类约束）", "プロパティ（定義域から値域、またはクラス制約）", "속성 (정의역 → 치역, 또는 클래스에 걸린 제약)"],
+ "reading.statementsNote": ["Properties read as subject, property, object, taken from domain and range and from class restrictions.", "按“主体—属性→对象”读取的属性，取自定义域、值域和类约束。", "定義域・値域とクラス制約から得た関係を「主体 — プロパティ → 対象」として読んだもの。", "정의역·치역과 클래스 제약에서 얻은 관계를 '주체 — 속성 → 대상'으로 읽은 것."],
+})
 for code, v in DOMAINS.items():
     M[f"domain.{code}"] = v
 

@@ -57,6 +57,31 @@ export function extract(quads, namespace) {
     return out;
   };
   const iris = (s, ...preds) => [...new Set(objs(s, ...preds).flatMap((o) => expand(o)))];
+  // 제약(owl:Restriction)으로 적힌 클래스 사이의 관계를 모은다.
+  // 예: C rdfs:subClassOf [ owl:onProperty P ; owl:someValuesFrom D ]  →  C —P→ D
+  // 값의 종류(문자열·숫자)를 가리키는 제약은 클래스 사이의 관계가 아니므로 뺀다.
+  const notClass = (iri) => iri.startsWith('http://www.w3.org/2001/XMLSchema#') || iri === NS.rdfs + 'Literal';
+  const restrictionsOf = (s) => {
+    const out = new Map();
+    const walk = (b, depth) => {
+      if (depth > 4) return;
+      for (const p of objs(b, NS.owl + 'onProperty')) {
+        if (p.termType !== 'NamedNode') continue;
+        for (const k of ['someValuesFrom', 'allValuesFrom', 'onClass'])
+          for (const t of objs(b, NS.owl + k)) for (const iri of expand(t)) if (!notClass(iri) && out.size < 40) out.set(`${p.value}|${iri}`, [p.value, iri]);
+      }
+      for (const k of ['intersectionOf', 'unionOf'])
+        for (const l of objs(b, NS.owl + k)) {
+          let node = l, guard = 0;
+          while (node && node.termType === 'BlankNode' && guard++ < 100) {
+            for (const f of objs(node.value, NS.rdf + 'first')) if (f.termType === 'BlankNode') walk(f.value, depth + 1);
+            node = objs(node.value, NS.rdf + 'rest')[0];
+          }
+        }
+    };
+    for (const o of objs(s, NS.rdfs + 'subClassOf', NS.owl + 'equivalentClass')) if (o.termType === 'BlankNode') walk(o.value, 0);
+    return [...out.values()];
+  };
 
   const classes = [];
   const properties = [];
@@ -78,7 +103,7 @@ export function extract(quads, namespace) {
       comment: (pick(comments) || '').slice(0, 600) || null,
       deprecated: objs(s, NS.owl + 'deprecated').some((o) => o.value === 'true') || undefined,
     };
-    if (isClass) classes.push({ ...base, parents: iris(s, NS.rdfs + 'subClassOf') });
+    if (isClass) { const rel = restrictionsOf(s); classes.push({ ...base, parents: iris(s, NS.rdfs + 'subClassOf'), ...(rel.length ? { rel } : {}) }); }
     else
       properties.push({
         ...base,
