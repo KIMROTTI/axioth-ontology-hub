@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getCatalog, BASIS_OF, norm, repoName, type Resource } from '@/lib/catalog';
-import { getT, isLocale } from '@/lib/i18n';
+import { formatDate, getT, isLocale } from '@/lib/i18n';
 import { pageMeta } from '@/lib/site';
 import { CatalogueTabs, Pager, pageContext, qs } from '@/lib/view';
 
@@ -32,7 +32,7 @@ export default async function Tools({ params, searchParams }: Props) {
     <div className="wrap">
       <div style={{ paddingTop: 28 }}><CatalogueTabs locale={locale} t={t} current="tools" /></div>
       <div className="page-head" style={{ paddingTop: 28 }}><h1>{t('nav.tools')}</h1><p>{t('tools.lede')}</p></div>
-      <p className="notice">{t('tools.scope')}</p>
+      <p className="notice">{t('tools.scope')}{cat.repos && Object.keys(cat.repos).length > 0 ? ` ${t('repo.note')}` : ''}</p>
       <form className="filters" role="search">
         <label style={{ flex: '1 1 260px' }}>{t('search.label')}<input type="search" name="q" defaultValue={sp.q || ''} placeholder={t('tools.placeholder')} /></label>
         <button className="btn" type="submit">{t('search.submit')}</button>
@@ -44,8 +44,9 @@ export default async function Tools({ params, searchParams }: Props) {
             <li key={url}>
               <div>
                 <h3><a className="mono" href={url} rel="noopener noreferrer">{repoName(url)}</a></h3>
-                <p className="small muted" style={{ margin: '2px 0 6px' }}>{t('tools.serves', { count: rs.length })}</p>
-                <div className="tags">{rs.map((r) => <Link key={r.slug} className="tag" href={`/${locale}/ontologies/${r.slug}`}>{r.prefix} · <span lang="en">{r.name.slice(0, 40)}</span></Link>)}</div>
+                {cat.repos?.[url]?.description && <p className="desc" lang="en" style={{ margin: '2px 0 4px' }}>{cat.repos[url].description}</p>}
+                <p className="small muted" style={{ margin: '2px 0 6px' }}>{[t('tools.serves', { count: rs.length }), cat.repos?.[url]?.license ? t('repo.license', { license: cat.repos[url].license! }) : null, cat.repos?.[url]?.pushedAt ? t('repo.pushed', { date: formatDate(cat.repos[url].pushedAt, locale) }) : null, cat.repos?.[url]?.archived ? t('repo.archived') : null].filter(Boolean).join(' · ')}</p>
+                <div className="tags">{rs.slice(0, 12).map((r) => <Link key={r.slug} className="tag" href={`/${locale}/ontologies/${r.slug}`}>{r.prefix} · <span lang="en">{r.name.slice(0, 40)}</span></Link>)}{rs.length > 12 && <span className="tag">{t('tree.more', { count: rs.length - 12 })}</span>}</div>
               </div>
               <div className="side"><span className="tag">{t('rel.official_source_of')}</span><span>{t(`basis.${BASIS_OF[rs[0].source]}`)}</span></div>
             </li>

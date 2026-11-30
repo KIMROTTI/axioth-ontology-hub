@@ -64,7 +64,8 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   const verified = cat.relations.filter((r) => ONTO_RELATIONS.includes(r.type)).length;
   const byDomain = new Map<string, number>();
   for (const r of cat.resources) byDomain.set(r.domain, (byDomain.get(r.domain) || 0) + 1);
-  const domains = [...byDomain].sort((a, b) => b[1] - a[1]);
+  // 미분류는 분야가 아니므로 순위에서 맨 뒤로 보낸다.
+  const domains = [...byDomain].sort((a, b) => Number(a[0] === 'unclassified') - Number(b[0] === 'unclassified') || b[1] - a[1]);
   const max = domains[0]?.[1] || 1;
   const n = (v: number) => v.toLocaleString(locale);
   return (

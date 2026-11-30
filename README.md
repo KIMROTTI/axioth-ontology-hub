@@ -10,9 +10,9 @@ It collects ontologies and vocabularies from public registries, links them to th
 
 ## What you can do with it
 
-- **Browse a catalogue** of about 1,880 ontologies and vocabularies, with search and filters by field, source, licence statement and parsing status.
-- **See connections with evidence.** About 13,700 relations (imports, dependencies, term reuse) are taken from definition files and registries, and each one shows where it comes from.
-- **Read an ontology at a glance.** For about 1,580 ontologies whose definition file could be parsed, a page shows central classes, example statements, a class hierarchy tree and an interactive class graph.
+- **Browse a catalogue** of about 2,630 ontologies and vocabularies, with search and filters by field, source, licence statement and parsing status.
+- **See connections with evidence.** About 17,800 relations (imports, dependencies, term reuse) are taken from definition files and registries, and each one shows where it comes from.
+- **Read an ontology at a glance.** For about 2,060 ontologies whose definition file could be parsed, a page shows central classes, example statements, a class hierarchy tree and an interactive class graph.
 - **Explore the map.** Every ontology is a dot, grouped into 53 fields. Select a field to list its ontologies and keywords.
 - **Analyse your own ontology in the lab.** Paste a Turtle file and get the same reading, tree and graph, plus which catalogue ontologies it already reuses. Query it with triple patterns, or convert it between Turtle, N-Triples, TriG and N-Quads. Parsing happens in the browser with [N3.js](https://github.com/rdfjs/N3.js).
 - **Search by description.** Type a sentence instead of a name and the list adds ontologies whose descriptions are close.
@@ -37,7 +37,7 @@ Requirements: Node.js 20.9 or later (developed on Node 24).
 git clone https://github.com/KIMROTTI/axioth-ontology-hub.git
 cd axioth-ontology-hub
 npm install
-npm run ingest     # collect the catalogue into data/ (about 10 minutes, needs network access)
+npm run ingest     # collect the catalogue into data/ (about 25 minutes, needs network access)
 npm run dev        # http://localhost:3000
 ```
 
@@ -54,11 +54,14 @@ The collected data is not part of the repository, so `npm run ingest` must run o
 | `--skip-lov-files` | Keep LOV metadata but do not parse the archived files |
 | `--skip-bioregistry` | Skip Bioregistry entirely |
 | `--skip-bioregistry-files` | Keep Bioregistry metadata but do not parse definition files |
+| `--skip-tib`, `--skip-tib-files` | Skip TIB Terminology Service, or only its definition files |
+| `--skip-aberowl`, `--skip-aberowl-files` | Skip AberOWL, or only its mirrored files |
+| `--skip-github` | Do not ask the GitHub API about repositories |
 
 Example for a quick first run with metadata only:
 
 ```bash
-npm run ingest -- --skip-obo-files --skip-lov-files --skip-bioregistry-files
+npm run ingest -- --skip-obo-files --skip-lov-files --skip-bioregistry-files --skip-tib-files --skip-aberowl-files
 ```
 
 The collector only fetches over HTTP(S), refuses internal addresses, limits redirects, and stops at 12 MB per file. It never executes anything it downloads.
@@ -70,6 +73,9 @@ The collector only fetches over HTTP(S), refuses internal addresses, limits redi
 | [OBO Foundry registry](https://obofoundry.org) | Metadata, publications, repositories and dependencies of life-science ontologies |
 | [Linked Open Vocabularies](https://lov.linkeddata.es/dataset/lov/) | General-purpose vocabularies, keywords, reuse counts and archived version files |
 | [Bioregistry](https://bioregistry.io) | Additional ontologies with a definition file, plus publications, repositories and licences |
+| [TIB Terminology Service](https://terminology.tib.eu/ts/) | Engineering, materials, chemistry and construction ontologies with licences and repositories |
+| [AberOWL](http://aber-owl.net/) | Biomedical ontologies mirrored from other portals, with reported class counts |
+| [GitHub API](https://docs.github.com/en/rest) | Repository description, licence and last change (only when a token is set) |
 | [Crossref](https://www.crossref.org) | Bibliographic details for DOIs listed in the seed file |
 | Publishers' own definition files | Classes, properties, version and licence statements |
 
@@ -82,6 +88,7 @@ Entries that share a namespace IRI across sources are merged into one. Names, de
 - Class and property counts cover what a file states directly, without imports or inference.
 - A file that was not parsed is shown as not checked. Failures are recorded with their reason.
 - A DOI that Crossref does not confirm is not added.
+- When a file could not be parsed but a registry reports its size, that number is shown as reported, not as counted by this project.
 - Fields finer than those given by the registries are assigned by keyword rules. They are a convenience, not an official classification.
 
 ## Project layout
@@ -115,7 +122,8 @@ Lessons and the glossary currently exist in Korean and English; other locales fa
 - Similarity (search by description, similarity candidates) works on English words only and is a weak signal.
 - Definition files larger than 12 MB, and formats other than Turtle and RDF/XML, are not parsed.
 - The lab reads Turtle, TriG, N-Triples and N-Quads, not RDF/XML or JSON-LD.
-- BioPortal and AgroPortal are not connected yet; both need an API key.
+- BioPortal and AgroPortal are not connected yet; both need an API key. See `docs/data-sources.md` for every source and what it needs.
+- Repository details need a GitHub token in `GITHUB_TOKEN`; without it that step is skipped.
 - The planning document also describes an editorial workflow, a submission form and versioned history. None of these exist yet.
 
 ## Contributing

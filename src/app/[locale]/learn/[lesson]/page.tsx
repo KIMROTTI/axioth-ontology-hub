@@ -37,6 +37,7 @@ export default async function LessonPage({ params }: Props) {
       const D = { triple: TripleDemo, inference: InferenceDemo, query: QueryDemo, model: ModelDemo, mapping: MappingDemo, shape: ShapeDemo }[b.demo];
       return <D key={i} lang={lang} />;
     }
+    if ('lab' in b) return <p key={i} className="key">{b.lab.text} <Link href={`/${locale}${b.lab.href}`}>{b.lab.cta} →</Link></p>;
     if ('refs' in b)
       return (
         <div key={i} style={{ marginTop: 28 }}>

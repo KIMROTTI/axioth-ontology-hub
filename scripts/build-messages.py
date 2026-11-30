@@ -552,6 +552,21 @@ M.update({
  "graph.legendProp": ["property (domain to range, or a class restriction)", "属性（定义域指向值域，或类约束）", "プロパティ（定義域から値域、またはクラス制約）", "속성 (정의역 → 치역, 또는 클래스에 걸린 제약)"],
  "reading.statementsNote": ["Properties read as subject, property, object, taken from domain and range and from class restrictions.", "按“主体—属性→对象”读取的属性，取自定义域、值域和类约束。", "定義域・値域とクラス制約から得た関係を「主体 — プロパティ → 対象」として読んだもの。", "정의역·치역과 클래스 제약에서 얻은 관계를 '주체 — 속성 → 대상'으로 읽은 것."],
 })
+M.update({
+ "source.tib": ["TIB Terminology Service", "TIB Terminology Service", "TIB Terminology Service", "TIB Terminology Service"],
+ "basis.tib": ["TIB Terminology Service", "TIB Terminology Service", "TIB Terminology Service", "TIB Terminology Service"],
+ "source.aberowl": ["AberOWL", "AberOWL", "AberOWL", "AberOWL"],
+ "basis.aberowl": ["AberOWL", "AberOWL", "AberOWL", "AberOWL"],
+ "note.aberowl_mirror": ["This is the copy mirrored by AberOWL, not a file fetched from the publisher.", "这是 AberOWL 镜像的副本，并非直接从发布方获取的文件。", "これは AberOWL がミラーしている複製であり、提供元から直接取得したファイルではありません。", "발행처에서 직접 받은 파일이 아니라 AberOWL이 미러링한 사본입니다."],
+ "files.registryAt": ["Page at {source}", "{source} 上的页面", "{source} のページ", "{source}의 해당 페이지"],
+ "field.reported": ["Size reported by a registry", "注册表报告的规模", "レジストリが報告した規模", "레지스트리가 알려 준 규모"],
+ "reported.value": ["{classes} classes, {properties} properties, as reported by {source}; not counted from a file by this hub", "{classes} 个类，{properties} 个属性（由 {source} 报告，并非本站从文件统计）", "クラス {classes}、プロパティ {properties}（{source} の報告値。このハブがファイルから数えた値ではありません）", "클래스 {classes}개, 속성 {properties}개 ({source}가 알려 준 값이며, 허브가 파일에서 직접 센 값이 아닙니다)"],
+ "reported.short": ["{classes} classes (reported)", "{classes} 个类（报告值）", "クラス {classes}（報告値）", "클래스 {classes} (보고값)"],
+ "repo.license": ["Repository licence: {license}", "仓库许可证：{license}", "リポジトリのライセンス：{license}", "저장소 라이선스: {license}"],
+ "repo.pushed": ["last change {date}", "最近更改 {date}", "最終変更 {date}", "최근 변경 {date}"],
+ "repo.archived": ["archived", "已归档", "アーカイブ済み", "보관됨"],
+ "repo.note": ["Description, licence and last change come from the GitHub API. A repository licence covers the code in it and is not necessarily the licence of the ontology file.", "说明、许可证和最近更改时间来自 GitHub API。仓库许可证适用于其中的代码，未必是本体文件的许可证。", "説明・ライセンス・最終変更日は GitHub API から取得しています。リポジトリのライセンスはコードに適用されるもので、オントロジーファイルのライセンスとは限りません。", "설명·라이선스·최근 변경일은 GitHub API에서 가져옵니다. 저장소 라이선스는 그 안의 코드에 대한 것이며 온톨로지 파일의 라이선스와 다를 수 있습니다."],
+})
 for code, v in DOMAINS.items():
     M[f"domain.{code}"] = v
 

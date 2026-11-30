@@ -14,7 +14,7 @@ export async function POST(request: Request) {
   }
   const [cat, index] = await Promise.all([getCatalog(), getSimilarityIndex()]);
   // 같은 네임스페이스가 여러 번 나오면 발행처에 가까운 수집원을 우선한다.
-  const rankOf: Record<string, number> = { curated: 0, obo: 1, lov: 2, bioregistry: 3 };
+  const rankOf: Record<string, number> = { curated: 0, obo: 1, lov: 2, tib: 3, bioregistry: 4, aberowl: 5 };
   const byNs = new Map<string, (typeof cat.resources)[number]>();
   for (const r of [...cat.resources].sort((a, b) => rankOf[b.source] - rankOf[a.source])) byNs.set(normNs(r.namespace), r);
   const reuse = Object.entries(body.namespaces || {})

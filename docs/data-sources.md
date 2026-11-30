@@ -15,20 +15,22 @@
 | OBO Foundry 레지스트리 | 연결됨 | 불필요 | 269개 | 생명과학 온톨로지 메타데이터, 문헌, 저장소, 의존 관계, 활용 사례 |
 | Linked Open Vocabularies (LOV) 덤프 | 연결됨 | 불필요 | 916개 | 범용 어휘, 키워드, 재사용 집계, 보관된 버전 파일 |
 | Bioregistry | 연결됨 | 불필요 | 3,010개 중 온톨로지 약 900개 | 추가 온톨로지, 문헌, 저장소, 라이선스 |
+| TIB Terminology Service | 연결됨 | 불필요 | 289개 | 공학·화학·건축 분야 온톨로지, 라이선스, 저장소 |
+| AberOWL | 연결됨 | 불필요 | 971개 | BioPortal 등의 생의학 온톨로지 미러, 보고된 클래스 수 |
 | Crossref | 연결됨 | 불필요 | DOI 단위 | 논문 제목, 저자, 연도, 게재처 |
 | 발행처의 정의 파일 | 연결됨 | 불필요 | 온톨로지마다 1개 | 클래스, 속성, 버전, 라이선스 표기 |
 | Wikidata | 연결 가능 | 불필요 | 약 930개 | 여러 분야의 온톨로지 이름, 공식 사이트, 다국어 라벨 |
 | EBI OLS4 | 연결 가능 | 불필요 | 295개 | 큰 온톨로지의 용어 수, 최상위 클래스 |
-| TIB Terminology Service | 연결 가능 | 불필요 | 289개 | 공학, 화학, 건축 등 비생명과학 분야 |
 | BioPortal | 키 필요 | **필요** | 약 1,000개 이상 (미확인) | 생의학 온톨로지, 클래스 수, 매핑 |
-| GitHub API | 키 필요 | **사실상 필요** | 저장소 434곳 | 저장소 설명, 라이선스, 최근 커밋, 정의 파일 위치 |
+| GitHub API | 연결됨 (토큰이 있을 때) | **사실상 필요** | 저장소 545곳 | 저장소 설명, 라이선스, 최근 변경일 |
+| BARTOC | 연결 가능 | 불필요 | 4,189개 | 분류체계·시소러스 등 지식 조직 체계의 메타데이터 |
 | AgroPortal | 키 필요 | **필요** (미확인) | 미확인 | 농업, 식품, 환경 분야 온톨로지 |
 | FAIRsharing | 계정 필요 | **필요** (미확인) | 미확인 | 표준·정책 레지스트리 |
 | LOV API | 접속 불가 | — | — | 덤프 파일로 대체함 |
 | DBpedia Archivo | 접속 불가 | 불필요 (미확인) | 미확인 | 온톨로지 버전 보관, 검사 결과 |
 | prefix.cc | 접속 불가 | 불필요 | 미확인 | 접두어와 네임스페이스 대응 |
 
-현재 카탈로그는 "연결됨" 다섯 곳에서 수집한 1,880개다.
+현재 카탈로그는 "연결됨"으로 표시한 곳에서 수집한 2,631개다. 수집원별로는 LOV 862, Bioregistry 714, AberOWL 646, OBO 269, TIB 90, 시드 50이다(합쳐진 항목은 먼저 등록된 쪽으로 센다).
 
 ## 2. API 키가 필요 없는 수집원
 
@@ -39,8 +41,10 @@
 | OBO Foundry 레지스트리 | `https://obofoundry.org/registry/ontologies.jsonld` | 269개 등록. 활성 온톨로지의 OWL 파일을 받아 파싱 | `--skip-obo-files` |
 | LOV 덤프 | `https://lov.linkeddata.es/lov.n3.gz` | 916개 중 862개 추가, 54개는 기존 항목과 합침. 보관 파일 830개 파싱 | `--skip-lov`, `--skip-lov-files` |
 | Bioregistry | `https://raw.githubusercontent.com/biopragmatics/bioregistry/main/exports/registry/registry.json` | 714개 추가, 413개 보강, 논문 302건 추가. 정의 파일 572개 파싱 | `--skip-bioregistry`, `--skip-bioregistry-files` |
+| TIB Terminology Service | `https://api.terminology.tib.eu/api/ontologies` | 289개 중 90개 추가, 199개는 기존 항목과 합침. 정의 파일 63개 파싱 | `--skip-tib`, `--skip-tib-files` |
+| AberOWL | `http://aber-owl.net/api/ontology/?format=json` | 971개 중 646개 추가, 325개는 기존 항목과 합침. 미러 파일 411개 파싱 | `--skip-aberowl`, `--skip-aberowl-files` |
 | Crossref | `https://api.crossref.org/works/{DOI}` | 시드 파일에 적은 DOI만 조회. 확인되지 않으면 등록하지 않음 | 없음 |
-| 발행처 정의 파일 | 시드 파일(`content/seeds/curated.json`)에 적은 주소 | 직접 고른 35개 중 35개 파싱 | 없음 |
+| 발행처 정의 파일 | 시드 파일(`content/seeds/curated.json`)에 적은 주소 | 직접 고른 50개 중 48개 파싱 | 없음 |
 
 수집할 때 지키는 것:
 
@@ -53,6 +57,8 @@
 
 - **LOV**: 정의 파일은 발행처 원본이 아니라 LOV가 보관한 최신 버전이다. 논문·저장소 정보는 없다.
 - **Bioregistry**: 3,010개 대부분은 온톨로지가 아니라 데이터베이스 식별자 체계다. 정의 파일 링크가 있는 것만 받고, 데이터베이스를 제3자가 OWL로 변환한 파일 65개는 제외한다. SWEET 온톨로지가 모듈 약 200개로 따로 등재되어 있어 환경 분야가 부풀어 보인다.
+- **TIB Terminology Service**: 분류(컬렉션·주제)와 네임스페이스, 라이선스, 저장소 주소를 함께 준다. 대부분이 Bioregistry에 이미 등재되어 있어 순증가는 90개다.
+- **AberOWL**: BioPortal 등에 등록된 온톨로지를 미러링하는 곳이라, BioPortal 키 없이도 그 범위의 상당 부분을 얻는다. 정의 파일은 발행처 원본이 아니라 AberOWL의 사본이다. 클래스가 4만 개를 넘는 것은 받지 않고 AberOWL이 알려 주는 클래스 수만 "보고값"으로 표시한다. 646개 중 187개는 파싱에 실패했는데, 대부분 RDF가 아닌 OWL 문법(OWL/XML 등)으로 보인다. 약칭만 같고 다른 온톨로지인 경우를 피하려고, 약칭이 같으면서 생명과학 수집원에서 온 항목이거나 이름까지 같을 때만 합친다.
 - **Crossref**: 키는 필요 없지만 연락처 이메일을 요청에 넣으면 더 안정적인 대역으로 처리된다고 안내되어 있다. 지금은 이메일을 넣지 않는다.
 
 ### 2.2 접속은 되지만 아직 연결하지 않은 곳
@@ -61,14 +67,15 @@
 | --- | --- | --- | --- | --- |
 | Wikidata | `https://query.wikidata.org/sparql` | "온톨로지"로 분류된 항목 928개 | 생명과학·웹 밖의 분야, 다국어 이름 | 품질이 고르지 않고 정의 파일 링크가 없는 항목이 많다 |
 | EBI OLS4 | `https://www.ebi.ac.uk/ols4/api/ontologies` | 295개 | 12MB를 넘어 파싱하지 못한 큰 온톨로지 47개의 용어 수와 최상위 클래스 | OBO와 대부분 겹친다 |
-| TIB Terminology Service | `https://api.terminology.tib.eu/api/ontologies` | 289개 | 공학·화학·건축 분야 | Bioregistry와 일부 겹친다 |
+| BARTOC | `https://bartoc.org/api/voc` | 4,189개 | 분류체계·시소러스(개념 체계)의 이름, 언어, 라이선스, 주제 | 대부분 RDF 정의 파일이 없는 메타데이터다. 그대로 넣으면 카탈로그가 온톨로지보다 분류체계 위주가 된다 |
+| Finto | `https://api.finto.fi/rest/v1/vocabularies` | 수십 개 (미확인) | 핀란드의 SKOS 어휘 | 규모가 작다 |
 
 ## 3. API 키가 필요한 수집원
 
 | 수집원 | 키를 받는 곳 | 비용 | 환경 변수 이름 | 확인한 것 |
 | --- | --- | --- | --- | --- |
 | BioPortal | `bioportal.bioontology.org` 가입 후 Account 화면 | 무료 | `BIOPORTAL_API_KEY` | 키 없이 접속하면 401로 거부됨 |
-| GitHub API | GitHub → Settings → Developer settings → Fine-grained token (공개 저장소 읽기 권한만) | 무료 | `GITHUB_TOKEN` | 키 없이도 되지만 시간당 60회로 제한되어 저장소 434곳을 조회할 수 없음 |
+| GitHub API | GitHub → Settings → Developer settings → Fine-grained token (공개 저장소 읽기 권한만) | 무료 | `GITHUB_TOKEN` (없으면 `GH_TOKEN`) | 토큰으로 저장소 497곳 조회 성공, 2곳 실패. 키 없이는 시간당 60회로 제한됨 |
 | AgroPortal | `agroportal.lirmm.fr` 가입 후 Account 화면 | 무료 (미확인) | `AGROPORTAL_API_KEY` | 접속 시도가 시간 초과됨. 키 필요 여부는 직접 확인하지 못함 |
 | FAIRsharing | `fairsharing.org` 가입 | 무료 (미확인) | `FAIRSHARING_TOKEN` | 접속해 보지 않음 |
 
@@ -80,13 +87,12 @@ GITHUB_TOKEN=...
 AGROPORTAL_API_KEY=...
 ```
 
-위 환경 변수 이름은 앞으로 쓸 이름을 정해 둔 것이다. 이 수집원들을 읽는 코드는 아직 없다.
+`GITHUB_TOKEN` 은 수집기가 이미 읽는다. 토큰이 없으면 저장소 조회 단계만 건너뛴다. 나머지 세 이름은 앞으로 쓸 이름을 정해 둔 것이고, 그 수집원들을 읽는 코드는 아직 없다.
 
 우선순위:
 
-1. **BioPortal**: 가장 큰 단일 수집원이다. 다만 OBO·Bioregistry와 많이 겹칠 것이므로 순증가는 붙여 봐야 안다.
-2. **GitHub**: 온톨로지 수는 늘지 않지만 저장소 설명, 라이선스, 최근 활동을 채워 지금 비어 있는 저장소 정보를 보강한다.
-3. **AgroPortal**: 농업 분야가 현재 42개로 얕다.
+1. **BioPortal**: AberOWL로 상당 부분이 이미 들어왔으므로 우선순위가 낮아졌다. 직접 붙이면 발행처 정보와 매핑이 더 정확해진다.
+2. **AgroPortal**: 농업 분야가 현재 42개로 얕다.
 
 ## 4. 2026-11-30에 접속되지 않은 곳
 
@@ -99,7 +105,7 @@ AGROPORTAL_API_KEY=...
 ## 5. 규모를 더 늘릴 때 같이 바꿔야 하는 것
 
 - **중복 합치기**: 지금은 네임스페이스 IRI가 같을 때만 합친다. BioPortal을 붙이면 같은 온톨로지가 다른 네임스페이스나 약칭으로 들어올 수 있어, 약칭과 이름까지 보는 규칙이 필요하다.
-- **파일 크기 한도**: 12MB를 넘는 파일 73개가 차단되고 있다. 한도를 올리거나 OLS4에서 요약만 받는 방식으로 보완한다.
-- **수집 시간**: 전체 수집이 약 10분 걸린다. 수집원이 늘면 바뀐 것만 다시 받는 방식이 필요하다.
-- **저장 방식**: 지금은 JSON 파일(약 108MB)이다. 5,000개를 넘기면 기획 문서대로 PostgreSQL로 옮기는 편이 낫다.
-- **배포**: Vercel에서는 빌드할 때마다 전체 수집을 다시 돈다. 수집원이 늘면 빌드 시간 한도(무료 플랜 45분)에 가까워진다.
+- **파일 크기 한도**: 12MB를 넘는 파일 109개가 차단되고 있다. 한도를 올리거나 OLS4에서 요약만 받는 방식으로 보완한다.
+- **수집 시간**: 전체 수집이 약 23분 걸린다(2026-11-30 측정). 바뀐 것만 다시 받는 방식이 필요한 시점이다.
+- **저장 방식**: 지금은 JSON 파일(약 126MB)이다. 화면용 용어 파일은 온톨로지마다 클래스 500개까지만 담아 크기를 줄였다. 5,000개를 넘기면 기획 문서대로 PostgreSQL로 옮기는 편이 낫다.
+- **배포**: Vercel에서는 빌드할 때마다 전체 수집을 다시 돈다. 지금 약 25분이 걸려 빌드 시간 한도(무료 플랜 45분)의 절반을 넘는다. 데이터 파일이 서버 함수에 함께 묶이므로 함수 크기 한도(250MB)도 살펴야 한다.

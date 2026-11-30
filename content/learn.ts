@@ -10,6 +10,7 @@ export type Block =
   | { code: string }
   | { demo: 'triple' | 'inference' | 'query' | 'model' | 'mapping' | 'shape' }
   | { refs: { title: string; url: string }[] }
+  | { lab: { text: string; href: string; cta: string } }
   | { table: { head: string[]; rows: string[][] } }
   | { see: { slug: string; note: string }[] };
 export type Part = 'basics' | 'representation' | 'design';
@@ -142,6 +143,7 @@ const ko: Lesson[] = [
     blocks: [
       { p: '그래프에 질문하는 방법은 트리플 모양 그대로입니다. 모르는 자리를 `?x` 같은 변수로 비워 두면, 그 자리에 들어갈 수 있는 것을 모두 찾아 줍니다.' },
       { demo: 'query' },
+      { lab: { text: '고양이 예시 대신 진짜 온톨로지에 같은 방식으로 물어볼 수 있습니다. PROV-O를 실험실에 불러와 패턴을 바꿔 보세요.', href: '/lab?load=prov-o&tab=query', cta: 'PROV-O에 직접 질문하기' } },
       { h: '온톨로지끼리 이어지는 세 가지 방식' },
       { table: { head: ['방식', '뜻', '이 사이트에서 보이는 곳'], rows: [
         ['가져오기 (owl:imports)', '다른 온톨로지 전체를 포함한다고 선언', '관계 목록의 "가져오기"'],
@@ -272,6 +274,7 @@ const en: Lesson[] = [
     blocks: [
       { p: 'A question to a graph has the same shape as a triple. Leave the unknown position as a variable such as `?x`, and you get back everything that fits there.' },
       { demo: 'query' },
+      { lab: { text: 'You can ask a real ontology the same way. Load PROV-O into the lab and change the pattern.', href: '/lab?load=prov-o&tab=query', cta: 'Query PROV-O yourself' } },
       { h: 'Three ways ontologies connect' },
       { table: { head: ['Way', 'Meaning', 'Where this site shows it'], rows: [
         ['Import (owl:imports)', 'Declares that another ontology is included in full', '"Imports" in the relation list'],

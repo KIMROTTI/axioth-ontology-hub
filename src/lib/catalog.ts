@@ -6,7 +6,7 @@ const memo = <T,>(fn: () => Promise<T>) => { let p: Promise<T> | null = null; re
 
 export type Check = { requestedUrl: string | null; finalUrl: string | null; status: 'not_checked' | 'fetched' | 'parsed' | 'failed' | 'unsupported' | 'blocked'; format: string | null; sha256: string | null; size: number | null; checkedAt: string | null; parser: string | null; error: string | null; note: string | null };
 export type Resource = {
-  slug: string; source: 'curated' | 'obo' | 'lov' | 'bioregistry'; bioregistryUrl?: string; alsoIn?: string[]; lovStats?: { reusedByVocabularies: number | null; reusedByDatasets: number | null }; lovUrl?: string; kind: string; name: string; prefix: string; namespace: string; domain: string; tags: string[];
+  slug: string; source: 'curated' | 'obo' | 'lov' | 'bioregistry' | 'tib' | 'aberowl'; reported?: { classes: number; properties: number; source: string } | null; bioregistryUrl?: string; alsoIn?: string[]; lovStats?: { reusedByVocabularies: number | null; reusedByDatasets: number | null }; lovUrl?: string; kind: string; name: string; prefix: string; namespace: string; domain: string; tags: string[];
   status: string; replacedBy?: string | null; description: string | null; descriptionSource: string | null; fileTitle: string | null; summaryKo: string | null;
   homepage: string | null; spec: string | null; standard: string | null; repository: string | null;
   license: { label: string; url: string | null; basis: string } | null;
@@ -17,7 +17,8 @@ export type Resource = {
 };
 export type Publication = { slug: string; kind: 'paper' | 'standard'; title: string; url: string; doi: string | null; year: number | null; authors: string[]; venue: string | null; verifiedBy: string; about?: string };
 export type Relation = { from: string; to: string; type: string; evidence: string; basis: string; checkedAt: string; count?: number; examples?: string[] };
-export type Catalog = { generatedAt: string; sources: { id: string; label: string; url: string | null }[]; resources: Resource[]; publications: Publication[]; relations: Relation[]; collections: { slug: string; members: string[] }[] };
+export type Catalog = { generatedAt: string; sources: { id: string; label: string; url: string | null }[]; resources: Resource[]; publications: Publication[]; relations: Relation[]; collections: { slug: string; members: string[] }[]; repos?: Record<string, RepoInfo> };
+export type RepoInfo = { description: string | null; license: string | null; pushedAt: string | null; archived: boolean; fullName: string };
 export type Term = { iri: string; own: boolean; label: string; labels: Record<string, string>; comment: string | null; deprecated?: boolean; parents: string[]; kind?: string; domain?: string[]; range?: string[]; rel?: [string, string][] };
 export type Terms = { slug: string; classes: Term[]; properties: Term[] };
 export type Sim = { id: string; score: number; shared: string[] };
@@ -42,7 +43,7 @@ export const getTerms = async (slug: string): Promise<Terms | null> => {
 };
 
 export const isFlagged = (r: { status: string }) => !['active', 'listed'].includes(r.status);
-export const BASIS_OF: Record<string, string> = { curated: 'curated', obo: 'obo_registry', lov: 'lov', bioregistry: 'bioregistry' };
+export const BASIS_OF: Record<string, string> = { curated: 'curated', obo: 'obo_registry', lov: 'lov', bioregistry: 'bioregistry', tib: 'tib', aberowl: 'aberowl' };
 export const ONTO_RELATIONS = ['imports', 'depends_on', 'reuses_terms'];
 export const PUB_RELATIONS = ['introduces', 'specifies', 'registry_publication', 'related_publication'];
 

@@ -65,6 +65,8 @@ export async function mapData(t: T, withSim: boolean): Promise<{ nodes: MapNode[
     layoutCache.set(withSim, pos);
   }
   for (const n of nodes) Object.assign(n, pos.get(n.id));
+  // 홈의 배경 지도는 장식에 가까우므로, 다른 것과 연결된 온톨로지만 보내 페이지를 가볍게 한다.
+  if (!withSim) return { nodes: nodes.filter((n) => n.deg > 0), links, areas };
   return { nodes, links, areas };
 }
 

@@ -69,7 +69,7 @@ export default async function Ontologies({ params, searchParams }: Props) {
           <select name="domain" defaultValue={sp.domain || ''}><option value="">{t('filter.all')}</option>{domains.map(([d, label]) => <option key={d} value={d}>{label}</option>)}</select>
         </label>
         <label>{t('filter.source')}
-          <select name="source" defaultValue={sp.source || ''}><option value="">{t('filter.all')}</option><option value="curated">{t('source.curated')}</option><option value="obo">{t('source.obo')}</option><option value="lov">{t('source.lov')}</option><option value="bioregistry">{t('source.bioregistry')}</option></select>
+          <select name="source" defaultValue={sp.source || ''}><option value="">{t('filter.all')}</option><option value="curated">{t('source.curated')}</option><option value="obo">{t('source.obo')}</option><option value="lov">{t('source.lov')}</option><option value="bioregistry">{t('source.bioregistry')}</option><option value="tib">{t('source.tib')}</option><option value="aberowl">{t('source.aberowl')}</option></select>
         </label>
         <label>{t('filter.definition')}
           <select name="def" defaultValue={sp.def || ''}><option value="">{t('filter.all')}</option><option value="parsed">{t('filter.parsedOnly')}</option></select>
@@ -96,6 +96,7 @@ export default async function Ontologies({ params, searchParams }: Props) {
               <div className="side">
                 {r.stats && <span className="mono">{t('stats.short', { classes: r.stats.classes, properties: r.stats.properties })}</span>}
                 {r.stats && <span className="split" aria-hidden="true"><i className="a" style={{ flex: Math.log10(r.stats.classes + 1) + 0.1 }} /><i className="b" style={{ flex: Math.log10(r.stats.properties + 1) + 0.1 }} /></span>}
+                {!r.stats && r.reported && <span className="mono">{t('reported.short', { classes: r.reported.classes })}</span>}
                 {relCount.get(r.slug) ? <span>{t('list.connections', { count: relCount.get(r.slug)! })}</span> : null}
                 <CompareToggle slug={r.slug} add={t('compare.add')} remove={t('compare.remove')} full={t('compare.full')} />
               </div>

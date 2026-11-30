@@ -10,9 +10,9 @@
 
 ## 할 수 있는 것
 
-- **카탈로그 탐색**: 온톨로지·어휘 약 1,880개를 분야, 수집원, 라이선스 표기, 파싱 상태로 검색하고 걸러 봅니다.
-- **근거 있는 연결 보기**: 정의 파일과 레지스트리에서 뽑은 관계 약 13,700건(가져오기, 의존, 용어 재사용)을 출처와 함께 보여 줍니다.
-- **한눈에 읽기**: 정의 파일을 파싱한 약 1,580개에 대해 중심 클래스, 예시 문장, 클래스 계층 트리, 클래스 그래프를 제공합니다.
+- **카탈로그 탐색**: 온톨로지·어휘 약 2,630개를 분야, 수집원, 라이선스 표기, 파싱 상태로 검색하고 걸러 봅니다.
+- **근거 있는 연결 보기**: 정의 파일과 레지스트리에서 뽑은 관계 약 17,800건(가져오기, 의존, 용어 재사용)을 출처와 함께 보여 줍니다.
+- **한눈에 읽기**: 정의 파일을 파싱한 약 2,060개에 대해 중심 클래스, 예시 문장, 클래스 계층 트리, 클래스 그래프를 제공합니다.
 - **지도**: 온톨로지 하나가 점 하나이고 53개 분야로 모여 있습니다. 분야를 고르면 그 분야의 온톨로지와 키워드가 나옵니다.
 - **실험실에서 내 온톨로지 분석하기**: Turtle 파일을 붙여 넣으면 같은 읽기·트리·그래프와 함께, 카탈로그의 어떤 온톨로지를 이미 가져다 쓰는지 알려 줍니다. 트리플 패턴으로 질문하고 Turtle·N-Triples·TriG·N-Quads로 변환할 수 있습니다. 파싱은 [N3.js](https://github.com/rdfjs/N3.js)로 브라우저 안에서 합니다.
 - **설명으로 검색**: 이름 대신 문장을 넣으면 설명이 비슷한 온톨로지를 목록에 덧붙여 보여 줍니다.
@@ -37,7 +37,7 @@
 git clone https://github.com/KIMROTTI/axioth-ontology-hub.git
 cd axioth-ontology-hub
 npm install
-npm run ingest     # 카탈로그를 data/ 에 수집 (약 10분, 네트워크 필요)
+npm run ingest     # 카탈로그를 data/ 에 수집 (약 25분, 네트워크 필요)
 npm run dev        # http://localhost:3000
 ```
 
@@ -54,11 +54,14 @@ npm run dev        # http://localhost:3000
 | `--skip-lov-files` | LOV 메타데이터만 받고 보관 파일은 파싱하지 않음 |
 | `--skip-bioregistry` | Bioregistry 전체를 건너뜀 |
 | `--skip-bioregistry-files` | Bioregistry 메타데이터만 받고 정의 파일은 파싱하지 않음 |
+| `--skip-tib`, `--skip-tib-files` | TIB Terminology Service 전체, 또는 정의 파일만 건너뜀 |
+| `--skip-aberowl`, `--skip-aberowl-files` | AberOWL 전체, 또는 미러 파일만 건너뜀 |
+| `--skip-github` | GitHub API로 저장소 정보를 조회하지 않음 |
 
 메타데이터만으로 빠르게 처음 돌려 보려면:
 
 ```bash
-npm run ingest -- --skip-obo-files --skip-lov-files --skip-bioregistry-files
+npm run ingest -- --skip-obo-files --skip-lov-files --skip-bioregistry-files --skip-tib-files --skip-aberowl-files
 ```
 
 수집기는 HTTP(S)로만 받고, 내부 주소를 거부하며, 리다이렉트 횟수를 제한하고, 파일당 12MB에서 멈춥니다. 받은 것을 실행하지 않습니다.
@@ -70,6 +73,9 @@ npm run ingest -- --skip-obo-files --skip-lov-files --skip-bioregistry-files
 | [OBO Foundry 레지스트리](https://obofoundry.org) | 생명과학 온톨로지의 메타데이터, 문헌, 저장소, 의존 관계 |
 | [Linked Open Vocabularies](https://lov.linkeddata.es/dataset/lov/) | 범용 어휘, 키워드, 재사용 집계, 보관된 버전 파일 |
 | [Bioregistry](https://bioregistry.io) | 정의 파일이 있는 추가 온톨로지와 문헌·저장소·라이선스 |
+| [TIB Terminology Service](https://terminology.tib.eu/ts/) | 공학·재료·화학·건축 분야 온톨로지와 라이선스·저장소 |
+| [AberOWL](http://aber-owl.net/) | 다른 포털의 생의학 온톨로지 미러와 보고된 클래스 수 |
+| [GitHub API](https://docs.github.com/en/rest) | 저장소 설명, 라이선스, 최근 변경일 (토큰이 있을 때만) |
 | [Crossref](https://www.crossref.org) | 시드 파일에 적은 DOI의 서지정보 |
 | 발행처의 정의 파일 | 클래스, 속성, 버전, 라이선스 표기 |
 
@@ -82,6 +88,7 @@ npm run ingest -- --skip-obo-files --skip-lov-files --skip-bioregistry-files
 - 클래스·속성 수는 파일에 직접 적힌 것만 센 값입니다. 가져오기와 추론은 포함하지 않습니다.
 - 파싱하지 않은 파일은 미확인으로 표시하고, 실패는 이유와 함께 기록합니다.
 - Crossref에서 확인되지 않은 DOI는 등록하지 않습니다.
+- 파일을 파싱하지 못했지만 레지스트리가 규모를 알려 주는 경우, 그 수치는 직접 센 값이 아니라 보고된 값으로 표시합니다.
 - 레지스트리가 준 것보다 잘게 나눈 분야는 키워드 규칙으로 붙인 것입니다. 편의를 위한 것이며 공식 분류가 아닙니다.
 
 ## 구성
@@ -115,7 +122,8 @@ Next.js(App Router), React, d3-force, N3.js로 만들었습니다. 데이터는 
 - 유사도(설명으로 검색, 유사도 후보)는 영어 단어 기준이며 약한 신호입니다.
 - 12MB를 넘는 정의 파일과, Turtle·RDF/XML 이외의 형식은 파싱하지 않습니다.
 - 실험실은 Turtle, TriG, N-Triples, N-Quads만 읽고 RDF/XML과 JSON-LD는 읽지 못합니다.
-- BioPortal과 AgroPortal은 아직 연결하지 않았습니다. 둘 다 API 키가 필요합니다.
+- BioPortal과 AgroPortal은 아직 연결하지 않았습니다. 둘 다 API 키가 필요합니다. 수집원 전체와 각각 필요한 것은 `docs/data-sources.md` 에 있습니다.
+- 저장소 정보는 `GITHUB_TOKEN` 에 GitHub 토큰이 있어야 조회합니다. 없으면 그 단계를 건너뜁니다.
 - 기획 문서에 있는 편집·검토 절차, 자료 제안 양식, 버전 이력은 아직 없습니다.
 
 ## 기여하기

@@ -10,6 +10,7 @@ import { Parser as N3Parser } from 'n3';
 import { RdfXmlParser } from 'rdfxml-streaming-parser';
 import { buildIndex } from './similarity.mjs';
 import { extract, NS } from './extract.mjs';
+import { classifyDomain } from './domains.mjs';
 import net from 'node:net';
 import { gunzipSync } from 'node:zlib';
 
@@ -37,11 +38,11 @@ async function assertPublic(u) {
   const addrs = isIP(host) ? [{ address: host }] : await lookup(host, { all: true });
   if (addrs.some((a) => isPrivateAddress(a.address))) throw new Error('blocked: internal address');
 }
-async function safeFetch(u, accept) {
+async function safeFetch(u, accept, extraHeaders = {}) {
   let url = u;
   for (let hop = 0; hop < 6; hop++) {
     await assertPublic(url);
-    const res = await fetch(url, { redirect: 'manual', headers: { accept, 'user-agent': UA }, signal: AbortSignal.timeout(120000) });
+    const res = await fetch(url, { redirect: 'manual', headers: { accept, 'user-agent': UA, ...extraHeaders }, signal: AbortSignal.timeout(120000) });
     if (res.status >= 300 && res.status < 400 && res.headers.get('location')) {
       url = new URL(res.headers.get('location'), url).href;
       continue;
@@ -81,6 +82,7 @@ async function parseAny(buf, baseIRI) {
   const text = buf.toString('utf8');
   // 외부 엔터티·DOCTYPE로 원격 자원을 끌어오지 않는다: 파서는 네트워크 접근을 하지 않는다.
   const head = text.slice(0, 2000).trimStart();
+  if ((/<Ontology[\s>]/.test(head) && !head.includes('<rdf:RDF')) || /^(Prefix|Ontology)\s*\(/m.test(head) || /^Prefix:\s/m.test(head)) throw new Error('unsupported: OWL syntax other than RDF (OWL/XML, functional or Manchester)');
   const looksXml = head.startsWith('<?xml') || /^<(rdf:RDF|!DOCTYPE|!--)/.test(head) || head.includes('<rdf:RDF');
   const order = looksXml ? ['rdfxml', 'turtle'] : ['turtle', 'rdfxml'];
   let lastErr;
@@ -122,7 +124,7 @@ async function fetchDefinition(urls, namespace, note) {
       break;
     } catch (e) {
       attempt.error = String(e.message).slice(0, 200);
-      attempt.status = attempt.error.startsWith('blocked') ? 'blocked' : 'failed';
+      attempt.status = attempt.error.startsWith('blocked') ? 'blocked' : attempt.error.includes('unsupported:') ? 'unsupported' : 'failed';
       attempt.format = null;
       attempt.parser = null;
     }
@@ -138,16 +140,19 @@ const statsOf = (ex) => {
   };
 };
 // 화면용 용어 파일은 크기를 제한한다. 통계는 자르기 전의 전체 값이다.
-function trimTerms(ex, maxClasses = 1500) {
+function trimTerms(ex, maxClasses = 500) {
   const deg = new Map();
   for (const c of ex.classes) for (const p of c.parents) { deg.set(c.iri, (deg.get(c.iri) || 0) + 1); deg.set(p, (deg.get(p) || 0) + 1); }
   for (const p of ex.properties) for (const i of [...(p.domain || []), ...(p.range || [])]) deg.set(i, (deg.get(i) || 0) + 1);
   const own = ex.classes.filter((c) => c.own && !c.deprecated).sort((a, b) => (deg.get(b.iri) || 0) - (deg.get(a.iri) || 0)).slice(0, maxClasses);
   const need = new Set(own.slice(0, 200).flatMap((c) => c.parents));
   const ext = ex.classes.filter((c) => !c.own && need.has(c.iri)).slice(0, 300);
-  const short = (t) => ({ ...t, comment: t.comment ? t.comment.slice(0, 320) : null });
-  return { classes: [...own, ...ext].map(short), properties: ex.properties.filter((p) => !p.deprecated).slice(0, 600).map(short) };
+  const short = (t) => ({ ...t, comment: t.comment ? t.comment.slice(0, 200) : null, ...(t.rel ? { rel: t.rel.slice(0, 12) } : {}) });
+  return { classes: [...own, ...ext].map(short), properties: ex.properties.filter((p) => !p.deprecated).slice(0, 300).map(short) };
 }
+
+const normNs = (u) => String(u).toLowerCase().replace(/^https?:\/\/(www\.)?/, '').replace(/[#/]+$/, '');
+const normName = (n) => String(n).toLowerCase().replace(/\b(the|ontology|vocabulary|of|for|and)\b/g, '').replace(/[^a-z0-9]+/g, '');
 
 async function main() {
   const seed = JSON.parse(await readFile(path.join(ROOT, 'content/seeds/curated.json'), 'utf8'));
@@ -189,7 +194,7 @@ async function main() {
     resources.push(res);
     if (ex) {
       refsBySlug.set(r.slug, ex);
-      await writeFile(path.join(DATA, 'terms', `${r.slug}.json`), JSON.stringify({ slug: r.slug, ...trimTerms(ex, 3000) }));
+      await writeFile(path.join(DATA, 'terms', `${r.slug}.json`), JSON.stringify({ slug: r.slug, ...trimTerms(ex, 1200) }));
     }
     if (r.standard) {
       const p = addPub({ slug: `std-${r.slug}`, kind: 'standard', title: `${r.name} (${r.standard})`, url: r.spec, doi: null, year: null, authors: [], venue: r.standard, verifiedBy: 'curated' });
@@ -413,15 +418,6 @@ async function main() {
       const lovByPrefix = new Map(resources.filter((r) => r.source === 'lov').map((r) => [r.prefix.toLowerCase(), r]));
       const oboByPrefix = new Map(resources.filter((r) => r.source === 'obo').map((r) => [r.prefix.toLowerCase(), r]));
       const takenSlugs = new Set(resources.map((r) => r.slug));
-      const DOMAIN_RULES = [
-        ['agriculture', /agricultur|botany|plant|crop/], ['iot-built', /\biot\b|digital planning and construction|civil engineering|building/],
-        ['engineering-materials', /engineering|material|battery|batteries|nfdi4ing|nfdi-matwerk|nfdi4energy|energy|worldavatar|manufactur|physics/],
-        ['chemistry-and-biochemistry', /chemi|nfdi4cat|compound|reaction|small molecule/], ['environment', /earth science|environment|\bess\b|geolog|ocean|cryosphere|hydrosphere|climate|realm|phenomena/],
-        ['health', /disease|medicine|health|clinical|drug|diagnosis/], ['phenotype', /phenotype|trait/], ['diet-metabolomics-and-nutrition', /\bfood\b|nutrition|metabol/],
-        ['biological-systems', /gene|genom|protein|sequence|pathway|life science|biolog|biomedical|cell/], ['publishing-academia', /\bloc\b|bibliograph|librar|bibliometric|educational|education|metascience/],
-        ['metadata-catalog', /metadata|registry|repository|fair data/], ['space-time', /geograph|\btime\b|\bspace\b/], ['society-government', /economic|government|legal|\blaw\b/],
-        ['core-semantic-web', /semantic web|\brdf\b|w3c rec|computer science|\bw3\b/],
-      ];
       const pickUrl = (v) => { const d = v.download_owl || v.download_rdf; return typeof d === 'string' ? d : d?.url || null; };
       const queue = [];
       let added = 0, merged = 0, skipped = 0, pubsAdded = 0;
@@ -443,7 +439,7 @@ async function main() {
           const kw = (v.keywords || []).join(' | ').toLowerCase();
           // 키워드로 못 정하면 이름과 설명에서 같은 규칙을 한 번 더 적용한다.
           const text = `${v.name || ''} ${v.description || ''}`.toLowerCase();
-          const domain = DOMAIN_RULES.find(([, re]) => re.test(kw))?.[0] || DOMAIN_RULES.find(([, re]) => re.test(text))?.[0] || 'unclassified';
+          const domain = classifyDomain(kw, text);
           const supported = !/\.(zip|gz|nq|nt|jsonld|json|obo)(\?|$)/i.test(url);
           target = {
             slug, source: 'bioregistry', kind: 'ontology', name: v.name || prefix, prefix: v.preferred_prefix || prefix, namespace: ns || url,
@@ -517,6 +513,172 @@ async function main() {
     }
   }
 
+  // 여러 수집 단계가 함께 쓰는 정의 파일 처리: 받아서 파싱하고, 용어 파일과 관계 계산용 자료를 남긴다.
+  const parseFiles = async (queue, concurrency, label, note) => {
+    const byNs = new Map(resources.map((r) => [normNs(r.namespace), r]));
+    let done = 0;
+    const worker = async () => {
+      for (let r = queue.shift(); r; r = queue.shift()) {
+        const { attempt, ex } = await fetchDefinition([r.check.requestedUrl], r.namespace, note);
+        r.check = attempt;
+        if (attempt.format && r.distributions[0]) r.distributions[0].format = attempt.format;
+        if (ex) {
+          // 네임스페이스를 모르거나 맞지 않으면, 파일에서 가장 많이 쓰인 네임스페이스 중 다른 자원의 것이 아닌 것을 쓴다.
+          if (!ex.classes.some((c) => c.own) && !ex.properties.some((p) => p.own)) {
+            const count = new Map();
+            for (const t of [...ex.classes, ...ex.properties]) { const n = t.iri.match(/^http:\/\/purl\.obolibrary\.org\/obo\/[A-Za-z]+_/)?.[0] ?? t.iri.replace(/[^#/]*$/, ''); count.set(n, (count.get(n) || 0) + 1); }
+            const best = [...count].filter(([n]) => { const o = byNs.get(normNs(n)); return (!o || o === r) && !/w3\.org\/(1999|2000|2002|2004)\//.test(n); }).sort((a, b) => b[1] - a[1])[0]?.[0];
+            if (best) { r.namespace = best; byNs.set(normNs(best), r); for (const t of [...ex.classes, ...ex.properties]) t.own = t.iri.startsWith(best); }
+          }
+          r.stats = statsOf(ex);
+          const h = ex.header;
+          if (h) {
+            r.version = { info: h.versionInfo || r.version?.info || null, iri: h.versionIri, modified: h.modified };
+            r.ontologyIri = h.ontologyIri;
+            if (h.license && r.license?.basis !== 'definition_file') r.license = { label: h.license, url: /^https?:/.test(h.license) ? h.license : null, basis: 'definition_file' };
+            if (!r.description && h.description) { r.description = h.description.trim(); r.descriptionSource = 'definition_file'; }
+          }
+          await writeFile(path.join(DATA, 'terms', `${r.slug}.json`), JSON.stringify({ slug: r.slug, ...trimTerms(ex) }));
+          refsBySlug.set(r.slug, { header: h, refs: ex.refs, classes: ex.classes.filter((c) => c.own).slice(0, 300), properties: ex.properties.filter((p) => p.own).slice(0, 100) });
+        }
+        if (++done % 100 === 0) console.error(`${label} files ${done}`);
+      }
+    };
+    await Promise.all(Array.from({ length: concurrency }, worker));
+  };
+  const blank = (url) => ({ requestedUrl: url, finalUrl: null, status: 'not_checked', format: null, sha256: null, size: null, checkedAt: null, parser: null, error: null, note: null });
+  const fileStatus = (source) => { const st = {}; for (const r of resources) if (r.source === source) st[r.check.status] = (st[r.check.status] || 0) + 1; return JSON.stringify(st); };
+
+  // 3-e) TIB Terminology Service: 공학·화학·건축 등 분야의 온톨로지. 네임스페이스나 이름이 같은 기존 자원과는 합친다.
+  if (!process.argv.includes('--skip-tib')) {
+    try {
+      const { buf, finalUrl } = await safeFetch('https://api.terminology.tib.eu/api/ontologies?size=500', 'application/json');
+      const list = JSON.parse(buf.toString('utf8'))._embedded?.ontologies || [];
+      const byNs = new Map(resources.map((r) => [normNs(r.namespace), r]));
+      const byName = new Map(resources.map((r) => [normName(r.name), r]));
+      const taken = new Set(resources.map((r) => r.slug));
+      const queue = [];
+      let added = 0, merged = 0;
+      for (const o of list) {
+        const c = o.config || {};
+        if (!c.title) continue;
+        const uris = (c.baseUris || o.baseUris || []).filter(Boolean);
+        const reported = o.numberOfTerms ? { classes: o.numberOfTerms, properties: o.numberOfProperties || 0, source: 'tib' } : null;
+        const license = c.license?.url || c.license?.label ? { label: c.license.label || c.license.url, url: c.license.url || null, basis: 'tib' } : null;
+        const target = uris.map((u) => byNs.get(normNs(u))).find(Boolean) || byName.get(normName(c.title));
+        const tibUrl = `https://terminology.tib.eu/ts/ontologies/${c.id}`;
+        if (target) {
+          target.alsoIn = [...new Set([...(target.alsoIn || []), 'tib'])];
+          if (!target.stats && !target.reported && reported) target.reported = reported;
+          if (!target.repository && c.repoUrl) target.repository = c.repoUrl;
+          if (!target.license && license) target.license = license;
+          if (!target.description && c.description) { target.description = c.description; target.descriptionSource = 'tib'; }
+          merged++;
+          continue;
+        }
+        const cls = (c.classifications || []).flatMap((x) => Object.values(x).flat());
+        let slug = slugify(c.id);
+        if (taken.has(slug)) slug = `tib-${slug}`;
+        if (taken.has(slug)) continue;
+        taken.add(slug);
+        const url = c.fileLocation && /^https?:/.test(c.fileLocation) ? c.fileLocation : null;
+        const res = {
+          slug, source: 'tib', kind: c.isSkos ? 'vocabulary' : 'ontology', name: c.title, prefix: c.preferredPrefix || c.id, namespace: uris[0] || url || tibUrl,
+          domain: classifyDomain(cls.join(' | '), `${c.title} ${c.description || ''}`), tags: cls.slice(0, 8), status: 'listed',
+          description: c.description || null, descriptionSource: c.description ? 'tib' : null, fileTitle: null, summaryKo: null,
+          homepage: c.homepage || null, spec: null, standard: null, repository: c.repoUrl || null, license,
+          version: o.version ? { info: String(o.version), iri: c.versionIri || null, modified: null } : null, ontologyIri: null,
+          distributions: url ? [{ title: 'Definition file', url, format: 'unknown' }] : [], check: blank(url), stats: null, reported,
+          links: [], contact: null, usages: [], registryUrl: tibUrl,
+        };
+        resources.push(res);
+        for (const u of uris) byNs.set(normNs(u), res);
+        byName.set(normName(c.title), res);
+        if (url && !/\.(zip|gz|nq|nt|jsonld|json|obo)(\?|$)/i.test(url)) queue.push(res); else if (url) res.check.status = 'unsupported';
+        added++;
+      }
+      log.push(`tib: ${added} added, ${merged} merged, from ${finalUrl}`);
+      if (!process.argv.includes('--skip-tib-files')) { await parseFiles(queue, 4, 'tib', null); log.push(`tib files: ${fileStatus('tib')}`); }
+    } catch (e) {
+      log.push(`tib failed: ${e.message}`);
+    }
+  }
+
+  // 3-f) AberOWL: BioPortal 등에 등록된 생의학 온톨로지의 공개 미러. 용어 수를 함께 알려 준다.
+  if (!process.argv.includes('--skip-aberowl')) {
+    try {
+      const { buf, finalUrl } = await safeFetch('http://aber-owl.net/api/ontology/?format=json', 'application/json');
+      const list = JSON.parse(buf.toString('utf8'));
+      const byKey = new Map();
+      for (const r of resources) { byKey.set(r.slug.toLowerCase(), r); byKey.set(r.prefix.toLowerCase(), r); }
+      const byName = new Map(resources.map((r) => [normName(r.name), r]));
+      const taken = new Set(resources.map((r) => r.slug));
+      const queue = [];
+      let added = 0, merged = 0;
+      for (const o of list) {
+        const sub = o.submission || {};
+        if (!o.acronym || !o.name) continue;
+        const reported = sub.nb_classes ? { classes: sub.nb_classes, properties: sub.nb_properties || 0, source: 'aberowl' } : null;
+        const aberUrl = `http://aber-owl.net/ontology/${o.acronym}/`;
+        // 약칭이 같아도 다른 온톨로지일 수 있으므로, 생명과학 수집원에서 온 자원이거나 이름까지 같을 때만 합친다.
+        const k = byKey.get(o.acronym.toLowerCase());
+        const target = (k && (['obo', 'bioregistry'].includes(k.source) || normName(k.name) === normName(o.name)) ? k : null) || byName.get(normName(o.name));
+        if (target) {
+          target.alsoIn = [...new Set([...(target.alsoIn || []), 'aberowl'])];
+          if (!target.stats && !target.reported && reported) target.reported = reported;
+          if (!target.description && sub.description) { target.description = sub.description; target.descriptionSource = 'aberowl'; }
+          if (!target.homepage && sub.home_page) target.homepage = sub.home_page;
+          merged++;
+          continue;
+        }
+        let slug = slugify(o.acronym);
+        if (taken.has(slug)) slug = `ao-${slug}`;
+        if (taken.has(slug)) continue;
+        taken.add(slug);
+        const url = sub.download_url ? `http://aber-owl.net/${sub.download_url}` : null;
+        const res = {
+          slug, source: 'aberowl', kind: 'ontology', name: o.name, prefix: o.acronym, namespace: url || aberUrl,
+          domain: classifyDomain((o.topics || []).join(' | '), `${o.name} ${sub.description || ''}`), tags: (o.topics || []).slice(0, 8), status: 'listed',
+          description: sub.description || null, descriptionSource: sub.description ? 'aberowl' : null, fileTitle: null, summaryKo: null,
+          homepage: sub.home_page || null, spec: null, standard: null, repository: null, license: null,
+          version: sub.version ? { info: String(sub.version), iri: null, modified: null } : null, ontologyIri: null,
+          distributions: url ? [{ title: 'AberOWL mirror', url, format: 'unknown' }] : [], check: blank(url), stats: null, reported,
+          links: [], contact: null, usages: [], registryUrl: aberUrl,
+        };
+        resources.push(res);
+        byName.set(normName(o.name), res);
+        // 클래스가 아주 많은 파일은 크기 한도(12MB)를 넘으므로 받지 않고, 보고된 용어 수만 보여 준다.
+        if (url && (sub.nb_classes || 0) < 40000) queue.push(res);
+        added++;
+      }
+      log.push(`aberowl: ${added} added, ${merged} merged, from ${finalUrl}`);
+      if (!process.argv.includes('--skip-aberowl-files')) { await parseFiles(queue, 3, 'aberowl', 'aberowl_mirror'); log.push(`aberowl files: ${fileStatus('aberowl')}`); }
+    } catch (e) {
+      log.push(`aberowl failed: ${e.message}`);
+    }
+  }
+
+  // 3-g) GitHub: 저장소 설명·라이선스·최근 변경일. 토큰이 있을 때만 조회한다 (없으면 시간당 60회 제한에 걸린다).
+  const repos = {};
+  const ghToken = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
+  if (ghToken && !process.argv.includes('--skip-github')) {
+    const urls = [...new Set(resources.map((r) => r.repository).filter((u) => /^https?:\/\/github\.com\/[^/]+\/[^/]+/.test(u || '')).map((u) => u.replace(/\/$/, '').replace(/\.git$/, '')))];
+    let ok = 0, failed = 0;
+    const worker = async () => {
+      for (let u = urls.shift(); u; u = urls.shift()) {
+        const [, owner, name] = u.match(/github\.com\/([^/]+)\/([^/#?]+)/);
+        try {
+          const { buf } = await safeFetch(`https://api.github.com/repos/${owner}/${name}`, 'application/vnd.github+json', { authorization: `Bearer ${ghToken}` });
+          const d = JSON.parse(buf.toString('utf8'));
+          repos[u] = { description: d.description || null, license: d.license?.spdx_id && d.license.spdx_id !== 'NOASSERTION' ? d.license.spdx_id : null, pushedAt: d.pushed_at || null, archived: !!d.archived, fullName: d.full_name || `${owner}/${name}` };
+          ok++;
+        } catch { failed++; }
+      }
+    };
+    await Promise.all(Array.from({ length: 5 }, worker));
+    log.push(`github: ${ok} repositories described, ${failed} failed`);
+  } else log.push('github: skipped (no token)');
+
   // 4) 파싱 결과에서 imports·용어 재사용 관계 도출
   const nsIndex = resources.filter((r) => r.source !== 'obo').map((r) => [r.namespace, r.slug]);
   const resolveIri = (iri) => {
@@ -579,8 +741,11 @@ async function main() {
       { id: 'crossref', label: 'Crossref REST API', url: 'https://api.crossref.org' },
       { id: 'lov', label: 'Linked Open Vocabularies (LOV)', url: 'https://lov.linkeddata.es/dataset/lov/' },
       { id: 'bioregistry', label: 'Bioregistry', url: 'https://bioregistry.io' },
+      { id: 'tib', label: 'TIB Terminology Service', url: 'https://terminology.tib.eu/ts/' },
+      { id: 'aberowl', label: 'AberOWL', url: 'http://aber-owl.net/' },
+      { id: 'github', label: 'GitHub API', url: 'https://api.github.com' },
     ],
-    resources, publications: [...publications.values()], relations, collections: seed.collections,
+    resources, publications: [...publications.values()], relations, collections: seed.collections, repos,
   };
   await writeFile(path.join(DATA, 'catalog.json'), JSON.stringify(catalog));
   await writeFile(path.join(DATA, 'similar.json'), JSON.stringify(similar));

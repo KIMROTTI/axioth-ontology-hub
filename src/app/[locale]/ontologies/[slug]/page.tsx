@@ -60,6 +60,7 @@ export default async function OntologyDetail({ params }: Props) {
     ...sim.ontologies.slice(0, 5).map((s) => ({ id: s.id, label: cat.bySlug.get(s.id)?.prefix ?? s.id, href: `/${locale}/ontologies/${s.id}`, group: 'candidate' })),
   ].filter((v, i, a) => a.findIndex((w) => w.id === v.id) === i);
   const c = r.check;
+  const repo = r.repository ? cat.repos?.[r.repository.replace(/\/$/, '').replace(/\.git$/, '')] : undefined;
 
   return (
     <div className="wrap">
@@ -88,6 +89,7 @@ export default async function OntologyDetail({ params }: Props) {
         <div><dt>{t('field.steward')}</dt><dd>{r.standard || r.contact || <span className="muted">{t('common.unregistered')}</span>}</dd></div>
         <div><dt>{t('field.check')}</dt><dd>{t(`check.${c.status}`)}{c.checkedAt && <span className="small muted"> · {formatDate(c.checkedAt, locale)}</span>}</dd></div>
         <div><dt>{t('field.source')}</dt><dd>{t(`source.${r.source}`)}</dd></div>
+        {!r.stats && r.reported && <div className="wide"><dt>{t('field.reported')}</dt><dd>{t('reported.value', { classes: r.reported.classes, properties: r.reported.properties, source: t(`source.${r.reported.source}`) })}</dd></div>}
         {r.alsoIn?.length ? <div><dt>{t('field.alsoIn')}</dt><dd>{r.alsoIn.map((x) => t(`source.${x}`)).join(', ')}</dd></div> : null}
         {r.lovStats && r.lovStats.reusedByVocabularies !== null && <div><dt>{t('field.lovReuse')}</dt><dd>{t('lov.reuse', { vocabs: r.lovStats.reusedByVocabularies, datasets: r.lovStats.reusedByDatasets ?? 0 })}</dd></div>}
       </dl>
@@ -265,7 +267,7 @@ export default async function OntologyDetail({ params }: Props) {
             <thead><tr><th>{t('files.title')}</th><th>{t('files.format')}</th><th>{t('files.location')}</th></tr></thead>
             <tbody>
               {r.distributions.map((d) => <tr key={d.url}><td>{d.title}</td><td>{d.format === 'unknown' ? t('common.unverified') : d.format}</td><td><a className="mono" href={d.url} rel="noopener noreferrer">{d.url}</a></td></tr>)}
-              {r.repository && <tr><td>{t('resource.repository')}</td><td>—</td><td><a className="mono" href={r.repository} rel="noopener noreferrer">{r.repository}</a></td></tr>}
+              {r.repository && <tr><td>{t('resource.repository')}</td><td>—</td><td><a className="mono" href={r.repository} rel="noopener noreferrer">{r.repository}</a>{repo && <><br /><span className="small muted">{[repo.license ? t('repo.license', { license: repo.license }) : null, repo.pushedAt ? t('repo.pushed', { date: formatDate(repo.pushedAt, locale) }) : null, repo.archived ? t('repo.archived') : null].filter(Boolean).join(' · ')}</span></>}</td></tr>}
             </tbody>
           </table>
         </div>
@@ -288,7 +290,7 @@ export default async function OntologyDetail({ params }: Props) {
             <ul className="rows" style={{ marginTop: 8 }}>{r.usages.map((u, i) => <li key={i}><div><a className="mono" href={u.user} rel="noopener noreferrer">{u.user}</a>{u.description && <p className="desc small" lang="en">{u.description}</p>}</div></li>)}</ul>
           </>
         )}
-        {r.registryUrl && <p className="small" style={{ marginTop: 14 }}><Ext href={r.registryUrl}>{t(r.source === 'lov' ? 'files.registryPageLov' : r.source === 'bioregistry' ? 'files.registryPageBioregistry' : 'files.registryPage')}</Ext></p>}
+        {r.registryUrl && <p className="small" style={{ marginTop: 14 }}><Ext href={r.registryUrl}>{r.source === 'lov' ? t('files.registryPageLov') : r.source === 'bioregistry' ? t('files.registryPageBioregistry') : r.source === 'obo' ? t('files.registryPage') : t('files.registryAt', { source: t(`source.${r.source}`) })}</Ext></p>}
         {r.bioregistryUrl && <p className="small"><Ext href={r.bioregistryUrl}>{t('files.registryPageBioregistry')}</Ext></p>}
         {r.source !== 'lov' && r.lovUrl && <p className="small"><Ext href={r.lovUrl}>{t('files.registryPageLov')}</Ext></p>}
       </section>
