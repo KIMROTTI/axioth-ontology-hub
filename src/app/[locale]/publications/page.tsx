@@ -1,15 +1,22 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { norm, PUB_RELATIONS } from '@/lib/catalog';
+import { getCatalog, norm, PUB_RELATIONS } from '@/lib/catalog';
 import { getT, isLocale } from '@/lib/i18n';
+import { pageMeta } from '@/lib/site';
 import { CatalogueTabs, Pager, pageContext, qs } from '@/lib/view';
 
 type SP = { q?: string; kind?: string; page?: string };
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<SP> };
 const PER = 30;
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { locale } = await params;
-  return isLocale(locale) ? { title: (await getT(locale))('nav.publications') } : {};
+  if (!isLocale(locale)) return {};
+  const t = await getT(locale);
+  // 검색·필터·쪽 번호가 붙은 화면은 색인하지 않고 기본 목록을 대표 주소로 둔다.
+  const cat = await getCatalog();
+  const sp = await searchParams;
+  const filtered = Object.entries(sp).some(([k, v]) => v && !(k === 'page' && Number(v) <= 1));
+  return pageMeta({ locale, path: '/publications', title: t('nav.publications'), description: t('meta.publications', { count: cat.publications.length }), noindex: filtered });
 }
 
 export default async function Publications({ params, searchParams }: Props) {

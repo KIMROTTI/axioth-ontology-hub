@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import LayerArt from '@/components/LayerArt';
 import OntologyMap from '@/components/OntologyMap';
@@ -6,6 +7,8 @@ import { domainColor } from '@/lib/domains';
 import { EXAMPLES } from '../../../content/examples';
 import { LESSONS } from '../../../content/learn';
 import { mapData, mapStrings } from '@/lib/mapdata';
+import { getT, isLocale } from '@/lib/i18n';
+import { abs, JsonLd, pageMeta, PUBLISHER, SITE_NAME } from '@/lib/site';
 import { domainLabel, pageContext } from '@/lib/view';
 
 // 세 가지 쓰임을 한눈에 보여 주는 작은 그림. 색은 테마 변수를 따른다.
@@ -45,6 +48,13 @@ function Art({ kind }: { kind: 'find' | 'connect' | 'read' }) {
   );
 }
 
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  if (!isLocale(locale)) return {};
+  const t = await getT(locale);
+  return pageMeta({ locale, title: `${SITE_NAME} — ${t('site.tagline')}`, description: t('site.description'), absoluteTitle: true });
+}
+
 export default async function Home({ params }: { params: Promise<{ locale: string }> }) {
   const { locale, t, cat } = await pageContext(params);
   const { nodes, links, areas } = await mapData(t, false);
@@ -59,6 +69,14 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   const n = (v: number) => v.toLocaleString(locale);
   return (
     <>
+      <JsonLd data={{
+        '@context': 'https://schema.org', '@type': 'WebSite', name: SITE_NAME, url: abs(`/${locale}`), inLanguage: locale, description: t('site.description'), publisher: PUBLISHER,
+        potentialAction: { '@type': 'SearchAction', target: { '@type': 'EntryPoint', urlTemplate: abs(`/${locale}/ontologies?q={search_term_string}`) }, 'query-input': 'required name=search_term_string' },
+      }} />
+      <JsonLd data={{
+        '@context': 'https://schema.org', '@type': 'DataCatalog', name: SITE_NAME, url: abs(`/${locale}`), description: t('site.description'), dateModified: cat.generatedAt.slice(0, 10), publisher: PUBLISHER,
+        keywords: ['ontology', 'vocabulary', 'RDF', 'OWL', 'SKOS', 'SHACL', 'knowledge graph', 'linked data'],
+      }} />
       <section className="hero gridbg">
         <div className="wrap">
           <Link className="pill" href={`/${locale}/ontologies`}><span className="dot" style={{ background: 'var(--ok)', margin: 0 }} /><b>{t('home.badge', { count: cat.resources.length })}</b></Link>

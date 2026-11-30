@@ -4,6 +4,7 @@ import { EXAMPLES, FLOWS } from '../../../../content/examples';
 import CaseFlow from '@/components/CaseFlow';
 import { norm } from '@/lib/catalog';
 import { getT, isLocale } from '@/lib/i18n';
+import { abs, breadcrumb, JsonLd, pageMeta, PUBLISHER, WRITTEN_LOCALES } from '@/lib/site';
 import { LOCALE_NAMES } from '@/lib/locales';
 import { Pager, pageContext, qs } from '@/lib/view';
 
@@ -12,7 +13,9 @@ type Props = { params: Promise<{ locale: string }>; searchParams: Promise<SP> };
 const PER = 15;
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
-  return isLocale(locale) ? { title: (await getT(locale))('nav.examples') } : {};
+  if (!isLocale(locale)) return {};
+  const t = await getT(locale);
+  return pageMeta({ locale, path: '/examples', title: t('examples.title'), description: t('examples.lede'), locales: WRITTEN_LOCALES });
 }
 
 export default async function Examples({ params, searchParams }: Props) {
@@ -35,6 +38,11 @@ export default async function Examples({ params, searchParams }: Props) {
   const host = (u: string) => u.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
   return (
     <div className="wrap">
+      <JsonLd data={{
+        '@context': 'https://schema.org', '@type': 'ItemList', name: t('examples.title'), description: t('examples.lede'), url: abs(`/${lang}/examples`), numberOfItems: cases.length,
+        itemListElement: cases.map((c, i) => ({ '@type': 'ListItem', position: i + 1, item: { '@type': 'CreativeWork', name: c.name, description: `${c.built} ${c.meaning}`, creator: c.who, url: abs(`/${lang}/examples#${c.slug}`), sameAs: c.links[0]?.url, inLanguage: lang } })),
+      }} />
+      <JsonLd data={breadcrumb([['Axioth Ontology Hub', `/${locale}`], [t('examples.title'), `/${locale}/examples`]])} />
       <div className="page-head"><h1>{t('examples.title')}</h1><p>{t('examples.lede')}</p></div>
       {locale !== lang && <p className="notice">{t('translation.fallback', { language: LOCALE_NAMES[lang] })}</p>}
       <p className="notice">{t('examples.note')} {t('examples.artNote')}</p>

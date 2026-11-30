@@ -2,13 +2,16 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getSimilarityIndex, ONTO_RELATIONS, PUB_RELATIONS, type Resource } from '@/lib/catalog';
 import { getT, isLocale } from '@/lib/i18n';
+import { pageMeta } from '@/lib/site';
 import { domainLabel, pageContext } from '@/lib/view';
 import { score } from '../../../../scripts/ingest/similarity.mjs';
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ ids?: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
-  return isLocale(locale) ? { title: (await getT(locale))('resource.compare') } : {};
+  if (!isLocale(locale)) return {};
+  const t = await getT(locale);
+  return pageMeta({ locale, path: '/compare', title: t('resource.compare'), description: t('compare.lede'), noindex: true });
 }
 
 export default async function Compare({ params, searchParams }: Props) {

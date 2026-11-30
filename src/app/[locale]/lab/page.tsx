@@ -1,12 +1,15 @@
 import type { Metadata } from 'next';
 import LabAnalyzer from '@/components/LabAnalyzer';
 import { getT, isLocale } from '@/lib/i18n';
+import { abs, JsonLd, pageMeta, PUBLISHER } from '@/lib/site';
 import { pageContext } from '@/lib/view';
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ sample?: string; load?: string; tab?: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
-  return isLocale(locale) ? { title: (await getT(locale))('lab.title') } : {};
+  if (!isLocale(locale)) return {};
+  const t = await getT(locale);
+  return pageMeta({ locale, path: '/lab', title: t('lab.title'), description: t('lab.lede') });
 }
 
 export default async function Lab({ params, searchParams }: Props) {
@@ -28,6 +31,14 @@ export default async function Lab({ params, searchParams }: Props) {
   };
   return (
     <div className="wrap">
+      <JsonLd data={{
+        '@context': 'https://schema.org', '@type': 'WebApplication', name: t('lab.title'), description: t('lab.lede'), url: abs(`/${locale}/lab`), applicationCategory: 'DeveloperApplication', operatingSystem: 'Any',
+        offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' }, featureList: [t('lab.how2.body'), t('lab.how3.body'), t('lab.howMore')], publisher: PUBLISHER,
+      }} />
+      <JsonLd data={{
+        '@context': 'https://schema.org', '@type': 'FAQPage',
+        mainEntity: ['formats', 'none', 'count', 'match', 'limits'].map((k) => ({ '@type': 'Question', name: t(`lab.faq.${k}.q`), acceptedAnswer: { '@type': 'Answer', text: t(`lab.faq.${k}.a`) } })),
+      }} />
       <div className="page-head"><h1>{t('lab.title')}</h1><p>{t('lab.lede')}</p></div>
       <section aria-label={t('lab.howTitle')} style={{ marginTop: 20 }}>
         <div className="cells">

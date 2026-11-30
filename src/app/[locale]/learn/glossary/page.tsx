@@ -4,13 +4,16 @@ import { GLOSSARY } from '../../../../../content/glossary';
 import { LESSONS } from '../../../../../content/learn';
 import GlossaryList from '@/components/GlossaryList';
 import { getT, isLocale } from '@/lib/i18n';
+import { abs, breadcrumb, JsonLd, pageMeta, PUBLISHER, WRITTEN_LOCALES } from '@/lib/site';
 import { LOCALE_NAMES } from '@/lib/locales';
 import { pageContext } from '@/lib/view';
 
 type Props = { params: Promise<{ locale: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
-  return isLocale(locale) ? { title: (await getT(locale))('glossary.title') } : {};
+  if (!isLocale(locale)) return {};
+  const t = await getT(locale);
+  return pageMeta({ locale, path: '/learn/glossary', title: t('glossary.title'), description: t('glossary.lede'), locales: WRITTEN_LOCALES });
 }
 
 export default async function Glossary({ params }: Props) {
@@ -26,6 +29,11 @@ export default async function Glossary({ params }: Props) {
   }));
   return (
     <div className="wrap">
+      <JsonLd data={{
+        '@context': 'https://schema.org', '@type': 'DefinedTermSet', name: t('glossary.title'), description: t('glossary.lede'), url: abs(`/${lang}/learn/glossary`), inLanguage: lang, publisher: PUBLISHER,
+        hasDefinedTerm: GLOSSARY[lang].flatMap((g) => g.entries.map(([term, alt, def]) => ({ '@type': 'DefinedTerm', name: term, alternateName: alt || undefined, description: def.replace(/`/g, '') }))),
+      }} />
+      <JsonLd data={breadcrumb([['Axioth Ontology Hub', `/${locale}`], [t('learn.title'), `/${locale}/learn`], [t('glossary.title'), `/${locale}/learn/glossary`]])} />
       <div className="page-head">
         <p className="crumbs"><Link href={`/${locale}/learn`}>{t('learn.title')}</Link> / {t('learn.part.glossary')}</p>
         {locale !== lang && <p className="notice">{t('translation.fallback', { language: LOCALE_NAMES[lang] })}</p>}

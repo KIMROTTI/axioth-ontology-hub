@@ -6,6 +6,7 @@ import EgoGraph, { type EgoItem } from '@/components/EgoGraph';
 import TermGraph from '@/components/TermGraph';
 import { getCatalog, getSimilar, getTerms, isFlagged, ONTO_RELATIONS, PUB_RELATIONS, repoName, termLabel } from '@/lib/catalog';
 import { formatDate, getT, isLocale } from '@/lib/i18n';
+import { abs, breadcrumb, JsonLd, pageMeta } from '@/lib/site';
 import { analyzeTerms, ClassTree } from '@/lib/termviews';
 import { Description, domainLabel, Ext, or, pageContext } from '@/lib/view';
 
@@ -16,7 +17,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, slug } = await params;
   const r = (await getCatalog()).bySlug.get(slug);
   if (!r || !isLocale(locale)) return {};
-  return { title: `${r.name} (${r.prefix})`, description: (locale === 'ko' && r.summaryKo) || r.description || undefined };
+  const t = await getT(locale);
+  // 설명이 없는 항목도 검색 결과에 무엇인지 드러나도록 분야·규모로 문장을 만든다.
+  const facts = [t(`kind.${r.kind}`), t(`domain.${r.domain}`) || r.domain, r.stats ? t('stats.short', { classes: r.stats.classes, properties: r.stats.properties }) : null].filter(Boolean).join(' · ');
+  const text = (locale === 'ko' && r.summaryKo) || r.description;
+  return pageMeta({ locale, path: `/ontologies/${slug}`, title: `${r.name} (${r.prefix})`, description: text ? `${text} ${facts}` : `${r.name}: ${facts}`, type: 'article' });
 }
 
 export default async function OntologyDetail({ params }: Props) {
@@ -58,6 +63,15 @@ export default async function OntologyDetail({ params }: Props) {
 
   return (
     <div className="wrap">
+      <JsonLd data={{
+        '@context': 'https://schema.org', '@type': 'DefinedTermSet', '@id': abs(`/${locale}/ontologies/${r.slug}`), name: r.name, alternateName: r.prefix, identifier: r.namespace,
+        description: (locale === 'ko' && r.summaryKo) || r.description || undefined, url: abs(`/${locale}/ontologies/${r.slug}`), inLanguage: 'en',
+        sameAs: [r.homepage, r.repository, r.ontologyIri].filter(Boolean), license: r.license?.url || r.license?.label, version: r.version?.info || undefined,
+        about: domainLabel(t, r.domain), dateModified: (r.check.checkedAt || cat.generatedAt).slice(0, 10), includedInDataCatalog: { '@type': 'DataCatalog', name: 'Axioth Ontology Hub', url: abs(`/${locale}`) },
+        citation: pubs.slice(0, 5).map((x) => { const p = cat.pubBySlug.get(x.from.slice(4))!; return { '@type': 'ScholarlyArticle', name: p.title, url: p.url }; }),
+        hasDefinedTerm: reading ? [...new Map([...reading.hubs, ...reading.roots].map((h) => [h.iri, h])).values()].slice(0, 12).map((h) => ({ '@type': 'DefinedTerm', name: h.label, termCode: h.iri.replace(r.namespace, `${r.prefix}:`), url: h.iri, description: h.comment || undefined })) : undefined,
+      }} />
+      <JsonLd data={breadcrumb([['Axioth Ontology Hub', `/${locale}`], [t('nav.ontologies'), `/${locale}/ontologies`], [r.name, `/${locale}/ontologies/${r.slug}`]])} />
       <div className="page-head">
         <p className="crumbs"><Link href={`/${locale}/ontologies`}>{t('nav.ontologies')}</Link> / <span className="mono">{r.prefix}</span></p>
         <h1 lang="en">{r.name}</h1>

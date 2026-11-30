@@ -535,6 +535,16 @@ M.update({
 M.update({
  "examples.artNote": ["The pictures are diagrams of how each case works, not screenshots of the services.", "图片是说明各案例工作原理的示意图，并非这些服务的截图。", "図は各事例の仕組みを示した模式図であり、サービスの画面ではありません。", "그림은 각 사례의 원리를 그린 도식이며 해당 서비스의 실제 화면이 아닙니다."],
 })
+M.update({
+ "footer.github": ["Source on GitHub", "GitHub 源代码", "GitHub のソースコード", "GitHub 소스 코드"],
+ "footer.contact": ["Contact", "联系", "お問い合わせ", "문의"],
+})
+M.update({
+ "meta.ontologies": ["Browse {count} public ontologies and vocabularies collected from OBO Foundry, Linked Open Vocabularies and Bioregistry. Filter by field, source, licence and parsing status.", "浏览从 OBO Foundry、Linked Open Vocabularies 和 Bioregistry 收集的 {count} 个公开本体与词表，可按领域、来源、许可证和解析状态筛选。", "OBO Foundry・Linked Open Vocabularies・Bioregistry から集めた {count} 件の公開オントロジー・語彙を、分野・収集元・ライセンス・解析状況で絞り込んで探せます。", "OBO Foundry, Linked Open Vocabularies, Bioregistry에서 모은 공개 온톨로지·어휘 {count}개를 분야, 수집원, 라이선스 표기, 파싱 상태로 걸러 찾습니다."],
+ "meta.publications": ["{count} papers and standards linked to public ontologies, with authors, year, DOI and the ontologies each one describes.", "与公开本体相关联的 {count} 篇论文与标准，含作者、年份、DOI 以及各自所述的本体。", "公開オントロジーに関連付けられた論文・標準 {count} 件。著者、発行年、DOI、対象のオントロジーを確認できます。", "공개 온톨로지와 연결된 논문·표준 {count}건. 저자, 연도, DOI와 각 문헌이 다루는 온톨로지를 함께 보여 줍니다."],
+ "meta.tools": ["{count} source repositories where public ontologies are maintained, each linked to the ontologies it publishes.", "维护公开本体的 {count} 个源代码仓库，并关联到各自发布的本体。", "公開オントロジーが管理されているソースリポジトリ {count} 件。それぞれが公開するオントロジーにリンクしています。", "공개 온톨로지가 관리되는 소스 저장소 {count}곳. 저장소마다 배포하는 온톨로지와 연결해 보여 줍니다."],
+ "meta.map": ["An interactive map of {count} public ontologies grouped by field, showing which ones import, depend on or reuse terms from which.", "{count} 个公开本体的交互式关系图，按领域分组，展示导入、依赖和术语复用关系。", "{count} 件の公開オントロジーを分野ごとにまとめたインタラクティブマップ。インポート・依存・用語再利用の関係を表示します。", "공개 온톨로지 {count}개를 분야별로 모은 인터랙티브 지도. 어떤 온톨로지가 어떤 것을 가져오고, 의존하고, 용어를 재사용하는지 보여 줍니다."],
+})
 for code, v in DOMAINS.items():
     M[f"domain.{code}"] = v
 

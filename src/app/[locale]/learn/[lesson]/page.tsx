@@ -5,14 +5,16 @@ import { Fragment } from 'react';
 import { LESSONS, type Block } from '../../../../../content/learn';
 import { InferenceDemo, QueryDemo, TripleDemo } from '@/components/LearnDemos';
 import { MappingDemo, ModelDemo, ShapeDemo } from '@/components/LearnDemos2';
+import { isLocale } from '@/lib/i18n';
 import { LOCALE_NAMES } from '@/lib/locales';
+import { abs, breadcrumb, JsonLd, pageMeta, PUBLISHER, WRITTEN_LOCALES } from '@/lib/site';
 import { pageContext } from '@/lib/view';
 
 type Props = { params: Promise<{ locale: string; lesson: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, lesson } = await params;
   const l = LESSONS[locale === 'ko' ? 'ko' : 'en'].find((x) => x.slug === lesson);
-  return l ? { title: l.title, description: l.summary } : {};
+  return l && isLocale(locale) ? pageMeta({ locale, path: `/learn/${lesson}`, title: l.title, description: `${l.summary} ${(l.blocks.find((b) => 'p' in b) as { p: string } | undefined)?.p.replace(/`/g, '') ?? ''}`, locales: WRITTEN_LOCALES, type: 'article' }) : {};
 }
 
 const inline = (s: string) => s.split('`').map((part, i) => (i % 2 ? <code key={i}>{part}</code> : <Fragment key={i}>{part}</Fragment>));
@@ -54,6 +56,13 @@ export default async function LessonPage({ params }: Props) {
   };
   return (
     <div className="wrap">
+      <JsonLd data={{
+        '@context': 'https://schema.org', '@type': ['LearningResource', 'Article'], name: l.title, headline: l.title, description: l.summary, inLanguage: lang, url: abs(`/${lang}/learn/${l.slug}`),
+        learningResourceType: 'lesson', educationalLevel: 'beginner', position: idx + 1, author: PUBLISHER, publisher: PUBLISHER,
+        isPartOf: { '@type': 'Course', name: t('learn.title'), url: abs(`/${lang}/learn`) },
+        citation: l.blocks.flatMap((b) => ('refs' in b ? b.refs.map((r) => ({ '@type': 'CreativeWork', name: r.title, url: r.url })) : [])),
+      }} />
+      <JsonLd data={breadcrumb([['Axioth Ontology Hub', `/${locale}`], [t('learn.title'), `/${locale}/learn`], [l.title, `/${locale}/learn/${l.slug}`]])} />
       <div className="page-head">
         <p className="crumbs"><Link href={`/${locale}/learn`}>{t('learn.title')}</Link> / {l.part ? `${t(`learn.part.${l.part}`)} · ` : ''}{t('learn.step', { n: idx + 1, total: list.length })}</p>
         {locale !== lang && <p className="notice">{t('translation.fallback', { language: LOCALE_NAMES[lang] })}</p>}

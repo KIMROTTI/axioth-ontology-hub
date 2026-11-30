@@ -3,12 +3,19 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import EgoGraph, { type EgoItem } from '@/components/EgoGraph';
 import { getCatalog, getSimilar, PUB_RELATIONS } from '@/lib/catalog';
+import { isLocale } from '@/lib/i18n';
+import { abs, breadcrumb, JsonLd, pageMeta } from '@/lib/site';
 import { domainLabel, pageContext } from '@/lib/view';
 
 type Props = { params: Promise<{ locale: string; slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const p = (await getCatalog()).pubBySlug.get((await params).slug);
-  return p ? { title: p.title } : {};
+  const { locale, slug } = await params;
+  const cat = await getCatalog();
+  const p = cat.pubBySlug.get(slug);
+  if (!p || !isLocale(locale)) return {};
+  const linked = cat.relations.filter((r) => r.from === `pub:${slug}`).map((r) => cat.bySlug.get(r.to)?.name).filter(Boolean);
+  const description = [[p.authors.slice(0, 3).join(', '), p.venue, p.year].filter(Boolean).join(' · '), linked.length ? linked.slice(0, 4).join(', ') : null].filter(Boolean).join(' — ');
+  return pageMeta({ locale, path: `/publications/${slug}`, title: p.title, description: description || p.title, type: 'article' });
 }
 
 export default async function PublicationDetail({ params }: Props) {
@@ -24,6 +31,13 @@ export default async function PublicationDetail({ params }: Props) {
   ];
   return (
     <div className="wrap">
+      <JsonLd data={{
+        '@context': 'https://schema.org', '@type': p.kind === 'standard' ? 'TechArticle' : 'ScholarlyArticle', name: p.title, headline: p.title, url: abs(`/${locale}/publications/${p.slug}`), sameAs: p.url,
+        identifier: p.doi ? { '@type': 'PropertyValue', propertyID: 'DOI', value: p.doi } : undefined, datePublished: p.year ? String(p.year) : undefined,
+        author: p.authors.length ? p.authors.map((name) => ({ '@type': 'Person', name })) : undefined, isPartOf: p.venue ? { '@type': 'Periodical', name: p.venue } : undefined,
+        about: rels.map((r) => ({ '@type': 'DefinedTermSet', name: cat.bySlug.get(r.to)?.name, url: abs(`/${locale}/ontologies/${r.to}`) })),
+      }} />
+      <JsonLd data={breadcrumb([['Axioth Ontology Hub', `/${locale}`], [t('nav.publications'), `/${locale}/publications`], [p.title, `/${locale}/publications/${p.slug}`]])} />
       <div className="page-head">
         <p className="crumbs"><Link href={`/${locale}/publications`}>{t('nav.publications')}</Link></p>
         <h1 lang="en" style={{ fontSize: 'clamp(1.4rem, 2.6vw, 2rem)' }}>{p.title}</h1>

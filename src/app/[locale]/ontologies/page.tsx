@@ -1,18 +1,25 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CompareToggle } from '@/components/Compare';
-import { getSimilarityIndex, isFlagged, matches, ONTO_RELATIONS, PUB_RELATIONS } from '@/lib/catalog';
+import { getCatalog, getSimilarityIndex, isFlagged, matches, ONTO_RELATIONS, PUB_RELATIONS } from '@/lib/catalog';
 import { rank, vectorize } from '../../../../scripts/ingest/similarity.mjs';
 import { getT, isLocale } from '@/lib/i18n';
+import { abs, breadcrumb, JsonLd, pageMeta } from '@/lib/site';
 import { CatalogueTabs, Description, domainLabel, Pager, pageContext, qs, ResourceTags } from '@/lib/view';
 
 type SP = { q?: string; domain?: string; source?: string; def?: string; status?: string; sort?: string; page?: string };
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<SP> };
 const PER = 20;
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { locale } = await params;
-  return isLocale(locale) ? { title: (await getT(locale))('nav.ontologies') } : {};
+  if (!isLocale(locale)) return {};
+  const t = await getT(locale);
+  // 검색·필터·쪽 번호가 붙은 화면은 색인하지 않고 기본 목록을 대표 주소로 둔다.
+  const cat = await getCatalog();
+  const sp = await searchParams;
+  const filtered = Object.entries(sp).some(([k, v]) => v && !(k === 'page' && Number(v) <= 1));
+  return pageMeta({ locale, path: '/ontologies', title: t('nav.ontologies'), description: t('meta.ontologies', { count: cat.resources.length }), noindex: filtered });
 }
 
 export default async function Ontologies({ params, searchParams }: Props) {
@@ -46,6 +53,11 @@ export default async function Ontologies({ params, searchParams }: Props) {
   const domains = [...new Set(cat.resources.map((r) => r.domain))].map((d) => [d, domainLabel(t, d)] as const).sort((a, b) => collator.compare(a[1], b[1]));
   return (
     <div className="wrap">
+      <JsonLd data={{
+        '@context': 'https://schema.org', '@type': 'CollectionPage', name: t('nav.ontologies'), url: abs(`/${locale}/ontologies`), description: t('meta.ontologies', { count: cat.resources.length }),
+        mainEntity: { '@type': 'ItemList', numberOfItems: list.length, itemListElement: list.slice((page - 1) * PER, page * PER).map(({ r }, i) => ({ '@type': 'ListItem', position: (page - 1) * PER + i + 1, name: r.name, url: abs(`/${locale}/ontologies/${r.slug}`) })) },
+      }} />
+      <JsonLd data={breadcrumb([['Axioth Ontology Hub', `/${locale}`], [t('nav.ontologies'), `/${locale}/ontologies`]])} />
       <div style={{ paddingTop: 28 }}><CatalogueTabs locale={locale} t={t} current="ontologies" /></div>
       <div className="page-head" style={{ paddingTop: 28 }}>
         <h1>{t('nav.ontologies')}</h1>

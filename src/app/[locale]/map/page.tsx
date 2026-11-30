@@ -1,13 +1,17 @@
 import type { Metadata } from 'next';
 import OntologyMap from '@/components/OntologyMap';
+import { getCatalog } from '@/lib/catalog';
 import { getT, isLocale } from '@/lib/i18n';
+import { pageMeta } from '@/lib/site';
 import { mapData, mapStrings } from '@/lib/mapdata';
 import { pageContext } from '@/lib/view';
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ area?: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
-  return isLocale(locale) ? { title: (await getT(locale))('nav.map') } : {};
+  if (!isLocale(locale)) return {};
+  const t = await getT(locale);
+  return pageMeta({ locale, path: '/map', title: t('map.title'), description: t('meta.map', { count: (await getCatalog()).resources.length }) });
 }
 
 export default async function MapPage({ params, searchParams }: Props) {

@@ -3,13 +3,16 @@ import Link from 'next/link';
 import { GLOSSARY } from '../../../../content/glossary';
 import { LESSONS, PARTS } from '../../../../content/learn';
 import { getT, isLocale } from '@/lib/i18n';
+import { abs, breadcrumb, JsonLd, pageMeta, PUBLISHER, WRITTEN_LOCALES } from '@/lib/site';
 import { LOCALE_NAMES } from '@/lib/locales';
 import { pageContext } from '@/lib/view';
 
 type Props = { params: Promise<{ locale: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
-  return isLocale(locale) ? { title: (await getT(locale))('learn.title') } : {};
+  if (!isLocale(locale)) return {};
+  const t = await getT(locale);
+  return pageMeta({ locale, path: '/learn', title: t('learn.title'), description: t('learn.lede'), locales: WRITTEN_LOCALES });
 }
 
 export default async function Learn({ params }: Props) {
@@ -18,6 +21,11 @@ export default async function Learn({ params }: Props) {
   const glossary = GLOSSARY[lang];
   return (
     <div className="wrap">
+      <JsonLd data={{
+        '@context': 'https://schema.org', '@type': 'Course', name: t('learn.title'), description: t('learn.lede'), url: abs(`/${lang}/learn`), inLanguage: lang, provider: PUBLISHER, isAccessibleForFree: true,
+        hasPart: LESSONS[lang].map((l, i) => ({ '@type': 'LearningResource', position: i + 1, name: l.title, description: l.summary, url: abs(`/${lang}/learn/${l.slug}`) })),
+      }} />
+      <JsonLd data={breadcrumb([['Axioth Ontology Hub', `/${locale}`], [t('learn.title'), `/${locale}/learn`]])} />
       <div className="page-head"><h1>{t('learn.title')}</h1><p>{t('learn.lede')}</p></div>
       {locale !== lang && <p className="notice">{t('translation.fallback', { language: LOCALE_NAMES[lang] })}</p>}
       <section className="section" style={{ paddingTop: 40 }}>
