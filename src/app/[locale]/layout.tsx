@@ -12,6 +12,11 @@ import { LOCALES } from '@/lib/locales';
 
 type Props = { children: React.ReactNode; params: Promise<{ locale: string }> };
 
+// 네 언어의 경로를 빌드할 때 미리 만든다. 검색어처럼 요청마다 달라지는 값이 없는 화면(홈, 학습 등)은 정적으로 제공된다.
+export function generateStaticParams() {
+  return LOCALES.map((locale) => ({ locale }));
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) return {};
