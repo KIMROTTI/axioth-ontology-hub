@@ -1,0 +1,28 @@
+{
+  "name": "ontology-hub",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "ingest": "node scripts/ingest/run.mjs",
+    "validate:messages": "node scripts/validate/messages.mjs"
+  },
+  "dependencies": {
+    "d3-force": "^3.0.1",
+    "n3": "^2.13.12",
+    "next": "^16.4.6",
+    "rdfxml-streaming-parser": "^3.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/d3-force": "^3.0.10",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^7.0.2"
+  }
+}

@@ -1,0 +1,41 @@
+'use client';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
+
+type Item = { href: string; label: string; note: string };
+
+// 헤더의 "온톨로지" 묶음. 버튼으로 열고, 바깥 클릭·Esc·페이지 이동 시 닫힌다.
+export default function NavMenu({ label, items }: { label: string; items: Item[] }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const pathname = usePathname();
+  const active = items.some((i) => pathname.startsWith(i.href));
+  useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('pointerdown', onDown); document.removeEventListener('keydown', onKey); };
+  }, [open]);
+  return (
+    <div className="menu" ref={ref}>
+      <button type="button" className={active ? 'on' : undefined} aria-expanded={open} aria-haspopup="true" onClick={() => setOpen((v) => !v)}>
+        {label}
+        <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" style={{ transform: open ? 'rotate(180deg)' : undefined }}><path d="M1.5 3.5L5 7l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      </button>
+      {open && (
+        <div className="menu-pop">
+          {items.map((i) => (
+            <Link key={i.href} href={i.href} aria-current={pathname === i.href ? 'page' : undefined} onClick={() => setOpen(false)}>
+              <b>{i.label}</b>
+              <span>{i.note}</span>
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

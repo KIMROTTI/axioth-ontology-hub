@@ -1,0 +1,70 @@
+import 'server-only';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+// 데이터 파일은 실행 중 바뀌지 않으므로 프로세스에서 한 번만 읽어 둔다 (요청마다 다시 파싱하지 않는다).
+const memo = <T,>(fn: () => Promise<T>) => { let p: Promise<T> | null = null; return () => (p ??= fn()); };
+
+export type Check = { requestedUrl: string | null; finalUrl: string | null; status: 'not_checked' | 'fetched' | 'parsed' | 'failed' | 'unsupported' | 'blocked'; format: string | null; sha256: string | null; size: number | null; checkedAt: string | null; parser: string | null; error: string | null; note: string | null };
+export type Resource = {
+  slug: string; source: 'curated' | 'obo' | 'lov' | 'bioregistry'; bioregistryUrl?: string; alsoIn?: string[]; lovStats?: { reusedByVocabularies: number | null; reusedByDatasets: number | null }; lovUrl?: string; kind: string; name: string; prefix: string; namespace: string; domain: string; tags: string[];
+  status: string; replacedBy?: string | null; description: string | null; descriptionSource: string | null; fileTitle: string | null; summaryKo: string | null;
+  homepage: string | null; spec: string | null; standard: string | null; repository: string | null;
+  license: { label: string; url: string | null; basis: string } | null;
+  version: { info: string | null; iri: string | null; modified: string | null } | null; ontologyIri: string | null;
+  distributions: { title: string; url: string; format: string }[]; check: Check;
+  stats: { classes: number; properties: number; externalClasses: number; externalProperties: number; triples: number; basis: string } | null;
+  links: { title: string; url: string }[]; contact: string | null; usages: { user: string; description: string | null }[]; registryUrl?: string;
+};
+export type Publication = { slug: string; kind: 'paper' | 'standard'; title: string; url: string; doi: string | null; year: number | null; authors: string[]; venue: string | null; verifiedBy: string; about?: string };
+export type Relation = { from: string; to: string; type: string; evidence: string; basis: string; checkedAt: string; count?: number; examples?: string[] };
+export type Catalog = { generatedAt: string; sources: { id: string; label: string; url: string | null }[]; resources: Resource[]; publications: Publication[]; relations: Relation[]; collections: { slug: string; members: string[] }[] };
+export type Term = { iri: string; own: boolean; label: string; labels: Record<string, string>; comment: string | null; deprecated?: boolean; parents: string[]; kind?: string; domain?: string[]; range?: string[] };
+export type Terms = { slug: string; classes: Term[]; properties: Term[] };
+export type Sim = { id: string; score: number; shared: string[] };
+
+const readJson = async <T,>(rel: string): Promise<T> => JSON.parse(await readFile(path.join(process.cwd(), 'data', rel), 'utf8'));
+
+export const getCatalog = memo(async () => {
+  const c = await readJson<Catalog>('catalog.json');
+  const bySlug = new Map(c.resources.map((r) => [r.slug, r]));
+  const pubBySlug = new Map(c.publications.map((p) => [p.slug, p]));
+  return { ...c, bySlug, pubBySlug };
+});
+export const getSimilar = memo(() => readJson<Record<string, { ontologies: Sim[]; publications: Sim[] }>>('similar.json'));
+export const getSimilarityIndex = memo(() => readJson<{ idf: Record<string, number>; docs: { id: string; kind: string; vec: Record<string, number> }[] }>('similarity-index.json'));
+export const getTerms = async (slug: string): Promise<Terms | null> => {
+  if (!/^[a-z0-9-]+$/.test(slug)) return null;
+  try {
+    return await readJson<Terms>(`terms/${slug}.json`);
+  } catch {
+    return null;
+  }
+};
+
+export const isFlagged = (r: { status: string }) => !['active', 'listed'].includes(r.status);
+export const BASIS_OF: Record<string, string> = { curated: 'curated', obo: 'obo_registry', lov: 'lov', bioregistry: 'bioregistry' };
+export const ONTO_RELATIONS = ['imports', 'depends_on', 'reuses_terms'];
+export const PUB_RELATIONS = ['introduces', 'specifies', 'registry_publication', 'related_publication'];
+
+export { termLabel } from './termviews';
+
+export function repoName(url: string): string {
+  return url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+}
+
+// 검색용 정규화: 원문과 IRI에는 적용하지 않고 비교용 복제 문자열에만 적용한다 (7.8절).
+export function norm(s: string): string {
+  return s.normalize('NFKC').toLowerCase().replace(/\s+/g, '');
+}
+export function matches(r: Resource, q: string): number {
+  const n = norm(q);
+  if (!n) return 1;
+  if (norm(r.prefix) === n || norm(r.slug) === n) return 100;
+  if (norm(r.name).includes(n)) return 60;
+  if (norm(r.prefix).includes(n)) return 50;
+  if (r.namespace.toLowerCase().includes(q.trim().toLowerCase()) || (r.ontologyIri || '').toLowerCase().includes(q.trim().toLowerCase())) return 40;
+  if (norm(r.summaryKo || '').includes(n)) return 30;
+  if (norm(r.description || '').includes(n)) return 20;
+  if (r.tags.some((t) => norm(t).includes(n)) || norm(r.domain).includes(n)) return 10;
+  return 0;
+}

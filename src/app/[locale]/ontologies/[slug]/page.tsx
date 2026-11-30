@@ -1,0 +1,283 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { CompareToggle } from '@/components/Compare';
+import EgoGraph, { type EgoItem } from '@/components/EgoGraph';
+import TermGraph from '@/components/TermGraph';
+import { getCatalog, getSimilar, getTerms, isFlagged, ONTO_RELATIONS, PUB_RELATIONS, repoName, termLabel } from '@/lib/catalog';
+import { formatDate, getT, isLocale } from '@/lib/i18n';
+import { analyzeTerms, ClassTree } from '@/lib/termviews';
+import { Description, domainLabel, Ext, or, pageContext } from '@/lib/view';
+
+type Props = { params: Promise<{ locale: string; slug: string }> };
+const MAX_NODES = 110;
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { locale, slug } = await params;
+  const r = (await getCatalog()).bySlug.get(slug);
+  if (!r || !isLocale(locale)) return {};
+  return { title: `${r.name} (${r.prefix})`, description: (locale === 'ko' && r.summaryKo) || r.description || undefined };
+}
+
+export default async function OntologyDetail({ params }: Props) {
+  const { locale, t, cat } = await pageContext(params);
+  const { slug } = await params;
+  const r = cat.bySlug.get(slug);
+  if (!r) notFound();
+  const [terms, simAll] = await Promise.all([getTerms(slug), getSimilar()]);
+  const sim = simAll[slug] || { ontologies: [], publications: [] };
+  const out = cat.relations.filter((x) => x.from === slug && ONTO_RELATIONS.includes(x.type));
+  const inc = cat.relations.filter((x) => x.to === slug && ONTO_RELATIONS.includes(x.type));
+  const pubs = cat.relations.filter((x) => x.to === slug && PUB_RELATIONS.includes(x.type));
+  const name = (s: string) => cat.bySlug.get(s)?.name ?? s;
+
+  // 클래스 그래프와 "한눈에 읽기" 요약: 정의 파일에 직접 적힌 내용만 사용한다.
+  const c0 = r.check;
+  const views = terms ? analyzeTerms(terms, locale, MAX_NODES) : null;
+  const graph = views?.graph ?? null, reading = views?.reading ?? null, tree = views?.tree ?? [];
+  const group = (list: typeof out, key: 'to' | 'from') => {
+    const m = new Map<string, { types: Set<string>; count: number }>();
+    for (const x of list) { const g = m.get(x[key]) || { types: new Set<string>(), count: 0 }; g.types.add(x.type); g.count = Math.max(g.count, x.count || 0); m.set(x[key], g); }
+    return [...m].sort((a, b) => b[1].count - a[1].count);
+  };
+  const uses = group(out, 'to'), usedBy = group(inc, 'from');
+  const fetched = !!c0.sha256, parsedOk = c0.status === 'parsed';
+  const steps = [
+    { k: 'fetch', state: fetched ? 'done' : c0.status === 'not_checked' ? 'pending' : 'fail' },
+    { k: 'parse', state: parsedOk ? 'done' : fetched ? 'fail' : 'pending' },
+    { k: 'extract', state: r.stats ? 'done' : 'pending' },
+  ];
+  const ego: EgoItem[] = [
+    ...out.map((x) => ({ id: x.to, label: cat.bySlug.get(x.to)?.prefix ?? x.to, href: `/${locale}/ontologies/${x.to}`, group: 'ontology' })),
+    ...inc.map((x) => ({ id: x.from, label: cat.bySlug.get(x.from)?.prefix ?? x.from, href: `/${locale}/ontologies/${x.from}`, group: 'ontology' })),
+    ...pubs.map((x) => { const p = cat.pubBySlug.get(x.from.slice(4))!; return { id: x.from, label: p.title, href: `/${locale}/publications/${p.slug}`, group: 'publication' }; }),
+    ...(r.repository ? [{ id: 'repo', label: repoName(r.repository), href: null, group: 'repository' }] : []),
+    ...sim.ontologies.slice(0, 5).map((s) => ({ id: s.id, label: cat.bySlug.get(s.id)?.prefix ?? s.id, href: `/${locale}/ontologies/${s.id}`, group: 'candidate' })),
+  ].filter((v, i, a) => a.findIndex((w) => w.id === v.id) === i);
+  const c = r.check;
+
+  return (
+    <div className="wrap">
+      <div className="page-head">
+        <p className="crumbs"><Link href={`/${locale}/ontologies`}>{t('nav.ontologies')}</Link> / <span className="mono">{r.prefix}</span></p>
+        <h1 lang="en">{r.name}</h1>
+      </div>
+      {isFlagged(r) && <p className="notice">{or(t, `status.${r.status}.note`, r.status)}{r.replacedBy && <> <Link href={`/${locale}/ontologies/${r.replacedBy}`}>{t('status.replacedBy', { name: name(r.replacedBy) })}</Link></>}</p>}
+      <Description r={r} t={t} locale={locale} />
+
+      <dl className="titleblock">
+        <div className="wide"><dt>{t('field.namespace')}</dt><dd className="mono">{r.namespace}</dd></div>
+        <div><dt>{t('field.kind')}</dt><dd>{t(`kind.${r.kind}`)}</dd></div>
+        <div><dt>{t('field.domain')}</dt><dd><Link href={`/${locale}/ontologies?domain=${r.domain}`}>{domainLabel(t, r.domain)}</Link></dd></div>
+        <div><dt>{t('field.version')}</dt><dd>{r.version?.info || r.version?.iri ? <span lang="en">{r.version.info || r.version.iri}</span> : <span className="muted">{t('common.unverified')}</span>}</dd></div>
+        <div><dt>{t('field.license')}</dt><dd>{r.license ? <>{r.license.url ? <Ext href={r.license.url}>{r.license.label.replace(/^https?:\/\//, '').slice(0, 48)}</Ext> : <span lang="en">{r.license.label.slice(0, 80)}</span>} <span className="small muted">({t(`basis.${r.license.basis}`)})</span></> : <span className="muted">{t('resource.licenseUnknown')}</span>}</dd></div>
+        <div><dt>{t('field.steward')}</dt><dd>{r.standard || r.contact || <span className="muted">{t('common.unregistered')}</span>}</dd></div>
+        <div><dt>{t('field.check')}</dt><dd>{t(`check.${c.status}`)}{c.checkedAt && <span className="small muted"> · {formatDate(c.checkedAt, locale)}</span>}</dd></div>
+        <div><dt>{t('field.source')}</dt><dd>{t(`source.${r.source}`)}</dd></div>
+        {r.alsoIn?.length ? <div><dt>{t('field.alsoIn')}</dt><dd>{r.alsoIn.map((x) => t(`source.${x}`)).join(', ')}</dd></div> : null}
+        {r.lovStats && r.lovStats.reusedByVocabularies !== null && <div><dt>{t('field.lovReuse')}</dt><dd>{t('lov.reuse', { vocabs: r.lovStats.reusedByVocabularies, datasets: r.lovStats.reusedByDatasets ?? 0 })}</dd></div>}
+      </dl>
+      <div className="actions">
+        {r.homepage && <a className="btn" href={r.homepage} rel="noopener noreferrer">{t('resource.official')}</a>}
+        {r.distributions[0] && <a className="btn ghost" href={r.distributions[0].url} rel="noopener noreferrer">{t('resource.definitionFile')}</a>}
+        {r.repository && <a className="btn ghost" href={r.repository} rel="noopener noreferrer">{t('resource.repository')}</a>}
+        {terms && <Link className="btn ghost" href={`/${locale}/lab?load=${r.slug}&tab=query`}>{t('lab.askThis')}</Link>}
+        <CompareToggle slug={r.slug} add={t('compare.add')} remove={t('compare.remove')} full={t('compare.full')} />
+      </div>
+      <nav className="subnav" aria-label={t('detail.sections')}>
+        {reading && <a href="#reading">{t('detail.reading')}</a>}
+        {tree.length > 0 && <a href="#tree">{t('tree.title')}</a>}
+        {graph && <a href="#graph">{t('detail.graph')}</a>}
+        <a href="#relations">{t('detail.relations')}</a>
+        <a href="#similar">{t('detail.similar')}</a>
+        <a href="#publications">{t('detail.publications')}</a>
+        <a href="#files">{t('detail.files')}</a>
+      </nav>
+
+      {reading && r.stats && (
+        <section className="section" id="reading">
+          <h2>{t('detail.reading')}</h2>
+          <p className="section-note">{t('reading.note')}</p>
+          <dl className="figures">
+            <div><dt>{t('stats.classes')}</dt><dd>{r.stats.classes.toLocaleString(locale)}</dd></div>
+            <div><dt>{t('stats.properties')}</dt><dd>{r.stats.properties.toLocaleString(locale)}</dd></div>
+            <div><dt>{t('stats.triples')}</dt><dd>{r.stats.triples.toLocaleString(locale)}</dd></div>
+            <div><dt>{t('detail.relations')}</dt><dd>{(uses.length + usedBy.length).toLocaleString(locale)}</dd></div>
+            <div><dt>{t('detail.publications')}</dt><dd>{pubs.length.toLocaleString(locale)}</dd></div>
+          </dl>
+          <p className="small muted" style={{ marginTop: 6 }}>{t('stats.basis', { external: r.stats.externalClasses + r.stats.externalProperties })}</p>
+          <div className="cols" style={{ marginTop: 20 }}>
+            <div>
+              {reading.hubs.length > 0 && <><h3>{t('reading.hubs')}</h3><p className="small muted">{t('reading.hubsNote')}</p><div className="chips">{reading.hubs.map((h) => <span className="chip" key={h.iri} lang={termLabel(h, locale).lang}>{termLabel(h, locale).text}</span>)}</div></>}
+              {reading.roots.length > 0 && <><h3 style={{ marginTop: 20 }}>{t('reading.roots')}</h3><p className="small muted">{t('reading.rootsNote')}</p><div className="chips">{reading.roots.map((h) => <span className="chip" key={h.iri} lang={termLabel(h, locale).lang}>{termLabel(h, locale).text}</span>)}</div></>}
+            </div>
+            {reading.stmts.length > 0 && (
+              <div>
+                <h3>{t('reading.statements')}</h3>
+                <p className="small muted">{t('reading.statementsNote')}</p>
+                <ul className="stmts">{reading.stmts.map((s, i) => <li className="stmt" key={i}><span className="n">{s.s}</span><span className="p">{s.p}</span><span className="n">{s.o}</span></li>)}</ul>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      {tree.length > 0 && (
+        <section className="section" id="tree">
+          <h2>{t('tree.title')}</h2>
+          <p className="section-note">{t('tree.note')}</p>
+          <ClassTree tree={tree} more={(count) => t('tree.more', { count })} />
+        </section>
+      )}
+
+      {graph && graph.nodes.length > 0 && (
+        <section className="section" id="graph">
+          <h2>{t('detail.graph')}</h2>
+          <p className="section-note">{t('graph.note')}{graph.total > MAX_NODES && ` ${t('graph.truncated', { shown: MAX_NODES, total: graph.total })}`}</p>
+          <TermGraph nodes={graph.nodes} links={graph.links} strings={{ pick: t('graph.pick'), parents: t('graph.parents'), children: t('graph.children'), outgoing: t('graph.outgoing'), incoming: t('graph.incoming'), noDefinition: t('graph.noDefinition'), original: t('graph.original'), zoomIn: t('graph.zoomIn'), zoomOut: t('graph.zoomOut'), reset: t('graph.reset'), none: t('common.none') }} />
+          <p className="legend"><span><i className="ln" />{t('graph.legendSub')}</span><span><i className="ln dash" />{t('graph.legendProp')}</span></p>
+          {(['classes', 'properties'] as const).map((k) => {
+            const list = terms![k].filter((x) => x.own && !x.deprecated);
+            if (!list.length) return null;
+            return (
+              <details key={k} style={{ marginTop: 14 }}>
+                <summary>{t(`terms.${k}`, { count: list.length })}</summary>
+                <div className="termlist">
+                  <table>
+                    <thead><tr><th>{t('terms.term')}</th><th>{t('terms.definition')}</th></tr></thead>
+                    <tbody>{list.slice(0, 300).map((x) => <tr key={x.iri}><td><span lang={termLabel(x, locale).lang}>{termLabel(x, locale).text}</span><br /><span className="mono small muted">{x.iri.replace(r.namespace, r.prefix + ':')}</span></td><td lang="en" className="small">{x.comment || <span className="muted" lang={locale}>{t('common.unregistered')}</span>}</td></tr>)}</tbody>
+                  </table>
+                </div>
+                {list.length > 300 && <p className="small muted">{t('terms.more', { shown: 300, total: list.length })}</p>}
+              </details>
+            );
+          })}
+        </section>
+      )}
+      {!terms && (
+        <section className="section" id="graph">
+          <h2>{t('detail.graph')}</h2>
+          <p className="notice">{c.status === 'failed' ? t('graph.failed', { error: c.error || '' }) : t('graph.notChecked')}</p>
+        </section>
+      )}
+
+      <section className="section" id="relations">
+        <h2>{t('detail.relations')}</h2>
+        <p className="section-note">{t('relations.note')}</p>
+        {(uses.length > 0 || usedBy.length > 0) && (
+          <div className="cells" style={{ marginBottom: 16 }}>
+            {([[t('relations.uses'), uses], [t('relations.usedBy'), usedBy]] as const).map(([title, list]) => (
+              <div key={title}>
+                <h3>{title} <span className="label">{list.length}</span></h3>
+                {list.length === 0 ? <p>{t('common.none')}</p> : (
+                  <div className="chips" style={{ marginTop: 10 }}>
+                    {list.slice(0, 40).map(([s, g]) => <Link key={s} className="chip" href={`/${locale}/ontologies/${s}`} title={name(s)}>{cat.bySlug.get(s)?.prefix}<small>{[...g.types].map((ty) => t(`rel.${ty}`)).join(' · ')}{g.count ? ` ${g.count}` : ''}</small></Link>)}
+                    {list.length > 40 && <span className="chip"><small>{t('tree.more', { count: list.length - 40 })}</small></span>}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+        {ego.length > 0 && <EgoGraph center={r.prefix} items={ego} title={t('detail.relations')} />}
+        {ego.length > 0 && <p className="legend"><span><span className="dot" style={{ border: '1.5px solid var(--fg)' }} />{t('legend.ontology')}</span><span><span className="dot" style={{ background: '#f5a623' }} />{t('legend.publication')}</span><span><span className="dot" style={{ background: 'var(--fg-3)' }} />{t('legend.repository')}</span><span><i className="ln dash" />{t('legend.candidate')}</span></p>}
+        {out.length + inc.length === 0 ? <p className="empty" style={{ marginTop: 14 }}>{t('relations.none')}</p> : (
+          <details style={{ marginTop: 14 }}><summary>{t('relations.table', { count: out.length + inc.length })}</summary>
+          <div className="table-scroll" style={{ marginTop: 8 }}>
+            <table>
+              <thead><tr><th>{t('relations.direction')}</th><th>{t('relations.resource')}</th><th>{t('relations.type')}</th><th>{t('relations.evidence')}</th></tr></thead>
+              <tbody>
+                {[...out.map((x) => ({ x, other: x.to, dir: 'out' })), ...inc.map((x) => ({ x, other: x.from, dir: 'in' }))].map(({ x, other, dir }, i) => (
+                  <tr key={i}>
+                    <td>{t(`relations.${dir}`)}</td>
+                    <td><Link href={`/${locale}/ontologies/${other}`} lang="en">{name(other)}</Link></td>
+                    <td>{t(`rel.${x.type}`)}{x.count ? ` (${t('rel.termCount', { count: x.count })})` : ''}</td>
+                    <td className="small">{t(`basis.${x.basis}`)}{x.examples ? <><br /><span className="mono muted">{x.examples.slice(0, 3).map((e) => e.replace(/^.*[#/]/, '')).join(', ')}</span></> : x.evidence.startsWith('http') ? <> · <Ext href={x.evidence}>{t('relations.source')}</Ext></> : <><br /><span className="mono muted">{x.evidence}</span></>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          </details>
+        )}
+      </section>
+
+      <section className="section" id="similar">
+        <h2>{t('detail.similar')}</h2>
+        <p className="notice">{t('similar.caution')}</p>
+        {sim.ontologies.length === 0 && sim.publications.length === 0 ? <p className="empty">{t('similar.none')}</p> : (
+          <div className="cols">
+            <div>
+              <h3>{t('similar.ontologies')}</h3>
+              <ul className="rows" style={{ marginTop: 8 }}>
+                {sim.ontologies.map((s) => { const o = cat.bySlug.get(s.id)!; return (
+                  <li key={s.id}><div><Link href={`/${locale}/ontologies/${s.id}`} lang="en">{o.name}</Link><span className="prefix">{o.prefix}</span><br /><span className="small muted">{t('similar.shared')} <span className="mono" lang="en">{s.shared.join(', ')}</span>{o.repository && <> · <Ext href={o.repository}>{t('resource.repository')}</Ext></>}</span></div><div className="side"><span className="bar" style={{ width: 80 }}><i style={{ width: `${Math.min(100, s.score * 250)}%` }} /></span><span className="mono">{s.score.toFixed(2)}</span><Link className="small" href={`/${locale}/compare?ids=${slug},${s.id}`}>{t('resource.compare')}</Link></div></li>
+                ); })}
+              </ul>
+            </div>
+            {sim.publications.length > 0 && (
+              <div>
+                <h3>{t('similar.publications')}</h3>
+                <ul className="rows" style={{ marginTop: 8 }}>
+                  {sim.publications.map((s) => { const p = cat.pubBySlug.get(s.id.slice(4))!; return (
+                    <li key={s.id}><div><Link href={`/${locale}/publications/${p.slug}`} lang="en">{p.title}</Link><br /><span className="small muted">{t('similar.shared')} <span className="mono" lang="en">{s.shared.join(', ')}</span></span></div><div className="side"><span className="mono">{s.score.toFixed(2)}</span></div></li>
+                  ); })}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
+      </section>
+
+      <section className="section" id="publications">
+        <h2>{t('detail.publications')}</h2>
+        {pubs.length === 0 ? <p className="empty">{t('publications.noneLinked')}</p> : (
+          <ul className="rows" style={{ marginTop: 12 }}>
+            {pubs.slice(0, 15).map((x) => { const p = cat.pubBySlug.get(x.from.slice(4))!; return (
+              <li key={x.from}>
+                <div><h3 lang="en"><Link href={`/${locale}/publications/${p.slug}`}>{p.title}</Link></h3><p className="small muted" style={{ margin: 0 }}>{[p.authors.slice(0, 3).join(', ') + (p.authors.length > 3 ? ' et al.' : ''), p.venue, p.year].filter(Boolean).join(' · ')}</p></div>
+                <div className="side"><span className="tag">{t(`rel.${x.type}`)}</span><span>{t(`basis.${x.basis}`)}</span></div>
+              </li>
+            ); })}
+          </ul>
+        )}
+        {pubs.length > 15 && <p className="small muted" style={{ marginTop: 10 }}>{t('publications.more', { shown: 15, total: pubs.length })} <Link href={`/${locale}/publications?q=${encodeURIComponent(r.slug)}`}>{t('publications.seeAll')}</Link></p>}
+      </section>
+
+      <section className="section" id="files">
+        <h2>{t('detail.files')}</h2>
+        <div className="table-scroll" style={{ marginTop: 12 }}>
+          <table>
+            <thead><tr><th>{t('files.title')}</th><th>{t('files.format')}</th><th>{t('files.location')}</th></tr></thead>
+            <tbody>
+              {r.distributions.map((d) => <tr key={d.url}><td>{d.title}</td><td>{d.format === 'unknown' ? t('common.unverified') : d.format}</td><td><a className="mono" href={d.url} rel="noopener noreferrer">{d.url}</a></td></tr>)}
+              {r.repository && <tr><td>{t('resource.repository')}</td><td>—</td><td><a className="mono" href={r.repository} rel="noopener noreferrer">{r.repository}</a></td></tr>}
+            </tbody>
+          </table>
+        </div>
+        <h3 style={{ marginTop: 24 }}>{t('files.checkRecord')}</h3>
+        <ol className="pipe">{steps.map((s) => <li key={s.k} className={s.state}>{t(`pipe.${s.k}`)}<span>{t(`pipe.${s.state}`)}</span></li>)}</ol>
+        <p className="small muted" style={{ marginTop: 10 }}>{t('files.checkNote')}</p>
+        <dl className="titleblock" style={{ marginTop: 8 }}>
+          <div><dt>{t('field.check')}</dt><dd>{t(`check.${c.status}`)}</dd></div>
+          <div><dt>{t('files.checkedAt')}</dt><dd>{c.checkedAt ? formatDate(c.checkedAt, locale) : <span className="muted">{t('check.not_checked')}</span>}</dd></div>
+          <div><dt>{t('files.format')}</dt><dd>{c.format || <span className="muted">—</span>}</dd></div>
+          <div><dt>{t('files.parser')}</dt><dd className="mono">{c.parser || '—'}</dd></div>
+          <div><dt>{t('files.size')}</dt><dd>{c.size ? `${c.size.toLocaleString(locale)} B` : '—'}</dd></div>
+          {c.sha256 && <div className="wide"><dt>SHA-256</dt><dd className="mono small">{c.sha256}</dd></div>}
+          {c.error && <div className="wide"><dt>{t('files.error')}</dt><dd className="mono small" lang="en">{c.error}</dd></div>}
+          {c.note && <div className="wide"><dt>{t('files.note')}</dt><dd>{t(`note.${c.note}`) || c.note}</dd></div>}
+        </dl>
+        {r.usages.length > 0 && (
+          <>
+            <h3 style={{ marginTop: 24 }}>{t('files.usages')}</h3>
+            <ul className="rows" style={{ marginTop: 8 }}>{r.usages.map((u, i) => <li key={i}><div><a className="mono" href={u.user} rel="noopener noreferrer">{u.user}</a>{u.description && <p className="desc small" lang="en">{u.description}</p>}</div></li>)}</ul>
+          </>
+        )}
+        {r.registryUrl && <p className="small" style={{ marginTop: 14 }}><Ext href={r.registryUrl}>{t(r.source === 'lov' ? 'files.registryPageLov' : r.source === 'bioregistry' ? 'files.registryPageBioregistry' : 'files.registryPage')}</Ext></p>}
+        {r.bioregistryUrl && <p className="small"><Ext href={r.bioregistryUrl}>{t('files.registryPageBioregistry')}</Ext></p>}
+        {r.source !== 'lov' && r.lovUrl && <p className="small"><Ext href={r.lovUrl}>{t('files.registryPageLov')}</Ext></p>}
+      </section>
+    </div>
+  );
+}

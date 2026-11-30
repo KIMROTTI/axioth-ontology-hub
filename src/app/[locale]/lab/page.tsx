@@ -1,0 +1,47 @@
+import type { Metadata } from 'next';
+import LabAnalyzer from '@/components/LabAnalyzer';
+import { getT, isLocale } from '@/lib/i18n';
+import { pageContext } from '@/lib/view';
+
+type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ sample?: string; load?: string; tab?: string }> };
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { locale } = await params;
+  return isLocale(locale) ? { title: (await getT(locale))('lab.title') } : {};
+}
+
+export default async function Lab({ params, searchParams }: Props) {
+  const { locale, t } = await pageContext(params);
+  const sp = await searchParams;
+  // 실험실 문구는 브라우저에서 값을 끼워 넣으므로 자리표시자를 그대로 남겨 전달한다.
+  const keep = Object.fromEntries(['count', 'total', 'term', 'lines', 'chars', 'ext', 'name', 'line', 'message'].map((k) => [k, `{${k}}`]));
+  const lab = ['input', 'placeholder', 'analyze', 'analyzing', 'sample', 'file', 'drop', 'privacy', 'errorParse', 'errorXml', 'errorEmpty', 'errorLarge', 'noTerms', 'result', 'ontologyIri', 'ownNs', 'titleField', 'contact', 'reuse', 'reuseNote', 'reuseNone', 'usedTerms', 'unmatched', 'alreadyUsed', 'hubError', 'comparing',
+    'figNote', 'contactNote', 'tabAnalyze', 'tabQuery', 'tabConvert', 'loadedFrom', 'loadError', 'qTitle', 'qNote', 'qSubject', 'qPredicate', 'qObject', 'qAny', 'qReset', 'qBad', 'qCount', 'qLimit', 'qNone', 'qFollow', 'qAllClasses', 'qAllSub', 'qSubOf', 'qAbout', 'qDomain', 'qPointing', 'cTitle', 'cNote', 'cFormat', 'cSame', 'cCopy', 'cCopied', 'cDownload', 'cUnsupported'];
+  const s: Record<string, string> = {
+    ...Object.fromEntries(lab.map((k) => [k, t(`lab.${k}`, keep)])),
+    classes: t('stats.classes'), properties: t('stats.properties'), triples: t('stats.triples'), version: t('field.version'), license: t('field.license'),
+    unregistered: t('common.unregistered'), licenseUnknown: t('resource.licenseUnknown'), none: t('common.none'),
+    reading: t('detail.reading'), hubs: t('reading.hubs'), hubsNote: t('reading.hubsNote'), roots: t('reading.roots'), rootsNote: t('reading.rootsNote'), statements: t('reading.statements'), statementsNote: t('reading.statementsNote'),
+    tree: t('tree.title'), treeNote: t('tree.note'), treeMore: t('tree.more', { count: '{count}' }),
+    graph: t('detail.graph'), graphNote: t('graph.note'), legendSub: t('graph.legendSub'), legendProp: t('graph.legendProp'),
+    gPick: t('graph.pick'), gParents: t('graph.parents'), gChildren: t('graph.children'), gOutgoing: t('graph.outgoing'), gIncoming: t('graph.incoming'), gNoDefinition: t('graph.noDefinition'), gOriginal: t('graph.original'), gZoomIn: t('graph.zoomIn'), gZoomOut: t('graph.zoomOut'), gReset: t('graph.reset'),
+    colOntology: t('relations.resource'), caution: t('similar.caution'), simOntologies: t('similar.ontologies'), simPublications: t('similar.publications'), shared: t('similar.shared'),
+  };
+  return (
+    <div className="wrap">
+      <div className="page-head"><h1>{t('lab.title')}</h1><p>{t('lab.lede')}</p></div>
+      <section aria-label={t('lab.howTitle')} style={{ marginTop: 20 }}>
+        <div className="cells">
+          {[1, 2, 3].map((n) => <div key={n}><h3>{t(`lab.how${n}.title`)}</h3><p>{t(`lab.how${n}.body`)}</p></div>)}
+        </div>
+        <p className="small muted" style={{ marginTop: 12, maxWidth: '86ch' }}>{t('lab.howMore')}</p>
+        <details className="faq">
+          <summary>{t('lab.faqTitle')}</summary>
+          <dl>
+            {['formats', 'none', 'count', 'match', 'limits'].map((k) => <div key={k}><dt>{t(`lab.faq.${k}.q`)}</dt><dd>{t(`lab.faq.${k}.a`)}</dd></div>)}
+          </dl>
+        </details>
+      </section>
+      <LabAnalyzer locale={locale} s={s} autoSample={sp.sample === '1'} load={sp.load && /^[a-z0-9-]+$/.test(sp.load) ? sp.load : undefined} initialTab={sp.tab} />
+    </div>
+  );
+}

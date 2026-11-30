@@ -1,0 +1,309 @@
+'use client';
+import Link from 'next/link';
+import { Parser, type N3Quad } from 'n3';
+import { useEffect, useRef, useState } from 'react';
+import { extract } from '../../scripts/ingest/extract.mjs';
+import { BASE_PREFIXES, ConvertTab, QueryTab, termsToTurtle } from './LabTools';
+import TermGraph from './TermGraph';
+import type { Term } from '@/lib/catalog';
+import { analyzeTerms, ClassTree, termLabel, type TermViews } from '@/lib/termviews';
+
+type S = Record<string, string>;
+type Hub = { reuse: { ns: string; count: number; slug: string; name: string; prefix: string }[]; ontologies: { slug: string; name: string; prefix: string; score: number; shared: string[]; reused: boolean }[]; publications: { slug: string; title: string; year: number | null; score: number; shared: string[] }[] };
+type Result = {
+  triples: number; classes: number; properties: number; ownNs: string;
+  header: { ontologyIri: string; title: string | null; versionInfo: string | null; versionIri: string | null; license: string | null } | null;
+  views: TermViews; namespaces: Map<string, { count: number; examples: string[] }>; text: string;
+};
+const CORE = ['http://www.w3.org/1999/02/22-rdf-syntax-ns#', 'http://www.w3.org/2000/01/rdf-schema#', 'http://www.w3.org/2002/07/owl#', 'http://www.w3.org/2001/XMLSchema#'];
+// OBO 용어는 접두어까지를 네임스페이스로 본다 (…/obo/BFO_0000001 → …/obo/BFO_).
+const nsOf = (iri: string) => iri.match(/^http:\/\/purl\.obolibrary\.org\/obo\/[A-Za-z]+_/)?.[0] ?? iri.replace(/[^#/]*$/, '');
+
+export const SAMPLE = `@prefix ex:   <https://example.org/shelter#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
+@prefix org:  <http://www.w3.org/ns/org#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix time: <http://www.w3.org/2006/time#> .
+
+<https://example.org/shelter> a owl:Ontology ;
+    dcterms:title "Animal Shelter Ontology"@en ;
+    dcterms:description "Animals in a shelter, the people who adopt them, and the adoption process."@en ;
+    owl:versionInfo "0.1" ;
+    dcterms:license <https://creativecommons.org/licenses/by/4.0/> .
+
+ex:Animal a owl:Class ; rdfs:label "Animal"@en, "동물"@ko ; rdfs:comment "A living animal cared for by a shelter."@en .
+ex:Cat a owl:Class ; rdfs:subClassOf ex:Animal ; rdfs:label "Cat"@en, "고양이"@ko .
+ex:Dog a owl:Class ; rdfs:subClassOf ex:Animal ; rdfs:label "Dog"@en, "개"@ko ; owl:disjointWith ex:Cat .
+ex:Kitten a owl:Class ; rdfs:subClassOf ex:Cat ; rdfs:label "Kitten"@en .
+ex:Shelter a owl:Class ; rdfs:subClassOf org:Organization ; rdfs:label "Shelter"@en, "보호소"@ko ; rdfs:comment "An organisation that houses animals until they are adopted."@en .
+ex:Adoption a owl:Class ; rdfs:subClassOf prov:Activity ; rdfs:label "Adoption"@en, "입양"@ko ; rdfs:comment "The activity by which a person takes responsibility for an animal."@en .
+ex:HealthCheck a owl:Class ; rdfs:subClassOf prov:Activity ; rdfs:label "Health check"@en .
+ex:Vaccination a owl:Class ; rdfs:subClassOf ex:HealthCheck ; rdfs:label "Vaccination"@en .
+
+ex:housedIn a owl:ObjectProperty ; rdfs:domain ex:Animal ; rdfs:range ex:Shelter ; rdfs:label "housed in"@en .
+ex:adoptedBy a owl:ObjectProperty ; rdfs:domain ex:Animal ; rdfs:range foaf:Person ; rdfs:label "adopted by"@en .
+ex:adoptedAnimal a owl:ObjectProperty ; rdfs:domain ex:Adoption ; rdfs:range ex:Animal ; rdfs:label "adopted animal"@en .
+ex:adopter a owl:ObjectProperty ; rdfs:subPropertyOf prov:wasAssociatedWith ; rdfs:domain ex:Adoption ; rdfs:range foaf:Person ; rdfs:label "adopter"@en .
+ex:checked a owl:ObjectProperty ; rdfs:domain ex:HealthCheck ; rdfs:range ex:Animal ; rdfs:label "checked"@en .
+ex:arrivedAt a owl:ObjectProperty ; rdfs:domain ex:Animal ; rdfs:range time:Instant ; rdfs:label "arrived at"@en .
+ex:chipNumber a owl:DatatypeProperty ; rdfs:domain ex:Animal ; rdfs:range xsd:string ; rdfs:label "chip number"@en .
+`;
+
+// 접두어 선언까지 함께 받기 위해 콜백 방식으로 파싱한다.
+function parseAll(text: string): Promise<{ quads: N3Quad[]; prefixes: Record<string, string> }> {
+  return new Promise((resolve, reject) => {
+    const quads: N3Quad[] = [];
+    new Parser({ baseIRI: 'https://example.org/upload/' }).parse(text, (err, quad, prefixes) => {
+      if (err) reject(err);
+      else if (quad) quads.push(quad);
+      else resolve({ quads, prefixes: { ...BASE_PREFIXES, ...(prefixes || {}) } });
+    });
+  });
+}
+
+function analyze(quads: N3Quad[], locale: string): Result | { triples: number } {
+  const ex = extract(quads, '') as { classes: Term[]; properties: Term[]; header: Result['header'] & { imports: string[] } | null; tripleCount: number };
+  const terms = [...ex.classes, ...ex.properties];
+  if (!terms.length) return { triples: quads.length };
+  // 자체 네임스페이스: 정의된 용어가 가장 많이 속한 네임스페이스로 추정한다.
+  const count = new Map<string, number>();
+  for (const t of terms) count.set(nsOf(t.iri), (count.get(nsOf(t.iri)) || 0) + 1);
+  const ownNs = [...count].sort((a, b) => b[1] - a[1])[0][0];
+  for (const t of terms) t.own = t.iri.startsWith(ownNs);
+  // 파일에 선언은 없지만 상위 클래스·정의역·치역으로 가리키는 외부 클래스도 그래프에 보이도록 자리만 만든다.
+  const known = new Set(ex.classes.map((c) => c.iri));
+  const referenced = new Set([...ex.classes.flatMap((c) => c.parents), ...ex.properties.flatMap((p) => [...(p.domain || []), ...(p.range || [])])]);
+  for (const iri of referenced) {
+    if (known.has(iri) || CORE.some((c) => iri.startsWith(c))) continue;
+    ex.classes.push({ iri, own: false, label: iri.replace(/^.*[#/]/, '') || iri, labels: {}, comment: null, parents: [] });
+  }
+  // 다른 네임스페이스의 용어를 얼마나 쓰는지 센다 (RDF·RDFS·OWL·XSD는 모든 파일이 쓰므로 뺀다).
+  const used = new Map<string, Set<string>>();
+  for (const q of quads) for (const term of [q.subject, q.predicate, q.object]) {
+    if (term.termType !== 'NamedNode') continue;
+    const ns = nsOf(term.value);
+    if (!ns || ns === ownNs || CORE.includes(ns) || !/^https?:/.test(ns) || ns === term.value) continue;
+    if (!used.has(ns)) used.set(ns, new Set());
+    used.get(ns)!.add(term.value);
+  }
+  const namespaces = new Map([...used].map(([ns, set]) => [ns, { count: set.size, examples: [...set].slice(0, 4).map((i) => i.slice(ns.length)) }]));
+  const own = terms.filter((t) => t.own && !t.deprecated);
+  return {
+    triples: quads.length, ownNs, header: ex.header, namespaces,
+    classes: ex.classes.filter((c) => c.own && !c.deprecated).length, properties: ex.properties.filter((p) => p.own && !p.deprecated).length,
+    views: analyzeTerms(ex, locale),
+    text: [ex.header?.title, (ex.header as { description?: string } | null)?.description, ...own.slice(0, 400).map((t) => `${t.label} ${t.label} ${(t.comment || '').slice(0, 200)}`)].filter(Boolean).join(' '),
+  };
+}
+
+type Tab = 'analyze' | 'query' | 'convert';
+export default function LabAnalyzer({ locale, s, autoSample, load: loadSlug, initialTab }: { locale: string; s: S; autoSample?: boolean; load?: string; initialTab?: string }) {
+  const [parsed, setParsed] = useState<{ quads: N3Quad[]; prefixes: Record<string, string> } | null>(null);
+  const [tab, setTab] = useState<Tab>(initialTab === 'query' || initialTab === 'convert' ? initialTab : 'analyze');
+  const [noTerms, setNoTerms] = useState<number | null>(null);
+  const [loaded, setLoaded] = useState<string | null>(null);
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [res, setRes] = useState<Result | null>(null);
+  const [hub, setHub] = useState<Hub | 'loading' | 'error' | null>(null);
+  const [over, setOver] = useState(false);
+  const out = useRef<HTMLDivElement>(null);
+
+  const run = (value: string) => {
+    setError(null); setRes(null); setHub(null); setParsed(null); setNoTerms(null);
+    const v = value.trim();
+    if (!v) { setError(s.errorEmpty); return; }
+    if (v.length > 8 * 1024 * 1024) { setError(s.errorLarge); return; }
+    if (/^<\?xml|^<rdf:RDF|^<!DOCTYPE/i.test(v)) { setError(s.errorXml); return; }
+    setBusy(true);
+    // 버튼 상태가 먼저 그려지도록 한 박자 뒤에 파싱한다.
+    setTimeout(async () => {
+      try {
+        const p = await parseAll(v);
+        setParsed(p);
+        const r = analyze(p.quads, locale);
+        if (!('views' in r)) { setNoTerms(r.triples); return; }
+        setRes(r);
+        setHub('loading');
+        try {
+          const resp = await fetch('/api/lab', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ namespaces: Object.fromEntries([...r.namespaces].map(([ns, x]) => [ns, x.count])), text: r.text }) });
+          if (!resp.ok) throw new Error();
+          setHub(await resp.json());
+        } catch { setHub('error'); }
+      } catch (e) {
+        const err = e as { message?: string; context?: { line?: number } };
+        const line = err.context?.line ?? Number(err.message?.match(/line (\d+)/)?.[1]) ?? 0;
+        setError(s.errorParse.replace('{line}', String(line || '?')).replace('{message}', String(err.message || '').slice(0, 200)));
+      } finally { setBusy(false); }
+    }, 30);
+  };
+  const load = (file: File | undefined) => { if (!file) return; setLoaded(null); file.text().then((t) => { setText(t); run(t); }); };
+  useEffect(() => {
+    if (loadSlug) {
+      // 허브의 온톨로지를 불러온다: 추출해 둔 용어 정보로 Turtle을 다시 만들어 같은 흐름으로 분석한다.
+      fetch(`/api/terms/${loadSlug}`).then((r) => (r.ok ? r.json() : Promise.reject())).then(async (d) => { const ttl = await termsToTurtle(d); setLoaded(d.name); setText(ttl); run(ttl); }).catch(() => setError(s.loadError));
+    } else if (autoSample) { setText(SAMPLE); run(SAMPLE); }
+    /* eslint-disable-next-line */
+  }, []);
+
+  const h = res?.header;
+  const matched = hub && typeof hub === 'object' ? new Set(hub.reuse.map((r) => r.ns)) : new Set<string>();
+  const unmatched = res ? [...res.namespaces].filter(([ns]) => !matched.has(ns)).sort((a, b) => b[1].count - a[1].count) : [];
+  const max = hub && typeof hub === 'object' ? Math.max(0.0001, hub.ontologies[0]?.score ?? 0, hub.publications[0]?.score ?? 0) : 1;
+  return (
+    <>
+      <form className="lab-input" onSubmit={(e) => { e.preventDefault(); run(text); }}>
+        <label className="label" htmlFor="lab-text">{s.input}</label>
+        <textarea
+          id="lab-text" lang="en" spellCheck={false} value={text} placeholder={s.placeholder} className={over ? 'over' : undefined}
+          onChange={(e) => { setText(e.target.value); setLoaded(null); }}
+          onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
+          onDrop={(e) => { e.preventDefault(); setOver(false); load(e.dataTransfer.files[0]); }}
+        />
+        <div className="actions" style={{ marginTop: 10, alignItems: 'center' }}>
+          <button className="btn" type="submit" disabled={busy}>{busy ? s.analyzing : s.analyze}</button>
+          <label className="btn ghost" style={{ cursor: 'pointer' }}>{s.file}<input type="file" accept=".ttl,.trig,.nt,.nq,.n3,text/turtle" className="sr" onChange={(e) => load(e.target.files?.[0])} /></label>
+          <button className="btn ghost" type="button" onClick={() => { setLoaded(null); setText(SAMPLE); run(SAMPLE); }}>{s.sample}</button>
+          <span className="small muted">{s.drop}</span>
+        </div>
+        <p className="small muted" style={{ marginTop: 10 }}>{s.privacy}</p>
+      </form>
+
+      <div ref={out} aria-live="polite">
+        {error && <p className="notice" style={{ marginTop: 20 }}>{error}</p>}
+        {loaded && parsed && <p className="notice" style={{ marginTop: 20 }}>{s.loadedFrom.replace('{name}', loaded)}</p>}
+        {parsed && (
+          <nav className="tabs" style={{ marginTop: 24 }}>
+            {([['analyze', s.tabAnalyze], ['query', s.tabQuery], ['convert', s.tabConvert]] as const).map(([k, label]) => (
+              <a key={k} role="button" tabIndex={0} aria-current={tab === k ? 'page' : undefined} style={{ cursor: 'pointer' }} onClick={() => setTab(k)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setTab(k); } }}>{label}</a>
+            ))}
+          </nav>
+        )}
+        {parsed && tab === 'query' && <QueryTab quads={parsed.quads} prefixes={parsed.prefixes} s={s} />}
+        {parsed && tab === 'convert' && <ConvertTab quads={parsed.quads} prefixes={parsed.prefixes} s={s} />}
+        {tab === 'analyze' && noTerms !== null && <p className="notice" style={{ marginTop: 20 }}>{s.noTerms.replace('{count}', noTerms.toLocaleString(locale))}</p>}
+        {tab === 'analyze' && res && (
+          <>
+            <section className="section" style={{ paddingTop: 40 }}>
+              <h2>{s.result}</h2>
+              <dl className="figures" style={{ marginTop: 14 }}>
+                <div><dt>{s.classes}</dt><dd>{res.classes.toLocaleString(locale)}</dd></div>
+                <div><dt>{s.properties}</dt><dd>{res.properties.toLocaleString(locale)}</dd></div>
+                <div><dt>{s.triples}</dt><dd>{res.triples.toLocaleString(locale)}</dd></div>
+                <div><dt>{s.reuse}</dt><dd>{hub && typeof hub === 'object' ? hub.reuse.length : '…'}</dd></div>
+              </dl>
+              <p className="small muted" style={{ marginTop: 8 }}>{s.figNote}</p>
+              <dl className="titleblock">
+                <div className="wide"><dt>{s.ownNs}</dt><dd className="mono">{res.ownNs}</dd></div>
+                <div><dt>{s.titleField}</dt><dd lang="en">{h?.title || <span className="muted">{s.unregistered}</span>}</dd></div>
+                <div><dt>{s.ontologyIri}</dt><dd className="mono small">{h?.ontologyIri || <span className="muted">{s.unregistered}</span>}</dd></div>
+                <div><dt>{s.version}</dt><dd>{h?.versionInfo || h?.versionIri || <span className="muted">{s.unregistered}</span>}</dd></div>
+                <div><dt>{s.license}</dt><dd className="small">{h?.license || <span className="muted">{s.licenseUnknown}</span>}</dd></div>
+              </dl>
+            </section>
+
+            <section className="section" style={{ paddingTop: 48 }}>
+              <h2>{s.reading}</h2>
+              <div className="cols" style={{ marginTop: 16 }}>
+                <div>
+                  {res.views.reading.hubs.length > 0 && <><h3>{s.hubs}</h3><p className="small muted">{s.hubsNote}</p><div className="chips">{res.views.reading.hubs.map((x) => <span className="chip" key={x.iri}>{termLabel(x, locale).text}</span>)}</div></>}
+                  {res.views.reading.roots.length > 0 && <><h3 style={{ marginTop: 20 }}>{s.roots}</h3><p className="small muted">{s.rootsNote}</p><div className="chips">{res.views.reading.roots.map((x) => <span className="chip" key={x.iri}>{termLabel(x, locale).text}</span>)}</div></>}
+                </div>
+                {res.views.reading.stmts.length > 0 && (
+                  <div>
+                    <h3>{s.statements}</h3>
+                    <p className="small muted">{s.statementsNote}</p>
+                    <ul className="stmts">{res.views.reading.stmts.map((x, i) => <li className="stmt" key={i}><span className="n">{x.s}</span><span className="p">{x.p}</span><span className="n">{x.o}</span></li>)}</ul>
+                  </div>
+                )}
+              </div>
+            </section>
+
+            {res.views.tree.length > 0 && (
+              <section className="section" style={{ paddingTop: 48 }}>
+                <h2>{s.tree}</h2>
+                <p className="section-note">{s.treeNote}</p>
+                <ClassTree tree={res.views.tree} more={(n) => s.treeMore.replace('{count}', String(n))} />
+              </section>
+            )}
+
+            {res.views.graph.nodes.length > 0 && (
+              <section className="section" style={{ paddingTop: 48 }}>
+                <h2>{s.graph}</h2>
+                <p className="section-note">{s.graphNote}</p>
+                <TermGraph key={res.triples + res.ownNs} nodes={res.views.graph.nodes} links={res.views.graph.links} strings={{ pick: s.gPick, parents: s.gParents, children: s.gChildren, outgoing: s.gOutgoing, incoming: s.gIncoming, noDefinition: s.gNoDefinition, original: s.gOriginal, zoomIn: s.gZoomIn, zoomOut: s.gZoomOut, reset: s.gReset, none: s.none }} />
+                <p className="legend"><span><i className="ln" />{s.legendSub}</span><span><i className="ln dash" />{s.legendProp}</span></p>
+              </section>
+            )}
+
+            <section className="section" style={{ paddingTop: 48 }}>
+              <h2>{s.contact}</h2>
+              <p className="section-note">{s.contactNote}</p>
+              {hub === 'loading' && <p className="muted">{s.comparing}</p>}
+              {hub === 'error' && <p className="notice">{s.hubError}</p>}
+              {hub && typeof hub === 'object' && (
+                <>
+                  <h3 style={{ marginTop: 18 }}>{s.reuse}</h3>
+                  <p className="small muted">{s.reuseNote}</p>
+                  {hub.reuse.length === 0 ? <p className="empty">{s.reuseNone}</p> : (
+                    <div className="table-scroll">
+                      <table>
+                        <thead><tr><th>{s.colOntology}</th><th>{s.usedTerms}</th></tr></thead>
+                        <tbody>
+                          {hub.reuse.map((r) => (
+                            <tr key={r.ns}>
+                              <td><Link href={`/${locale}/ontologies/${r.slug}`} lang="en">{r.name}</Link><span className="prefix">{r.prefix}</span><br /><span className="mono small muted">{r.ns}</span></td>
+                              <td><span className="mono">{r.count}</span> <span className="mono small muted">{res.namespaces.get(r.ns)?.examples.join(', ')}</span></td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                  {unmatched.length > 0 && (
+                    <details style={{ marginTop: 10 }}>
+                      <summary>{s.unmatched} ({unmatched.length})</summary>
+                      <ul className="small mono" style={{ margin: '6px 0 0', paddingLeft: 18 }}>{unmatched.slice(0, 40).map(([ns, x]) => <li key={ns}>{ns} <span className="muted">{x.count}</span></li>)}</ul>
+                    </details>
+                  )}
+                  <p className="notice" style={{ marginTop: 28 }}>{s.caution}</p>
+                  <div className="cols">
+                    <div>
+                      <h3>{s.simOntologies}</h3>
+                      <ul className="rows" style={{ marginTop: 10 }}>
+                        {hub.ontologies.map((o) => (
+                          <li key={o.slug}>
+                            <div><Link href={`/${locale}/ontologies/${o.slug}`} lang="en">{o.name}</Link><span className="prefix">{o.prefix}</span>{o.reused && <span className="tag ok" style={{ marginLeft: 8 }}>{s.alreadyUsed}</span>}<br /><span className="small muted">{s.shared} <span className="mono" lang="en">{o.shared.join(', ')}</span></span></div>
+                            <div className="side"><span className="bar" style={{ width: 80 }}><i style={{ width: `${(o.score / max) * 100}%` }} /></span><span className="mono">{o.score.toFixed(2)}</span></div>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    {hub.publications.length > 0 && (
+                      <div>
+                        <h3>{s.simPublications}</h3>
+                        <ul className="rows" style={{ marginTop: 10 }}>
+                          {hub.publications.map((p) => (
+                            <li key={p.slug}>
+                              <div><Link href={`/${locale}/publications/${p.slug}`} lang="en">{p.title}</Link><br /><span className="small muted">{p.year ? `${p.year} · ` : ''}{s.shared} <span className="mono" lang="en">{p.shared.join(', ')}</span></span></div>
+                              <div className="side"><span className="mono">{p.score.toFixed(2)}</span></div>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
+            </section>
+          </>
+        )}
+      </div>
+    </>
+  );
+}

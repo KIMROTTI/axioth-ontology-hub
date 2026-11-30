@@ -1,0 +1,162 @@
+import Link from 'next/link';
+import OntologyMap from '@/components/OntologyMap';
+import { ONTO_RELATIONS } from '@/lib/catalog';
+import { domainColor } from '@/lib/domains';
+import { LESSONS } from '../../../content/learn';
+import { mapData, mapStrings } from '@/lib/mapdata';
+import { domainLabel, pageContext } from '@/lib/view';
+
+// 세 가지 쓰임을 한눈에 보여 주는 작은 그림. 색은 테마 변수를 따른다.
+function Art({ kind }: { kind: 'find' | 'connect' | 'read' }) {
+  const line = 'var(--border-2)', fg = 'var(--fg)';
+  if (kind === 'find')
+    return (
+      <svg className="cell-art" viewBox="0 0 240 120" aria-hidden="true">
+        <rect x="8" y="8" width="224" height="26" rx="6" fill="none" stroke={fg} strokeWidth="1.5" />
+        <circle cx="24" cy="21" r="5" fill="none" stroke={fg} strokeWidth="1.5" /><path d="M28 25l5 5" stroke={fg} strokeWidth="1.5" />
+        <rect x="42" y="17" width="70" height="8" rx="4" fill={fg} />
+        {[0, 1, 2].map((i) => (
+          <g key={i} transform={`translate(8 ${48 + i * 24})`}>
+            <circle cx="6" cy="8" r="4" fill={['#0070f3', '#f5a623', '#e5484d'][i]} />
+            <rect x="20" y="4" width={[120, 90, 140][i]} height="8" rx="4" fill={line} />
+            <rect x={[176, 190, 164][i]} y="4" width={[48, 34, 60][i]} height="8" rx="4" fill={i === 0 ? fg : line} />
+          </g>
+        ))}
+      </svg>
+    );
+  if (kind === 'connect')
+    return (
+      <svg className="cell-art" viewBox="0 0 240 120" aria-hidden="true">
+        <path d="M50 60L110 30M50 60L110 90M110 30L190 60M110 90L190 60" stroke={fg} strokeWidth="1.5" fill="none" />
+        <path d="M110 30L110 90M50 60L190 60" stroke={line} strokeWidth="1.5" strokeDasharray="4 4" fill="none" />
+        <circle cx="50" cy="60" r="11" fill={fg} /><circle cx="110" cy="30" r="8" fill="var(--bg)" stroke={fg} strokeWidth="1.5" />
+        <circle cx="110" cy="90" r="8" fill="var(--bg)" stroke={fg} strokeWidth="1.5" /><circle cx="190" cy="60" r="11" fill="#0070f3" />
+      </svg>
+    );
+  return (
+    <svg className="cell-art" viewBox="0 0 240 120" aria-hidden="true">
+      <path d="M120 28V46M60 46H180M60 46V62M120 46V62M180 46V62M60 78V92M40 92H80M40 92V98M80 92V98" stroke={line} strokeWidth="1.5" fill="none" />
+      <rect x="92" y="8" width="56" height="20" rx="6" fill={fg} />
+      {[32, 92, 152].map((x) => <rect key={x} x={x} y="62" width="56" height="16" rx="5" fill="var(--bg)" stroke={fg} strokeWidth="1.5" />)}
+      <rect x="18" y="98" width="44" height="14" rx="5" fill="var(--bg)" stroke={line} strokeWidth="1.5" /><rect x="68" y="98" width="44" height="14" rx="5" fill="var(--bg)" stroke={line} strokeWidth="1.5" />
+    </svg>
+  );
+}
+
+export default async function Home({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale, t, cat } = await pageContext(params);
+  const { nodes, links, areas } = await mapData(t, false);
+  const lessons = LESSONS[locale === 'ko' ? 'ko' : 'en'];
+  const parsed = cat.resources.filter((r) => r.check.status === 'parsed').length;
+  const verified = cat.relations.filter((r) => ONTO_RELATIONS.includes(r.type)).length;
+  const byDomain = new Map<string, number>();
+  for (const r of cat.resources) byDomain.set(r.domain, (byDomain.get(r.domain) || 0) + 1);
+  const domains = [...byDomain].sort((a, b) => b[1] - a[1]);
+  const max = domains[0]?.[1] || 1;
+  const n = (v: number) => v.toLocaleString(locale);
+  return (
+    <>
+      <section className="hero gridbg">
+        <div className="wrap">
+          <Link className="pill" href={`/${locale}/ontologies`}><span className="dot" style={{ background: 'var(--ok)', margin: 0 }} /><b>{t('home.badge', { count: cat.resources.length })}</b></Link>
+          <h1>{t('home.title')}</h1>
+          <p className="lede">{t('site.description')}</p>
+          <form className="search" action={`/${locale}/ontologies`} role="search">
+            <label className="sr" htmlFor="q">{t('search.label')}</label>
+            <input id="q" type="search" name="q" placeholder={t('search.placeholder')} />
+            <button className="btn" type="submit">{t('search.submit')}</button>
+          </form>
+          <div className="frame">
+            <div className="frame-bar">
+              <span style={{ color: 'var(--fg)', fontWeight: 500 }}>{t('home.frame')}</span>
+              <span className="spacer" />
+              {domains.slice(0, 5).map(([d]) => <span key={d}><span className="dot" style={{ background: domainColor(d) }} />{domainLabel(t, d)}</span>)}
+              <Link href={`/${locale}/map`}>{t('home.openMap')}</Link>
+            </div>
+            <div className="frame-body"><OntologyMap nodes={nodes} links={links} areas={areas} locale={locale} mode="hero" strings={mapStrings(t)} /></div>
+          </div>
+        </div>
+      </section>
+
+      <section className="section" style={{ paddingTop: 48 }}>
+        <div className="wrap">
+          <dl className="figures">
+            <div><dt>{t('figure.ontologies')}</dt><dd>{n(cat.resources.length)}</dd></div>
+            <div><dt>{t('figure.parsed')}</dt><dd>{n(parsed)}</dd></div>
+            <div><dt>{t('figure.relations')}</dt><dd>{n(verified)}</dd></div>
+            <div><dt>{t('figure.publications')}</dt><dd>{n(cat.publications.length)}</dd></div>
+          </dl>
+          <p className="small muted" style={{ marginTop: 10 }}>{t('figure.note')}</p>
+        </div>
+      </section>
+
+      <section className="section">
+        <div className="wrap">
+          <h2>{t('home.waysTitle')}</h2>
+          <div className="cells" style={{ marginTop: 20 }}>
+            {([['find', 'ontologies'], ['connect', 'similar'], ['read', 'ontologies/prov-o']] as const).map(([k, path]) => (
+              <Link key={k} className="cell-link" href={`/${locale}/${path}`}>
+                <Art kind={k} />
+                <h3>{t(`way.${k}.title`)}</h3>
+                <p>{t(`way.${k}.body`)}</p>
+                <p style={{ marginTop: 12, color: 'var(--fg)', fontWeight: 500 }}>{t(`way.${k}.link`)} →</p>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="section">
+        <div className="wrap cols">
+          <div>
+            <h2>{t('home.domains')}</h2>
+            <div style={{ marginTop: 16 }}>
+              {domains.slice(0, 10).map(([d, count]) => (
+                <Link key={d} className="hbar" href={`/${locale}/ontologies?domain=${d}`}>
+                  <span>{domainLabel(t, d)}</span>
+                  <span className="track"><i style={{ width: `${Math.max(3, (count / max) * 100)}%`, background: domainColor(d) }} /></span>
+                  <span className="n">{n(count)}</span>
+                </Link>
+              ))}
+            </div>
+            <div className="tags" style={{ marginTop: 14 }}>
+              {domains.slice(10).map(([d, count]) => <Link key={d} className="tag" href={`/${locale}/ontologies?domain=${d}`}><span className="dot" style={{ background: domainColor(d) }} />{domainLabel(t, d)}&nbsp;<span className="mono">{count}</span></Link>)}
+            </div>
+          </div>
+          <div>
+            <h2>{t('nav.collections')}</h2>
+            <p className="section-note">{t('collections.lede')}</p>
+            <ul className="rows">
+              {cat.collections.map((c) => (
+                <li key={c.slug}>
+                  <div>
+                    <h3><Link href={`/${locale}/collections#${c.slug}`}>{t(`collection.${c.slug}.title`)}</Link></h3>
+                    <p className="desc">{t(`collection.${c.slug}.desc`)}</p>
+                    <div className="tags">{c.members.map((m) => <Link key={m} className="tag mono" href={`/${locale}/ontologies/${m}`}>{cat.bySlug.get(m)?.prefix}</Link>)}</div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section className="section">
+        <div className="wrap">
+          <h2>{t('learn.title')}</h2>
+          <p className="section-note">{t('learn.lede')}</p>
+          <div className="cells" lang={locale === 'ko' ? 'ko' : 'en'}>
+            {lessons.slice(0, 6).map((l, i) => (
+              <Link key={l.slug} className="cell-link" href={`/${locale}/learn/${l.slug}`}>
+                <span className="label">{String(i + 1).padStart(2, '0')}</span>
+                <h3 style={{ marginTop: 8 }}>{l.title}</h3>
+                <p>{l.summary}</p>
+              </Link>
+            ))}
+          </div>
+          <p style={{ marginTop: 16 }} className="muted">{t('learn.homeNote')} <Link href={`/${locale}/learn`}>{t('learn.all', { count: lessons.length })}</Link></p>
+        </div>
+      </section>
+    </>
+  );
+}

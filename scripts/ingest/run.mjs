@@ -1,0 +1,595 @@
+// 수집 → 파싱 → 관계 후보 → 유사도 계산 → data/*.json 기록.
+// 외부 호출은 이 배치에서만 하고, 웹 페이지 요청은 생성된 JSON만 읽는다 (기획 문서 14장).
+import { createHash } from 'node:crypto';
+import { mkdir, readFile, writeFile, rm } from 'node:fs/promises';
+import { isIP } from 'node:net';
+import { lookup } from 'node:dns/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Parser as N3Parser } from 'n3';
+import { RdfXmlParser } from 'rdfxml-streaming-parser';
+import { buildIndex } from './similarity.mjs';
+import { extract, NS } from './extract.mjs';
+import net from 'node:net';
+import { gunzipSync } from 'node:zlib';
+
+net.setDefaultAutoSelectFamilyAttemptTimeout(8000); // 느린 호스트에서 IPv4 연결 시도가 조기 종료되지 않게 한다.
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const DATA = path.join(ROOT, 'data');
+const UA = 'ontology-hub-ingest/0.1';
+const MAX_BYTES = 12 * 1024 * 1024;
+const now = () => new Date().toISOString();
+
+// ---------- 안전한 수집 (9.4절) ----------
+function isPrivateAddress(ip) {
+  if (ip.includes(':')) {
+    const v = ip.toLowerCase();
+    return v === '::1' || v === '::' || v.startsWith('fc') || v.startsWith('fd') || v.startsWith('fe80') || v.startsWith('::ffff:');
+  }
+  const [a, b] = ip.split('.').map(Number);
+  return a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || a >= 224;
+}
+async function assertPublic(u) {
+  const url = new URL(u);
+  if (!['http:', 'https:'].includes(url.protocol)) throw new Error('blocked: protocol');
+  const host = url.hostname.replace(/^\[|\]$/g, '');
+  const addrs = isIP(host) ? [{ address: host }] : await lookup(host, { all: true });
+  if (addrs.some((a) => isPrivateAddress(a.address))) throw new Error('blocked: internal address');
+}
+async function safeFetch(u, accept) {
+  let url = u;
+  for (let hop = 0; hop < 6; hop++) {
+    await assertPublic(url);
+    const res = await fetch(url, { redirect: 'manual', headers: { accept, 'user-agent': UA }, signal: AbortSignal.timeout(120000) });
+    if (res.status >= 300 && res.status < 400 && res.headers.get('location')) {
+      url = new URL(res.headers.get('location'), url).href;
+      continue;
+    }
+    if (!res.ok) throw new Error(`http ${res.status}`);
+    const len = Number(res.headers.get('content-length') || 0);
+    if (len > MAX_BYTES) { await res.body?.cancel(); throw new Error('blocked: response too large'); }
+    const chunks = [];
+    let total = 0;
+    for await (const chunk of res.body) {
+      total += chunk.length;
+      if (total > MAX_BYTES) throw new Error('blocked: response too large');
+      chunks.push(chunk);
+    }
+    const buf = Buffer.concat(chunks);
+    return { finalUrl: url, buf, contentType: res.headers.get('content-type') || '' };
+  }
+  throw new Error('blocked: too many redirects');
+}
+
+// ---------- RDF 파싱 (9.3절: Turtle, RDF/XML만) ----------
+function parseTurtle(text, baseIRI) {
+  return new N3Parser({ baseIRI }).parse(text);
+}
+function parseRdfXml(text, baseIRI) {
+  return new Promise((resolve, reject) => {
+    const quads = [];
+    const p = new RdfXmlParser({ baseIRI });
+    p.on('data', (q) => quads.push(q));
+    p.on('error', reject);
+    p.on('end', () => resolve(quads));
+    p.write(text);
+    p.end();
+  });
+}
+async function parseAny(buf, baseIRI) {
+  const text = buf.toString('utf8');
+  // 외부 엔터티·DOCTYPE로 원격 자원을 끌어오지 않는다: 파서는 네트워크 접근을 하지 않는다.
+  const head = text.slice(0, 2000).trimStart();
+  const looksXml = head.startsWith('<?xml') || /^<(rdf:RDF|!DOCTYPE|!--)/.test(head) || head.includes('<rdf:RDF');
+  const order = looksXml ? ['rdfxml', 'turtle'] : ['turtle', 'rdfxml'];
+  let lastErr;
+  for (const fmt of order) {
+    try {
+      const quads = fmt === 'turtle' ? parseTurtle(text, baseIRI) : await parseRdfXml(text, baseIRI);
+      if (quads.length) return { format: fmt === 'turtle' ? 'Turtle' : 'RDF/XML', quads };
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  throw new Error(`parse failed: ${String(lastErr?.message || 'no triples').slice(0, 160)}`);
+}
+
+// ---------- 본 작업 ----------
+const slugify = (s) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const fmtOf = (url) => ({ owl: 'OWL (RDF/XML)', obo: 'OBO', json: 'OBO Graphs JSON', ttl: 'Turtle', rdf: 'RDF/XML', db: 'SQLite' })[url.split('.').pop().toLowerCase()] || 'unknown';
+
+// 정의 파일 한 건을 수집·파싱하고 시도 기록을 남긴다 (9.3절).
+async function fetchDefinition(urls, namespace, note) {
+  const attempt = { requestedUrl: null, finalUrl: null, status: 'not_checked', format: null, sha256: null, size: null, checkedAt: now(), parser: null, error: null, note: note || null };
+  let ex = null;
+  for (const u of urls) {
+    attempt.requestedUrl = u;
+    try {
+      const got = await safeFetch(u, 'text/turtle, application/rdf+xml;q=0.9, */*;q=0.1');
+      attempt.finalUrl = got.finalUrl;
+      attempt.size = got.buf.length;
+      attempt.sha256 = createHash('sha256').update(got.buf).digest('hex');
+      attempt.status = 'fetched';
+      const parsed = await parseAny(got.buf, got.finalUrl);
+      attempt.format = parsed.format;
+      attempt.parser = parsed.format === 'Turtle' ? 'n3' : 'rdfxml-streaming-parser';
+      const got2 = extract(parsed.quads, namespace);
+      if (!got2.classes.length && !got2.properties.length) throw new Error('no class or property definitions in file');
+      attempt.status = 'parsed';
+      attempt.error = null;
+      ex = got2;
+      break;
+    } catch (e) {
+      attempt.error = String(e.message).slice(0, 200);
+      attempt.status = attempt.error.startsWith('blocked') ? 'blocked' : 'failed';
+      attempt.format = null;
+      attempt.parser = null;
+    }
+  }
+  return { attempt, ex };
+}
+const statsOf = (ex) => {
+  const live = (t) => !t.deprecated;
+  return {
+    classes: ex.classes.filter((c) => c.own && live(c)).length, properties: ex.properties.filter((p) => p.own && live(p)).length,
+    externalClasses: ex.classes.filter((c) => !c.own).length, externalProperties: ex.properties.filter((p) => !p.own).length,
+    triples: ex.tripleCount, basis: 'direct',
+  };
+};
+// 화면용 용어 파일은 크기를 제한한다. 통계는 자르기 전의 전체 값이다.
+function trimTerms(ex, maxClasses = 1500) {
+  const deg = new Map();
+  for (const c of ex.classes) for (const p of c.parents) { deg.set(c.iri, (deg.get(c.iri) || 0) + 1); deg.set(p, (deg.get(p) || 0) + 1); }
+  for (const p of ex.properties) for (const i of [...(p.domain || []), ...(p.range || [])]) deg.set(i, (deg.get(i) || 0) + 1);
+  const own = ex.classes.filter((c) => c.own && !c.deprecated).sort((a, b) => (deg.get(b.iri) || 0) - (deg.get(a.iri) || 0)).slice(0, maxClasses);
+  const need = new Set(own.slice(0, 200).flatMap((c) => c.parents));
+  const ext = ex.classes.filter((c) => !c.own && need.has(c.iri)).slice(0, 300);
+  const short = (t) => ({ ...t, comment: t.comment ? t.comment.slice(0, 320) : null });
+  return { classes: [...own, ...ext].map(short), properties: ex.properties.filter((p) => !p.deprecated).slice(0, 600).map(short) };
+}
+
+async function main() {
+  const seed = JSON.parse(await readFile(path.join(ROOT, 'content/seeds/curated.json'), 'utf8'));
+  await rm(path.join(DATA, 'terms'), { recursive: true, force: true });
+  await mkdir(path.join(DATA, 'terms'), { recursive: true });
+
+  const resources = [];
+  const publications = new Map();
+  const relations = [];
+  const log = [];
+  const addPub = (p) => {
+    const ex = publications.get(p.slug);
+    if (ex) return ex;
+    publications.set(p.slug, p);
+    return p;
+  };
+
+  // 1) 큐레이션 자원: 정의 파일 수집·파싱
+  const refsBySlug = new Map();
+  for (const r of seed.resources) {
+    const { attempt, ex } = await fetchDefinition(r.defUrls, r.namespace, r.defNote);
+    log.push(`${r.slug}: ${attempt.status}${ex ? ` classes=${ex.classes.length} props=${ex.properties.length}` : ` (${attempt.error})`}`);
+    const h = ex?.header;
+    const res = {
+      slug: r.slug, source: 'curated', kind: r.kind, name: r.name, prefix: r.prefix, namespace: r.namespace,
+      domain: r.domain, tags: [], status: 'active',
+      description: h?.description?.trim() || null, descriptionSource: h?.description?.trim() ? 'definition_file' : null,
+      fileTitle: h?.title || null,
+      summaryKo: r.summaryKo || null,
+      homepage: r.spec, spec: r.spec, standard: r.standard || null, repository: r.repo || null,
+      license: h?.license ? { label: h.license, url: /^https?:/.test(h.license) ? h.license : null, basis: 'definition_file' } : null,
+      version: h ? { info: h.versionInfo, iri: h.versionIri, modified: h.modified } : null,
+      ontologyIri: h?.ontologyIri || null,
+      distributions: [{ title: '정의 파일', url: attempt.finalUrl || r.defUrls[0], format: attempt.format || 'unknown' }],
+      check: attempt,
+      stats: ex ? statsOf(ex) : null,
+      links: r.links || [], usages: [], contact: null,
+    };
+    resources.push(res);
+    if (ex) {
+      refsBySlug.set(r.slug, ex);
+      await writeFile(path.join(DATA, 'terms', `${r.slug}.json`), JSON.stringify({ slug: r.slug, ...trimTerms(ex, 3000) }));
+    }
+    if (r.standard) {
+      const p = addPub({ slug: `std-${r.slug}`, kind: 'standard', title: `${r.name} (${r.standard})`, url: r.spec, doi: null, year: null, authors: [], venue: r.standard, verifiedBy: 'curated' });
+      relations.push({ from: `pub:${p.slug}`, to: r.slug, type: 'specifies', evidence: r.spec, basis: 'curated', checkedAt: now() });
+    }
+    for (const l of r.links || []) {
+      const p = addPub({ slug: slugify(l.title).slice(0, 60), kind: 'paper', title: l.title, url: l.url, doi: null, year: null, authors: [], venue: null, verifiedBy: 'curated' });
+      relations.push({ from: `pub:${p.slug}`, to: r.slug, type: 'related_publication', evidence: l.url, basis: 'curated', checkedAt: now() });
+    }
+  }
+
+  // 2) Crossref로 DOI 서지정보 확인
+  const crossref = async (doi) => {
+    try {
+      const { buf } = await safeFetch(`https://api.crossref.org/works/${encodeURIComponent(doi)}`, 'application/json');
+      const m = JSON.parse(buf.toString('utf8')).message;
+      return {
+        title: (m.title?.[0] || '').replace(/\s+/g, ' ').replace(/<[^>]+>/g, ''),
+        authors: (m.author || []).map((a) => [a.given, a.family].filter(Boolean).join(' ') || a.name).filter(Boolean),
+        year: m.issued?.['date-parts']?.[0]?.[0] || null,
+        venue: m['container-title']?.[0] || null,
+      };
+    } catch (e) {
+      log.push(`crossref ${doi}: ${e.message}`);
+      return null;
+    }
+  };
+  const doiJobs = [
+    ...seed.resources.flatMap((r) => (r.dois || []).map((doi) => ({ doi, to: r.slug, type: 'introduces' }))),
+    ...seed.catalogPapers.map((c) => ({ doi: c.doi, to: null })),
+  ];
+  for (const j of doiJobs) {
+    const meta = await crossref(j.doi);
+    if (!meta) continue; // 확인되지 않은 문헌은 등록하지 않는다.
+    const p = addPub({ slug: slugify(j.doi), kind: 'paper', ...meta, url: `https://doi.org/${j.doi}`, doi: j.doi, verifiedBy: 'crossref', about: j.to ? undefined : 'catalog-design' });
+    log.push(`doi ${j.doi} → ${meta.title} (${meta.year})`);
+    if (j.to) relations.push({ from: `pub:${p.slug}`, to: j.to, type: j.type, evidence: `https://doi.org/${j.doi}`, basis: 'curated', checkedAt: now() });
+  }
+
+  // 3) OBO Foundry 레지스트리
+  const taken = new Set(resources.map((r) => r.slug));
+  const oboPrefix = new Map();
+  try {
+    const { buf, finalUrl } = await safeFetch('https://obofoundry.org/registry/ontologies.jsonld', 'application/json');
+    const list = JSON.parse(buf.toString('utf8')).ontologies;
+    const idToSlug = new Map(list.map((o) => [o.id, taken.has(o.id) ? `obo-${o.id}` : o.id]));
+    for (const o of list) {
+      const slug = idToSlug.get(o.id);
+      const prefix = o.preferredPrefix || o.id.toUpperCase();
+      oboPrefix.set(prefix, slug);
+      resources.push({
+        slug, source: 'obo', kind: 'ontology', name: o.title, prefix, namespace: `http://purl.obolibrary.org/obo/${prefix}_`,
+        domain: o.domain ? slugify(o.domain) : 'unclassified', tags: o.tags || [],
+        status: o.is_obsolete ? 'obsolete' : o.activity_status || 'unknown',
+        replacedBy: o.replaced_by ? idToSlug.get(o.replaced_by) || null : null,
+        description: o.description || null, descriptionSource: o.description ? 'obo_registry' : null,
+        fileTitle: null, summaryKo: null,
+        homepage: o.homepage || null, spec: null, standard: null, repository: o.repository || null,
+        license: o.license ? { label: o.license.label, url: o.license.url || null, basis: 'obo_registry' } : null,
+        version: null, ontologyIri: o.ontology_purl || null,
+        distributions: (o.products || []).map((p) => ({ title: p.title || p.id, url: p.ontology_purl, format: fmtOf(p.ontology_purl || p.id) })).filter((d) => d.url),
+        check: { requestedUrl: o.ontology_purl || null, finalUrl: null, status: 'not_checked', format: null, sha256: null, size: null, checkedAt: null, parser: null, error: null, note: null },
+        stats: null, links: [], contact: o.contact?.label || null,
+        usages: (o.usages || []).slice(0, 6).map((u) => ({ user: u.user, description: u.description || null })),
+        registryUrl: `https://obofoundry.org/ontology/${o.id}.html`,
+      });
+      for (const pub of o.publications || []) {
+        if (!pub.id) continue;
+        const doi = pub.id.match(/doi\.org\/(10\..+)$/)?.[1] || null;
+        const pmid = pub.id.match(/pubmed[^/]*\/(\d+)/)?.[1] || null;
+        const pslug = doi ? slugify(doi) : pmid ? `pmid-${pmid}` : slugify(pub.id).slice(-60);
+        const p = addPub({ slug: pslug, kind: 'paper', title: pub.title || pub.id, url: pub.id, doi, year: null, authors: [], venue: null, verifiedBy: 'obo_registry' });
+        relations.push({ from: `pub:${p.slug}`, to: slug, type: 'registry_publication', evidence: `https://obofoundry.org/ontology/${o.id}.html`, basis: 'obo_registry', checkedAt: now() });
+      }
+      for (const d of o.dependencies || []) {
+        const to = idToSlug.get(d.id);
+        if (to) relations.push({ from: slug, to, type: 'depends_on', evidence: `https://obofoundry.org/ontology/${o.id}.html`, basis: 'obo_registry', checkedAt: now() });
+      }
+    }
+    log.push(`obo registry: ${list.length} from ${finalUrl}`);
+  } catch (e) {
+    log.push(`obo registry failed: ${e.message}`);
+  }
+
+  // 3-b) OBO 정의 파일: 크기 제한 안에서 받을 수 있는 것만 파싱한다. 실패·차단은 그대로 기록한다.
+  if (!process.argv.includes('--skip-obo-files')) {
+    const queue = resources.filter((r) => r.source === 'obo' && r.status === 'active' && /\.owl$/.test(r.ontologyIri || ''));
+    let done = 0;
+    const worker = async () => {
+      for (let r = queue.shift(); r; r = queue.shift()) {
+        const { attempt, ex } = await fetchDefinition([r.ontologyIri], r.namespace, null);
+        r.check = attempt;
+        if (ex) {
+          r.stats = statsOf(ex);
+          const h = ex.header;
+          if (h) r.version = { info: h.versionInfo, iri: h.versionIri, modified: h.modified };
+          await writeFile(path.join(DATA, 'terms', `${r.slug}.json`), JSON.stringify({ slug: r.slug, ...trimTerms(ex) }));
+          // 큰 그래프를 메모리에 오래 두지 않도록 관계 계산에 필요한 것만 남긴다.
+          refsBySlug.set(r.slug, { header: h, refs: ex.refs, classes: ex.classes.filter((c) => c.own).slice(0, 300), properties: ex.properties.filter((p) => p.own).slice(0, 100) });
+        }
+        log.push(`${r.slug}: ${attempt.status}${ex ? ` classes=${r.stats.classes} props=${r.stats.properties}` : ` (${attempt.error})`}`);
+        if (++done % 20 === 0) console.error(`obo files ${done}`);
+      }
+    };
+    await Promise.all(Array.from({ length: 4 }, worker));
+  }
+
+  // 3-c) Linked Open Vocabularies (LOV) 덤프: 범용 어휘 목록. 네임스페이스가 같은 기존 자원과는 합친다.
+  if (!process.argv.includes('--skip-lov')) {
+    try {
+      const { buf, finalUrl } = await safeFetch('https://lov.linkeddata.es/lov.n3.gz', '*/*');
+      const text = (buf[0] === 0x1f && buf[1] === 0x8b ? gunzipSync(buf) : buf).toString('utf8');
+      const quads = new N3Parser({ baseIRI: 'https://lov.linkeddata.es/dataset/lov/' }).parse(text);
+      const VOAF = 'http://purl.org/vocommons/voaf#', DCAT = 'http://www.w3.org/ns/dcat#', VANN = 'http://purl.org/vocab/vann/';
+      const by = new Map();
+      for (const q of quads) { if (!by.has(q.subject.value)) by.set(q.subject.value, []); by.get(q.subject.value).push(q); }
+      const normNs = (u) => u.toLowerCase().replace(/^https?:\/\/(www\.)?/, '').replace(/[#/]+$/, '');
+      const known = new Map(resources.map((r) => [normNs(r.namespace), r]));
+      const takenSlugs = new Set(resources.map((r) => r.slug));
+      // LOV 키워드 → 분야 코드. 일반적인 키워드는 더 구체적인 것이 없을 때만 쓴다.
+      const KW = {
+        Metadata: 'metadata-catalog', Catalogs: 'metadata-catalog', Vocabularies: 'metadata-catalog', Quality: 'metadata-catalog', Tag: 'metadata-catalog', CSV: 'metadata-catalog',
+        RDF: 'core-semantic-web', 'W3C Rec': 'core-semantic-web', Rec: 'core-semantic-web', RML: 'core-semantic-web',
+        Services: 'services-api', API: 'services-api', Methods: 'methods', Support: 'support', SSDesk: 'support',
+        Industry: 'industry', PLM: 'industry', IoT: 'iot-built', Geography: 'space-time', Geometry: 'space-time', Time: 'space-time',
+        Environment: 'environment', Water: 'environment', Society: 'society-government', Government: 'society-government', Contracts: 'society-government',
+        People: 'people-org', Events: 'events', Transport: 'transport-travel', Travel: 'transport-travel',
+        'General & Upper': 'upper', PROTON: 'upper', Biology: 'biological-systems', Health: 'health', Food: 'diet-metabolomics-and-nutrition',
+        Music: 'culture', 'Cultural Heritage': 'culture', Multimedia: 'media', Image: 'media', Press: 'media', Games: 'media',
+        FRBR: 'publishing-academia', SPAR: 'publishing-academia', Academy: 'publishing-academia', eBusiness: 'web-commerce', Security: 'security',
+      };
+      const GENERIC = new Set(['Methods', 'Support', 'Vocabularies', 'RDF', 'W3C Rec', 'Rec', 'Metadata', 'API', 'Services', 'General & Upper']);
+      const queue = [];
+      let added = 0, merged = 0;
+      for (const [iri, qs] of by) {
+        if (!qs.some((q) => q.predicate.value === NS.rdf + 'type' && q.object.value === VOAF + 'Vocabulary')) continue;
+        const get = (p) => qs.filter((q) => q.predicate.value === p).map((q) => q.object);
+        const lit = (p) => { const o = get(p); return (o.find((x) => x.language === 'en') || o.find((x) => !x.language) || o[0])?.value?.trim().replace(/\s+/g, ' ') || null; };
+        const prefix = lit(VANN + 'preferredNamespacePrefix');
+        const namespace = lit(VANN + 'preferredNamespaceUri') || iri;
+        if (!prefix) continue;
+        const keywords = get(DCAT + 'keyword').map((o) => o.value);
+        const lovUrl = `https://lov.linkeddata.es/dataset/lov/vocabs/${prefix}`;
+        const num = (p) => { const v = Number(get(VOAF + p)[0]?.value); return Number.isFinite(v) ? v : null; };
+        const lovStats = { reusedByVocabularies: num('reusedByVocabularies'), reusedByDatasets: num('reusedByDatasets') };
+        const ex0 = known.get(normNs(namespace));
+        if (ex0) {
+          // 이미 있는 자원: 기존 편집값은 그대로 두고 LOV 쪽 정보만 덧붙인다.
+          ex0.alsoIn = [...new Set([...(ex0.alsoIn || []), 'lov'])];
+          ex0.tags = [...new Set([...ex0.tags, ...keywords])];
+          ex0.lovStats = lovStats;
+          ex0.lovUrl = lovUrl;
+          if (!ex0.description && lit(NS.dct + 'description')) { ex0.description = lit(NS.dct + 'description'); ex0.descriptionSource = 'lov'; }
+          merged++;
+          continue;
+        }
+        const kw = keywords.find((k) => !GENERIC.has(k) && KW[k]) || keywords.find((k) => KW[k]);
+        let slug = slugify(prefix);
+        if (takenSlugs.has(slug)) slug = `lov-${slug}`;
+        if (takenSlugs.has(slug)) continue;
+        takenSlugs.add(slug);
+        const files = get(DCAT + 'distribution').map((o) => o.value).filter((u) => /^https?:/.test(u)).sort();
+        const latest = files[files.length - 1] || null;
+        const res = {
+          slug, source: 'lov', kind: 'vocabulary', name: lit(NS.dct + 'title') || prefix, prefix, namespace,
+          domain: kw ? KW[kw] : 'unclassified', tags: keywords, status: 'listed',
+          description: lit(NS.dct + 'description'), descriptionSource: lit(NS.dct + 'description') ? 'lov' : null, fileTitle: null, summaryKo: null,
+          homepage: lit('http://xmlns.com/foaf/0.1/homepage') || namespace, spec: null, standard: null, repository: null, license: null,
+          version: lit(NS.dct + 'modified') ? { info: null, iri: null, modified: lit(NS.dct + 'modified') } : null, ontologyIri: namespace,
+          distributions: latest ? [{ title: 'LOV archived version', url: latest, format: 'unknown' }] : [],
+          check: { requestedUrl: latest, finalUrl: null, status: 'not_checked', format: null, sha256: null, size: null, checkedAt: null, parser: null, error: null, note: null },
+          stats: null, links: [], contact: null, usages: [], registryUrl: lovUrl, lovStats, lovUrl,
+        };
+        resources.push(res);
+        known.set(normNs(namespace), res);
+        if (latest) queue.push(res);
+        added++;
+      }
+      log.push(`lov dump: ${added} added, ${merged} merged with existing, from ${finalUrl}`);
+      // LOV가 보관한 최신 버전 파일을 파싱한다. 발행처 원본이 아니라 LOV 보관본임을 기록한다.
+      if (!process.argv.includes('--skip-lov-files')) {
+        let done = 0;
+        const worker = async () => {
+          for (let r = queue.shift(); r; r = queue.shift()) {
+            const { attempt, ex } = await fetchDefinition([r.check.requestedUrl], r.namespace, 'lov_archive');
+            r.check = attempt;
+            if (attempt.format) r.distributions[0].format = attempt.format;
+            if (ex) {
+              r.stats = statsOf(ex);
+              const h = ex.header;
+              if (h) {
+                r.version = { info: h.versionInfo, iri: h.versionIri, modified: h.modified || r.version?.modified || null };
+                if (h.license) r.license = { label: h.license, url: /^https?:/.test(h.license) ? h.license : null, basis: 'definition_file' };
+                if (!r.description && h.description) { r.description = h.description.trim(); r.descriptionSource = 'definition_file'; }
+              }
+              await writeFile(path.join(DATA, 'terms', `${r.slug}.json`), JSON.stringify({ slug: r.slug, ...trimTerms(ex) }));
+              refsBySlug.set(r.slug, { header: h, refs: ex.refs, classes: ex.classes.filter((c) => c.own).slice(0, 300), properties: ex.properties.filter((p) => p.own).slice(0, 100) });
+            }
+            if (++done % 100 === 0) console.error(`lov files ${done}`);
+          }
+        };
+        await Promise.all(Array.from({ length: 3 }, worker));
+        const st = {};
+        for (const r of resources) if (r.source === 'lov') st[r.check.status] = (st[r.check.status] || 0) + 1;
+        log.push(`lov files: ${JSON.stringify(st)}`);
+      }
+    } catch (e) {
+      log.push(`lov dump failed: ${e.message}`);
+    }
+  }
+
+  // 3-d) Bioregistry: 온톨로지 정의 파일 링크가 있는 항목만 받는다. 기존 자원에는 문헌·저장소·라이선스를 보탠다.
+  if (!process.argv.includes('--skip-bioregistry')) {
+    try {
+      const { buf, finalUrl } = await safeFetch('https://raw.githubusercontent.com/biopragmatics/bioregistry/main/exports/registry/registry.json', 'application/json');
+      const reg = JSON.parse(buf.toString('utf8'));
+      const normNs = (u) => u.toLowerCase().replace(/^https?:\/\/(www\.)?/, '').replace(/[#/]+$/, '');
+      const byNs = new Map(resources.map((r) => [normNs(r.namespace), r]));
+      const bySlug = new Map(resources.map((r) => [r.slug, r]));
+      const lovByPrefix = new Map(resources.filter((r) => r.source === 'lov').map((r) => [r.prefix.toLowerCase(), r]));
+      const oboByPrefix = new Map(resources.filter((r) => r.source === 'obo').map((r) => [r.prefix.toLowerCase(), r]));
+      const takenSlugs = new Set(resources.map((r) => r.slug));
+      const DOMAIN_RULES = [
+        ['agriculture', /agricultur|botany|plant|crop/], ['iot-built', /\biot\b|digital planning and construction|civil engineering|building/],
+        ['engineering-materials', /engineering|material|battery|batteries|nfdi4ing|nfdi-matwerk|nfdi4energy|energy|worldavatar|manufactur|physics/],
+        ['chemistry-and-biochemistry', /chemi|nfdi4cat|compound|reaction|small molecule/], ['environment', /earth science|environment|\bess\b|geolog|ocean|cryosphere|hydrosphere|climate|realm|phenomena/],
+        ['health', /disease|medicine|health|clinical|drug|diagnosis/], ['phenotype', /phenotype|trait/], ['diet-metabolomics-and-nutrition', /\bfood\b|nutrition|metabol/],
+        ['biological-systems', /gene|genom|protein|sequence|pathway|life science|biolog|biomedical|cell/], ['publishing-academia', /\bloc\b|bibliograph|librar|bibliometric|educational|education|metascience/],
+        ['metadata-catalog', /metadata|registry|repository|fair data/], ['space-time', /geograph|\btime\b|\bspace\b/], ['society-government', /economic|government|legal|\blaw\b/],
+        ['core-semantic-web', /semantic web|\brdf\b|w3c rec|computer science|\bw3\b/],
+      ];
+      const pickUrl = (v) => { const d = v.download_owl || v.download_rdf; return typeof d === 'string' ? d : d?.url || null; };
+      const queue = [];
+      let added = 0, merged = 0, skipped = 0, pubsAdded = 0;
+      for (const [prefix, v] of Object.entries(reg)) {
+        const oboId = v.mappings?.obofoundry;
+        const url = pickUrl(v);
+        const ns = (v.rdf_uri_format || v.uri_format || '').replace(/\$1.*$/, '');
+        let target = oboId ? oboByPrefix.get(oboId.toLowerCase()) || bySlug.get(oboId.toLowerCase()) : null;
+        if (!target && v.mappings?.lov) target = lovByPrefix.get(String(v.mappings.lov).toLowerCase()) || null;
+        if (!target && ns && url) target = byNs.get(normNs(ns)) || null;
+        if (!target) {
+          if (!url) continue; // 정의 파일이 없는 항목은 식별자 체계일 뿐이므로 받지 않는다.
+          // 데이터베이스를 제3자가 OWL로 변환한 파일은 발행처의 정의가 아니므로 제외한다.
+          if (/w3id\.org\/biopragmatics\/resources/.test(url)) { skipped++; continue; }
+          let slug = slugify(prefix);
+          if (takenSlugs.has(slug)) slug = `br-${slug}`;
+          if (takenSlugs.has(slug)) continue;
+          takenSlugs.add(slug);
+          const kw = (v.keywords || []).join(' | ').toLowerCase();
+          // 키워드로 못 정하면 이름과 설명에서 같은 규칙을 한 번 더 적용한다.
+          const text = `${v.name || ''} ${v.description || ''}`.toLowerCase();
+          const domain = DOMAIN_RULES.find(([, re]) => re.test(kw))?.[0] || DOMAIN_RULES.find(([, re]) => re.test(text))?.[0] || 'unclassified';
+          const supported = !/\.(zip|gz|nq|nt|jsonld|json|obo)(\?|$)/i.test(url);
+          target = {
+            slug, source: 'bioregistry', kind: 'ontology', name: v.name || prefix, prefix: v.preferred_prefix || prefix, namespace: ns || url,
+            domain, tags: (v.keywords || []).filter((k) => k !== 'ontology').slice(0, 8), status: v.deprecated ? 'obsolete' : 'listed',
+            description: v.description || null, descriptionSource: v.description ? 'bioregistry' : null, fileTitle: null, summaryKo: null,
+            homepage: v.homepage || null, spec: null, standard: null, repository: v.repository || null,
+            license: v.license ? { label: v.license, url: null, basis: 'bioregistry' } : null,
+            version: v.version ? { info: String(v.version), iri: null, modified: null } : null, ontologyIri: null,
+            distributions: [{ title: 'Definition file', url, format: 'unknown' }],
+            check: { requestedUrl: url, finalUrl: null, status: supported ? 'not_checked' : 'unsupported', format: null, sha256: null, size: null, checkedAt: null, parser: null, error: null, note: null },
+            stats: null, links: [], contact: null, usages: [], registryUrl: `https://bioregistry.io/${prefix}`,
+          };
+          resources.push(target);
+          if (ns) byNs.set(normNs(ns), target);
+          if (supported && !v.deprecated) queue.push(target);
+          added++;
+        } else {
+          target.alsoIn = [...new Set([...(target.alsoIn || []), 'bioregistry'])];
+          if (!target.repository && v.repository) target.repository = v.repository;
+          if (!target.license && v.license) target.license = { label: v.license, url: null, basis: 'bioregistry' };
+          if (!target.description && v.description) { target.description = v.description; target.descriptionSource = 'bioregistry'; }
+          target.bioregistryUrl = `https://bioregistry.io/${prefix}`;
+          merged++;
+        }
+        for (const pub of v.publications || []) {
+          if (!pub.title || (!pub.doi && !pub.pubmed)) continue;
+          const existing = (pub.doi && publications.get(slugify(pub.doi))) || (pub.pubmed && publications.get(`pmid-${pub.pubmed}`));
+          const p = existing || addPub({ slug: pub.doi ? slugify(pub.doi) : `pmid-${pub.pubmed}`, kind: 'paper', title: pub.title, url: pub.doi ? `https://doi.org/${pub.doi}` : `https://pubmed.ncbi.nlm.nih.gov/${pub.pubmed}`, doi: pub.doi || null, year: pub.year || null, authors: [], venue: null, verifiedBy: 'bioregistry' });
+          if (existing) { if (!existing.year && pub.year) existing.year = pub.year; if (!existing.doi && pub.doi) existing.doi = pub.doi; } else pubsAdded++;
+          if (!relations.some((r) => r.from === `pub:${p.slug}` && r.to === target.slug)) relations.push({ from: `pub:${p.slug}`, to: target.slug, type: 'registry_publication', evidence: `https://bioregistry.io/${prefix}`, basis: 'bioregistry', checkedAt: now() });
+        }
+      }
+      log.push(`bioregistry: ${added} added, ${merged} merged, ${skipped} third-party conversions skipped, ${pubsAdded} publications added, from ${finalUrl}`);
+      if (!process.argv.includes('--skip-bioregistry-files')) {
+        let done = 0;
+        const worker = async () => {
+          for (let r = queue.shift(); r; r = queue.shift()) {
+            const { attempt, ex } = await fetchDefinition([r.check.requestedUrl], r.namespace, null);
+            r.check = attempt;
+            if (attempt.format) r.distributions[0].format = attempt.format;
+            if (ex) {
+              // 네임스페이스가 식별자 URL 패턴이라 맞지 않는 경우, 파일에서 가장 많이 쓰인 네임스페이스를 기준으로 다시 센다.
+              let got = ex;
+              if (!ex.classes.some((c) => c.own) && !ex.properties.some((p) => p.own)) {
+                const count = new Map();
+                for (const t of [...ex.classes, ...ex.properties]) { const n = t.iri.replace(/[^#/]*$/, ''); count.set(n, (count.get(n) || 0) + 1); }
+                // 다른 자원이 이미 쓰는 네임스페이스(dcterms 등)를 내 것으로 잡지 않는다.
+                const best = [...count].filter(([n]) => { const o = byNs.get(normNs(n)); return (!o || o === r) && !/w3\.org\/(1999|2000|2002|2004)\//.test(n); }).sort((a, b) => b[1] - a[1])[0]?.[0];
+                if (best) { r.namespace = best; byNs.set(normNs(best), r); for (const t of [...ex.classes, ...ex.properties]) t.own = t.iri.startsWith(best); got = ex; }
+              }
+              r.stats = statsOf(got);
+              const h = got.header;
+              if (h) {
+                r.version = { info: h.versionInfo || r.version?.info || null, iri: h.versionIri, modified: h.modified };
+                r.ontologyIri = h.ontologyIri;
+                if (h.license && r.license?.basis !== 'definition_file') r.license = { label: h.license, url: /^https?:/.test(h.license) ? h.license : null, basis: 'definition_file' };
+              }
+              await writeFile(path.join(DATA, 'terms', `${r.slug}.json`), JSON.stringify({ slug: r.slug, ...trimTerms(got) }));
+              refsBySlug.set(r.slug, { header: h, refs: got.refs, classes: got.classes.filter((c) => c.own).slice(0, 300), properties: got.properties.filter((p) => p.own).slice(0, 100) });
+            }
+            if (++done % 100 === 0) console.error(`bioregistry files ${done}`);
+          }
+        };
+        await Promise.all(Array.from({ length: 4 }, worker));
+        const st = {};
+        for (const r of resources) if (r.source === 'bioregistry') st[r.check.status] = (st[r.check.status] || 0) + 1;
+        log.push(`bioregistry files: ${JSON.stringify(st)}`);
+      }
+    } catch (e) {
+      log.push(`bioregistry failed: ${e.message}`);
+    }
+  }
+
+  // 4) 파싱 결과에서 imports·용어 재사용 관계 도출
+  const nsIndex = resources.filter((r) => r.source !== 'obo').map((r) => [r.namespace, r.slug]);
+  const resolveIri = (iri) => {
+    const obo = iri.match(/^http:\/\/purl\.obolibrary\.org\/obo\/([A-Za-z]+)_/);
+    if (obo) return oboPrefix.get(obo[1]) || oboPrefix.get(obo[1].toUpperCase()) || null;
+    let best = null;
+    for (const [ns, slug] of nsIndex) if (iri.startsWith(ns) && (!best || ns.length > best[0].length)) best = [ns, slug];
+    return best?.[1] || null;
+  };
+  const LANG_CORE = new Set(['rdf-schema', 'owl']);
+  for (const [slug, ex] of refsBySlug) {
+    const imports = new Set();
+    for (const imp of ex.header?.imports || []) {
+      const to = resolveIri(imp) || resolveIri(imp + '#') || resolveIri(imp + '/');
+      if (to && to !== slug) {
+        imports.add(to);
+        relations.push({ from: slug, to, type: 'imports', evidence: `owl:imports <${imp}>`, basis: 'definition_file', checkedAt: now() });
+      }
+    }
+    const counts = new Map();
+    for (const [iri, n] of ex.refs) {
+      const to = resolveIri(iri);
+      if (!to || to === slug) continue;
+      const c = counts.get(to) || { terms: new Set(), n: 0 };
+      c.terms.add(iri);
+      c.n += n;
+      counts.set(to, c);
+    }
+    for (const [to, c] of counts) {
+      if (LANG_CORE.has(to) || imports.has(to)) continue; // RDFS/OWL은 모든 파일이 쓰므로 관계로 세지 않는다.
+      relations.push({ from: slug, to, type: 'reuses_terms', count: c.terms.size, examples: [...c.terms].slice(0, 5), evidence: `정의 파일이 대상 네임스페이스의 용어 ${c.terms.size}개를 참조`, basis: 'definition_file', checkedAt: now() });
+    }
+  }
+
+  // 5) 유사도 (자동 계산 후보; 확정 관계가 아님)
+  const termsText = (slug) => {
+    const ex = refsBySlug.get(slug);
+    if (!ex) return '';
+    return [...ex.classes, ...ex.properties].filter((t) => t.own).slice(0, 300).map((t) => `${t.label} ${t.label} ${(t.comment || '').slice(0, 200)}`).join(' ');
+  };
+  const docs = [
+    ...resources.map((r) => ({ id: r.slug, kind: 'ontology', text: [r.name, r.name, r.description, r.domain.replace(/-/g, ' '), r.tags.join(' '), termsText(r.slug)].filter(Boolean).join(' ') })),
+    ...[...publications.values()].map((p) => ({ id: `pub:${p.slug}`, kind: 'publication', text: `${p.title} ${p.title}` })),
+  ];
+  const index = buildIndex(docs);
+  const linked = new Set(relations.map((r) => `${r.from}|${r.to}`));
+  const similar = {};
+  for (const d of docs) {
+    const scored = index.neighbors(d.id);
+    const pickTop = (kind, n) => scored.filter((s) => s.kind === kind && s.score >= 0.05 && !linked.has(`${d.id}|${s.id}`) && !linked.has(`${s.id}|${d.id}`)).slice(0, n).map((s) => ({ id: s.id, score: Math.round(s.score * 1000) / 1000, shared: s.shared }));
+    similar[d.id] = { ontologies: pickTop('ontology', 8), publications: pickTop('publication', 5) };
+  }
+
+  // 6) 기록
+  const catalog = {
+    generatedAt: now(),
+    sources: [
+      { id: 'curated', label: 'Ontology Hub seed', url: null },
+      { id: 'obo_registry', label: 'OBO Foundry registry', url: 'https://obofoundry.org/registry/ontologies.jsonld' },
+      { id: 'crossref', label: 'Crossref REST API', url: 'https://api.crossref.org' },
+      { id: 'lov', label: 'Linked Open Vocabularies (LOV)', url: 'https://lov.linkeddata.es/dataset/lov/' },
+      { id: 'bioregistry', label: 'Bioregistry', url: 'https://bioregistry.io' },
+    ],
+    resources, publications: [...publications.values()], relations, collections: seed.collections,
+  };
+  await writeFile(path.join(DATA, 'catalog.json'), JSON.stringify(catalog));
+  await writeFile(path.join(DATA, 'similar.json'), JSON.stringify(similar));
+  await writeFile(path.join(DATA, 'similarity-index.json'), JSON.stringify(index.serialize()));
+  await writeFile(path.join(DATA, 'ingest-log.txt'), log.join('\n') + '\n');
+  console.log(log.join('\n'));
+  console.log(`\nresources=${resources.length} publications=${publications.size} relations=${relations.length}`);
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});
