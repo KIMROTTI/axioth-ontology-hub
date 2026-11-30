@@ -147,6 +147,19 @@ a.brand:hover .brand-b { color: var(--fg); }
 .figures dt { font-family: var(--mono); font-size: 0.75rem; color: var(--fg-2); }
 .figures dd { margin: 4px 0 0; font-size: 1.9rem; font-weight: 600; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
 
+/* 데이터 층 그림 */
+.layers { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr); gap: 24px 40px; align-items: center; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); padding: 20px 36px 20px 20px; }
+.layer-art { width: 100%; height: auto; display: block; max-width: 440px; margin: 0 auto; }
+.layer-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 18px; }
+.layer-list li { border: 1px solid var(--border); border-radius: var(--r); padding: 16px 18px; background: var(--bg); position: relative; }
+.layer-list li.on { border-color: var(--accent); background: var(--accent-soft); }
+.layer-list li + li::before { content: ''; position: absolute; left: 28px; top: -19px; height: 18px; border-left: 1.5px dashed var(--accent); }
+.layer-list h3 { margin-bottom: 4px; }
+.layer-list p { margin: 0 0 8px; color: var(--fg-2); font-size: 0.9rem; max-width: 52ch; }
+.layer-list li.on p { color: var(--fg); }
+.layer-list a { font-size: 0.875rem; font-weight: 500; }
+@media (max-width: 860px) { .layers { grid-template-columns: 1fr; padding: 12px 16px 20px; } }
+
 /* 막대 */
 .hbar { display: grid; grid-template-columns: minmax(120px, 34%) 1fr auto; gap: 10px; align-items: center; padding: 5px 0; font-size: 0.875rem; text-decoration: none; color: var(--fg); }
 .hbar:hover .track i { opacity: 0.75; }
@@ -301,6 +314,38 @@ a.chip:hover { border-color: var(--fg); }
 .glossary dd a { white-space: nowrap; font-size: 0.8667rem; color: var(--fg-2); }
 .glossary code { background: var(--bg-3); padding: 1px 5px; border-radius: 4px; }
 @media (max-width: 640px) { .glossary > div { grid-template-columns: 1fr; } }
+/* 활용 사례 */
+.cases { margin-top: 20px; display: flex; flex-direction: column; gap: 20px; }
+.case { border: 1px solid var(--border); border-radius: 12px; background: var(--bg); padding: 26px 28px 22px; scroll-margin-top: 80px; }
+.case:target { border-color: var(--fg-3); }
+.case header h2 { font-size: 1.35rem; margin: 10px 0 2px; line-height: 1.3; }
+.case header p { margin: 0; }
+.case h3 { font-family: var(--mono); font-weight: 400; font-size: 0.75rem; color: var(--fg-2); letter-spacing: 0; margin: 0 0 4px; }
+.case-text { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 36px; margin-top: 20px; }
+.case-text p { margin: 0; max-width: 60ch; }
+.case footer { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: center; justify-content: space-between; }
+.case footer p { margin: 0; }
+.case footer .chips { align-items: center; }
+.case footer .label { margin-right: 4px; }
+.flow { display: grid; grid-template-columns: minmax(0, 1.1fr) 44px auto 44px minmax(0, 1.3fr); align-items: center; gap: 0 6px; margin-top: 20px; padding: 18px 20px; border-radius: var(--r); background: var(--bg-2); border: 1px solid var(--border); }
+.flow-from { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.flow-from li { display: flex; align-items: center; gap: 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; font-size: 0.875rem; }
+.flow-from svg { flex: none; }
+.flow-arrow { width: 44px; height: 84px; }
+.flow-via { display: flex; flex-direction: column; align-items: center; gap: 6px; background: var(--accent-soft); border: 1.5px solid var(--accent); border-radius: 10px; padding: 12px 14px; min-width: 96px; }
+.flow-via div { display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: 0.78rem; font-weight: 500; color: var(--fg); }
+.flow-out { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.flow-out-art { width: 150px; height: 86px; flex: none; }
+.flow-out p { margin: 0; font-size: 0.9rem; font-weight: 500; }
+@media (max-width: 860px) {
+  .case { padding: 20px 18px; }
+  .case-text { grid-template-columns: 1fr; }
+  .flow { grid-template-columns: 1fr; gap: 10px; justify-items: stretch; }
+  .flow-arrow { display: none; }
+  .flow-via { flex-direction: row; justify-content: center; }
+  .flow-via div { flex-direction: row; gap: 8px; flex-wrap: wrap; }
+}
+
 /* 학습 */
 .lesson-list { list-style: none; padding: 0; margin: 24px 0 0; counter-reset: l; border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; }
 .lesson-list li { counter-increment: l; border-bottom: 1px solid var(--border); padding: 18px 18px 18px 62px; position: relative; background: var(--bg); }

@@ -1,0 +1,94 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { EXAMPLES, FLOWS } from '../../../../content/examples';
+import CaseFlow from '@/components/CaseFlow';
+import { norm } from '@/lib/catalog';
+import { getT, isLocale } from '@/lib/i18n';
+import { LOCALE_NAMES } from '@/lib/locales';
+import { Pager, pageContext, qs } from '@/lib/view';
+
+type SP = { q?: string; page?: string };
+type Props = { params: Promise<{ locale: string }>; searchParams: Promise<SP> };
+const PER = 15;
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { locale } = await params;
+  return isLocale(locale) ? { title: (await getT(locale))('nav.examples') } : {};
+}
+
+export default async function Examples({ params, searchParams }: Props) {
+  const { locale, t, cat } = await pageContext(params);
+  const sp = await searchParams;
+  const lang = locale === 'ko' ? 'ko' : 'en';
+  const cases = EXAMPLES[lang];
+  // 레지스트리에 보고된 사용처: 같은 사용처를 여러 온톨로지가 보고한 경우 하나로 묶는다.
+  const byUser = new Map<string, { url: string; items: { slug: string; prefix: string; description: string | null }[] }>();
+  for (const r of cat.resources) for (const u of r.usages || []) {
+    const key = u.user.replace(/\/$/, '');
+    const e = byUser.get(key) || { url: u.user, items: [] };
+    e.items.push({ slug: r.slug, prefix: r.prefix, description: u.description });
+    byUser.set(key, e);
+  }
+  const q = norm((sp.q || '').slice(0, 100));
+  const reported = [...byUser.values()].filter((e) => !q || norm(e.url).includes(q) || e.items.some((i) => norm(i.prefix) === q || norm(i.description || '').includes(q))).sort((a, b) => b.items.length - a.items.length || a.url.localeCompare(b.url));
+  const pages = Math.max(1, Math.ceil(reported.length / PER));
+  const page = Math.min(pages, Math.max(1, Number(sp.page) || 1));
+  const host = (u: string) => u.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+  return (
+    <div className="wrap">
+      <div className="page-head"><h1>{t('examples.title')}</h1><p>{t('examples.lede')}</p></div>
+      {locale !== lang && <p className="notice">{t('translation.fallback', { language: LOCALE_NAMES[lang] })}</p>}
+      <p className="notice">{t('examples.note')} {t('examples.artNote')}</p>
+      <nav className="tags" aria-label={t('examples.title')} lang={lang}>{cases.map((c) => <a key={c.slug} className="tag" href={`#${c.slug}`}>{c.name}</a>)}</nav>
+
+      <div className="cases" lang={lang}>
+        {cases.map((c) => {
+          const used = c.ontologies.map((s) => cat.bySlug.get(s)).filter((r) => !!r);
+          const flow = FLOWS[c.slug];
+          return (
+            <article className="case" id={c.slug} key={c.slug}>
+              <header>
+                <span className="tag">{c.kind}</span>
+                <h2>{c.name}</h2>
+                <p className="muted">{c.who}</p>
+              </header>
+              {flow && <CaseFlow from={flow[lang].from} src={flow.src} via={used.length ? used.slice(0, 4).map((r) => r!.prefix) : [flow.via || 'RDF']} out={flow[lang].out} kind={flow.kind} lang={lang} />}
+              <div className="case-text">
+                <div><h3 lang={locale}>{t('examples.built')}</h3><p>{c.built}</p></div>
+                <div><h3 lang={locale}>{t('examples.meaning')}</h3><p>{c.meaning}</p></div>
+              </div>
+              <footer>
+                {used.length > 0 && <div className="chips"><span className="label" lang={locale}>{t('examples.uses')}</span>{used.map((r) => <Link key={r!.slug} className="chip" href={`/${locale}/ontologies/${r!.slug}`} title={r!.name}><span className="mono">{r!.prefix}</span></Link>)}</div>}
+                <p className="small" lang={locale}>{t('examples.links')} {c.links.map((l, i) => <span key={l.url}>{i > 0 && ' · '}<a href={l.url} rel="noopener noreferrer" lang="en">{l.label}</a></span>)}</p>
+              </footer>
+            </article>
+          );
+        })}
+      </div>
+
+      <section className="section" id="reported">
+        <h2>{t('examples.registryTitle')}</h2>
+        <p className="section-note">{t('examples.registryNote', { count: byUser.size })}</p>
+        <form className="filters" role="search" action="#reported">
+          <label style={{ flex: '1 1 260px' }}>{t('search.label')}<input type="search" name="q" defaultValue={sp.q || ''} placeholder={t('examples.placeholder')} /></label>
+          <button className="btn" type="submit">{t('search.submit')}</button>
+        </form>
+        <p className="small muted" aria-live="polite">{t('search.count', { count: reported.length })}</p>
+        {reported.length === 0 ? <div className="empty"><strong>{t('search.noResults')}</strong></div> : (
+          <ul className="rows">
+            {reported.slice((page - 1) * PER, page * PER).map((e) => (
+              <li key={e.url}>
+                <div>
+                  <h3><a className="mono" href={e.url} rel="noopener noreferrer">{host(e.url)}</a></h3>
+                  {e.items.filter((i) => i.description).slice(0, 2).map((i) => <p key={i.slug} className="desc" lang="en"><span className="prefix" style={{ marginLeft: 0, marginRight: 8 }}>{i.prefix}</span>{i.description}</p>)}
+                  <div className="tags">{e.items.map((i) => <Link key={i.slug} className="tag mono" href={`/${locale}/ontologies/${i.slug}`}>{i.prefix}</Link>)}</div>
+                </div>
+                <div className="side"><span>{t('basis.obo_registry')}</span></div>
+              </li>
+            ))}
+          </ul>
+        )}
+        <Pager page={page} pages={pages} t={t} href={(n) => `/${locale}/examples${qs({ ...sp, page: n })}#reported`} />
+      </section>
+    </div>
+  );
+}

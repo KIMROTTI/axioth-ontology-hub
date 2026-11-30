@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CompareToggle } from '@/components/Compare';
-import { isFlagged, matches, ONTO_RELATIONS, PUB_RELATIONS } from '@/lib/catalog';
+import { getSimilarityIndex, isFlagged, matches, ONTO_RELATIONS, PUB_RELATIONS } from '@/lib/catalog';
+import { rank, vectorize } from '../../../../scripts/ingest/similarity.mjs';
 import { getT, isLocale } from '@/lib/i18n';
 import { CatalogueTabs, Description, domainLabel, Pager, pageContext, qs, ResourceTags } from '@/lib/view';
 
@@ -29,6 +30,17 @@ export default async function Ontologies({ params, searchParams }: Props) {
   if (sp.status === 'active') list = list.filter((x) => !isFlagged(x.r));
   const collator = new Intl.Collator(locale);
   list.sort((a, b) => (sp.sort === 'name' || !q ? 0 : b.score - a.score) || Number(b.r.source === 'curated') - Number(a.r.source === 'curated') || collator.compare(a.r.name, b.r.name));
+  // 문장으로 검색했거나 이름으로 찾은 것이 적으면, 설명이 비슷한 온톨로지를 후보로 덧붙인다.
+  let similar: { r: (typeof cat.resources)[number]; score: number; shared: string[] }[] = [];
+  if (q.trim() && (q.trim().split(/\s+/).length >= 3 || list.length < 5)) {
+    const index = await getSimilarityIndex();
+    const found = new Set(list.map((x) => x.r.slug));
+    similar = (rank(vectorize(q, index.idf), index.docs, 400) as { id: string; kind: string; score: number; shared: string[] }[])
+      .filter((x) => x.kind === 'ontology' && !found.has(x.id))
+      .map((x) => ({ r: cat.bySlug.get(x.id)!, score: x.score, shared: x.shared }))
+      .filter((x) => x.r && (!sp.domain || x.r.domain === sp.domain) && (!sp.source || x.r.source === sp.source) && (sp.def !== 'parsed' || x.r.check.status === 'parsed') && (sp.status !== 'active' || !isFlagged(x.r)))
+      .slice(0, 10);
+  }
   const pages = Math.max(1, Math.ceil(list.length / PER));
   const page = Math.min(pages, Math.max(1, Number(sp.page) || 1));
   const domains = [...new Set(cat.resources.map((r) => r.domain))].map((d) => [d, domainLabel(t, d)] as const).sort((a, b) => collator.compare(a[1], b[1]));
@@ -56,8 +68,10 @@ export default async function Ontologies({ params, searchParams }: Props) {
         <button className="btn" type="submit">{t('search.submit')}</button>
       </form>
       <p className="small muted" aria-live="polite">{t('search.count', { count: list.length })}</p>
-      {list.length === 0 ? (
-        <div className="empty"><strong>{t('search.noResults')}</strong><p style={{ margin: '6px 0 0' }}>{t('search.noResultsHelp')} <Link href={`/${locale}/similar`}>{t('nav.similar')}</Link></p></div>
+      {list.length === 0 && similar.length > 0 ? (
+        <p className="notice" style={{ marginTop: 12 }}>{t('search.noNameMatch')}</p>
+      ) : list.length === 0 ? (
+        <div className="empty"><strong>{t('search.noResults')}</strong><p style={{ margin: '6px 0 0' }}>{t('search.noResultsHelp')}</p></div>
       ) : (
         <ul className="rows">
           {list.slice((page - 1) * PER, page * PER).map(({ r }) => (
@@ -78,6 +92,24 @@ export default async function Ontologies({ params, searchParams }: Props) {
         </ul>
       )}
       <Pager page={page} pages={pages} t={t} href={(p) => `/${locale}/ontologies${qs({ ...sp, page: p })}`} />
+      {similar.length > 0 && page === 1 && (
+        <section className="section" style={{ paddingTop: 44 }}>
+          <h2>{t('search.similarTitle')}</h2>
+          <p className="section-note">{t('search.similarNote')}</p>
+          <ul className="rows">
+            {similar.map(({ r, score, shared }) => (
+              <li key={r.slug}>
+                <div>
+                  <h3><Link href={`/${locale}/ontologies/${r.slug}`} lang="en">{r.name}</Link><span className="prefix">{r.prefix}</span></h3>
+                  <Description r={r} t={t} locale={locale} clamp />
+                  <p className="small muted" style={{ margin: 0 }}>{t('similar.shared')} <span className="mono" lang="en">{shared.join(', ')}</span></p>
+                </div>
+                <div className="side"><span className="bar" style={{ width: 80 }}><i style={{ width: `${Math.min(100, (score / similar[0].score) * 100)}%` }} /></span><span className="mono">{score.toFixed(2)}</span></div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

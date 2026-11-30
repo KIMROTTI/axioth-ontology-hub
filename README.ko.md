@@ -15,7 +15,8 @@
 - **한눈에 읽기**: 정의 파일을 파싱한 약 1,580개에 대해 중심 클래스, 예시 문장, 클래스 계층 트리, 클래스 그래프를 제공합니다.
 - **지도**: 온톨로지 하나가 점 하나이고 53개 분야로 모여 있습니다. 분야를 고르면 그 분야의 온톨로지와 키워드가 나옵니다.
 - **실험실에서 내 온톨로지 분석하기**: Turtle 파일을 붙여 넣으면 같은 읽기·트리·그래프와 함께, 카탈로그의 어떤 온톨로지를 이미 가져다 쓰는지 알려 줍니다. 트리플 패턴으로 질문하고 Turtle·N-Triples·TriG·N-Quads로 변환할 수 있습니다. 파싱은 [N3.js](https://github.com/rdfjs/N3.js)로 브라우저 안에서 합니다.
-- **유사 자료 찾기**: 논문 초록, README, 용어 목록을 붙여 넣어 가까운 온톨로지와 논문을 찾습니다.
+- **설명으로 검색**: 이름 대신 문장을 넣으면 설명이 비슷한 온톨로지를 목록에 덧붙여 보여 줍니다.
+- **활용 사례 보기**: 공개 사례 14건(웹 검색의 Schema.org, Wikidata, Gene Ontology, CELLxGENE, Europeana, BBC 등)에 대해 무엇을 만들었고 왜 의미가 있었는지 정리했고, OBO 레지스트리에 보고된 사용처도 함께 보여 줍니다.
 - **개념 배우기**: 인터랙티브 데모가 있는 16개 수업(트리플, 추론, SPARQL 패턴, RDF와 속성 그래프, R2RML, SHACL)과 65개 용어집이 있습니다.
 
 화면은 영어, 한국어, 일본어, 중국어 간체로 제공됩니다.
@@ -87,13 +88,14 @@ npm run ingest -- --skip-obo-files --skip-lov-files --skip-bioregistry-files
 
 | 위치 | 내용 |
 | --- | --- |
-| `src/app/[locale]/` | 화면: 홈, 온톨로지, 지도, 실험실, 유사 자료, 논문·표준, 저장소, 컬렉션, 비교, 학습 |
+| `src/app/[locale]/` | 화면: 홈, 온톨로지, 지도, 실험실, 논문·표준, 저장소, 활용 사례, 비교, 학습 |
 | `src/components/` | 지도, 클래스 그래프, 실험실 도구, 학습 데모 |
 | `src/lib/` | 카탈로그 로더, 다국어, 서버와 브라우저가 함께 쓰는 용어 분석 |
 | `scripts/ingest/` | 수집기(`run.mjs`), RDF 추출(`extract.mjs`), 유사도(`similarity.mjs`) |
 | `scripts/build-messages.py` | UI 메시지 원본 표. `messages/{locale}.json` 을 생성 |
 | `scripts/validate/messages.mjs` | 모든 locale의 키와 매개변수가 같은지 검사 |
-| `content/seeds/curated.json` | 직접 고른 범용 온톨로지와 컬렉션 3개 |
+| `content/seeds/curated.json` | 직접 고른 범용 온톨로지 |
+| `content/examples.ts` | 활용 사례 페이지의 실제 사례 (한국어, 영어) |
 | `content/learn.ts`, `content/learn-more.ts`, `content/glossary.ts` | 수업과 용어집 (한국어, 영어) |
 | `docs/` | 이 프로젝트의 출발점이 된 기획 문서 |
 
@@ -110,7 +112,7 @@ Next.js(App Router), React, d3-force, N3.js로 만들었습니다. 데이터는 
 ## 알려진 한계
 
 - 온톨로지 설명은 원문 언어(대부분 영어)로 표시합니다.
-- 유사 자료 찾기는 영어 단어 기준이며 약한 신호입니다.
+- 유사도(설명으로 검색, 유사도 후보)는 영어 단어 기준이며 약한 신호입니다.
 - 12MB를 넘는 정의 파일과, Turtle·RDF/XML 이외의 형식은 파싱하지 않습니다.
 - 실험실은 Turtle, TriG, N-Triples, N-Quads만 읽고 RDF/XML과 JSON-LD는 읽지 못합니다.
 - BioPortal과 AgroPortal은 아직 연결하지 않았습니다. 둘 다 API 키가 필요합니다.

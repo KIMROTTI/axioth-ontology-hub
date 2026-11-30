@@ -15,7 +15,8 @@ It collects ontologies and vocabularies from public registries, links them to th
 - **Read an ontology at a glance.** For about 1,580 ontologies whose definition file could be parsed, a page shows central classes, example statements, a class hierarchy tree and an interactive class graph.
 - **Explore the map.** Every ontology is a dot, grouped into 53 fields. Select a field to list its ontologies and keywords.
 - **Analyse your own ontology in the lab.** Paste a Turtle file and get the same reading, tree and graph, plus which catalogue ontologies it already reuses. Query it with triple patterns, or convert it between Turtle, N-Triples, TriG and N-Quads. Parsing happens in the browser with [N3.js](https://github.com/rdfjs/N3.js).
-- **Find similar material** by pasting an abstract, a README or a list of terms.
+- **Search by description.** Type a sentence instead of a name and the list adds ontologies whose descriptions are close.
+- **See what others built.** Fourteen public cases (Schema.org in web search, Wikidata, Gene Ontology, CELLxGENE, Europeana, the BBC and more) with what was built and why it mattered, plus uses reported to the OBO registry.
 - **Learn the concepts** in a 16-lesson course with interactive demos (triples, inference, SPARQL patterns, RDF versus property graphs, R2RML, SHACL) and a 65-term glossary.
 
 The interface is available in English, Korean, Japanese and Simplified Chinese.
@@ -87,13 +88,14 @@ Entries that share a namespace IRI across sources are merged into one. Names, de
 
 | Path | Contents |
 | --- | --- |
-| `src/app/[locale]/` | Pages: home, ontologies, map, lab, similar, publications, repositories, collections, compare, learn |
+| `src/app/[locale]/` | Pages: home, ontologies, map, lab, publications, repositories, examples, compare, learn |
 | `src/components/` | Map, class graph, lab tools, learning demos |
 | `src/lib/` | Catalogue loader, i18n, term analysis shared by server and browser |
 | `scripts/ingest/` | Collector (`run.mjs`), RDF extraction (`extract.mjs`), similarity (`similarity.mjs`) |
 | `scripts/build-messages.py` | Source table for UI messages; writes `messages/{locale}.json` |
 | `scripts/validate/messages.mjs` | Checks that every locale has the same keys and parameters |
-| `content/seeds/curated.json` | Hand-picked general ontologies and the three collections |
+| `content/seeds/curated.json` | Hand-picked general ontologies |
+| `content/examples.ts` | Real-world cases shown on the examples page (Korean and English) |
 | `content/learn.ts`, `content/learn-more.ts`, `content/glossary.ts` | Course lessons and glossary (Korean and English) |
 | `docs/` | The planning document this project started from |
 
@@ -110,7 +112,7 @@ Lessons and the glossary currently exist in Korean and English; other locales fa
 ## Known limitations
 
 - Ontology descriptions are shown in their original language, mostly English.
-- Similarity search works on English words only and is a weak signal.
+- Similarity (search by description, similarity candidates) works on English words only and is a weak signal.
 - Definition files larger than 12 MB, and formats other than Turtle and RDF/XML, are not parsed.
 - The lab reads Turtle, TriG, N-Triples and N-Quads, not RDF/XML or JSON-LD.
 - BioPortal and AgroPortal are not connected yet; both need an API key.

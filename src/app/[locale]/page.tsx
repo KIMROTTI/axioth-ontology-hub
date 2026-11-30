@@ -1,7 +1,9 @@
 import Link from 'next/link';
+import LayerArt from '@/components/LayerArt';
 import OntologyMap from '@/components/OntologyMap';
 import { ONTO_RELATIONS } from '@/lib/catalog';
 import { domainColor } from '@/lib/domains';
+import { EXAMPLES } from '../../../content/examples';
 import { LESSONS } from '../../../content/learn';
 import { mapData, mapStrings } from '@/lib/mapdata';
 import { domainLabel, pageContext } from '@/lib/view';
@@ -47,6 +49,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   const { locale, t, cat } = await pageContext(params);
   const { nodes, links, areas } = await mapData(t, false);
   const lessons = LESSONS[locale === 'ko' ? 'ko' : 'en'];
+  const examples = EXAMPLES[locale === 'ko' ? 'ko' : 'en'];
   const parsed = cat.resources.filter((r) => r.check.status === 'parsed').length;
   const verified = cat.relations.filter((r) => ONTO_RELATIONS.includes(r.type)).length;
   const byDomain = new Map<string, number>();
@@ -92,9 +95,28 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
 
       <section className="section">
         <div className="wrap">
+          <h2>{t('home.layers.title')}</h2>
+          <p className="section-note">{t('home.layers.lede')}</p>
+          <div className="layers">
+            <LayerArt label={t('home.layers.alt')} />
+            <ol className="layer-list">
+              {([['apps', 'lab'], ['onto', 'ontologies'], ['data', 'learn/tables-to-graphs']] as const).map(([k, path]) => (
+                <li key={k} className={k === 'onto' ? 'on' : undefined}>
+                  <h3>{t(`layer.${k}.title`)}</h3>
+                  <p>{t(`layer.${k}.body`)}</p>
+                  <Link href={`/${locale}/${path}`}>{t(`layer.${k}.link`)} →</Link>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <section className="section">
+        <div className="wrap">
           <h2>{t('home.waysTitle')}</h2>
           <div className="cells" style={{ marginTop: 20 }}>
-            {([['find', 'ontologies'], ['connect', 'similar'], ['read', 'ontologies/prov-o']] as const).map(([k, path]) => (
+            {([['find', 'ontologies'], ['connect', 'lab'], ['read', 'ontologies/prov-o']] as const).map(([k, path]) => (
               <Link key={k} className="cell-link" href={`/${locale}/${path}`}>
                 <Art kind={k} />
                 <h3>{t(`way.${k}.title`)}</h3>
@@ -124,19 +146,20 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
             </div>
           </div>
           <div>
-            <h2>{t('nav.collections')}</h2>
-            <p className="section-note">{t('collections.lede')}</p>
-            <ul className="rows">
-              {cat.collections.map((c) => (
+            <h2>{t('examples.title')}</h2>
+            <p className="section-note">{t('examples.lede')}</p>
+            <ul className="rows" lang={locale === 'ko' ? 'ko' : 'en'}>
+              {examples.slice(0, 4).map((c) => (
                 <li key={c.slug}>
                   <div>
-                    <h3><Link href={`/${locale}/collections#${c.slug}`}>{t(`collection.${c.slug}.title`)}</Link></h3>
-                    <p className="desc">{t(`collection.${c.slug}.desc`)}</p>
-                    <div className="tags">{c.members.map((m) => <Link key={m} className="tag mono" href={`/${locale}/ontologies/${m}`}>{cat.bySlug.get(m)?.prefix}</Link>)}</div>
+                    <h3><Link href={`/${locale}/examples#${c.slug}`}>{c.name}</Link></h3>
+                    <p className="desc">{c.meaning}</p>
+                    <div className="tags"><span className="tag">{c.kind}</span><span className="tag">{c.who}</span></div>
                   </div>
                 </li>
               ))}
             </ul>
+            <p style={{ marginTop: 14 }}><Link href={`/${locale}/examples`}>{t('examples.more', { count: examples.length })}</Link></p>
           </div>
         </div>
       </section>

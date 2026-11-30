@@ -11,10 +11,8 @@ M = {
  "nav.language": ["Language", "语言", "言語", "언어"],
  "nav.ontologies": ["Ontologies", "本体", "オントロジー", "온톨로지"],
  "nav.map": ["Map", "关系图", "マップ", "지도"],
- "nav.similar": ["Find similar", "查找相似资料", "類似資料を探す", "유사 자료 찾기"],
  "nav.publications": ["Papers & Standards", "论文与标准", "論文・標準", "논문·표준"],
  "nav.tools": ["Repositories", "代码仓库", "リポジトリ", "저장소"],
- "nav.collections": ["Collections", "专题合集", "コレクション", "컬렉션"],
  "nav.learn": ["Learn", "入门", "学ぶ", "개념 배우기"],
  "footer.sources": ["Data collected {date} from:", "数据采集于 {date}，来源：", "データ収集日 {date}、出典：", "{date}에 수집한 데이터. 출처:"],
  "footer.disclaimer": ["Names, definitions and descriptions marked as original come from their publishers and remain under their own terms. Similarity scores are computed automatically and are not statements of equivalence or compatibility.", "标为“原文”的名称、定义与说明来自各发布方，适用其各自的条款。相似度为自动计算结果，不代表等价或兼容。", "「原文」と表示した名称・定義・説明は各提供元のものであり、それぞれの条件に従います。類似度は自動計算であり、同等性や互換性を示すものではありません。", "원문으로 표시한 이름·정의·설명은 각 제공자의 것이며 해당 조건을 따릅니다. 유사도는 자동 계산 결과이며 동치나 호환성을 뜻하지 않습니다."],
@@ -223,31 +221,7 @@ M = {
  "map.legendCandidate": ["Similarity candidate (computed)", "相似候选（自动计算）", "類似候補（自動計算）", "유사도 후보 (자동 계산)"],
  "map.legendSize": ["Larger dots have more stated relations.", "圆点越大，已确认的关系越多。", "点が大きいほど明記された関係が多いことを示します。", "점이 클수록 확인된 관계가 많습니다."],
 
- "finder.title": ["Find similar ontologies, papers and repositories", "查找相似的本体、论文和代码仓库", "類似するオントロジー・論文・リポジトリを探す", "유사한 온톨로지·논문·저장소 찾기"],
- "finder.lede": ["Paste a paper abstract, a README, a schema or a list of terms. The text is compared with every ontology and publication in the catalogue.", "粘贴论文摘要、README、数据模式或术语列表，系统会将其与目录中的所有本体和文献进行比较。", "論文の要旨、README、スキーマ、用語リストを貼り付けてください。カタログ内のすべてのオントロジー・文献と比較します。", "논문 초록, README, 스키마, 용어 목록을 붙여 넣으세요. 카탈로그의 모든 온톨로지·문헌과 비교합니다."],
- "finder.caution": ["Matching works on English words, because the catalogue descriptions are in English. Results are candidates ranked by shared words.", "由于目录说明为英文，匹配基于英文词语。结果是按共同词语排序的候选项。", "カタログの説明が英語のため、照合は英単語で行います。結果は共通語による候補です。", "카탈로그 설명이 영어이므로 영어 단어 기준으로 비교합니다. 결과는 공통 단어로 순위를 매긴 후보입니다."],
- "finder.label": ["Text to compare (English)", "待比较的文本（英文）", "比較するテキスト（英語）", "비교할 텍스트 (영어)"],
- "finder.placeholder": ["Paste an abstract, README or term list here", "在此粘贴摘要、README 或术语列表", "要旨、README、用語リストをここに貼り付け", "초록, README 또는 용어 목록을 여기에 붙여 넣으세요"],
- "finder.submit": ["Find similar", "查找相似资料", "類似資料を探す", "유사 자료 찾기"],
- "finder.loading": ["Comparing…", "正在比较…", "比較中…", "비교하는 중…"],
- "finder.sample": ["Try a sample text", "试用示例文本", "サンプルで試す", "예시 텍스트로 해 보기"],
- "finder.error": ["The comparison could not be completed. Check your connection and try again.", "比较未能完成。请检查网络后重试。", "比較を完了できませんでした。接続を確認して再度お試しください。", "비교를 마치지 못했습니다. 연결을 확인하고 다시 시도하세요."],
- "finder.tooShort": ["Enter at least a few words.", "请至少输入几个词。", "数語以上入力してください。", "단어를 몇 개 이상 입력하세요."],
- "finder.recognized": ["Words used for matching:", "用于匹配的词语：", "照合に使った語：", "비교에 사용한 단어:"],
- "finder.ontologies": ["Ontologies", "本体", "オントロジー", "온톨로지"],
- "finder.publications": ["Papers and standards", "论文与标准", "論文・標準", "논문·표준"],
- "finder.repo": ["Repository", "代码仓库", "リポジトリ", "저장소"],
- "finder.shared": ["Shared words:", "共同词语：", "共通語：", "공통 단어:"],
- "finder.none": ["Nothing in the catalogue shares words with this text. Try adding domain terms in English.", "目录中没有与此文本有共同词语的条目。请尝试加入英文领域术语。", "このテキストと共通語を持つ項目はありません。英語の専門用語を加えてみてください。", "이 텍스트와 단어가 겹치는 항목이 없습니다. 영어 분야 용어를 더해 보세요."],
 
- "collections.lede": ["Small sets of ontologies that are used together for one purpose.", "为同一目的而搭配使用的本体小集合。", "ひとつの目的のために組み合わせて使うオントロジーの小さなセット。", "하나의 목적에 함께 쓰는 온톨로지 묶음입니다."],
- "collections.compare": ["Compare the ontologies in this collection", "对比此合集中的本体", "このコレクションのオントロジーを比較", "이 컬렉션의 온톨로지 비교하기"],
- "collection.rights-policy-provenance.title": ["Rights, usage policy and provenance", "权利、使用策略与溯源", "権利・利用ポリシー・来歴", "권리·이용정책·출처"],
- "collection.rights-policy-provenance.desc": ["For expressing usage conditions, personal data handling and the history of how data was produced.", "用于表达使用条件、个人数据处理以及数据的产生过程。", "利用条件、個人データの取り扱い、データの生成履歴を表現するためのもの。", "이용조건, 개인정보 처리, 데이터 처리 이력을 표현할 때 함께 씁니다."],
- "collection.security-forensics.title": ["Security and digital forensics", "安全与数字取证", "セキュリティ・デジタルフォレンジック", "보안·디지털 수사"],
- "collection.security-forensics.desc": ["For describing evidence, investigations and cyber information.", "用于描述证据、调查和网络信息。", "証拠、調査、サイバー情報を記述するためのもの。", "증거, 사건, 사이버 정보를 표현할 때 씁니다."],
- "collection.music-heritage.title": ["Music and cultural heritage", "音乐与文化遗产", "音楽・文化遺産", "음악·문화유산"],
- "collection.music-heritage.desc": ["For describing musical works and activity, and cultural heritage records.", "用于描述音乐作品与活动以及文化遗产记录。", "音楽作品・活動と文化遺産の記録を記述するためのもの。", "음악 활동과 문화유산 기록을 설명할 때 씁니다."],
 
  "compare.add": ["Add to compare", "加入对比", "比較に追加", "비교에 추가"],
  "compare.remove": ["Remove from compare", "移出对比", "比較から外す", "비교에서 빼기"],
@@ -518,6 +492,48 @@ M.update({
  "lab.faq.limits.a": ["Files up to 8 MB. The class graph shows the 110 most connected classes, and the hierarchy opens up to five levels. Labels are shown in your language when the file provides them, otherwise in English or as the term's local name.", "文件不超过 8 MB。类图显示连接最多的 110 个类，层级最多展开五层。若文件提供了你所用语言的标签则显示该标签，否则显示英文或术语的本地名称。", "ファイルは 8 MB まで。クラスグラフには接続の多い 110 クラスを表示し、階層は 5 段まで開けます。ファイルに表示言語のラベルがあればそれを、なければ英語または用語のローカル名を表示します。", "파일은 8MB까지입니다. 클래스 그래프에는 연결이 많은 110개 클래스만 나오고, 계층은 다섯 단계까지 펼쳐집니다. 파일에 내 언어의 라벨이 있으면 그것을, 없으면 영어 라벨이나 용어의 이름을 그대로 보여 줍니다."],
  "lab.figNote": ["Counted within your own namespace, as stated directly in the file.", "仅统计自身命名空间内、文件中直接声明的内容。", "自身の名前空間内で、ファイルに直接書かれたものを数えています。", "자체 네임스페이스 안에서, 파일에 직접 적힌 것만 센 값입니다."],
  "lab.contactNote": ["The table below is an exact match on namespaces. The similarity lists further down are computed from shared words and are only candidates.", "下表为命名空间的精确匹配。更下方的相似列表按共同词语计算，仅为候选项。", "下の表は名前空間の完全一致です。その下の類似リストは共通語から計算した候補にすぎません。", "아래 표는 네임스페이스가 정확히 일치한 결과입니다. 그 아래의 유사 목록은 단어 겹침으로 계산한 후보입니다."],
+})
+M.update({
+ "home.layers.title": ["An ontology is the layer between data and what you do with it", "本体是位于数据与应用之间的一层", "オントロジーは、データと活用のあいだにある層です", "온톨로지는 데이터와 활용 사이에 놓이는 층입니다"],
+ "home.layers.lede": ["It gives differently shaped data one shared meaning, so that search, analysis and AI above it can ask and answer in the same words.", "它为形态各异的数据赋予统一的含义，使其上的搜索、分析和 AI 能用同一套词语提问和回答。", "形の異なるデータに共通の意味を与え、その上の検索・分析・AI が同じ言葉で問い、答えられるようにします。", "제각각인 데이터에 공통된 뜻을 입혀, 그 위의 검색·분석·AI가 같은 말로 묻고 답하게 합니다."],
+ "home.layers.alt": ["Three stacked layers: data sources at the bottom, the ontology layer in the middle, applications on top, connected by dotted lines.", "三层叠放：底层为数据源，中间为本体层，顶层为应用，以虚线相连。", "3 つの層が重なった図：下にデータソース、中央にオントロジー層、上にアプリケーション。点線でつながっています。", "세 층이 쌓인 그림: 아래에 데이터 원천, 가운데에 온톨로지 층, 위에 활용이 있고 점선으로 이어져 있습니다."],
+ "layer.apps.title": ["Use", "应用", "活用", "활용"],
+ "layer.apps.body": ["Search, analysis, applications and AI agents. They ask in the words people use, such as customer and order, without knowing which table holds what.", "搜索、分析、应用程序和 AI 智能体。它们用“客户”“订单”这样的日常词语提问，无需知道数据存在哪张表中。", "検索、分析、アプリケーション、AI エージェント。どの表に何があるかを知らなくても、「顧客」「注文」のような人の言葉で問い合わせます。", "검색, 분석, 애플리케이션, AI 에이전트. 어느 표에 무엇이 있는지 몰라도 '고객', '주문'처럼 사람이 쓰는 말로 묻습니다."],
+ "layer.apps.link": ["Analyse your own ontology", "分析你自己的本体", "自分のオントロジーを分析する", "내 온톨로지 분석하기"],
+ "layer.onto.title": ["Ontology layer", "本体层", "オントロジー層", "온톨로지 층"],
+ "layer.onto.body": ["The blueprint of concepts and relations. It settles which column is which concept and how concepts connect. The ontologies collected in this hub are ready-made parts for this layer.", "概念与关系的蓝图。它确定哪一列对应哪个概念，以及概念之间如何关联。本站收录的本体就是这一层的现成部件。", "概念と関係の設計図。どの列がどの概念に当たり、概念どうしがどうつながるかを定めます。このハブが集めているオントロジーは、この層の既製部品です。", "개념과 관계의 설계도. 어느 열이 어떤 개념인지, 개념끼리 어떻게 이어지는지를 정합니다. 이 허브가 모으는 온톨로지가 이 층의 기성 부품입니다."],
+ "layer.onto.link": ["Find public ontologies", "查找公开本体", "公開オントロジーを探す", "공개 온톨로지 찾기"],
+ "layer.data.title": ["Data sources", "数据源", "データソース", "데이터 원천"],
+ "layer.data.body": ["Database tables, files, APIs and documents. Each has its own names and structure, and the same thing is called differently in each.", "数据库表、文件、API 和文档。它们各有各的命名和结构，同一事物在各处叫法不同。", "データベースの表、ファイル、API、文書。それぞれ名前も構造も異なり、同じものが別々の名前で呼ばれています。", "데이터베이스의 표, 파일, API, 문서. 저마다 이름과 구조가 다르고, 같은 것을 서로 다르게 부릅니다."],
+ "layer.data.link": ["How tables are mapped to a graph", "表格如何映射为图", "表をグラフに対応付ける方法", "표를 그래프로 잇는 방법"],
+})
+M.update({
+ "search.placeholder": ["Name, prefix, keyword, or a description in English", "名称、前缀、关键词，或用英文描述需求", "名称、接頭辞、キーワード、または英語での説明", "이름, 접두어, 키워드, 또는 영어로 쓴 설명"],
+ "search.noResultsHelp": ["Try a shorter keyword in English, or clear a filter.", "请尝试更短的英文关键词，或取消筛选。", "短い英語のキーワードで試すか、絞り込みを解除してください。", "더 짧은 영어 키워드로 검색하거나 필터를 해제해 보세요."],
+ "search.similarTitle": ["Ontologies whose descriptions are close", "说明相近的本体", "説明が近いオントロジー", "설명이 비슷한 온톨로지"],
+ "search.similarNote": ["Not matched by name. These are ranked by how many of your words appear in their descriptions and term labels, compared as English words, so treat them as candidates.", "并非按名称匹配，而是按你输入的词语在其说明和术语标签中出现的多少排序（按英文词语比较），仅供参考。", "名称の一致ではなく、入力した語が説明や用語ラベルにどれだけ現れるかで順位付けしています（英単語で比較）。候補としてご覧ください。", "이름으로 찾은 것이 아닙니다. 검색어의 단어가 설명과 용어 라벨에 얼마나 나오는지로 순위를 매긴 후보이며, 영어 단어로 비교합니다."],
+ "way.connect.body": ["Put in your own ontology and see which hub ontologies it already builds on and which others are close. Or search with a sentence describing what you need.", "放入你自己的本体，查看它已经依托了本站的哪些本体、还有哪些相近。也可以用一句描述需求的话来搜索。", "自分のオントロジーを入れると、すでに利用しているハブ内のオントロジーと近いものが分かります。必要なものを文章で検索することもできます。", "내 온톨로지를 넣으면 허브의 어떤 온톨로지를 이미 가져다 쓰는지, 무엇이 가까운지 보여 줍니다. 필요한 것을 문장으로 검색할 수도 있습니다."],
+ "way.connect.link": ["Analyse your own ontology", "分析你自己的本体", "自分のオントロジーを分析する", "내 온톨로지 분석하기"],
+})
+M.update({
+ "search.noNameMatch": ["Nothing matches by name. The candidates below are close by description.", "没有名称匹配的结果。以下是说明相近的候选项。", "名称が一致するものはありません。以下は説明が近い候補です。", "이름이 일치하는 것은 없습니다. 아래는 설명이 비슷한 후보입니다."],
+})
+M.update({
+ "nav.examples": ["Examples", "应用案例", "活用事例", "활용 사례"],
+ "examples.title": ["What has been built with ontologies", "用本体构建了什么", "オントロジーで作られたもの", "온톨로지로 만든 것들"],
+ "examples.lede": ["Public services and datasets that put ontologies to work, what each one built, and why it mattered.", "实际运用本体的公开服务和数据集：各自构建了什么，以及为何有意义。", "オントロジーを実際に使っている公開サービスとデータセット。それぞれ何を作り、なぜ意味があったのか。", "온톨로지를 실제로 써서 만든 공개 서비스와 데이터입니다. 각각 무엇을 만들었고 왜 의미가 있었는지 정리했습니다."],
+ "examples.note": ["The case descriptions are written by this site (a machine-assisted draft, not reviewed). Each case links to public pages where you can check it.", "案例说明由本站撰写（机器辅助草稿，未审核）。每个案例都附有可供核实的公开页面链接。", "事例の説明はこのサイトが作成したものです（機械支援の下書き・未レビュー）。各事例に、確認できる公開ページへのリンクを付けています。", "사례 설명은 이 사이트가 쓴 것입니다(AI 도움 초안, 미검토). 사례마다 직접 확인할 수 있는 공개 페이지 링크를 붙였습니다."],
+ "examples.built": ["What was built", "构建了什么", "何を作ったか", "무엇을 만들었나"],
+ "examples.meaning": ["Why it mattered", "为何有意义", "なぜ意味があったか", "어떤 의미가 있었나"],
+ "examples.uses": ["Ontologies used (in this hub)", "所用本体（本站收录）", "使われているオントロジー（ハブ内）", "쓰인 온톨로지 (허브에 있는 것)"],
+ "examples.links": ["Check it yourself:", "自行核实：", "ご自身で確認：", "직접 확인하기:"],
+ "examples.registryTitle": ["Uses reported to the registry", "向注册表报告的使用情况", "レジストリに報告された利用例", "레지스트리에 보고된 활용 사례"],
+ "examples.registryNote": ["{count} users reported by ontology maintainers to the OBO Foundry registry. Descriptions are shown as written there.", "本体维护者向 OBO Foundry 注册表报告的 {count} 个使用方。说明按原文显示。", "オントロジーの管理者が OBO Foundry レジストリに報告した利用先 {count} 件。説明は原文のまま表示します。", "온톨로지 관리자가 OBO Foundry 레지스트리에 보고한 사용처 {count}곳입니다. 설명은 원문 그대로 보여 줍니다."],
+ "examples.placeholder": ["Site, ontology prefix or keyword", "网站、本体前缀或关键词", "サイト名、接頭辞、キーワード", "사이트, 온톨로지 접두어 또는 키워드"],
+ "examples.more": [P("See the example", "See all {count} examples"), "查看全部 {count} 个案例", "全 {count} 件の事例を見る", "사례 {count}건 모두 보기"],
+})
+M.update({
+ "examples.artNote": ["The pictures are diagrams of how each case works, not screenshots of the services.", "图片是说明各案例工作原理的示意图，并非这些服务的截图。", "図は各事例の仕組みを示した模式図であり、サービスの画面ではありません。", "그림은 각 사례의 원리를 그린 도식이며 해당 서비스의 실제 화면이 아닙니다."],
 })
 for code, v in DOMAINS.items():
     M[f"domain.{code}"] = v
