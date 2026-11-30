@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Fragment } from 'react';
 import { LESSONS, type Block } from '../../../../../content/learn';
+import { WALKS } from '../../../../../content/walks';
+import { CodeAlong, WalkStepCard } from '@/components/CodeAlong';
 import { InferenceDemo, QueryDemo, TripleDemo } from '@/components/LearnDemos';
 import { MappingDemo, ModelDemo, ShapeDemo } from '@/components/LearnDemos2';
 import { isLocale } from '@/lib/i18n';
@@ -33,6 +35,7 @@ export default async function LessonPage({ params }: Props) {
     if ('key' in b) return <p key={i} className="key">{inline(b.key)}</p>;
     if ('ul' in b) return <ul key={i}>{b.ul.map((x, j) => <li key={j}>{inline(x)}</li>)}</ul>;
     if ('code' in b) return <pre key={i}><code>{b.code}</code></pre>;
+    if ('step' in b) return <WalkStepCard key={i} i={b.step} />;
     if ('demo' in b) {
       const D = { triple: TripleDemo, inference: InferenceDemo, query: QueryDemo, model: ModelDemo, mapping: MappingDemo, shape: ShapeDemo }[b.demo];
       return <D key={i} lang={lang} />;
@@ -71,7 +74,9 @@ export default async function LessonPage({ params }: Props) {
         <h1 lang={lang}>{l.title}</h1>
         <p lang={lang}>{l.summary}</p>
       </div>
-      <article className="prose" lang={lang}>{l.blocks.map(render)}</article>
+      {WALKS[lang][l.slug]
+        ? <CodeAlong slug={l.slug} lang={lang}><article className="prose" lang={lang}>{l.blocks.map(render)}</article></CodeAlong>
+        : <article className="prose" lang={lang}>{l.blocks.map(render)}</article>}
       <nav className="lesson-nav" aria-label={t('pager.label')}>
         {idx > 0 ? <Link href={`/${locale}/learn/${list[idx - 1].slug}`}>← <span lang={lang}>{list[idx - 1].title}</span></Link> : <span />}
         {idx < list.length - 1 ? <Link className="btn" href={`/${locale}/learn/${list[idx + 1].slug}`}><span lang={lang}>{t('learn.next')}: {list[idx + 1].title}</span></Link> : <Link className="btn" href={`/${locale}/ontologies`}>{t('way.find.link')}</Link>}

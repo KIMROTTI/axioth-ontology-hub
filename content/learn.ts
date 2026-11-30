@@ -8,6 +8,8 @@ export type Block =
   | { key: string }
   | { ul: string[] }
   | { code: string }
+  /** 따라 쓰기 단계. content/walks.ts 에서 이 수업의 n번째 단계를 가리킨다. */
+  | { step: number }
   | { demo: 'triple' | 'inference' | 'query' | 'model' | 'mapping' | 'shape' }
   | { refs: { title: string; url: string }[] }
   | { lab: { text: string; href: string; cta: string } }
@@ -38,8 +40,10 @@ const ko: Lesson[] = [
     summary: '사람과 프로그램이 같은 뜻으로 읽도록, 한 분야의 개념과 관계를 적어 둔 설계도.',
     blocks: [
       { p: '두 병원이 환자 기록을 합치려 합니다. 한쪽은 "진단명", 다른 쪽은 "상병"이라고 적었습니다. 사람은 같은 뜻임을 알지만 프로그램은 모릅니다. 반대로 두 곳 모두 "방문"이라고 적었지만 한쪽은 외래만, 다른 쪽은 입원까지 포함할 수도 있습니다.' },
+      { step: 0 },
       { p: '온톨로지는 이런 어긋남을 줄이려고 만든 문서입니다. 한 분야에 어떤 종류의 것들이 있고, 그것들이 서로 어떤 관계를 맺을 수 있는지를 사람과 기계가 함께 읽을 수 있는 형식으로 적습니다.' },
       { key: '온톨로지 = 한 분야의 개념(클래스), 관계(속성), 그리고 그것들이 지켜야 할 규칙을 명시적으로 적은 공유 설계도.' },
+      { step: 1 },
       { h: '비슷한 것들과 어떻게 다른가' },
       { table: { head: ['종류', '담는 것', '예'], rows: [
         ['용어집', '단어와 뜻풀이', '사내 용어 사전'],
@@ -48,6 +52,7 @@ const ko: Lesson[] = [
         ['온톨로지', '개념, 관계, 논리 규칙. 시스템 밖에서도 통하는 식별자', 'PROV-O, Gene Ontology'],
       ] } },
       { p: '핵심 차이는 두 가지입니다. 온톨로지의 용어는 웹 주소 형태의 전역 식별자(IRI)를 가지므로 다른 조직의 데이터에서도 같은 것을 가리킬 수 있습니다. 그리고 "고양이는 포유류다" 같은 규칙이 들어 있어서, 적어 두지 않은 사실을 프로그램이 추론할 수 있습니다.' },
+      { step: 2 },
       { h: '왜 남이 만든 것을 찾아 쓰는가' },
       { p: '온톨로지의 가치는 여러 곳이 같은 것을 쓸 때 생깁니다. 그래서 새로 만들기 전에 이미 공개된 것을 찾아 재사용하는 것이 기본 습관입니다. 이 사이트가 공개 온톨로지를 모아 두는 이유입니다.' },
       { see: [
@@ -64,12 +69,19 @@ const ko: Lesson[] = [
     blocks: [
       { p: '온톨로지와 그 데이터는 모두 아주 단순한 문장으로 적습니다. "나비는 고양이다." "민지는 나비를 키운다." 문장 하나는 주어, 서술어, 목적어 세 부분으로 이루어지고, 이것을 트리플이라고 부릅니다.' },
       { demo: 'triple' },
+      { h: '실제 문법으로 적어 보기' },
+      { p: '같은 문장을 이번에는 Turtle이라는 실제 문법으로 적습니다. 아래 단계를 지날 때마다 오른쪽 파일에 줄이 쌓이고, 그 밑의 그래프는 그 파일을 읽어서 그린 결과입니다.' },
+      { step: 0 },
+      { step: 1 },
+      { step: 2 },
       { h: '이름 대신 주소를 쓴다' },
       { p: '세상에 "나비"는 많습니다. 그래서 트리플의 각 자리에는 이름 대신 IRI라는 웹 주소 형태의 식별자를 씁니다. `https://example.org/nabi`처럼 적으면 누가 어디서 쓰든 같은 대상입니다. 매번 길게 쓰기 번거로우므로 `ex:nabi`처럼 접두어로 줄여 씁니다.' },
       { p: '목적어 자리에는 다른 대상 대신 값이 올 수도 있습니다. `"나비"@ko`는 한국어 문자열이고, `"3"^^xsd:integer`는 정수입니다. 이런 값을 리터럴이라고 합니다.' },
+      { step: 3 },
       { key: '트리플 = (주어 IRI, 서술어 IRI, 목적어 IRI 또는 리터럴). 트리플이 모이면 점과 화살표로 된 그래프가 됩니다. 이 표현 방식이 RDF입니다.' },
       { h: '표가 아니라 그래프인 이유' },
       { p: '표는 열을 미리 정해야 합니다. 그래프는 새 종류의 사실이 생기면 화살표를 하나 더 그리면 됩니다. 서로 다른 곳에서 만든 그래프도 같은 IRI를 쓰는 점에서 자연스럽게 이어 붙습니다.' },
+      { step: 4 },
     ],
   },
   {
@@ -85,7 +97,9 @@ const ko: Lesson[] = [
         ['계층', '클래스 사이의 상하 관계', '고양이 ⊂ 포유류 ⊂ 동물'],
         ['정의역·치역', '속성의 주어와 목적어에 올 수 있는 클래스', '키운다: 사람 → 동물'],
       ] } },
+      { step: 0 },
       { key: '종류와 규칙을 적은 부분(TBox)이 온톨로지이고, 특정 대상에 대한 사실(ABox)은 그 온톨로지를 쓰는 데이터입니다. 둘을 합친 것을 흔히 지식 그래프라고 부릅니다.' },
+      { step: 1 },
       { h: '실제 온톨로지에서 읽어 보기' },
       { p: 'PROV-O는 클래스 세 개가 중심입니다. 무언가(Entity)는 어떤 활동(Activity)으로 만들어지고, 그 활동에는 책임지는 주체(Agent)가 있습니다. 그리고 `wasGeneratedBy`, `used`, `wasAttributedTo` 같은 속성이 이 셋을 잇습니다.' },
       { p: '이 사이트의 온톨로지 상세 화면에서 클래스는 점으로, 하위 클래스 관계는 실선 화살표로, 속성은 정의역에서 치역으로 가는 점선 화살표로 그립니다. 점을 누르면 그 클래스의 정의 원문과 연결된 속성을 볼 수 있습니다.' },
@@ -111,6 +125,10 @@ const ko: Lesson[] = [
         ['SPARQL', '그래프에 질문하는 질의 언어', 'SELECT … WHERE'],
       ] } },
       { key: 'OWL은 "무엇이 참인가"를 말하고 SHACL은 "이 데이터가 형식에 맞는가"를 검사합니다. 둘은 경쟁 관계가 아니라 함께 쓰는 도구입니다.' },
+      { step: 0 },
+      { step: 1 },
+      { step: 2 },
+      { step: 3 },
       { h: '파일은 이렇게 생겼다' },
       { p: '같은 트리플을 여러 문법으로 저장할 수 있습니다. Turtle(.ttl)이 사람이 읽기 가장 쉽고, RDF/XML(.rdf, .owl)과 JSON-LD도 흔합니다. 파일 형식이 Turtle이라는 것만으로는 그 파일이 온톨로지인지, 제약 규칙인지, 데이터인지 알 수 없습니다.' },
       { code: TURTLE },
@@ -128,9 +146,12 @@ const ko: Lesson[] = [
     summary: '설계도의 규칙에서 새 사실이 따라 나오는 것이 추론이다.',
     blocks: [
       { p: '"나비는 고양이다"만 적어 두어도, 설계도에 "고양이는 포유류다"가 있으면 프로그램은 나비가 포유류라는 것을 알 수 있습니다. 이렇게 규칙을 적용해 새 트리플을 얻는 일을 추론이라고 합니다.' },
+      { step: 0 },
       { demo: 'inference' },
       { h: '정의역과 치역은 검사가 아니라 추론이다' },
       { p: '처음 배울 때 가장 자주 틀리는 부분입니다. "키운다의 정의역은 사람"이라고 적으면, 사람이 아닌 것이 주어에 오는 것을 막는 것이 아닙니다. 반대로 주어에 온 것을 사람이라고 결론짓습니다. 입력을 막고 싶다면 SHACL 같은 검증 도구를 써야 합니다.' },
+      { step: 1 },
+      { step: 2 },
       { h: '모른다는 것과 아니라는 것' },
       { p: '온톨로지는 열린 세계 가정을 따릅니다. 적혀 있지 않은 것은 거짓이 아니라 아직 모르는 것입니다. 데이터베이스에서 "주문 내역이 없으면 주문하지 않은 것"으로 보는 것과 다릅니다. 웹처럼 누구든 사실을 더할 수 있는 환경을 전제로 하기 때문입니다.' },
       { key: '이 사이트는 추론을 수행하지 않습니다. 화면의 클래스·속성 수는 정의 파일에 직접 적힌 것만 센 값입니다.' },
@@ -142,7 +163,11 @@ const ko: Lesson[] = [
     summary: 'SPARQL로 그래프에 묻고, 기존 온톨로지를 연결해 재사용한다.',
     blocks: [
       { p: '그래프에 질문하는 방법은 트리플 모양 그대로입니다. 모르는 자리를 `?x` 같은 변수로 비워 두면, 그 자리에 들어갈 수 있는 것을 모두 찾아 줍니다.' },
+      { step: 0 },
       { demo: 'query' },
+      { step: 1 },
+      { step: 2 },
+      { step: 3 },
       { lab: { text: '고양이 예시 대신 진짜 온톨로지에 같은 방식으로 물어볼 수 있습니다. PROV-O를 실험실에 불러와 패턴을 바꿔 보세요.', href: '/lab?load=prov-o&tab=query', cta: 'PROV-O에 직접 질문하기' } },
       { h: '온톨로지끼리 이어지는 세 가지 방식' },
       { table: { head: ['방식', '뜻', '이 사이트에서 보이는 곳'], rows: [
@@ -169,8 +194,10 @@ const en: Lesson[] = [
     summary: 'A shared blueprint of the concepts and relations in a field, written so people and programs read it the same way.',
     blocks: [
       { p: 'Two hospitals want to merge patient records. One writes "diagnosis", the other "condition". A person knows these mean the same thing; a program does not. Both write "visit", but one means outpatient only and the other includes admissions.' },
+      { step: 0 },
       { p: 'An ontology is a document that reduces this kind of mismatch. It states what kinds of things exist in a field and how they can relate to one another, in a form both people and machines can read.' },
       { key: 'Ontology = an explicit, shared blueprint of the concepts (classes) and relations (properties) of a field, plus the rules they must follow.' },
+      { step: 1 },
       { h: 'How it differs from similar things' },
       { table: { head: ['Kind', 'What it holds', 'Example'], rows: [
         ['Glossary', 'Words and their meanings', 'A company term list'],
@@ -179,6 +206,7 @@ const en: Lesson[] = [
         ['Ontology', 'Concepts, relations and logical rules, with identifiers that work outside one system', 'PROV-O, Gene Ontology'],
       ] } },
       { p: 'Two differences matter most. Ontology terms have global identifiers shaped like web addresses (IRIs), so data from another organisation can point at exactly the same thing. And an ontology contains rules such as "a cat is a mammal", so a program can infer facts nobody wrote down.' },
+      { step: 2 },
       { h: 'Why look for an existing one' },
       { p: 'An ontology becomes valuable when many parties use the same one. So the usual habit is to look for a published ontology and reuse it before writing a new one. That is why this site collects public ontologies.' },
       { see: [
@@ -195,12 +223,19 @@ const en: Lesson[] = [
     blocks: [
       { p: 'Ontologies and their data are written as very simple sentences. "Nabi is a cat." "Minji keeps Nabi." Each sentence has a subject, a predicate and an object, and is called a triple.' },
       { demo: 'triple' },
+      { h: 'Writing it in real syntax' },
+      { p: 'Now the same sentences in Turtle, a real syntax. Each step below adds lines to the file on the right, and the graph under it is drawn by reading that file.' },
+      { step: 0 },
+      { step: 1 },
+      { step: 2 },
       { h: 'Addresses instead of names' },
       { p: 'Many things are called "Nabi". So each position in a triple holds an IRI, an identifier shaped like a web address. `https://example.org/nabi` means the same thing wherever it is written. Because that is long, it is shortened with a prefix: `ex:nabi`.' },
       { p: 'The object can also be a value instead of another thing. `"Nabi"@en` is an English string and `"3"^^xsd:integer` is an integer. These values are called literals.' },
+      { step: 3 },
       { key: 'Triple = (subject IRI, predicate IRI, object IRI or literal). A set of triples is a graph of nodes and arrows. This way of writing data is RDF.' },
       { h: 'Why a graph and not a table' },
       { p: 'A table needs its columns decided in advance. In a graph, a new kind of fact is one more arrow. Graphs made in different places join naturally wherever they use the same IRI.' },
+      { step: 4 },
     ],
   },
   {
@@ -216,7 +251,9 @@ const en: Lesson[] = [
         ['Hierarchy', 'Broader and narrower classes', 'Cat ⊂ Mammal ⊂ Animal'],
         ['Domain and range', 'The classes allowed as subject and object of a property', 'keeps: Person → Animal'],
       ] } },
+      { step: 0 },
       { key: 'The part that states kinds and rules (the TBox) is the ontology. Facts about particular things (the ABox) are data that use it. Together they are often called a knowledge graph.' },
+      { step: 1 },
       { h: 'Reading a real ontology' },
       { p: 'PROV-O is built around three classes. An Entity is produced by an Activity, and an Agent is responsible for that activity. Properties such as `wasGeneratedBy`, `used` and `wasAttributedTo` connect the three.' },
       { p: 'On an ontology page here, classes are nodes, subclass relations are solid arrows, and properties are dashed arrows from domain to range. Select a node to read the original definition and the properties attached to it.' },
@@ -242,6 +279,10 @@ const en: Lesson[] = [
         ['SPARQL', 'The query language for graphs', 'SELECT … WHERE'],
       ] } },
       { key: 'OWL says what is true. SHACL checks whether data has the expected form. They are used together, not instead of each other.' },
+      { step: 0 },
+      { step: 1 },
+      { step: 2 },
+      { step: 3 },
       { h: 'What a file looks like' },
       { p: 'The same triples can be saved in several syntaxes. Turtle (.ttl) is the easiest to read; RDF/XML (.rdf, .owl) and JSON-LD are also common. Knowing that a file is Turtle does not tell you whether it holds an ontology, constraint shapes or instance data.' },
       { code: TURTLE.replace('# 설계도 (클래스와 속성)', '# blueprint (classes and properties)').replace('# 데이터 (개체)', '# data (individuals)').replace('"나비"@ko', '"Nabi"@en') },
@@ -259,9 +300,12 @@ const en: Lesson[] = [
     summary: 'Inference is new facts following from the rules in the blueprint.',
     blocks: [
       { p: 'If the data says only "Nabi is a cat" and the ontology says "a cat is a mammal", a program can work out that Nabi is a mammal. Applying rules to obtain new triples is called inference, or reasoning.' },
+      { step: 0 },
       { demo: 'inference' },
       { h: 'Domain and range infer; they do not validate' },
       { p: 'This is the most common early mistake. Stating that the domain of "keeps" is Person does not stop a non-person from appearing as the subject. It does the opposite: it concludes that whatever appears there is a person. To reject bad input, use a validation tool such as SHACL.' },
+      { step: 1 },
+      { step: 2 },
       { h: 'Unknown is not the same as false' },
       { p: 'Ontologies follow the open-world assumption. What is not stated is not false, only unknown. A database treats "no order row" as "did not order"; an ontology does not, because it assumes anyone may add more facts later, as on the web.' },
       { key: 'This site performs no inference. The class and property counts shown are those stated directly in the definition file.' },
@@ -273,7 +317,11 @@ const en: Lesson[] = [
     summary: 'Query a graph with SPARQL, and reuse existing ontologies by linking to them.',
     blocks: [
       { p: 'A question to a graph has the same shape as a triple. Leave the unknown position as a variable such as `?x`, and you get back everything that fits there.' },
+      { step: 0 },
       { demo: 'query' },
+      { step: 1 },
+      { step: 2 },
+      { step: 3 },
       { lab: { text: 'You can ask a real ontology the same way. Load PROV-O into the lab and change the pattern.', href: '/lab?load=prov-o&tab=query', cta: 'Query PROV-O yourself' } },
       { h: 'Three ways ontologies connect' },
       { table: { head: ['Way', 'Meaning', 'Where this site shows it'], rows: [
