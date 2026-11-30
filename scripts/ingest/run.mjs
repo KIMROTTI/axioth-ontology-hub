@@ -679,6 +679,18 @@ async function main() {
     log.push(`github: ${ok} repositories described, ${failed} failed`);
   } else log.push('github: skipped (no token)');
 
+  // 3-h) 분야 보정: 규칙으로 정해지지 않은 항목에 시드의 지정값을 적용하고, 시험용 등록은 뺀다.
+  try {
+    const fix = JSON.parse(await readFile(path.join(ROOT, 'content/seeds/domain-overrides.json'), 'utf8'));
+    const drop = new Set(fix.drop?.slugs || []);
+    for (let i = resources.length - 1; i >= 0; i--) if (drop.has(resources[i].slug) && resources[i].source !== 'curated') { refsBySlug.delete(resources[i].slug); await rm(path.join(DATA, 'terms', `${resources[i].slug}.json`), { force: true }); resources.splice(i, 1); }
+    let n = 0;
+    for (const r of resources) if (r.domain === 'unclassified' && fix.overrides[r.slug]) { r.domain = fix.overrides[r.slug]; r.domainBasis = 'site_assigned'; n++; }
+    log.push(`domain overrides: ${n} applied, ${resources.filter((r) => r.domain === 'unclassified').length} still unclassified`);
+  } catch (e) {
+    log.push(`domain overrides failed: ${e.message}`);
+  }
+
   // 4) 파싱 결과에서 imports·용어 재사용 관계 도출
   const nsIndex = resources.filter((r) => r.source !== 'obo').map((r) => [r.namespace, r.slug]);
   const resolveIri = (iri) => {
