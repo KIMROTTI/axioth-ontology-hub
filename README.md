@@ -1,42 +1,143 @@
 # Axioth Ontology Hub
 
-공개 온톨로지를 모으고, 서로의 접점과 유사 자료를 찾고, 그래프로 읽고, 온톨로지 개념을 배우는 웹사이트.
-기획 기준 문서: `docs/ontology_hub_service_draft_v0.1.md`
+English | [한국어](README.ko.md)
 
-## 실행
+A website for finding public ontologies, seeing how they connect, reading what they mean, and learning the concepts behind them.
+
+It collects ontologies and vocabularies from public registries, links them to their papers, standards and repositories, draws their classes and relations, and lets you hold your own ontology up against the catalogue.
+
+![Home page with the live ontology map](docs/images/home.png)
+
+## What you can do with it
+
+- **Browse a catalogue** of about 1,880 ontologies and vocabularies, with search and filters by field, source, licence statement and parsing status.
+- **See connections with evidence.** About 13,700 relations (imports, dependencies, term reuse) are taken from definition files and registries, and each one shows where it comes from.
+- **Read an ontology at a glance.** For about 1,580 ontologies whose definition file could be parsed, a page shows central classes, example statements, a class hierarchy tree and an interactive class graph.
+- **Explore the map.** Every ontology is a dot, grouped into 53 fields. Select a field to list its ontologies and keywords.
+- **Analyse your own ontology in the lab.** Paste a Turtle file and get the same reading, tree and graph, plus which catalogue ontologies it already reuses. Query it with triple patterns, or convert it between Turtle, N-Triples, TriG and N-Quads. Parsing happens in the browser with [N3.js](https://github.com/rdfjs/N3.js).
+- **Find similar material** by pasting an abstract, a README or a list of terms.
+- **Learn the concepts** in a 16-lesson course with interactive demos (triples, inference, SPARQL patterns, RDF versus property graphs, R2RML, SHACL) and a 65-term glossary.
+
+The interface is available in English, Korean, Japanese and Simplified Chinese.
+
+| Map grouped by field | An ontology page |
+| --- | --- |
+| ![Map of ontologies grouped by field](docs/images/map.png) | ![Ontology page for PROV-O](docs/images/detail.png) |
+
+![The lab, querying PROV-O with a triple pattern](docs/images/lab.png)
+
+Figures are as of the collection run on 2026-11-30 and change with every run.
+
+## Getting started
+
+Requirements: Node.js 20.9 or later (developed on Node 24).
 
 ```bash
+git clone https://github.com/KIMROTTI/axioth-ontology-hub.git
+cd axioth-ontology-hub
 npm install
-npm run ingest      # 공개 카탈로그 수집 → data/*.json (수 분 소요, 네트워크 필요)
-npm run build && npm start   # 또는 npm run dev
+npm run ingest     # collect the catalogue into data/ (about 10 minutes, needs network access)
+npm run dev        # http://localhost:3000
 ```
 
-`npm run ingest -- --skip-obo-files --skip-lov-files` 는 정의 파일 파싱을 건너뛰어 빠르게 끝난다. `--skip-lov` 는 LOV 단계 전체를 건너뛴다.
+The collected data is not part of the repository, so `npm run ingest` must run once before the site has anything to show. For a production build use `npm run build && npm start`.
 
-API 키가 필요한 수집원은 `.env.local` 에 둔다(커밋 제외). 예: `BIOPORTAL_API_KEY=...`
+### Collecting data
 
-## 구성
+`npm run ingest` downloads registry metadata and definition files, parses them, derives relations, computes similarity, and writes JSON into `data/`. Each step can be skipped:
 
-| 위치 | 내용 |
+| Flag | Effect |
 | --- | --- |
-| `content/seeds/curated.json` | 범용 온톨로지·어휘 시드(식별자·공식 위치·분류), 컬렉션 3개 |
-| `content/learn.ts` | 개념 학습 코스 6개 수업 (ko, en) |
-| `scripts/ingest/run.mjs` | 수집·파싱·관계 도출·유사도 계산 |
-| `scripts/ingest/similarity.mjs` | TF-IDF 토크나이저·코사인 유사도 (인제스트와 웹 서버 공용) |
-| `scripts/build-messages.py` | UI 메시지 원본 표 → `messages/{locale}.json` |
-| `scripts/validate/messages.mjs` | locale 간 키·매개변수 일치 검사 (`npm run validate:messages`) |
-| `data/` | 인제스트 산출물: `catalog.json`, `terms/{slug}.json`, `similar.json`, `similarity-index.json`, `ingest-log.txt` |
-| `src/app/[locale]/` | 화면: 홈, 온톨로지 목록·상세, 지도, 유사 자료 찾기, 논문·표준, 저장소, 컬렉션, 비교, 학습 |
+| `--skip-obo-files` | Do not download and parse OBO definition files |
+| `--skip-lov` | Skip Linked Open Vocabularies entirely |
+| `--skip-lov-files` | Keep LOV metadata but do not parse the archived files |
+| `--skip-bioregistry` | Skip Bioregistry entirely |
+| `--skip-bioregistry-files` | Keep Bioregistry metadata but do not parse definition files |
 
-## 데이터 출처와 표시 원칙
+Example for a quick first run with metadata only:
 
-- OBO Foundry 레지스트리(메타데이터·문헌·저장소·의존 관계), 각 온톨로지의 공식 정의 파일(Turtle, RDF/XML), Crossref(DOI 서지정보).
-- Linked Open Vocabularies(LOV) 덤프: 범용 어휘 목록과 LOV가 보관한 최신 버전 파일. 네임스페이스 IRI가 같은 기존 항목과는 합친다.
-- 관계는 근거가 있는 것만 등록한다: 정의 파일의 `owl:imports`, 다른 네임스페이스 용어 참조 수, 레지스트리의 의존·문헌 정보.
-- 유사도는 설명·용어 라벨의 단어 겹침으로 자동 계산한 **후보**이며 확인된 관계와 화면에서 구분한다.
-- 파싱하지 않은 파일은 "미확인"으로 표시하고, 수집·파싱 실패는 이유와 함께 기록한다.
-- Crossref에서 확인되지 않은 DOI는 등록하지 않는다.
+```bash
+npm run ingest -- --skip-obo-files --skip-lov-files --skip-bioregistry-files
+```
 
-## 기획 문서 대비 미구현
+The collector only fetches over HTTP(S), refuses internal addresses, limits redirects, and stops at 12 MB per file. It never executes anything it downloads.
 
-관리자·검토 워크플로와 수정 제안 접수, PostgreSQL 저장, 적용 예제 10개, 버전별 이력, 온톨로지 설명의 네 언어 번역(현재 원문 영어 + 일부 한국어 초안), 학습 코스의 ja·zh-Hans 번역, hreflang·sitemap 세부 처리.
+## Data sources
+
+| Source | What is taken from it |
+| --- | --- |
+| [OBO Foundry registry](https://obofoundry.org) | Metadata, publications, repositories and dependencies of life-science ontologies |
+| [Linked Open Vocabularies](https://lov.linkeddata.es/dataset/lov/) | General-purpose vocabularies, keywords, reuse counts and archived version files |
+| [Bioregistry](https://bioregistry.io) | Additional ontologies with a definition file, plus publications, repositories and licences |
+| [Crossref](https://www.crossref.org) | Bibliographic details for DOIs listed in the seed file |
+| Publishers' own definition files | Classes, properties, version and licence statements |
+
+Entries that share a namespace IRI across sources are merged into one. Names, definitions and descriptions belong to their publishers and remain under their own terms; this project links to them and shows extracted excerpts.
+
+### How the data is presented
+
+- A relation is recorded only when a definition file or a registry states it. The source is shown next to it.
+- Similarity is computed from shared words in descriptions and term labels. It is shown separately, dashed, as a candidate and never as a relation.
+- Class and property counts cover what a file states directly, without imports or inference.
+- A file that was not parsed is shown as not checked. Failures are recorded with their reason.
+- A DOI that Crossref does not confirm is not added.
+- Fields finer than those given by the registries are assigned by keyword rules. They are a convenience, not an official classification.
+
+## Project layout
+
+| Path | Contents |
+| --- | --- |
+| `src/app/[locale]/` | Pages: home, ontologies, map, lab, similar, publications, repositories, collections, compare, learn |
+| `src/components/` | Map, class graph, lab tools, learning demos |
+| `src/lib/` | Catalogue loader, i18n, term analysis shared by server and browser |
+| `scripts/ingest/` | Collector (`run.mjs`), RDF extraction (`extract.mjs`), similarity (`similarity.mjs`) |
+| `scripts/build-messages.py` | Source table for UI messages; writes `messages/{locale}.json` |
+| `scripts/validate/messages.mjs` | Checks that every locale has the same keys and parameters |
+| `content/seeds/curated.json` | Hand-picked general ontologies and the three collections |
+| `content/learn.ts`, `content/learn-more.ts`, `content/glossary.ts` | Course lessons and glossary (Korean and English) |
+| `docs/` | The planning document this project started from |
+
+Built with Next.js (App Router), React, d3-force and N3.js. Data is stored as JSON files; there is no database.
+
+### Adding a language
+
+1. Add the locale code to `src/lib/locales.ts`.
+2. Add a column for it in `scripts/build-messages.py` and run `python3 scripts/build-messages.py`.
+3. Run `npm run validate:messages`.
+
+Lessons and the glossary currently exist in Korean and English; other locales fall back to English and say so on the page.
+
+## Known limitations
+
+- Ontology descriptions are shown in their original language, mostly English.
+- Similarity search works on English words only and is a weak signal.
+- Definition files larger than 12 MB, and formats other than Turtle and RDF/XML, are not parsed.
+- The lab reads Turtle, TriG, N-Triples and N-Quads, not RDF/XML or JSON-LD.
+- BioPortal and AgroPortal are not connected yet; both need an API key.
+- The planning document also describes an editorial workflow, a submission form and versioned history. None of these exist yet.
+
+## Contributing
+
+Issues and pull requests are welcome, especially for:
+
+- a wrong field, a wrong relation or a missing ontology (corrections to `content/seeds/curated.json` or to the classification rules in `src/lib/areas.ts` and `scripts/ingest/run.mjs`);
+- new data sources for the collector;
+- translations of the lessons and glossary.
+
+Before opening a pull request, please run:
+
+```bash
+npx tsc --noEmit
+npm run validate:messages
+npm run build
+```
+
+UI text lives in `scripts/build-messages.py`, not in the generated JSON files, so edit it there.
+
+## Licence
+
+No licence has been chosen yet. Until one is added, the code is published for reading and discussion, and reuse is not granted by default. Third-party ontology content shown by the site stays under the terms of its publishers.
+
+## Acknowledgements
+
+This project depends on the work of the OBO Foundry, Linked Open Vocabularies, Bioregistry and Crossref communities, and on the W3C specifications the learning course is based on.
