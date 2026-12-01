@@ -14,8 +14,8 @@ It collects ontologies and vocabularies from public registries, links them to th
 - **See connections with evidence.** About 17,800 relations (imports, dependencies, term reuse) are taken from definition files and registries, and each one shows where it comes from. A third of the catalogue (about 950 entries) is linked to its source repository, and about 300 entries to 506 papers and standards, nearly all with authors, year and venue.
 - **Read an ontology at a glance.** For about 2,050 ontologies whose definition file could be parsed, a page shows central classes, example statements, a class hierarchy tree and an interactive class graph. Relations between classes are read from property domains and ranges and from OWL class restrictions.
 - **Explore the map.** Every ontology is a dot, grouped into 53 fields. Select a field to list its ontologies and keywords.
-- **Analyse your own ontology in the lab.** Paste a Turtle file and get the same reading, tree and graph, plus which catalogue ontologies it already reuses. Query it with triple patterns, or convert it between Turtle, N-Triples, TriG and N-Quads. Parsing happens in the browser with [N3.js](https://github.com/rdfjs/N3.js).
-- **Draft competency questions without an expert.** Describe what the ontology is for; the hub drafts candidate questions with a language model, shows how many related ontologies define the concepts each one relies on, separates scoping from validating questions, and adds design decision questions whose answers become axioms. Export a review sheet for an expert, a Turtle skeleton or a record for a methods section.
+- **Analyse your own ontology in the lab.** Paste a Turtle file and get the same reading, tree and graph, plus which catalogue ontologies it already reuses. Query it with triple patterns or full SPARQL 1.1, or convert it between Turtle, N-Triples, TriG and N-Quads. Parsing happens in the browser with [N3.js](https://github.com/rdfjs/N3.js), and SPARQL runs in the browser with [Oxigraph](https://github.com/oxigraph/oxigraph).
+- **Draft competency questions without an expert.** Describe what the ontology is for; the hub drafts candidate questions with a language model, shows how many related ontologies define the concepts each one relies on, separates scoping from validating questions, and adds design decision questions whose answers become axioms. Paste your ontology with example data to run the validating questions as SPARQL tests and check the data against SHACL shapes made from your answers. Export a review sheet for an expert, a Turtle skeleton, SHACL shapes, SPARQL tests or a record for a methods section.
 - **Search by description.** Type a sentence instead of a name and the list adds ontologies whose descriptions are close.
 - **See what others built.** Fourteen public cases (Schema.org in web search, Wikidata, Gene Ontology, CELLxGENE, Europeana, the BBC and more) with what was built and why it mattered, plus uses reported to the OBO registry.
 - **Learn the concepts** in a 24-lesson course in five parts (foundations, representing data, querying, design and quality, putting it to use) with a code-along panel, suggested starting routes for different readers, an 85-term glossary, and 40 papers, books and specifications for further reading.
@@ -77,7 +77,14 @@ The page at `/questions` helps when there is no domain expert to ask what an ont
 
 From the concepts of the questions you keep, the page also generates design decision questions from templates, without a model: the upper category of each class (BFO continuant or occurrent), whether it is rigid, whether two classes can overlap, and for each property whether it points to a thing or a value, its domain and range, symmetry, transitivity, functionality and arity. Each answer becomes an axiom. The question types follow Keet and Khan, [Discerning and Characterising Types of Competency Questions for Ontologies](https://arxiv.org/abs/2412.13688).
 
-You can change which ontologies are used, edit or drop questions, set priorities, draft more without repeats, and paste your own Turtle draft to see which concepts it already names. Exports: a printable review sheet for an expert, Markdown, CSV, a Turtle skeleton with the axioms and same-named terms from existing ontologies as reuse candidates, and a JSON record of the models, prompt version, ontologies and every edit, for a methods section. Work is kept in the browser only.
+You can change which ontologies are used, edit or drop questions, set priorities, and draft more without repeats.
+
+To check a draft, paste your ontology with some example data in Turtle. The page shows which concepts of each question the draft already names, and then:
+
+- **SPARQL tests.** The validating questions are turned into SELECT or ASK queries by the model, using the classes and properties of your draft (or the names of the Turtle skeleton when there is no draft). Only the questions and those names are sent. The queries run in your browser with Oxigraph; a test passes when the data gives an answer. Questions the vocabulary cannot express get no query and a note saying what is missing. Queries can be edited and run again.
+- **SHACL.** Design answers that SHACL Core can express (domain and range, at most one value, thing or value, no overlap) become shapes, using your draft's IRIs where names match. The data is validated in the browser with [rdf-validate-shacl](https://github.com/zazuko/rdf-validate-shacl), and the page says how many shapes found anything to check, so a pass is not hollow.
+
+Exports: a printable review sheet for an expert, Markdown, CSV, a Turtle skeleton with the axioms and same-named terms from existing ontologies as reuse candidates, SHACL shapes, SPARQL tests, and a JSON record of the models, prompt version, ontologies, tests and every edit, for a methods section. Work is kept in the browser only.
 
 `scripts/eval/cq.mjs` measures how many questions of a published set (234 questions for five ontologies, [Wiśniewski et al.](https://github.com/CQ2SPARQLOWL/Dataset)) the drafts reproduce. Giving the model the concept list to build on reproduced 14%, against 35% for the same model with the purpose only, which is why questions are now drafted from the purpose and linked afterwards: 27%, against 32% for the unaided model in the same run. Each figure comes from one run, judged by a model and not checked by people.
 
@@ -147,7 +154,9 @@ The catalogue holds 2,629 entries: 862 from LOV, 714 from Bioregistry, 644 from 
 | Path | Contents |
 | --- | --- |
 | `src/app/[locale]/` | Pages: home, ontologies, map, lab, competency questions, publications, repositories, examples, compare, learn |
-| `src/app/api/cq/route.ts`, `src/lib/cq.ts`, `src/lib/cqdesign.ts`, `src/components/CqBuilder.tsx` | Competency questions: finding related ontologies, drafting and linking, design decision templates and their axioms, and the page |
+| `src/app/api/cq/route.ts`, `src/lib/cq.ts`, `src/lib/cqdesign.ts`, `src/lib/cqguard.ts`, `src/components/CqBuilder.tsx` | Competency questions: finding related ontologies, drafting and linking, SPARQL test drafting, design decision templates with their axioms and SHACL shapes, abuse limits, and the page |
+| `src/lib/rdfrun.ts` | SPARQL (Oxigraph, WebAssembly) and SHACL validation in the browser, loaded only when used |
+| `scripts/build/copy-wasm.mjs` | Copies Oxigraph's WebAssembly file to `public/vendor/` before `dev` and `build` |
 | `src/components/` | Map, class graph, lab tools, learning demos |
 | `src/lib/` | Catalogue loader, i18n, term analysis shared by server and browser |
 | `scripts/ingest/` | Collector (`run.mjs`), RDF extraction (`extract.mjs`), field rules (`domains.mjs`), similarity (`similarity.mjs`), map layout (`map.mjs`), how common each term name is across the catalogue (`labels.mjs`) |
@@ -184,6 +193,7 @@ Lessons and the glossary currently exist in Korean and English; other locales fa
 - The lab reads Turtle, TriG, N-Triples and N-Quads, not RDF/XML or JSON-LD.
 - BioPortal and AgroPortal are not connected yet; both need an API key. See `docs/data-sources.md` for every source and what it needs.
 - Repository details need a GitHub token in `GITHUB_TOKEN`; without it that step is skipped.
+- SPARQL tests and SHACL validation work on the triples as written, without reasoning, so a fact that only follows from `rdfs:subClassOf` or an OWL axiom is not seen. Symmetry, asymmetry and transitivity answers become OWL axioms but not shapes, and SHACL-SPARQL constraints are not supported.
 - Competency question evidence matches concepts by name, so different ontologies may mean different things by the same name, and large ontologies contribute only their 500 most connected classes. Which concepts a question relies on, and whether it is a scoping or validating question, is decided by a model and not verified.
 - Only about 300 entries have a paper. Papers are linked only when a registry or the definition file names them; most vocabularies from LOV, TIB and AberOWL come without one.
 - The planning document also describes an editorial workflow, a submission form and versioned history. None of these exist yet.
@@ -224,7 +234,9 @@ The site serves `robots.txt`, `sitemap.xml` and `llms.txt`, and each page carrie
 
 ## Licence
 
-No licence has been chosen yet. Until one is added, the code is published for reading and discussion, and reuse is not granted by default. Third-party ontology content shown by the site stays under the terms of its publishers.
+The code is released under the [MIT License](LICENSE).
+
+The licence covers this repository only. Ontologies, vocabularies, definitions, descriptions and bibliographic records that the site collects and shows belong to their publishers and stay under their own terms; each ontology page shows the licence statement found for it. The collected data in `data/` is not part of the repository and is not covered by the MIT License.
 
 ## Contact
 

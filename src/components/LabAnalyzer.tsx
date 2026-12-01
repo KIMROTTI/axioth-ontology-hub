@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { Parser, type N3Quad } from 'n3';
 import { useEffect, useRef, useState } from 'react';
 import { extract } from '../../scripts/ingest/extract.mjs';
-import { BASE_PREFIXES, ConvertTab, QueryTab, termsToTurtle } from './LabTools';
+import { BASE_PREFIXES, ConvertTab, QueryTab, termsToTurtle, SparqlTab } from './LabTools';
 import TermGraph from './TermGraph';
 import type { Term } from '@/lib/catalog';
 import { analyzeTerms, ClassTree, termLabel, type TermViews } from '@/lib/termviews';
@@ -93,10 +93,10 @@ function analyze(quads: N3Quad[], locale: string): Result | { triples: number } 
   };
 }
 
-type Tab = 'analyze' | 'query' | 'convert';
+type Tab = 'analyze' | 'query' | 'sparql' | 'convert';
 export default function LabAnalyzer({ locale, s, autoSample, load: loadSlug, initialTab }: { locale: string; s: S; autoSample?: boolean; load?: string; initialTab?: string }) {
   const [parsed, setParsed] = useState<{ quads: N3Quad[]; prefixes: Record<string, string> } | null>(null);
-  const [tab, setTab] = useState<Tab>(initialTab === 'query' || initialTab === 'convert' ? initialTab : 'analyze');
+  const [tab, setTab] = useState<Tab>(initialTab === 'query' || initialTab === 'sparql' || initialTab === 'convert' ? initialTab : 'analyze');
   const [noTerms, setNoTerms] = useState<number | null>(null);
   const [loaded, setLoaded] = useState<string | null>(null);
   const [text, setText] = useState('');
@@ -172,12 +172,13 @@ export default function LabAnalyzer({ locale, s, autoSample, load: loadSlug, ini
         {loaded && parsed && <p className="notice" style={{ marginTop: 20 }}>{s.loadedFrom.replace('{name}', loaded)}</p>}
         {parsed && (
           <nav className="tabs" style={{ marginTop: 24 }}>
-            {([['analyze', s.tabAnalyze], ['query', s.tabQuery], ['convert', s.tabConvert]] as const).map(([k, label]) => (
+            {([['analyze', s.tabAnalyze], ['query', s.tabQuery], ['sparql', s.tabSparql], ['convert', s.tabConvert]] as const).map(([k, label]) => (
               <a key={k} role="button" tabIndex={0} aria-current={tab === k ? 'page' : undefined} style={{ cursor: 'pointer' }} onClick={() => setTab(k)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setTab(k); } }}>{label}</a>
             ))}
           </nav>
         )}
         {parsed && tab === 'query' && <QueryTab quads={parsed.quads} prefixes={parsed.prefixes} s={s} />}
+        {parsed && tab === 'sparql' && <SparqlTab quads={parsed.quads} prefixes={parsed.prefixes} s={s} />}
         {parsed && tab === 'convert' && <ConvertTab quads={parsed.quads} prefixes={parsed.prefixes} s={s} />}
         {tab === 'analyze' && noTerms !== null && <p className="notice" style={{ marginTop: 20 }}>{s.noTerms.replace('{count}', noTerms.toLocaleString(locale))}</p>}
         {tab === 'analyze' && res && (

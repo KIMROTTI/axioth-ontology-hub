@@ -2,7 +2,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Parser } from 'n3';
 import { keyOf } from '../../scripts/ingest/names.mjs';
-import { axioms, consequence, designQuestions, localName, type DesignGroup } from '@/lib/cqdesign';
+import { axioms, consequence, designQuestions, localName, shaclShapes, type DesignGroup } from '@/lib/cqdesign';
+import { makeStore, passed, runQuery, validateShacl, type Outcome, type ShaclReport } from '@/lib/rdfrun';
 
 type ConceptRef = { id: string; kind: 'class' | 'property'; label: string; count: number; signature: string | null; generic: boolean; terms: { slug: string; iri: string }[] };
 type Tier = 'common' | 'some' | 'none';
@@ -17,7 +18,9 @@ type Plan = { purpose: string; keywords: string[]; ticket: string; ontologies: C
 type Run = { at: string; language: string; count: number; promptVersion: string; model: string; keywordModel: string; temperature: number; catalogue: string; focus: string | null; avoided: number; wide: number; sources: Source[] };
 type Sheet = { name: string; s: Record<string, string>; types: Record<string, string> };
 type Props = { locale: string; s: Record<string, string>; types: Record<string, string>; sheets: Record<string, Sheet> };
-type Saved = { v: 2; lang: string; purpose: string; count: number; plan: Plan | null; questions: Question[]; runs: Run[]; design?: Record<string, string> };
+type Test = { form: string; query: string; note: string; vocab: 'draft' | 'skeleton' };
+type Saved = { v: 2; lang: string; purpose: string; count: number; plan: Plan | null; questions: Question[]; runs: Run[]; design?: Record<string, string>; tests?: Record<number, Test>; mineText?: string };
+const NS = 'https://example.org/my-ontology#';
 const GROUPS: DesignGroup[] = ['foundational', 'metaproperty', 'relationship', 'constraint'];
 
 const STORE = 'axioth:cq';
@@ -29,17 +32,20 @@ const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 const specific = (q: Question) => q.concepts.filter((c) => !c.generic);
 
 // 붙여 넣은 Turtle에서 클래스와 속성의 이름을 모은다. 질문이 기대는 개념이 내 온톨로지에 이미 있는지 보는 데만 쓴다.
-function namesIn(turtle: string): Set<string> {
+// 테스트 질의를 만들 때는 정의된 클래스와 속성의 IRI도 함께 쓴다.
+function vocabIn(turtle: string): { names: Set<string>; terms: { iri: string; kind: 'class' | 'property'; label: string }[] } {
   const TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
   const DEFINES = /(#|\/)(Class|ObjectProperty|DatatypeProperty|AnnotationProperty|Property)$/;
   const LABEL = /(rdf-schema#label|core#prefLabel)$/;
-  const quads = new Parser().parse(turtle);
-  const defined = new Set(quads.filter((q) => q.predicate.value === TYPE && DEFINES.test(q.object.value)).map((q) => q.subject.value));
-  const out = new Set<string>();
-  for (const iri of defined) out.add(keyOf(iri.replace(/^.*[#/]/, '')));
-  for (const q of quads) if (defined.has(q.subject.value) && LABEL.test(q.predicate.value)) out.add(keyOf(q.object.value));
-  out.delete('');
-  return out;
+  const quads = new Parser({ baseIRI: 'https://example.org/upload/' }).parse(turtle);
+  const kinds = new Map<string, 'class' | 'property'>();
+  for (const q of quads) if (q.predicate.value === TYPE && DEFINES.test(q.object.value) && q.subject.termType === 'NamedNode') kinds.set(q.subject.value, /Class$/.test(q.object.value) ? 'class' : 'property');
+  const labels = new Map<string, string>();
+  for (const q of quads) if (kinds.has(q.subject.value) && LABEL.test(q.predicate.value) && !labels.has(q.subject.value)) labels.set(q.subject.value, q.object.value);
+  const names = new Set<string>();
+  for (const iri of kinds.keys()) { names.add(keyOf(iri.replace(/^.*[#/]/, ''))); if (labels.has(iri)) names.add(keyOf(labels.get(iri)!)); }
+  names.delete('');
+  return { names, terms: [...kinds].map(([iri, kind]) => ({ iri, kind, label: labels.get(iri) || iri.replace(/^.*[#/]/, '') })) };
 }
 
 // 질문 문장. 평소에는 글처럼 보이고, 누르면 그 자리에서 고친다. 내용만큼 높이를 늘려 잘리지 않게 한다.
@@ -72,7 +78,12 @@ export default function CqBuilder({ locale, s, types, sheets }: Props) {
   const [focus, setFocus] = useState('');
   const [find, setFind] = useState('');
   const [found, setFound] = useState<Candidate[]>([]);
-  const [mine, setMine] = useState<{ names: Set<string>; count: number } | null>(null);
+  const [mine, setMine] = useState<{ names: Set<string>; count: number; terms: { iri: string; kind: 'class' | 'property'; label: string }[] } | null>(null);
+  const [mineText, setMineText] = useState('');
+  const [tests, setTests] = useState<Record<number, Test>>({});
+  const [testRuns, setTestRuns] = useState<Record<number, Outcome>>({});
+  const [shacl, setShacl] = useState<ShaclReport | null>(null);
+  const [checking, setChecking] = useState('');
   const [mineError, setMineError] = useState('');
   const [loaded, setLoaded] = useState(false);
   const results = useRef<HTMLDivElement>(null);
@@ -86,14 +97,14 @@ export default function CqBuilder({ locale, s, types, sheets }: Props) {
   useEffect(() => {
     try {
       const d = JSON.parse(localStorage.getItem(STORE) || 'null') as Saved | null;
-      if (d?.v === 2) { setLang(d.lang in sheets ? d.lang : locale); setPurpose(d.purpose); setCount(d.count); setPlan(d.plan); setQuestions(d.questions); setRuns(d.runs); setDesign(d.design || {}); }
+      if (d?.v === 2) { setLang(d.lang in sheets ? d.lang : locale); setPurpose(d.purpose); setCount(d.count); setPlan(d.plan); setQuestions(d.questions); setRuns(d.runs); setDesign(d.design || {}); setTests(d.tests || {}); if (d.mineText) { setMineText(d.mineText); readMine(d.mineText); } }
     } catch { /* 저장된 것이 없거나 읽을 수 없으면 빈 화면에서 시작한다. */ }
     setLoaded(true);
   }, [locale, sheets]);
   useEffect(() => {
     if (!loaded) return;
-    try { localStorage.setItem(STORE, JSON.stringify({ v: 2, lang, purpose, count, plan, questions, runs, design } satisfies Saved)); } catch { /* 저장 공간이 없어도 화면은 그대로 쓴다. */ }
-  }, [loaded, lang, purpose, count, plan, questions, runs, design]);
+    try { localStorage.setItem(STORE, JSON.stringify({ v: 2, lang, purpose, count, plan, questions, runs, design, tests, mineText: mineText.length <= 200_000 ? mineText : '' } satisfies Saved)); } catch { /* 저장 공간이 없어도 화면은 그대로 쓴다. */ }
+  }, [loaded, lang, purpose, count, plan, questions, runs, design, tests, mineText]);
 
   // 고른 온톨로지가 바뀌면 그 온톨로지들이 정의한 개념을 다시 받는다. 모델은 부르지 않는다.
   const pickedKey = picked.join(',');
@@ -155,7 +166,7 @@ export default function CqBuilder({ locale, s, types, sheets }: Props) {
       if (!more) requestAnimationFrame(() => results.current?.scrollIntoView({ block: 'start' }));
     } catch { fail(); } finally { setBusy(''); }
   };
-  const reset = () => { setDesign({}); setPlan(null); setQuestions([]); setRuns([]); setConcepts([]); setPurpose(''); setMine(null); setError(''); };
+  const reset = () => { setTests({}); setTestRuns({}); setShacl(null); setMineText(''); setDesign({}); setPlan(null); setQuestions([]); setRuns([]); setConcepts([]); setPurpose(''); setMine(null); setError(''); };
 
   const toggle = (slug: string) => setPlan((p) => p && { ...p, ontologies: p.ontologies.map((o) => (o.slug === slug ? { ...o, picked: !o.picked } : o)) });
   const lookFor = async () => {
@@ -172,10 +183,57 @@ export default function CqBuilder({ locale, s, types, sheets }: Props) {
     setMineError('');
     if (!text.trim()) { setMine(null); return; }
     try {
-      const names = namesIn(text);
-      if (!names.size) { setMine(null); setMineError(s.mineEmpty); return; }
-      setMine({ names, count: names.size });
+      const v = vocabIn(text);
+      if (!v.terms.length) { setMine(null); setMineError(s.mineEmpty); return; }
+      setMine({ names: v.names, count: v.terms.length, terms: v.terms });
     } catch { setMine(null); setMineError(s.mineError); }
+  };
+  // 검증 질문을 SPARQL 테스트로 만든다. 내 초안이 있으면 그 이름을, 없으면 Turtle 뼈대의 이름을 쓴다.
+  const testable = (q: Question) => q.keep && q.question.trim() && q.role !== 'scoping';
+  const skeletonVocab = () => {
+    const seen = new Map<string, { iri: string; kind: 'class' | 'property'; label: string }>();
+    for (const q of questions.filter(testable)) for (const c of specific(q)) seen.set(c.id, { iri: NS + localName(c.label, c.kind), kind: c.kind, label: c.label });
+    for (const d of designQs) if (d.kind === 'domainRange' && design[d.id] === 'yes') for (const l of [d.d!, d.r!]) seen.set(`c:${l}`, { iri: NS + localName(l, 'class'), kind: 'class', label: l });
+    return [...seen.values()];
+  };
+  const makeTests = async () => {
+    if (!plan) return;
+    const vocab: Test['vocab'] = mine?.terms.length ? 'draft' : 'skeleton';
+    const vocabulary = (vocab === 'draft' ? mine!.terms : skeletonVocab()).slice(0, 120);
+    const list = questions.filter(testable).slice(0, 25).map((q) => ({ n: q.n, text: q.question }));
+    if (!list.length) return;
+    setChecking('make');
+    setError('');
+    try {
+      const send = (ticket: string) => post({ mode: 'tests', purpose: plan.purpose, ticket, questions: list, vocabulary });
+      let res = await send(plan.ticket);
+      let d = await res.json().catch(() => ({}));
+      if (res.status === 403 && d.error === 'expired') {
+        // 같은 목적이면 서버가 검색어를 다시 쓰므로 모델을 부르지 않고 표만 새로 받는다.
+        const r = await post({ mode: 'plan', purpose: plan.purpose });
+        const p = await r.json().catch(() => ({}));
+        if (!r.ok) { fail(p.error); return; }
+        setPlan({ ...plan, ticket: p.ticket });
+        res = await send(p.ticket);
+        d = await res.json().catch(() => ({}));
+      }
+      if (!res.ok) { fail(d.error); return; }
+      setTests((t) => ({ ...t, ...Object.fromEntries((d.tests as { n: number; form: string; query: string; note: string }[]).map((x) => [x.n, { form: x.form, query: x.query, note: x.note, vocab }])) }));
+      setTestRuns({});
+    } catch { fail(); } finally { setChecking(''); }
+  };
+  const runTests = async () => {
+    setChecking('run');
+    try {
+      const store = await makeStore(mineText);
+      setTestRuns(Object.fromEntries(Object.entries(tests).filter(([, t]) => t.query).map(([n, t]) => [n, runQuery(store, t.query, 5)])));
+    } catch (e) {
+      setTestRuns({ [-1]: { kind: 'error', message: String(e instanceof Error ? e.message : e).slice(0, 300) } });
+    } finally { setChecking(''); }
+  };
+  const runShacl = async () => {
+    setChecking('shacl');
+    try { setShacl(await validateShacl(mineText, shapes().turtle)); } finally { setChecking(''); }
   };
   const missing = (q: Question) => (mine ? specific(q).filter((c) => !mine.names.has(keyOf(c.label))) : []);
 
@@ -237,6 +295,15 @@ ${kept.map((q, i) => `<tr><td class="n">${i + 1}</td><td>${esc(q.question)}</td>
 ${designQs.length ? `<h2>${esc(out.s.designTitle)}</h2><p class="small">${esc(out.s.designNote)}</p><table><tbody>${designQs.map((d) => `<tr><td>${esc(dq(out, d))}</td><td style="white-space:nowrap">${d.answers.map((a) => `${design[d.id] === a ? '&#9746;' : '&#9744;'} ${esc(out.s[`ans_${a}`])}`).join('&nbsp;&nbsp; ')}</td></tr>`).join('')}</tbody></table>` : ''}<h2>${esc(out.s.sheetSources)}</h2><p class="small">${(last?.sources ?? []).map((o) => esc(`${o.name} (${o.prefix})`)).join('; ')}</p><p class="small">${esc(out.s.caution)}</p>
 <script>addEventListener('load',()=>setTimeout(()=>print(),200))</script></body></html>`;
   // 남긴 질문에 필요한 클래스와 속성의 뼈대. 기존 온톨로지의 같은 이름 용어를 재사용 후보로 적어 둔다.
+  const shapes = () => {
+    const ids = new Map<string, ConceptRef>();
+    for (const q of kept) for (const c of specific(q)) ids.set(c.id, c);
+    // 붙여 넣은 초안에 같은 이름(대소문자·복수형·구분 기호 무시)의 용어가 있으면 그 IRI로 형태를 만든다.
+    const draft = new Map((mine?.terms ?? []).flatMap((t) => [[`${t.kind}:${keyOf(t.label)}`, t.iri], [`${t.kind}:${keyOf(t.iri.replace(/^.*[#/]/, ''))}`, t.iri]] as [string, string][]));
+    return shaclShapes(designQs, design, (id) => { const c = ids.get(id); return c ? localName(c.label, c.kind) : undefined; }, [`${out.s.sheetTitle} — Axioth Ontology Hub, ${today()}`, `${out.s.purpose}: ${(plan?.purpose ?? purpose).replace(/\s+/g, ' ')}`], (label, kind) => draft.get(`${kind}:${keyOf(label)}`));
+  };
+  const sparqlFile = () => [`# ${out.s.sheetTitle} — Axioth Ontology Hub, ${today()}`, '',
+    ...kept.flatMap((q, i) => { const t = tests[q.n]; return t?.query ? [`# Q${i + 1} ${q.question.replace(/\s+/g, ' ')}`, ...(t.note ? [`# ${t.note}`] : []), t.query, '', '#' + '-'.repeat(40), ''] : []; })].join('\n');
   const turtle = () => {
     const lit = (v: string) => `"${v.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\s+/g, ' ')}"`;
     const need = new Map<string, { c: ConceptRef; qs: number[] }>();
@@ -278,6 +345,7 @@ ${designQs.length ? `<h2>${esc(out.s.designTitle)}</h2><p class="small">${esc(ou
       no: i + 1, run: q.run + 1, generated: q.orig, edited: q.question !== q.orig ? q.question : null, kept: q.keep, priority: q.priority || null, type: q.type, role: q.role, checkedAgainst: q.layer, coverage: q.tier,
       concepts: q.concepts.map((c) => ({ label: c.label, kind: c.kind, definedBy: c.count, generic: c.generic, terms: c.terms })), ontologiesDefiningAll: q.togetherCount,
     })),
+    sparqlTests: Object.entries(tests).map(([n, t]) => ({ question: Number(n), ...t, result: testRuns[Number(n)] ? (testRuns[Number(n)].kind === 'error' ? 'error' : passed(testRuns[Number(n)]) ? 'pass' : 'fail') : null })),
     designDecisions: designQs.map((d) => ({ group: d.group, kind: d.kind, about: [d.a, d.b].filter(Boolean), question: dq(sheets.en ?? out, d), answer: design[d.id] ?? null, becomes: design[d.id] ? consequence(d.kind, design[d.id]) : null })),
     typology: 'Keet & Khan, Discerning and Characterising Types of Competency Questions for Ontologies, arXiv:2412.13688',
     note: 'Coverage counts how many of the ontologies used define a concept by name. The link between a question and its concepts was stated by the model and checked only against the list of concepts. Neither is an expert judgement.',
@@ -441,13 +509,66 @@ ${designQs.length ? `<h2>${esc(out.s.designTitle)}</h2><p class="small">${esc(ou
               </section>
             )}
 
-            <details className="cq-ground cq-mine">
-              <summary>{s.mineTitle}</summary>
+            <section className="cq-verify">
+              <h3>{s.mineTitle}</h3>
               <p className="small muted">{s.mineNote}</p>
-              <textarea rows={5} spellCheck={false} placeholder={s.minePlaceholder} onChange={(e) => readMine(e.target.value)} aria-label={s.mineTitle} />
+              <textarea rows={6} spellCheck={false} value={mineText} placeholder={s.minePlaceholder} onChange={(e) => { setMineText(e.target.value); readMine(e.target.value); setTestRuns({}); setShacl(null); }} aria-label={s.mineTitle} />
               {mine && <p className="small muted">{fill(s.mineRead, { count: mine.count })}</p>}
               {mineError && <p className="small cq-lack">{mineError}</p>}
-            </details>
+              <div className="cq-run">
+                <button type="button" className="btn ghost" disabled={!!checking || !!busy || !plan || !questions.some(testable)} onClick={makeTests}>{checking === 'make' ? s.testsMaking : s.testsMake}</button>
+                <button type="button" className="btn" disabled={!!checking || !Object.values(tests).some((t) => t.query) || !mineText.trim()} onClick={runTests}>{checking === 'run' ? s.testsRunning : s.testsRun}</button>
+                <button type="button" className="btn" disabled={!!checking || !shapes().count || !mineText.trim()} onClick={runShacl}>{checking === 'shacl' ? s.testsRunning : s.shaclRun}</button>
+              </div>
+              <p className="small muted">{mine?.terms.length ? fill(s.vocabDraft, { count: mine.terms.length }) : s.vocabSkeleton} {s.testsNote}</p>
+              {(() => { const e = testRuns[-1]; return e?.kind === 'error' ? <p className="small cq-lack">{e.message}</p> : null; })()}
+              {Object.keys(tests).length > 0 && (() => {
+                const listed = kept.filter((q) => tests[q.n]);
+                const ran = listed.filter((q) => testRuns[q.n]);
+                const ok = ran.filter((q) => passed(testRuns[q.n])).length;
+                return (
+                  <>
+                    {ran.length > 0 && <p className="cq-sum"><strong>{fill(s.testsSummary, { pass: ok, total: ran.length })}</strong></p>}
+                    <ul className="cq-tests">
+                      {listed.map((q) => {
+                        const t = tests[q.n], r = testRuns[q.n];
+                        const state = !t.query ? 'none' : !r ? '' : r.kind === 'error' ? 'error' : passed(r) ? 'pass' : 'fail';
+                        return (
+                          <li key={q.n}>
+                            <div className="cq-test-head">
+                              <span className="cq-test-q">Q{kept.indexOf(q) + 1}. {q.question}</span>
+                              {state && <span className={`tag cq-res ${state}`}>{s[`res_${state}`]}</span>}
+                            </div>
+                            {t.note && <p className="small muted" lang="en">{t.note}</p>}
+                            {t.query && (
+                              <details>
+                                <summary className="small">{s.testEdit}</summary>
+                                <textarea className="mono" spellCheck={false} rows={Math.min(14, t.query.split('\n').length + 1)} value={t.query} onChange={(e) => { setTests((x) => ({ ...x, [q.n]: { ...t, query: e.target.value } })); setTestRuns((x) => { const y = { ...x }; delete y[q.n]; return y; }); }} aria-label="SPARQL" />
+                              </details>
+                            )}
+                            {r && r.kind === 'error' && <p className="small cq-lack mono">{r.message}</p>}
+                            {r && r.kind === 'ask' && <p className="small muted mono">ASK → {String(r.value)}</p>}
+                            {r && r.kind === 'select' && r.total > 0 && (
+                              <div className="cq-rows"><table><thead><tr>{r.vars.map((v) => <th key={v}>?{v}</th>)}</tr></thead><tbody>{r.rows.map((row, i) => <tr key={i}>{r.vars.map((v) => <td key={v}>{(row[v] ?? '').split(NS).join(':')}</td>)}</tr>)}</tbody></table>{r.total > r.rows.length && <p className="small muted">{fill(s.rowsMore, { count: r.total })}</p>}</div>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </>
+                );
+              })()}
+              {shacl && !('error' in shacl) && shacl.applied < shacl.shapes && (
+                <p className="small cq-lack">{shacl.applied === 0 ? s.shaclNoneApplied : fill(s.shaclApplied, { applied: shacl.applied, total: shacl.shapes })} {s.shaclUnmatched} <span className="mono">{shacl.unmatched.slice(0, 8).map((i) => i.replace(NS, ':')).join(', ')}</span></p>
+              )}
+              {shacl && ('error' in shacl ? <p className="small cq-lack">{shacl.error}</p> : shacl.applied === 0 ? null : shacl.conforms ? <p className="cq-sum cq-have"><strong>{s.shaclConforms}</strong></p> : (
+                <div className="cq-shacl">
+                  <p className="cq-sum cq-lack"><strong>{fill(s.shaclViolations, { count: shacl.results.length })}</strong></p>
+                  <ul>{shacl.results.map((v, i) => <li key={i} className="small"><span className="mono">{v.focus.replace(NS, ':')}</span>{v.path && <> · <span className="mono">{v.path.replace(NS, ':')}</span></>} — {v.message || v.component}{v.value && <> (<span className="mono">{v.value.replace(NS, ':')}</span>)</>}</li>)}</ul>
+                </div>
+              ))}
+              {!shapes().count && <p className="small muted">{s.shaclNone}</p>}
+            </section>
 
             <div className="cq-export">
               <span className="small muted">{fill(s.kept, { count: kept.length, total: questions.length })}</span>
@@ -455,6 +576,8 @@ ${designQs.length ? `<h2>${esc(out.s.designTitle)}</h2><p class="small">${esc(ou
               <button type="button" className="btn ghost" disabled={!kept.length} onClick={() => save('competency-questions-review.md', 'text/markdown;charset=utf-8', markdown())}>Markdown</button>
               <button type="button" className="btn ghost" disabled={!kept.length} onClick={() => save('competency-questions.csv', 'text/csv;charset=utf-8', csv())}>CSV</button>
               <button type="button" className="btn ghost" disabled={!kept.length} onClick={() => save('competency-questions-skeleton.ttl', 'text/turtle;charset=utf-8', turtle())}>{s.exportTurtle}</button>
+              <button type="button" className="btn ghost" disabled={!shapes().count} onClick={() => save('competency-questions-shapes.ttl', 'text/turtle;charset=utf-8', shapes().turtle)}>{s.exportShacl}</button>
+              <button type="button" className="btn ghost" disabled={!Object.values(tests).some((t) => t.query)} onClick={() => save('competency-questions-tests.rq', 'application/sparql-query;charset=utf-8', sparqlFile())}>{s.exportTests}</button>
               <button type="button" className="btn ghost" onClick={() => save('competency-questions-record.json', 'application/json', record())}>{s.exportRecord}</button>
             </div>
             <p className="small muted">{s.exportNote}</p>

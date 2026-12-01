@@ -1,6 +1,7 @@
 'use client';
 import { DataFactory, Store, Writer, type N3Quad, type N3Term } from 'n3';
 import { useEffect, useMemo, useState } from 'react';
+import { makeStore, runQuery, type Outcome, type Store as OxStore } from '@/lib/rdfrun';
 
 type S = Record<string, string>;
 const { namedNode } = DataFactory;
@@ -166,4 +167,69 @@ export function termsToTurtle(d: { prefix: string; namespace: string; classes: H
     w.addQuads(quads);
     w.end((err, result) => (err ? reject(err) : resolve(result)));
   });
+}
+
+/* ---------- SPARQL: 파일 전체를 브라우저 안의 SPARQL 1.1 엔진(Oxigraph)에 담아 질의한다 ---------- */
+const EXAMPLES: [string, (p: string) => string][] = [
+  ['classes', (p) => `${p}SELECT ?class ?label (COUNT(?sub) AS ?subclasses) WHERE {\n  ?class a owl:Class .\n  OPTIONAL { ?class rdfs:label ?label }\n  OPTIONAL { ?sub rdfs:subClassOf ?class }\n}\nGROUP BY ?class ?label\nORDER BY DESC(?subclasses)\nLIMIT 20`],
+  ['properties', (p) => `${p}SELECT ?property ?domain ?range WHERE {\n  ?property a ?kind .\n  VALUES ?kind { owl:ObjectProperty owl:DatatypeProperty rdf:Property }\n  OPTIONAL { ?property rdfs:domain ?domain }\n  OPTIONAL { ?property rdfs:range ?range }\n}\nLIMIT 50`],
+  ['ancestors', (p) => `${p}SELECT ?class (COUNT(DISTINCT ?ancestor) AS ?depth) WHERE {\n  ?class rdfs:subClassOf+ ?ancestor .\n  FILTER(isIRI(?ancestor))\n}\nGROUP BY ?class\nORDER BY DESC(?depth)\nLIMIT 20`],
+  ['unlabelled', (p) => `${p}ASK {\n  ?class a owl:Class .\n  FILTER(isIRI(?class))\n  FILTER NOT EXISTS { ?class rdfs:label ?label }\n}`],
+];
+export function SparqlTab({ quads, prefixes, s }: { quads: N3Quad[]; prefixes: Record<string, string>; s: S }) {
+  const { shorten } = useNames(prefixes);
+  const header = useMemo(() => Object.entries({ ...BASE_PREFIXES, ...prefixes }).filter(([p, ns]) => p && ns).map(([p, ns]) => `PREFIX ${p}: <${ns}>`).join('\n') + '\n\n', [prefixes]);
+  const [query, setQuery] = useState(() => EXAMPLES[0][1](header));
+  const [store, setStore] = useState<OxStore | null>(null);
+  const [loadError, setLoadError] = useState('');
+  const [out, setOut] = useState<Outcome | null>(null);
+  const [running, setRunning] = useState(false);
+  // 파일이 바뀌면 저장소를 새로 만든다. N-Quads로 적어 넘기면 접두어와 기준 IRI 문제가 생기지 않는다.
+  useEffect(() => {
+    let alive = true;
+    setStore(null); setOut(null); setLoadError('');
+    const w = new Writer({ format: 'N-Quads' });
+    w.addQuads(quads);
+    w.end((err, nq) => {
+      if (err) { setLoadError(String(err.message)); return; }
+      makeStore(nq, 'application/n-quads').then((st) => { if (alive) setStore(st); }).catch((e) => { if (alive) setLoadError(String(e?.message || e)); });
+    });
+    return () => { alive = false; };
+  }, [quads]);
+  useEffect(() => { setQuery(EXAMPLES[0][1](header)); }, [header]);
+  const run = () => { if (!store) return; setRunning(true); setTimeout(() => { setOut(runQuery(store, query, 200)); setRunning(false); }, 0); };
+  // IRI만 접두어로 줄이고, 리터럴·빈 노드·수는 그대로 보여 준다.
+  const cell = (v: string) => (v.startsWith('"') || v.startsWith('_:') || !/^[a-z][\w+.-]*:/i.test(v) ? v : shorten(v));
+  return (
+    <section className="section" style={{ paddingTop: 36 }}>
+      <h2>{s.sTitle}</h2>
+      <p className="section-note">{s.sNote}</p>
+      <div className="tabs" role="group" aria-label={s.sExamples}>
+        {EXAMPLES.map(([k, f]) => <a key={k} role="button" tabIndex={0} onClick={() => setQuery(f(header))} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setQuery(f(header)); } }}>{s[`sEx_${k}`]}</a>)}
+      </div>
+      <textarea className="lab-out mono lab-sparql" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); run(); } }} spellCheck={false} aria-label="SPARQL" />
+      <div className="actions" style={{ marginTop: 10, alignItems: 'center' }}>
+        <button type="button" className="btn" disabled={!store || running} onClick={run}>{!store && !loadError ? s.sLoading : running ? s.sRunning : s.sRun}</button>
+        <span className="small muted">{s.sShortcut}</span>
+      </div>
+      {loadError && <p className="notice" role="alert">{loadError}</p>}
+      <div aria-live="polite">
+        {out?.kind === 'error' && <p className="notice mono" role="alert">{out.message}</p>}
+        {out?.kind === 'ask' && <p className="lab-ask"><strong>ASK → {String(out.value)}</strong> <span className="small muted">{out.ms} ms</span></p>}
+        {out?.kind === 'select' && (
+          <>
+            <p className="small muted" style={{ margin: '14px 0 6px' }}>{s.sRows.replace('{count}', out.total.toLocaleString())}{out.total > out.rows.length ? ' ' + s.sShown.replace('{count}', String(out.rows.length)) : ''} · {out.ms} ms</p>
+            {out.total > 0 && <div className="lab-table"><table><thead><tr>{out.vars.map((v) => <th key={v}>?{v}</th>)}</tr></thead><tbody>{out.rows.map((r, i) => <tr key={i}>{out.vars.map((v) => <td key={v} className="mono">{r[v] ? cell(r[v]) : ''}</td>)}</tr>)}</tbody></table></div>}
+          </>
+        )}
+        {out?.kind === 'graph' && (
+          <>
+            <p className="small muted" style={{ margin: '14px 0 6px' }}>{s.sTriples.replace('{count}', out.total.toLocaleString())} · {out.ms} ms</p>
+            <textarea className="lab-out mono" readOnly value={out.ntriples} spellCheck={false} aria-label="N-Triples" />
+          </>
+        )}
+      </div>
+      <p className="small muted" style={{ marginTop: 10 }}>{s.sLimits}</p>
+    </section>
+  );
 }

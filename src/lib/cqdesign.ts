@@ -106,3 +106,52 @@ export function axioms(qs: DesignQ[], answers: Record<string, string>, nameOf: (
   }
   return { lines, types, extra, needClass: [...needClass].map((x) => x.split('\t') as [string, string]), usesBfo };
 }
+
+/**
+ * 답에서 SHACL 형태를 만든다. SHACL Core로 적을 수 있는 것만 만든다:
+ * 정의역·치역은 sh:class, 하나 대 여럿이 아니면 sh:maxCount 1, 개체·값 구분은 sh:nodeKind, 겹칠 수 없으면 sh:not.
+ * 대칭·비대칭·이행성은 추론기가 다룰 일이므로 형태로 만들지 않고 주석으로 남긴다.
+ */
+export function shaclShapes(qs: DesignQ[], answers: Record<string, string>, nameOf: (id: string) => string | undefined, header: string[] = [], iriFor?: (label: string, kind: 'class' | 'property') => string | undefined): { turtle: string; count: number } {
+  // 내 초안에 같은 이름의 용어가 있으면 그 IRI를 쓰고, 없으면 뼈대의 이름(:Work 등)을 쓴다.
+  const ref = (label: string, kind: 'class' | 'property', local: string) => { const iri = iriFor?.(label, kind); return iri ? `<${iri}>` : `:${local}`; };
+  type Prop = { name: string; ref: string; label: string; domain?: string; range?: string; max?: number; kind?: string; from: string[] };
+  const props = new Map<string, Prop>();
+  const disjoint: { a: string; b: string; ra: string; rb: string; la: string; lb: string }[] = [];
+  const skipped: string[] = [];
+  const prop = (id: string, label: string) => { const name = nameOf(id); if (!name) return null; const p = props.get(id) || { name, ref: ref(label, 'property', name), label, from: [] }; props.set(id, p); return p; };
+  for (const q of qs) {
+    const ans = answers[q.id];
+    if (!ans) continue;
+    const id = q.id.slice(q.id.indexOf(':') + 1);
+    const key = `${q.kind}:${ans}`;
+    if (key === 'domainRange:yes') { const p = prop(id, q.a); if (p) { p.domain = ref(q.d!, 'class', localName(q.d!, 'class')); p.range = ref(q.r!, 'class', localName(q.r!, 'class')); p.from.push(`${q.a}: ${q.d} -> ${q.r}`); } }
+    else if (key === 'functional:no') { const p = prop(id, q.a); if (p) { p.max = 1; p.from.push(`${q.a}: at most one`); } }
+    else if (key === 'valueKind:thing' || key === 'valueKind:value') { const p = prop(id, q.a); if (p) { p.kind = ans === 'thing' ? 'sh:BlankNodeOrIRI' : 'sh:Literal'; p.from.push(`${q.a}: points to ${ans === 'thing' ? 'a thing' : 'a value'}`); } }
+    else if (key === 'disjoint:no') { const [a, b] = id.split('|').map(nameOf); if (a && b) disjoint.push({ a, b, ra: ref(q.a, 'class', a), rb: ref(q.b!, 'class', b), la: q.a, lb: q.b! }); }
+    else if (['symmetry:always', 'symmetry:never', 'transitive:yes'].includes(key)) skipped.push(`${q.a}: ${key.replace(':', ' ')}`);
+  }
+  const lit = (v: string) => `"${v.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+  const blocks: string[] = [];
+  for (const p of props.values()) {
+    if (!p.domain && !p.range && !p.max && !p.kind) continue;
+    const short = (r: string) => r.replace(/^<.*[#/]([^#/>]+)>$/, '$1').replace(/^:/, '');
+    const inner = [`sh:path ${p.ref}`, ...(p.max ? ['sh:maxCount 1'] : []), ...(p.kind ? [`sh:nodeKind ${p.kind}`] : []), ...(p.range && p.kind !== 'sh:Literal' ? [`sh:class ${p.range}`] : []),
+      `sh:message ${lit(`"${p.label}": ${[p.max ? 'at most one value' : '', p.kind ? (p.kind === 'sh:Literal' ? 'the value must be a literal' : 'the value must be a resource') : '', p.range && p.kind !== 'sh:Literal' ? `the value must be a ${short(p.range)}` : ''].filter(Boolean).join('; ')}`)}`];
+    blocks.push([
+      ...p.from.map((f) => `# ${f}`),
+      `:${p.name}Shape a sh:NodeShape ;`,
+      `  sh:targetSubjectsOf ${p.ref} ;`,
+      ...(p.domain ? [`  sh:class ${p.domain} ;`, `  sh:message ${lit(`Only a ${short(p.domain)} can have "${p.label}"`)} ;`] : []),
+      `  sh:property [ ${inner.join(' ; ')} ] .`,
+    ].join('\n'));
+  }
+  for (const d of disjoint) blocks.push([`# Nothing is both a ${d.la} and a ${d.lb}`, `:${d.a}Not${d.b}Shape a sh:NodeShape ;`, `  sh:targetClass ${d.ra} ;`, `  sh:not [ sh:class ${d.rb} ] ;`, `  sh:message ${lit(`A ${d.la} cannot also be a ${d.lb}`)} .`].join('\n'));
+  const turtle = [
+    ...header.map((h) => `# ${h}`),
+    '@prefix : <https://example.org/my-ontology#> .', '@prefix sh: <http://www.w3.org/ns/shacl#> .', '',
+    ...blocks.flatMap((b) => [b, '']),
+    ...(skipped.length ? ['# Not expressed as shapes (left to a reasoner, see the Turtle skeleton):', ...skipped.map((s) => `#   ${s}`), ''] : []),
+  ].join('\n');
+  return { turtle, count: blocks.length };
+}

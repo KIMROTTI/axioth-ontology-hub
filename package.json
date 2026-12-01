@@ -2,9 +2,12 @@
   "name": "axioth-ontology-hub",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
+    "predev": "node scripts/build/copy-wasm.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/build/copy-wasm.mjs",
     "build": "next build",
     "start": "next start",
     "ingest": "node --max-old-space-size=6000 scripts/ingest/run.mjs",
@@ -19,6 +22,8 @@
     "d3-force": "^3.0.1",
     "n3": "^2.13.12",
     "next": "^16.4.6",
+    "oxigraph": "^0.5.13",
+    "rdf-validate-shacl": "^0.7.0",
     "rdfxml-streaming-parser": "^3.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

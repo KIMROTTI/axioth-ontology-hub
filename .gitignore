@@ -7,3 +7,5 @@ next-env.d.ts
 data/
 # 수집할 때 만드는 지도 데이터
 public/map/
+# 빌드할 때 node_modules 에서 복사하는 파일 (scripts/build/copy-wasm.mjs)
+public/vendor/

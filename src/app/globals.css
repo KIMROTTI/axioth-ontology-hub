@@ -590,6 +590,28 @@ table.triples thead th { position: sticky; top: 0; }
 .cq-dans label { display: inline-flex; gap: 5px; align-items: center; white-space: nowrap; cursor: pointer; }
 .cq-dans input { accent-color: var(--fg); }
 .cq-to { grid-column: 1 / -1; color: var(--ok); }
+.cq-verify { margin-top: 36px; border: 1px solid var(--border); border-radius: var(--r); padding: 16px 18px; }
+.cq-verify h3 { margin: 0 0 4px; }
+.cq-verify > textarea { width: 100%; margin-top: 10px; border: 1px solid var(--border); background: var(--bg); border-radius: 6px; padding: 8px 10px; font-family: var(--mono); font-size: 0.8125rem; color: var(--fg); resize: vertical; }
+.cq-run { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 6px; }
+.cq-sum { margin: 14px 0 6px; max-width: none; }
+.cq-tests { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: var(--r); }
+.cq-tests > li { padding: 10px 14px; border-bottom: 1px solid var(--border); min-width: 0; }
+.cq-tests > li:last-child { border-bottom: 0; }
+.cq-tests p { margin: 4px 0 0; max-width: none; }
+.cq-tests details { margin-top: 6px; }
+.cq-tests details summary { cursor: pointer; color: var(--fg-2); }
+.cq-tests textarea { white-space: pre; overflow-x: auto; width: 100%; margin-top: 6px; border: 1px solid var(--border); background: var(--bg-2); border-radius: 6px; padding: 8px 10px; font-size: 0.8125rem; color: var(--fg); resize: vertical; }
+.cq-test-head { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; }
+.cq-test-q { line-height: 1.55; min-width: 0; overflow-wrap: anywhere; }
+.cq-res { flex: none; }
+.cq-res.pass { border-color: transparent; color: var(--ok); background: var(--ok-soft); }
+.cq-res.fail, .cq-res.error { border-color: transparent; color: var(--warn); background: var(--warn-soft); }
+.cq-rows { margin-top: 6px; overflow-x: auto; }
+.cq-rows table { border-collapse: collapse; font-family: var(--mono); font-size: 0.75rem; }
+.cq-rows th, .cq-rows td { border: 1px solid var(--border); padding: 3px 8px; text-align: left; white-space: nowrap; max-width: 360px; overflow: hidden; text-overflow: ellipsis; }
+.cq-shacl ul { margin: 6px 0 0; padding-left: 1.2em; display: grid; gap: 4px; }
+.cq-shacl li { overflow-wrap: anywhere; }
 .cq-mine textarea { width: 100%; margin-top: 8px; border: 1px solid var(--border); background: var(--bg); border-radius: 6px; padding: 8px 10px; font-family: var(--mono); font-size: 0.8125rem; color: var(--fg); resize: vertical; }
 .cq-lack { color: var(--warn); }
 .cq-have { color: var(--ok); }
@@ -636,3 +658,11 @@ table.triples thead th { position: sticky; top: 0; }
   .cq-list > li > .side { padding-left: 35px; justify-content: flex-start; gap: 6px; }
   .cq-list > li > .cq-evs { padding-left: 0; }
 }
+
+/* 실험실 SPARQL 탭 */
+.lab-sparql { min-height: 220px; margin-top: 12px; }
+.lab-ask { margin: 14px 0 0; }
+.lab-table { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--r); max-height: 520px; overflow-y: auto; }
+.lab-table table { border-collapse: collapse; width: 100%; font-size: 0.8125rem; }
+.lab-table th, .lab-table td { border-bottom: 1px solid var(--border); padding: 5px 10px; text-align: left; white-space: nowrap; max-width: 420px; overflow: hidden; text-overflow: ellipsis; }
+.lab-table th { position: sticky; top: 0; background: var(--bg-2); font-family: var(--mono); font-weight: 500; }

@@ -24,6 +24,8 @@ const KEYS = ['language', 'purpose', 'purposePlaceholder', 'count', 'finding', '
   'groundTitle', 'groundNote', 'groundClasses', 'groundProperties', 'genericNote', 'generate', 'generating', 'regenerate', 'regenerateNote', 'resultTitle', 'sortEvidence', 'caution',
   'tier_common', 'tier_some', 'tier_none', 'tier_common_note', 'tier_some_note', 'tier_none_note', 'keep', 'editHint', 'conceptsLabel', 'together', 'inStandard', 'reused', 'kept', 'colQuestion', 'colPriority', 'pr_none', 'pr_must', 'pr_should', 'pr_could',
   'more', 'moreType', 'moreAny', 'moreNote', 'mineTitle', 'mineNote', 'minePlaceholder', 'mineRead', 'mineEmpty', 'mineError', 'mineLack', 'mineHave',
+  'testsMake', 'testsMaking', 'testsRun', 'testsRunning', 'shaclRun', 'vocabDraft', 'vocabSkeleton', 'testsNote', 'testsSummary', 'res_pass', 'res_fail', 'res_error', 'res_none', 'testEdit', 'rowsMore',
+  'shaclConforms', 'shaclViolations', 'shaclNone', 'shaclApplied', 'shaclUnmatched', 'shaclNoneApplied', 'exportShacl', 'exportTests', 'err_no_questions', 'err_no_vocabulary',
   'roleCount', 'roleNote', 'role_scoping', 'role_validating', 'layer_abox', 'layer_tbox', 'layer_axiom', 'layer_abox_note', 'layer_tbox_note', 'layer_axiom_note',
   'designTitle', 'designCount', 'designNote', 'clear', 'dg_foundational_note', 'dg_metaproperty_note', 'dg_relationship_note', 'dg_constraint_note',
   'exportPrint', 'exportTurtle', 'exportRecord', 'exportNote', 'askNote',
@@ -32,7 +34,7 @@ const KEYS = ['language', 'purpose', 'purposePlaceholder', 'count', 'finding', '
 export default async function Questions({ params }: Props) {
   const { locale, t } = await pageContext(params);
   // 화면에서 값을 끼워 넣는 문구는 자리표시자를 그대로 넘긴다.
-  const keep = Object.fromEntries(['count', 'total', 'read', 'model', 'date', 'have', 'scoping', 'validating', 'a', 'b', 'd', 'r'].map((k) => [k, `{${k}}`]));
+  const keep = Object.fromEntries(['count', 'total', 'read', 'model', 'date', 'have', 'pass', 'applied', 'scoping', 'validating', 'a', 'b', 'd', 'r'].map((k) => [k, `{${k}}`]));
   const s = Object.fromEntries(KEYS.map((k) => [k, t(`cq.${k}`, keep)]));
   const types = Object.fromEntries(CQ_TYPES.map((k) => [k, t(`cq.type.${k}`)]));
   const sheets = Object.fromEntries(await Promise.all(LOCALES.map(async (l) => {
