@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
+import { Analytics } from '@vercel/analytics/next';
 import '../globals.css';
 import { CompareTray } from '@/components/Compare';
 import LangSwitch from '@/components/LangSwitch';
@@ -84,6 +85,8 @@ export default async function LocaleLayout({ children, params }: Props) {
           </div>
         </footer>
         <CompareTray locale={locale} text={t('compare.tray', { count: '{count}' })} go={t('compare.go')} clear={t('compare.clear')} needTwo={t('compare.needTwo')} />
+        {/* 쿠키 없는 페이지 조회 집계. Vercel 대시보드에서 Web Analytics를 켰을 때만 동작한다. */}
+        <Analytics />
       </body>
     </html>
   );

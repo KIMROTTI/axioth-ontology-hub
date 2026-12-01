@@ -367,6 +367,7 @@ const ABOUT_KO: Page = {
     { ul: [
       '실험실에 붙여 넣은 파일은 브라우저에서 파싱합니다. 카탈로그와 대조하기 위해 네임스페이스 목록과 용어 이름만 서버로 보내며, 저장하지 않습니다.',
       '역량 질문 페이지에 적은 목적 문장은 질문 초안을 만들기 위해 언어 모델에 전달됩니다. 작업 내용은 브라우저에만 저장됩니다.',
+      '방문 통계는 쿠키 없이 페이지 조회 수만 집계하며, 방문자를 개인으로 식별하지 않습니다.',
       '유사도 점수는 자동 계산이며, 두 온톨로지가 같거나 호환된다는 뜻이 아닙니다.',
       '온톨로지의 품질을 인증하지 않습니다. 어떤 것을 쓸지는 원문과 관리 상태를 보고 직접 판단해야 합니다.',
     ] },
@@ -407,6 +408,7 @@ const ABOUT_EN: Page = {
     { ul: [
       'Files pasted into the lab are parsed in your browser. Only the list of namespaces and term names is sent to the server, to match against the catalogue, and it is not stored.',
       'The purpose you write on the competency question page is sent to a language model to draft questions. Your work is kept in the browser only.',
+      'Visits are counted as page views without cookies, and visitors are not identified as individuals.',
       'Similarity scores are computed automatically and do not mean two ontologies are equivalent or compatible.',
       'It does not certify the quality of an ontology. Decide what to use from the original source and how it is maintained.',
     ] },
@@ -447,6 +449,7 @@ const ABOUT_JA: Page = {
     { ul: [
       'ラボに貼り付けたファイルはブラウザで解析します。カタログと照合するため、名前空間の一覧と用語名だけをサーバーに送り、保存はしません。',
       'コンピテンシー質問のページに書いた目的は、質問の下書きを作るために言語モデルへ送られます。作業内容はブラウザにのみ保存されます。',
+      '訪問統計は Cookie を使わずページの閲覧数だけを集計し、訪問者を個人として識別しません。',
       '類似度は自動計算であり、二つのオントロジーが同等または互換であることを意味しません。',
       'オントロジーの品質を認定するものではありません。何を使うかは、原典と保守状況を見てご自身で判断してください。',
     ] },
@@ -487,6 +490,7 @@ const ABOUT_ZH: Page = {
     { ul: [
       '粘贴到实验室的文件在浏览器中解析。为与目录比对，只把命名空间列表和术语名称发送到服务器，且不会保存。',
       '在能力问题页面写下的用途会发送给语言模型以起草问题。你的工作内容只保存在浏览器中。',
+      '访问统计不使用 Cookie，只统计页面浏览量，不会识别访问者个人身份。',
       '相似度为自动计算结果，不代表两个本体等价或兼容。',
       '本站不认证本体的质量。使用哪一个，请查看原始来源和维护状况后自行判断。',
     ] },
