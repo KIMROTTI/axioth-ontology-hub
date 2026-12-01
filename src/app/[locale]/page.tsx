@@ -6,7 +6,7 @@ import { ONTO_RELATIONS } from '@/lib/catalog';
 import { domainColor } from '@/lib/domains';
 import { EXAMPLES } from '../../../content/examples';
 import { LESSONS } from '../../../content/learn';
-import { mapData, mapStrings } from '@/lib/mapdata';
+import { mapLabels, mapStrings } from '@/lib/mapdata';
 import { getT, isLocale } from '@/lib/i18n';
 import { abs, JsonLd, pageMeta, PUBLISHER, SITE_NAME } from '@/lib/site';
 import { domainLabel, pageContext } from '@/lib/view';
@@ -57,7 +57,6 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 export default async function Home({ params }: { params: Promise<{ locale: string }> }) {
   const { locale, t, cat } = await pageContext(params);
-  const { nodes, links, areas } = await mapData(t, false);
   const lessons = LESSONS[locale === 'ko' ? 'ko' : 'en'];
   const examples = EXAMPLES[locale === 'ko' ? 'ko' : 'en'];
   const parsed = cat.resources.filter((r) => r.check.status === 'parsed').length;
@@ -95,7 +94,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
               {domains.slice(0, 5).map(([d]) => <span key={d}><span className="dot" style={{ background: domainColor(d) }} />{domainLabel(t, d)}</span>)}
               <Link href={`/${locale}/map`}>{t('home.openMap')}</Link>
             </div>
-            <div className="frame-body"><OntologyMap nodes={nodes} links={links} areas={areas} locale={locale} mode="hero" strings={mapStrings(t)} /></div>
+            <div className="frame-body"><OntologyMap locale={locale} mode="hero" strings={mapStrings(t)} labels={await mapLabels(locale)} /></div>
           </div>
         </div>
       </section>

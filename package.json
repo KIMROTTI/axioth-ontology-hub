@@ -8,7 +8,8 @@
     "build": "next build",
     "start": "next start",
     "ingest": "node --max-old-space-size=6000 scripts/ingest/run.mjs",
-    "validate:messages": "node scripts/validate/messages.mjs"
+    "validate:messages": "node scripts/validate/messages.mjs",
+    "map": "node scripts/ingest/map.mjs"
   },
   "dependencies": {
     "d3-force": "^3.0.1",

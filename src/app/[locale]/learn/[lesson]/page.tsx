@@ -48,6 +48,13 @@ export default async function LessonPage({ params }: Props) {
           <ul>{b.refs.map((r) => <li key={r.url} lang="en"><a href={r.url} rel="noopener noreferrer">{r.title}</a></li>)}</ul>
         </div>
       );
+    if ('myths' in b)
+      return (
+        <div key={i} style={{ marginTop: 28 }}>
+          <h2 lang={locale}>{t('learn.myths')}</h2>
+          <dl className="myths">{b.myths.map((m, j) => <Fragment key={j}><dt>{inline(m.wrong)}</dt><dd>{inline(m.right)}</dd></Fragment>)}</dl>
+        </div>
+      );
     if ('table' in b) return <div key={i} className="table-scroll" style={{ margin: '16px 0' }}><table><thead><tr>{b.table.head.map((h) => <th key={h}>{h}</th>)}</tr></thead><tbody>{b.table.rows.map((r, j) => <tr key={j}>{r.map((c, k) => <td key={k}>{inline(c)}</td>)}</tr>)}</tbody></table></div>;
     return (
       <div key={i} style={{ marginTop: 28 }}>
@@ -73,6 +80,12 @@ export default async function LessonPage({ params }: Props) {
         <ol className="track" aria-hidden="true">{list.map((x, i) => <li key={x.slug} className={i <= idx ? 'on' : ''} />)}</ol>
         <h1 lang={lang}>{l.title}</h1>
         <p lang={lang}>{l.summary}</p>
+        {l.needs && (
+          <p className="needs">{t('learn.needs')} {l.needs.map((slug, n) => {
+            const at = list.findIndex((x) => x.slug === slug);
+            return <Fragment key={slug}>{n > 0 && ' · '}<Link href={`/${locale}/learn/${slug}`} lang={lang}>{at + 1}. {list[at].title}</Link></Fragment>;
+          })}</p>
+        )}
       </div>
       {WALKS[lang][l.slug]
         ? <CodeAlong slug={l.slug} lang={lang}><article className="prose" lang={lang}>{l.blocks.map(render)}</article></CodeAlong>

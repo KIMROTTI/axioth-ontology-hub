@@ -33,6 +33,10 @@ const ko: Group[] = [
     ['TBox와 ABox', 'TBox, ABox', '종류와 규칙을 적은 부분(TBox, 설계도)과 특정 대상에 대한 사실을 적은 부분(ABox, 데이터).', 'classes-and-properties'],
     ['공리', 'axiom', '온톨로지에 "참"이라고 적어 둔 문장 하나. "고양이는 포유류다"가 공리입니다.', 'owl-in-depth'],
     ['제약', 'restriction, constraint', 'OWL에서는 클래스를 정의하는 조건(고양이를 하나 이상 키우는 사람), SHACL에서는 데이터가 지켜야 할 조건.', 'owl-in-depth'],
+    ['주석 속성', 'annotation property', '레이블, 설명, 정의처럼 사람에게 보여 줄 정보를 다는 속성. 추론기는 읽지 않습니다.', 'naming-and-docs'],
+    ['언어 태그', 'language tag', '`"고양이"@ko`의 `@ko`처럼 문자열이 어느 언어인지 밝히는 표시.', 'naming-and-docs'],
+    ['개수 제약', 'cardinality', '"값이 정확히 넷"처럼 속성 값의 개수에 대한 OWL의 조건. 검사가 아니라 추론에 쓰입니다.', 'owl-in-depth'],
+    ['퍼닝', 'punning', '같은 IRI를 클래스로도, 개체로도 쓰는 것. OWL 2가 허용합니다.', 'owl-in-depth'],
   ] },
   { title: '언어와 표준', entries: [
     ['RDF', 'Resource Description Framework', '트리플로 사실을 적는 방식. 나머지 모든 것의 바탕입니다.', 'triples'],
@@ -49,6 +53,9 @@ const ko: Group[] = [
     ['RML', 'RDF Mapping Language', 'R2RML을 CSV·JSON·XML까지 넓힌 커뮤니티 명세.', 'tables-to-graphs'],
     ['CSVW', 'CSV on the Web', 'CSV 파일의 각 열이 무엇을 뜻하는지 붙여 주는 W3C 표준.', 'tables-to-graphs'],
     ['RDF 1.2', 'RDF-star', '트리플 하나를 가리켜 "언제부터", "누가 말했다"를 붙일 수 있게 하는 차기 버전. 아직 권고안 전 단계입니다.', 'named-graphs'],
+    ['ShEx', 'Shape Expressions', 'SHACL과 같은 일을 하는 다른 형태 언어. W3C 커뮤니티 그룹에서 만들었습니다.', 'shacl'],
+    ['구조화 데이터', 'structured data', '웹 페이지 안에 넣어 검색엔진과 프로그램이 읽게 하는 작은 그래프. 주로 JSON-LD와 schema.org로 적습니다.', 'json-ld-and-web'],
+    ['RDFa와 Microdata', 'RDFa, Microdata', 'HTML 태그에 속성을 붙여 구조화 데이터를 적는 방식.', 'json-ld-and-web'],
   ] },
   { title: '추론과 검증', entries: [
     ['추론', 'reasoning, inference', '적어 둔 사실과 규칙에서 적지 않은 사실을 끌어내는 일. "나비는 고양이, 고양이는 포유류 → 나비는 포유류".', 'reasoning'],
@@ -59,6 +66,9 @@ const ko: Group[] = [
     ['형태', 'shape', 'SHACL에서 "이런 대상은 이런 속성을 이렇게 가져야 한다"를 적은 것. 입력 양식에 해당합니다.', 'shacl'],
     ['검증', 'validation', '데이터가 형태에 맞는지 확인하고 어긋난 곳을 보고받는 일.', 'shacl'],
     ['프로파일', 'OWL 2 EL, QL, RL', 'OWL에서 일부 기능만 골라 추론을 빠르게 만든 묶음.', 'owl-in-depth'],
+    ['고유 이름 가정', 'unique name assumption', '이름이 다르면 다른 대상이라고 보는 태도. RDF와 OWL은 이 가정을 하지 않습니다.', 'identity-and-integration'],
+    ['충족 불가능 클래스', 'unsatisfiable class', '개체를 하나도 가질 수 없는 클래스. 개체가 적히는 순간 모순이 됩니다.', 'quality-checks'],
+    ['흔한 설계 실수', 'ontology pitfall', '레이블 누락, 부분을 하위 클래스로 적기처럼 자주 반복되는 설계 문제. 도구로 점검할 수 있습니다.', 'quality-checks'],
   ] },
   { title: '연결과 재사용', entries: [
     ['링크드 데이터', 'linked data', '웹 문서가 링크로 이어지듯 데이터도 IRI로 서로 이어지게 공개하는 방식.', 'linked-data'],
@@ -71,6 +81,11 @@ const ko: Group[] = [
     ['역량 질문', 'competency question', '온톨로지와 데이터로 답할 수 있어야 하는 질문. 만들 때 범위를 정하는 기준입니다.', 'design-and-upper'],
     ['영구 식별자', 'persistent identifier, PURL', '서버가 바뀌어도 변하지 않게 관리하는 IRI. w3id.org, purl.org.', 'design-and-upper'],
     ['설계 패턴', 'ontology design pattern', '자주 나오는 문제를 푸는 검증된 구조. "관계를 점으로 바꾸기"가 한 예입니다.', 'design-and-upper'],
+    ['엔티티 해소', 'entity resolution', '여러 출처의 데이터에서 같은 대상을 찾아 잇는 일.', 'identity-and-integration'],
+    ['Wikidata', 'Wikidata', '누구나 고칠 수 있는 공개 지식 그래프. 여러 데이터베이스의 식별자를 잇는 허브로 쓰입니다.', 'identity-and-integration'],
+    ['버전 IRI', 'owl:versionIRI', '온톨로지의 특정 판만 가리키는 주소. 용어의 IRI는 판이 바뀌어도 그대로입니다.', 'tools-and-workflow'],
+    ['폐기 표시', 'owl:deprecated', '용어를 지우지 않고 더는 쓰지 말라고 표시하는 것. 대신 쓸 용어를 함께 적습니다.', 'tools-and-workflow'],
+    ['FAIR 원칙', 'Findable, Accessible, Interoperable, Reusable', '데이터를 찾고, 접근하고, 함께 쓰고, 다시 쓸 수 있게 하자는 연구 데이터 관리 원칙.', 'design-and-upper'],
   ] },
   { title: '저장과 활용', entries: [
     ['트리플 저장소', 'triple store', 'RDF를 저장하고 SPARQL로 답하는 데이터베이스.', 'knowledge-graphs'],
@@ -80,7 +95,12 @@ const ko: Group[] = [
     ['Cypher와 GQL', 'Cypher, GQL', '속성 그래프에 질문하는 언어. GQL은 ISO 표준입니다.', 'rdf-vs-lpg'],
     ['물리화', 'materialization', '매핑이나 추론의 결과를 미리 계산해 트리플로 저장해 두는 것.', 'tables-to-graphs'],
     ['가상 지식 그래프', 'OBDA, virtual knowledge graph', '데이터는 데이터베이스에 그대로 두고, 질문이 올 때마다 그래프인 것처럼 번역해 답하는 방식.', 'tables-to-graphs'],
-    ['근거 제공', 'grounding, RAG', '언어 모델이 답할 때 지식 그래프에서 찾은 사실을 근거로 함께 주는 것.', 'knowledge-graphs'],
+    ['근거 제공', 'grounding, RAG', '언어 모델이 답할 때 지식 그래프에서 찾은 사실을 근거로 함께 주는 것.', 'kg-and-llm'],
+    ['OPTIONAL', 'OPTIONAL', 'SPARQL에서 있으면 채우고 없으면 빈칸으로 두는 패턴.', 'sparql-patterns'],
+    ['집계', 'aggregate, GROUP BY', '찾은 줄을 묶어 개수, 합계, 평균 등으로 요약하는 것.', 'sparql-aggregates-paths'],
+    ['속성 경로', 'property path', '`rdfs:subClassOf*`처럼 화살표 여러 개를 한 번에 따라가는 SPARQL 표기.', 'sparql-aggregates-paths'],
+    ['CONSTRUCT', 'CONSTRUCT', '답을 표 대신 새로 만든 트리플(그래프)로 돌려주는 SPARQL 질의.', 'sparql-aggregates-paths'],
+    ['GraphRAG', 'GraphRAG', '지식 그래프에서 찾은 사실을 언어 모델에 근거로 주는 방식.', 'kg-and-llm'],
   ] },
 ];
 
@@ -115,6 +135,10 @@ const en: Group[] = [
     ['TBox and ABox', '', 'The part stating kinds and rules (TBox, the blueprint) and the part stating facts about particular things (ABox, the data).', 'classes-and-properties'],
     ['Axiom', '', 'One statement the ontology asserts as true, such as "a cat is a mammal".', 'owl-in-depth'],
     ['Restriction, constraint', '', 'In OWL, a condition that defines a class (a person who keeps at least one cat). In SHACL, a condition data must satisfy.', 'owl-in-depth'],
+    ['Annotation property', '', 'A property for information shown to people, such as labels, descriptions and definitions. Reasoners do not read it.', 'naming-and-docs'],
+    ['Language tag', '', 'A mark saying which language a string is in, such as the `@en` in `"Cat"@en`.', 'naming-and-docs'],
+    ['Cardinality', '', 'An OWL condition on how many values a property has, such as "exactly four". Used for inference, not checking.', 'owl-in-depth'],
+    ['Punning', '', 'Using one IRI both as a class and as an individual. OWL 2 allows it.', 'owl-in-depth'],
   ] },
   { title: 'Languages and standards', entries: [
     ['RDF', 'Resource Description Framework', 'The way of writing facts as triples. Everything else builds on it.', 'triples'],
@@ -131,6 +155,9 @@ const en: Group[] = [
     ['RML', 'RDF Mapping Language', 'A community specification extending R2RML to CSV, JSON and XML.', 'tables-to-graphs'],
     ['CSVW', 'CSV on the Web', 'The W3C standard for saying what each column of a CSV file means.', 'tables-to-graphs'],
     ['RDF 1.2', 'RDF-star', 'The next version, which lets you point at one triple to add "since when" or "who said so". Not yet a Recommendation.', 'named-graphs'],
+    ['ShEx', 'Shape Expressions', 'Another shape language doing the same job as SHACL, made in a W3C community group.', 'shacl'],
+    ['Structured data', '', 'A small graph embedded in a web page for search engines and programs to read, usually written with JSON-LD and schema.org.', 'json-ld-and-web'],
+    ['RDFa and Microdata', '', 'Ways of writing structured data as attributes on HTML tags.', 'json-ld-and-web'],
   ] },
   { title: 'Inference and validation', entries: [
     ['Inference', 'reasoning', 'Deriving unstated facts from stated facts and rules. "Nabi is a cat, a cat is a mammal → Nabi is a mammal."', 'reasoning'],
@@ -141,6 +168,9 @@ const en: Group[] = [
     ['Shape', '', 'In SHACL, a statement that things of this kind must have these properties in this way. Like a form to fill in.', 'shacl'],
     ['Validation', '', 'Checking data against shapes and getting a report of what does not fit.', 'shacl'],
     ['Profile', 'OWL 2 EL, QL, RL', 'A chosen subset of OWL that makes inference fast.', 'owl-in-depth'],
+    ['Unique name assumption', '', 'The view that different names mean different things. RDF and OWL do not make this assumption.', 'identity-and-integration'],
+    ['Unsatisfiable class', '', 'A class that can never have a member. Stating one member makes the ontology inconsistent.', 'quality-checks'],
+    ['Ontology pitfall', '', 'A design problem that keeps recurring, such as missing labels or writing a part as a subclass. Tools can check for them.', 'quality-checks'],
   ] },
   { title: 'Connecting and reusing', entries: [
     ['Linked data', '', 'Publishing data so it connects through IRIs the way web documents connect through links.', 'linked-data'],
@@ -153,6 +183,11 @@ const en: Group[] = [
     ['Competency question', '', 'A question the ontology and data must be able to answer. It sets the scope when building one.', 'design-and-upper'],
     ['Persistent identifier', 'PURL', 'An IRI managed so it does not change when servers do. w3id.org, purl.org.', 'design-and-upper'],
     ['Design pattern', 'ontology design pattern', 'A proven structure for a recurring problem. "Turn the relation into a node" is one.', 'design-and-upper'],
+    ['Entity resolution', '', 'Finding and linking the same thing across data from several sources.', 'identity-and-integration'],
+    ['Wikidata', '', 'A public knowledge graph anyone can edit, used as a hub linking the identifiers of many databases.', 'identity-and-integration'],
+    ['Version IRI', 'owl:versionIRI', 'The address of one release of an ontology. Term IRIs stay the same across releases.', 'tools-and-workflow'],
+    ['Deprecation', 'owl:deprecated', 'Marking a term as no longer to be used instead of deleting it, with a pointer to its replacement.', 'tools-and-workflow'],
+    ['FAIR principles', 'Findable, Accessible, Interoperable, Reusable', 'Research data principles: data should be findable, accessible, interoperable and reusable.', 'design-and-upper'],
   ] },
   { title: 'Storing and using', entries: [
     ['Triple store', '', 'A database that stores RDF and answers SPARQL.', 'knowledge-graphs'],
@@ -162,7 +197,12 @@ const en: Group[] = [
     ['Cypher and GQL', '', 'Query languages for property graphs. GQL is an ISO standard.', 'rdf-vs-lpg'],
     ['Materialization', '', 'Computing the results of a mapping or of inference in advance and storing them as triples.', 'tables-to-graphs'],
     ['Virtual knowledge graph', 'OBDA', 'Leaving data in the database and translating each query as if it were a graph.', 'tables-to-graphs'],
-    ['Grounding', 'RAG', 'Giving a language model facts retrieved from a knowledge graph to base its answer on.', 'knowledge-graphs'],
+    ['Grounding', 'RAG', 'Giving a language model facts retrieved from a knowledge graph to base its answer on.', 'kg-and-llm'],
+    ['OPTIONAL', '', 'A SPARQL pattern that is filled in when present and left blank when not.', 'sparql-patterns'],
+    ['Aggregate', 'GROUP BY', 'Grouping the rows found and summarising them as a count, total, average and so on.', 'sparql-aggregates-paths'],
+    ['Property path', '', 'SPARQL notation for following several arrows at once, such as `rdfs:subClassOf*`.', 'sparql-aggregates-paths'],
+    ['CONSTRUCT', '', 'A SPARQL query that returns newly built triples (a graph) instead of a table.', 'sparql-aggregates-paths'],
+    ['GraphRAG', '', 'Giving a language model facts found in a knowledge graph as grounding.', 'kg-and-llm'],
   ] },
 ];
 

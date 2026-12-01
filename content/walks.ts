@@ -389,7 +389,7 @@ function buildMore(ko: boolean): Record<string, Walk> {
           add: 'ex:partOf   a owl:TransitiveProperty .',
           infer: ['owl'],
           note: L(ko,
-            '손가락은 손의 부분, 손은 팔의 부분이라고만 적었습니다. 이행적이라고 선언하자 손가락이 팔의 부분이라는 화살표가 생깁니다.',
+            '손가락은 손의 부분, 손은 팔의 부분이라고만 적었습니다. 이어 붙일 수 있는 관계(이행적)라고 선언하자 손가락이 팔의 부분이라는 화살표가 생깁니다.',
             'Only "finger is part of hand" and "hand is part of arm" were written. Declaring the property transitive adds the arrow "finger is part of arm".'),
         },
         {
@@ -508,4 +508,236 @@ function buildMore(ko: boolean): Record<string, Walk> {
   };
 }
 
-export const WALKS: Record<'ko' | 'en', Record<string, Walk>> = { ko: { ...build(true), ...buildMore(true) }, en: { ...build(false), ...buildMore(false) } };
+/* ---------- 나중에 더한 수업: SPARQL 두 편, 이름과 설명, 품질 점검 ---------- */
+const Q_RDFS = 'PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>';
+const rq = (prefixes: string[], ...lines: string[]) => [...prefixes, '', ...lines].join('\n');
+
+function buildExtra(ko: boolean): Record<string, Walk> {
+  const nabi = L(ko, '"나비"@ko', '"Nabi"@en'), choco = L(ko, '"초코"@ko', '"Choco"@en');
+  const catLabels = ko ? ['"고양이"@ko', '"Cat"@en'] : ['"Cat"@en', '"고양이"@ko'];
+  const catDef = L(ko, '"집에서 기르는 고양잇과 동물"@ko', '"A feline kept by people"@en');
+  const catScope = L(ko, '"길고양이도 포함한다"@ko', '"Includes strays"@en');
+  const sensor = L(ko, '"센서"@ko', '"Sensor"@en');
+  const QP = [Q_EX, Q_RDFS];
+
+  return {
+    'sparql-patterns': {
+      pos: {
+        [nabi]: [42, 30], 'ex:nabi': [208, 30], '"3"': [345, 30],
+        'ex:minji': [42, 130], 'ex:kong': [208, 130], '"1"': [345, 130],
+        [choco]: [42, 230], 'ex:choco': [208, 230], '"7"': [345, 230],
+        'ex:Cat': [410, 80], 'ex:Dog': [410, 180],
+      },
+      base: {
+        data: [
+          P.ex, P.rdfs, '',
+          'ex:nabi  a ex:Cat ;', `         rdfs:label ${nabi} ;`, '         ex:age 3 .',
+          'ex:choco a ex:Dog ;', `         rdfs:label ${choco} ;`, '         ex:age 7 .',
+          `ex:kong  a ex:Cat ;          ${L(ko, '# 레이블이 없다', '# no label')}`, '         ex:age 1 .',
+          'ex:minji ex:keeps ex:nabi , ex:choco .',
+        ].join('\n'),
+      },
+      steps: [
+        {
+          title: L(ko, '나이와 이름을 함께 묻는다', 'Ask for age and name together'),
+          file: 'query',
+          set: rq(QP, 'SELECT ?pet ?name ?age WHERE {', '  ?pet ex:age ?age .', '  ?pet rdfs:label ?name .', '}'),
+          note: L(ko,
+            '동물은 셋인데 답은 두 줄입니다. `ex:kong`은 나이가 있지만 레이블이 없어서 둘째 줄을 만족하지 못했고, 그래서 통째로 빠졌습니다.',
+            'There are three pets and two rows. `ex:kong` has an age and no label, so it fails the second line and drops out entirely.'),
+        },
+        {
+          title: L(ko, '이름은 없어도 되게 한다', 'Make the name optional'),
+          file: 'query',
+          set: rq(QP, 'SELECT ?pet ?name ?age WHERE {', '  ?pet ex:age ?age .', '  OPTIONAL { ?pet rdfs:label ?name . }', '}'),
+          note: L(ko,
+            '이제 세 줄입니다. `ex:kong`의 줄에서 `?name` 칸은 비어 있습니다. 나이는 여전히 필수이므로 나이가 없는 것은 나오지 않습니다.',
+            'Now there are three rows. In the row for `ex:kong` the `?name` cell is empty. The age is still required, so anything without one stays out.'),
+        },
+        {
+          title: L(ko, '세 살 이상만 남긴다', 'Keep those aged three or more'),
+          file: 'query',
+          set: rq(QP, 'SELECT ?pet ?name ?age WHERE {', '  ?pet ex:age ?age .', '  OPTIONAL { ?pet rdfs:label ?name . }', '  FILTER (?age >= 3)', '}'),
+          note: L(ko,
+            '패턴으로 찾은 세 줄 가운데 조건이 참인 두 줄만 남습니다. `FILTER`는 새 줄을 찾지 않고, 이미 찾은 줄을 걸러 내기만 합니다.',
+            'Of the three rows the patterns found, the two where the condition is true remain. `FILTER` finds no new rows. It only removes rows already found.'),
+        },
+        {
+          title: L(ko, '고양이이거나, 민지가 키우거나', 'A cat, or kept by Minji'),
+          file: 'query',
+          set: rq(QP, 'SELECT ?pet WHERE {', '  { ?pet a ex:Cat . }', '  UNION', '  { ex:minji ex:keeps ?pet . }', '}'),
+          note: L(ko,
+            '`ex:nabi`가 두 번 나옵니다. 고양이이기도 하고 민지가 키우기도 해서 양쪽 묶음에서 한 번씩 찾아졌기 때문입니다. SPARQL은 중복을 스스로 지우지 않습니다. 한 번만 받으려면 `SELECT DISTINCT`라고 적습니다.',
+            '`ex:nabi` appears twice. It is a cat and it is kept by Minji, so each group found it once. SPARQL does not remove duplicates by itself. Write `SELECT DISTINCT` to get it once.'),
+        },
+        {
+          title: L(ko, '레이블이 없는 것을 찾는다', 'Find what has no label'),
+          file: 'query',
+          set: rq(QP, 'SELECT ?pet WHERE {', '  ?pet ex:age ?age .', '  FILTER NOT EXISTS { ?pet rdfs:label ?name . }', '}'),
+          note: L(ko,
+            '첫 단계에서 빠졌던 `ex:kong`만 남습니다. 중괄호 안의 모양이 이 그래프에서 찾아지지 않는 줄입니다.',
+            'Only `ex:kong`, the one dropped in the first step, remains. It is the row for which the shape in the braces cannot be found in this graph.'),
+        },
+        {
+          title: L(ko, '나이가 많은 순으로 둘만 받는다', 'Take the two oldest'),
+          file: 'query',
+          set: rq(QP, 'SELECT ?pet ?age WHERE {', '  ?pet ex:age ?age .', '}', 'ORDER BY DESC(?age)', 'LIMIT 2'),
+          note: L(ko,
+            '`ORDER BY`와 `LIMIT`은 중괄호 밖에 적습니다. 줄을 다 찾은 뒤에 순서를 정하고 자르기 때문입니다. `DESC`를 빼면 작은 값부터 나옵니다.',
+            '`ORDER BY` and `LIMIT` go outside the braces, because ordering and cutting happen after all rows are found. Without `DESC` the smallest value comes first.'),
+        },
+      ],
+    },
+    'sparql-aggregates-paths': {
+      pos: {
+        'ex:Animal': [220, 26], 'ex:Mammal': [220, 92], 'ex:Cat': [120, 160], 'ex:Dog': [330, 160],
+        'ex:nabi': [50, 235], 'ex:kong': [190, 235], 'ex:choco': [330, 235], 'ex:minji': [120, 305], 'ex:junho': [270, 305],
+      },
+      base: {
+        data: [
+          P.ex, P.rdfs, '',
+          'ex:Cat    rdfs:subClassOf ex:Mammal .', 'ex:Dog    rdfs:subClassOf ex:Mammal .', 'ex:Mammal rdfs:subClassOf ex:Animal .', '',
+          'ex:nabi  a ex:Cat .', 'ex:kong  a ex:Cat .', 'ex:choco a ex:Dog .',
+          'ex:minji ex:keeps ex:nabi , ex:choco .', 'ex:junho ex:keeps ex:kong .',
+        ].join('\n'),
+      },
+      steps: [
+        {
+          title: L(ko, '키워지는 동물을 센다', 'Count the animals being kept'),
+          file: 'query',
+          set: rq([Q_EX], 'SELECT (COUNT(?pet) AS ?n) WHERE {', '  ?person ex:keeps ?pet .', '}'),
+          note: L(ko,
+            '패턴은 세 줄을 찾지만 답은 한 줄입니다. 찾은 줄 전체가 한 묶음이 되어 개수 하나로 요약됐습니다.',
+            'The pattern finds three rows and the answer is one. All the rows found form a single group, summarised as one count.'),
+        },
+        {
+          title: L(ko, '사람별로 묶어서 센다', 'Group by person and count'),
+          file: 'query',
+          set: rq([Q_EX], 'SELECT ?person (COUNT(?pet) AS ?n) WHERE {', '  ?person ex:keeps ?pet .', '}', 'GROUP BY ?person'),
+          note: L(ko,
+            '`?person`이 같은 줄끼리 묶였고, 묶음마다 한 줄씩 나옵니다. `?person`은 GROUP BY에 적었으므로 SELECT에 그대로 쓸 수 있습니다.',
+            'Rows with the same `?person` were grouped, and each group gives one row. `?person` is named in GROUP BY, so it can appear in the SELECT as it is.'),
+        },
+        {
+          title: L(ko, '둘 이상 키우는 사람만 남긴다', 'Keep those who keep more than one'),
+          file: 'query',
+          set: rq([Q_EX], 'SELECT ?person (COUNT(?pet) AS ?n) WHERE {', '  ?person ex:keeps ?pet .', '}', 'GROUP BY ?person', 'HAVING (COUNT(?pet) > 1)'),
+          note: L(ko,
+            '개수는 묶은 뒤에야 알 수 있으므로 이 조건은 `FILTER`로 적을 수 없습니다. `HAVING`은 묶음마다 한 번씩 검사합니다.',
+            'A count is known only after grouping, so this condition cannot be a `FILTER`. `HAVING` is checked once per group.'),
+        },
+        {
+          title: L(ko, '화살표 두 개를 한 번에 지난다', 'Cross two arrows at once'),
+          file: 'query',
+          set: rq([Q_EX], 'SELECT ?person ?kind WHERE {', '  ?person ex:keeps/a ?kind .', '}'),
+          note: L(ko,
+            '`ex:keeps`를 따라간 다음 `a`(종류)를 따라갑니다. 가운데의 동물은 변수로 받지 않았으므로 결과에 나오지 않습니다.',
+            'Follow `ex:keeps`, then `a` (the type). The animal in the middle was not given a variable, so it does not appear in the result.'),
+        },
+        {
+          title: L(ko, '계층을 끝까지 따라 올라간다', 'Follow the hierarchy all the way up'),
+          file: 'query',
+          set: rq(QP, 'SELECT ?pet WHERE {', '  ?pet a/rdfs:subClassOf* ex:Animal .', '}'),
+          note: L(ko,
+            '파일 어디에도 "나비는 동물이다"는 없고 추론도 하지 않았습니다. 종류에서 출발해 `rdfs:subClassOf`를 0번 이상 따라 올라가 `ex:Animal`에 닿는 것을 찾았을 뿐입니다. 그래프에 점선이 생기지 않은 것을 보세요.',
+            'Nowhere does the file say "Nabi is an animal", and nothing was inferred. The query starts at the type and follows `rdfs:subClassOf` zero or more times until it reaches `ex:Animal`. Notice that no dashed arrow appeared in the graph.'),
+        },
+        {
+          title: L(ko, '답을 새 트리플로 받는다', 'Get the answer as new triples'),
+          file: 'query',
+          set: rq([Q_EX], 'CONSTRUCT {', '  ?pet ex:keptBy ?person .', '}', 'WHERE {', '  ?person ex:keeps ?pet .', '}'),
+          note: L(ko,
+            '찾은 줄마다 위쪽 틀에 값을 채워 트리플을 하나씩 만들었습니다. 방향이 뒤집힌 `ex:keptBy` 문장 세 개가 답입니다. 원래 그래프는 바뀌지 않았고, 답으로 받은 그래프를 따로 저장해 쓸 수 있습니다.',
+            'For each row found, the template above is filled in to make one triple. The answer is three `ex:keptBy` statements pointing the other way. The original graph is unchanged, and the returned graph can be stored and used separately.'),
+        },
+        {
+          title: L(ko, '참인지 거짓인지만 묻는다', 'Ask only whether it is true'),
+          file: 'query',
+          set: rq([Q_EX], 'ASK {', '  ex:junho ex:keeps/a ex:Dog .', '}'),
+          note: L(ko,
+            '준호가 키우는 것 가운데 개가 있는지 묻습니다. 일치하는 것이 하나도 없으므로 답은 거짓입니다. `ex:junho`를 `ex:minji`로 바꾸면 참이 됩니다.',
+            'This asks whether anything Junho keeps is a dog. Nothing matches, so the answer is false. Change `ex:junho` to `ex:minji` and it becomes true.'),
+        },
+      ],
+    },
+    'naming-and-docs': {
+      pos: {
+        'owl:Class': [220, 34], 'ex:Cat': [220, 130], [catLabels[0]]: [70, 80], [catLabels[1]]: [70, 180], [catDef]: [320, 215], [catScope]: [335, 70],
+      },
+      base: { data: [P.ex, P.rdfs, P.owl, P.skos, '', 'ex:Cat a owl:Class .'].join('\n') },
+      steps: [
+        {
+          title: L(ko, '언어마다 레이블을 단다', 'Add a label per language'),
+          add: `ex:Cat rdfs:label ${catLabels[0]} , ${catLabels[1]} .`,
+          note: L(ko,
+            '클래스 하나에 레이블이 둘 달렸습니다. 값은 같은 속성 `rdfs:label`이고, 뒤의 언어 태그로 구분합니다.',
+            'One class now has two labels. Both use the same property, `rdfs:label`, and the language tag at the end tells them apart.'),
+        },
+        {
+          title: L(ko, '정의를 적는다', 'Write a definition'),
+          add: `ex:Cat skos:definition ${catDef} .`,
+          note: L(ko,
+            '상위 개념("고양잇과 동물")과 구별되는 점("집에서 기르는")을 한 문장에 담았습니다. 레이블과 속성을 달리해 두면 도구가 이름과 정의를 구분해 보여 줄 수 있습니다.',
+            'One sentence carries the broader concept ("a feline") and what sets this one apart ("kept by people"). Using a different property from the label lets a tool show name and definition separately.'),
+        },
+        {
+          title: L(ko, '어디까지 포함하는지 적는다', 'State what is included'),
+          add: `ex:Cat skos:scopeNote ${catScope} .`,
+          note: L(ko,
+            '정의에 넣기에는 긴 단서는 범위 주석으로 뺐습니다. 세 단계 내내 클래스 계층에는 아무 변화가 없습니다. 모두 사람을 위한 정보입니다.',
+            'A proviso too long for the definition goes into a scope note. Through all three steps the class hierarchy has not changed at all. Everything added is for people.'),
+        },
+        {
+          title: L(ko, '내 언어의 레이블만 꺼낸다', 'Fetch the label in one language'),
+          file: 'query',
+          set: rq(QP, 'SELECT ?label WHERE {', '  ex:Cat rdfs:label ?label .', `  FILTER (LANG(?label) = "${L(ko, 'ko', 'en')}")`, '}'),
+          note: L(ko,
+            '화면이 이름을 고르는 방식이 이것입니다. 레이블 둘 가운데 언어 태그가 맞는 하나만 남습니다. 태그를 달지 않은 레이블은 `LANG`이 빈 문자열이어서 여기에 걸리지 않습니다.',
+            'This is how a screen chooses a name. Of the two labels, only the one whose language tag matches remains. A label with no tag has an empty `LANG` and would not match here.'),
+        },
+      ],
+    },
+    'quality-checks': {
+      pos: { 'ex:Dataset': [60, 30], 'ex:measuredBy': [200, 95], 'ex:Sensor': [380, 30], [sensor]: [392, 110], 'ex:dataset1': [60, 170], 'ex:thermo7': [300, 170] },
+      base: {
+        data: [
+          P.ex, P.rdfs, '',
+          'ex:measuredBy rdfs:domain ex:Dataset ;', '              rdfs:range  ex:Sensor .', `ex:Sensor     rdfs:label ${sensor} .`, '',
+          'ex:dataset1 ex:measuredBy ex:thermo7 .',
+        ].join('\n'),
+      },
+      steps: [
+        {
+          title: L(ko, '역량 질문을 테스트로 적는다', 'Write the competency question as a test'),
+          file: 'query',
+          set: rq([Q_EX], 'ASK {', '  ?d a ex:Dataset ;', '     ex:measuredBy ?s .', '  ?s a ex:Sensor .', '}'),
+          note: L(ko,
+            '"센서가 측정한 데이터셋이 있는가"를 `ASK`로 옮겼습니다. 답은 거짓입니다. 파일에는 `ex:dataset1`이 데이터셋이라는 문장도, `ex:thermo7`이 센서라는 문장도 없기 때문입니다.',
+            '"Is there a dataset measured by a sensor" written as an `ASK`. The answer is false. The file never says that `ex:dataset1` is a dataset or that `ex:thermo7` is a sensor.'),
+        },
+        {
+          title: L(ko, '추론을 켜고 다시 돌린다', 'Turn inference on and run it again'),
+          infer: ['dom', 'rng'],
+          mark: ['rdfs:domain', 'rdfs:range'],
+          note: L(ko,
+            '파일은 한 글자도 바뀌지 않았는데 테스트가 통과합니다. 정의역과 치역에서 두 대상의 종류가 추론됐기 때문입니다. 테스트 결과는 온톨로지뿐 아니라 추론을 하느냐에도 달려 있으므로, 실제로 쓸 환경과 같은 조건에서 돌려야 합니다.',
+            'Not a character of the file changed, and the test passes. Domain and range inferred the type of both things. A test result depends on whether inference runs as well as on the ontology, so run it under the same conditions as real use.'),
+        },
+        {
+          title: L(ko, '레이블이 없는 클래스를 찾는다', 'Find classes with no label'),
+          file: 'query',
+          infer: ['dom', 'rng'],
+          set: rq(QP, 'SELECT ?class WHERE {', '  ?property rdfs:domain|rdfs:range ?class .', '  FILTER NOT EXISTS { ?class rdfs:label ?label . }', '}'),
+          note: L(ko,
+            '이번에는 줄이 나오면 실패인 검사입니다. 정의역이나 치역으로 쓰인 클래스 가운데 레이블이 없는 `ex:Dataset`이 걸렸습니다. `ex:Sensor`는 레이블이 있어서 나오지 않습니다.',
+            'This check fails when a row comes out. Of the classes used as a domain or range, `ex:Dataset` is caught for having no label. `ex:Sensor` has one and does not appear.'),
+        },
+      ],
+    },
+  };
+}
+
+export const WALKS: Record<'ko' | 'en', Record<string, Walk>> = {
+  ko: { ...build(true), ...buildMore(true), ...buildExtra(true) },
+  en: { ...build(false), ...buildMore(false), ...buildExtra(false) },
+};

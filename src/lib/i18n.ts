@@ -32,6 +32,18 @@ export async function getT(locale: Locale): Promise<T> {
   };
 }
 
+// 브라우저에서 코드로 라벨을 찾아 쓸 수 있게, 정해진 접두어의 메시지를 통째로 넘겨준다 (예: 분야 이름).
+export async function getLabels(locale: Locale, prefixes: string[]): Promise<Record<string, string>> {
+  const [dict, fallback] = await Promise.all([load(locale), load(DEFAULT_LOCALE)]);
+  const out: Record<string, string> = {};
+  for (const k of Object.keys(fallback)) {
+    if (!prefixes.some((p) => k.startsWith(p))) continue;
+    const v = dict[k] ?? fallback[k];
+    if (typeof v === 'string') out[k] = v;
+  }
+  return out;
+}
+
 export function isLocale(v: string): v is Locale {
   return (LOCALES as readonly string[]).includes(v);
 }

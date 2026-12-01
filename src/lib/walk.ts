@@ -2,6 +2,7 @@
 // 화면에 그리는 결과는 모두 그 시점의 코드를 실제로 읽어서 얻는다.
 import { Parser } from 'n3';
 import type { Rule, Walk } from '../../content/walks';
+import { runSparql, type QueryResult } from './sparql';
 
 export type T3 = [string, string, string];
 export type FileId = 'data' | 'query' | 'shapes';
@@ -134,43 +135,16 @@ export function validate(shapes: string, triples: T3[]): Report | null {
   return { conforms: results.length === 0, results };
 }
 
-export type QueryResult = { vars: string[]; rows: Record<string, string>[]; patterns: number };
-/** SELECT … WHERE { 트리플 패턴들 } 만 읽는 작은 질의기. 수업의 예시 범위(기본 그래프 패턴)까지만 다룬다. */
+export type { QueryResult } from './sparql';
+/** 질의 파일을 그 시점의 트리플에 대고 실행한다. 다루는 범위는 sparql.ts 에 적혀 있다. */
 export function runQuery(text: string, triples: T3[]): QueryResult | null {
-  const select = text.match(/SELECT\s+([^{]*?)\s*WHERE/is);
-  const open = text.indexOf('{');
-  if (!select || open < 0) return null;
-  const ns = new Map(PREFIXES);
-  for (const m of text.matchAll(/PREFIX\s+([\w-]*):\s*<([^>]*)>/gi)) ns.set(m[1], m[2]);
-  const expand = (tok: string): string => {
-    if (tok.startsWith('?') || tok.startsWith('"')) return tok;
-    if (tok === 'a') return TYPE;
-    if (/^<.*>$/.test(tok)) return tok.slice(1, -1);
-    const i = tok.indexOf(':');
-    return i >= 0 && ns.has(tok.slice(0, i)) ? ns.get(tok.slice(0, i))! + tok.slice(i + 1) : tok;
-  };
-  const close = text.indexOf('}', open);
-  const patterns = text.slice(open + 1, close < 0 ? undefined : close).split(/\s\.(?=\s|$)/).map((p) => p.trim().split(/\s+/).filter(Boolean)).filter((p) => p.length === 3).map((p) => p.map(expand) as T3);
-  let rows: Record<string, string>[] = [{}];
-  for (const pat of patterns) {
-    const next: Record<string, string>[] = [];
-    for (const row of rows) for (const t of triples) {
-      const b = { ...row };
-      if (pat.every((x, i) => (x.startsWith('?') ? (b[x] ??= t[i]) === t[i] : x === t[i]))) next.push(b);
-    }
-    rows = next;
-  }
-  const all = [...new Set(patterns.flat().filter((x) => x.startsWith('?')))];
-  const vars = select[1].trim() === '*' ? all : select[1].trim().split(/\s+/).filter((v) => v.startsWith('?'));
-  const seen = new Set<string>();
-  rows = patterns.length ? rows.filter((r) => { const k = vars.map((v) => r[v]).join(' '); return seen.has(k) ? false : (seen.add(k), true); }) : [];
-  return { vars, rows, patterns: patterns.length };
+  return text.trim() ? runSparql(text, triples, PREFIXES) : null;
 }
 
 /** 줄 단위 구문 강조용 토큰. cls는 globals.css의 .tk-* 와 짝을 이룬다. */
 export function tokens(line: string): { text: string; cls?: string }[] {
   const out: { text: string; cls?: string }[] = [];
-  const re = /(#.*$)|("(?:[^"\\]|\\.)*"(?:@[\w-]+|\^\^\S+)?)|(<[^>\s]*>)|(@prefix|PREFIX|SELECT|WHERE)\b|(\?\w+)|((?:^|(?<=\s))a(?=\s))|([\w-]*:[\w-]*)/gi;
+  const re = /(#.*$)|("(?:[^"\\]|\\.)*"(?:@[\w-]+|\^\^\S+)?)|(<[^>\s]*>)|(@prefix|\b(?:PREFIX|SELECT|DISTINCT|WHERE|OPTIONAL|FILTER|UNION|MINUS|NOT|EXISTS|GROUP|ORDER|BY|HAVING|ASC|DESC|LIMIT|OFFSET|AS|ASK|CONSTRUCT|COUNT|SUM|AVG|MIN|MAX|BOUND|LANG|STR|REGEX|CONTAINS))\b|(\?\w+)|((?:^|(?<=\s))a(?=\s))|([\w-]*:[\w-]*)/g;
   let last = 0;
   for (const m of line.matchAll(re)) {
     if (m.index > last) out.push({ text: line.slice(last, m.index) });

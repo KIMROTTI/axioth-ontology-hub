@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { GLOSSARY } from '../../../../content/glossary';
-import { LESSONS, PARTS } from '../../../../content/learn';
+import { LESSONS, PARTS, PATHS } from '../../../../content/learn';
 import { getT, isLocale } from '@/lib/i18n';
 import { abs, breadcrumb, JsonLd, pageMeta, PUBLISHER, WRITTEN_LOCALES } from '@/lib/site';
 import { LOCALE_NAMES } from '@/lib/locales';
@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function Learn({ params }: Props) {
   const { locale, t } = await pageContext(params);
   const lang = locale === 'ko' ? 'ko' : 'en';
-  const glossary = GLOSSARY[lang];
+  const termCount = GLOSSARY[lang].reduce((n, g) => n + g.entries.length, 0);
   return (
     <div className="wrap">
       <JsonLd data={{
@@ -28,25 +28,35 @@ export default async function Learn({ params }: Props) {
       <JsonLd data={breadcrumb([['Axioth Ontology Hub', `/${locale}`], [t('learn.title'), `/${locale}/learn`]])} />
       <div className="page-head"><h1>{t('learn.title')}</h1><p>{t('learn.lede')}</p></div>
       {locale !== lang && <p className="notice">{t('translation.fallback', { language: LOCALE_NAMES[lang] })}</p>}
-      <section className="section" style={{ paddingTop: 40 }}>
-        <h2>{t('learn.part.glossary')}</h2>
-        <p className="section-note">{t('learn.part.glossary.note')}</p>
-        <div className="cells">
-          {glossary.map((g, i) => (
-            <Link key={g.title} className="cell-link" href={`/${locale}/learn/glossary#g${i}`} lang={lang}>
-              <h3>{g.title}</h3>
-              <p>{g.entries.slice(0, 4).map((e) => e[0]).join(', ')} …</p>
-              <p className="label" style={{ marginTop: 10 }} lang={locale}>{t('glossary.terms', { count: g.entries.length })}</p>
-            </Link>
+      <p className="gloss-strip">
+        <span><strong>{t('glossary.title')}</strong> · {t('glossary.terms', { count: termCount })}</span>
+        <span className="muted">{t('learn.part.glossary.note')}</span>
+        <Link className="btn ghost" href={`/${locale}/learn/glossary`}>{t('glossary.open')}</Link>
+      </p>
+      <section className="section" style={{ paddingTop: 36 }}>
+        <h2>{t('learn.paths')}</h2>
+        <p className="section-note">{t('learn.paths.note', { count: LESSONS[lang].length })}</p>
+        <ul className="paths">
+          {PATHS.map((path) => (
+            <li key={path.id}>
+              <div><strong>{t(`learn.path.${path.id}`)}</strong><span>{t(`learn.path.${path.id}.note`)}</span></div>
+              <ol className="path-steps" lang={lang}>
+                {path.slugs.map((slug) => {
+                  const at = LESSONS[lang].findIndex((l) => l.slug === slug);
+                  const title = LESSONS[lang][at].title;
+                  return <li key={slug}><Link href={`/${locale}/learn/${slug}`} title={title} aria-label={`${at + 1}. ${title}`}>{at + 1}</Link></li>;
+                })}
+              </ol>
+            </li>
           ))}
-        </div>
-        <p style={{ marginTop: 14 }}><Link className="btn ghost" href={`/${locale}/learn/glossary`}>{t('glossary.open')}</Link></p>
+        </ul>
       </section>
+      <p className="toc-divider"><span>{t('learn.toc', { count: LESSONS[lang].length })}</span></p>
       {PARTS.map((part) => {
         const list = LESSONS[lang].filter((l) => l.part === part);
         const first = LESSONS[lang].findIndex((l) => l.part === part);
         return (
-          <section className="section" key={part} style={{ paddingTop: 40 }}>
+          <section className="section" key={part} style={{ paddingTop: part === PARTS[0] ? 20 : 40 }}>
             <h2>{t(`learn.part.${part}`)}</h2>
             <p className="section-note">{t(`learn.part.${part}.note`)}</p>
             <ol className="lesson-list" lang={lang} start={first + 1} style={{ counterReset: `l ${first}`, marginTop: 0 }}>

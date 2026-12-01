@@ -567,6 +567,33 @@ M.update({
  "repo.archived": ["archived", "已归档", "アーカイブ済み", "보관됨"],
  "repo.note": ["Description, licence and last change come from the GitHub API. A repository licence covers the code in it and is not necessarily the licence of the ontology file.", "说明、许可证和最近更改时间来自 GitHub API。仓库许可证适用于其中的代码，未必是本体文件的许可证。", "説明・ライセンス・最終変更日は GitHub API から取得しています。リポジトリのライセンスはコードに適用されるもので、オントロジーファイルのライセンスとは限りません。", "설명·라이선스·최근 변경일은 GitHub API에서 가져옵니다. 저장소 라이선스는 그 안의 코드에 대한 것이며 온톨로지 파일의 라이선스와 다를 수 있습니다."],
 })
+M.update({
+ "map.loading": ["Loading the map…", "正在加载关系图…", "マップを読み込み中…", "지도를 불러오는 중…"],
+ "map.loadError": ["The map data could not be loaded. Reload the page to try again.", "无法加载关系图数据。请刷新页面重试。", "マップのデータを読み込めませんでした。ページを再読み込みしてください。", "지도 데이터를 불러오지 못했습니다. 페이지를 새로 고쳐 다시 시도하세요."],
+})
+M.update({
+ "learn.lede": ["Short lessons with things to try, from the first idea to SPARQL, SHACL, design, and use with web pages and language models, grounded in W3C specifications.", "边学边动手的短课：从基本概念到 SPARQL、SHACL、设计方法，以及在网页和语言模型中的应用，内容以 W3C 规范为依据。", "手を動かしながら進む短いレッスン。最初の考え方から SPARQL、SHACL、設計、ウェブページや言語モデルでの活用まで、W3C 仕様に基づいて説明します。", "직접 눌러 보며 익히는 짧은 수업. 첫 개념부터 SPARQL, SHACL, 설계, 웹 페이지와 언어 모델 활용까지 W3C 명세를 근거로 설명합니다."],
+ "learn.homeNote": ["The first six lessons. The course continues with formats, SPARQL, SHACL, design and real-world use.", "这里是前六课。后续课程包括文件格式、SPARQL、SHACL、设计与实际应用。", "最初の 6 レッスンです。続きではファイル形式、SPARQL、SHACL、設計、実際の活用を扱います。", "처음 여섯 수업입니다. 이어서 파일 형식, SPARQL, SHACL, 설계, 실제 활용을 다룹니다."],
+ "learn.part.query": ["Part 3. Asking questions", "第三部分：查询", "第 3 部 問い合わせ", "3부. 묻기"],
+ "learn.part.query.note": ["More SPARQL: optional parts, filters, counting, property paths and building graphs.", "更深入的 SPARQL：可选部分、过滤、计数、属性路径与构造图。", "SPARQL の続き：任意の部分、フィルター、集計、プロパティパス、グラフの構築。", "SPARQL 더 깊이: 없어도 되는 것, 걸러 내기, 세기, 속성 경로, 그래프 만들기."],
+ "learn.part.design": ["Part 4. Design and quality", "第四部分：设计与质量", "第 4 部 設計と品質", "4부. 설계와 품질"],
+ "learn.part.design.note": ["More OWL, validation with SHACL, SKOS and mappings, design method, naming, quality checks and tooling.", "更深入的 OWL、用 SHACL 校验、SKOS 与映射、设计方法、命名、质量检查与工具。", "OWL の詳細、SHACL による検証、SKOS とマッピング、設計手法、命名、品質チェック、ツール。", "OWL 더 깊이, SHACL 검증, SKOS와 매핑, 설계 방법, 이름과 설명, 품질 점검, 도구."],
+ "learn.part.apply": ["Part 5. Putting it to use", "第五部分：应用", "第 5 部 活用", "5부. 활용"],
+ "learn.part.apply.note": ["Knowledge graphs and stores, structured data in web pages, merging data, and language models.", "知识图谱与存储、网页中的结构化数据、数据整合以及语言模型。", "ナレッジグラフとストア、ウェブページの構造化データ、データ統合、言語モデル。", "지식 그래프와 저장소, 웹 페이지의 구조화 데이터, 데이터 통합, 언어 모델."],
+ "learn.paths": ["Where to start", "从哪里开始", "どこから始めるか", "어디서 시작할까"],
+ "learn.paths.note": ["All {count} lessons can be read in order. These are shorter routes for different readers.", "全部 {count} 节课可以按顺序阅读。下面是为不同读者准备的较短路线。", "全 {count} レッスンは順番に読めます。以下は読者に合わせた短い道筋です。", "수업 {count}개는 순서대로 읽어도 됩니다. 아래는 읽는 사람에 맞춘 짧은 길입니다."],
+ "learn.path.first": ["New to ontologies", "初次接触本体", "はじめて学ぶ", "처음 배운다면"],
+ "learn.path.first.note": ["Read Part 1 in order.", "按顺序阅读第一部分。", "第 1 部を順番に読みます。", "1부를 순서대로 읽습니다."],
+ "learn.path.developer": ["Developers and database people", "开发者与数据库使用者", "開発者・データベース経験者", "개발자, 데이터베이스 경험자라면"],
+ "learn.path.developer.note": ["From triples to formats, tables, queries and web pages.", "从三元组到格式、表格、查询和网页。", "トリプルから形式、表、クエリ、ウェブページへ。", "트리플에서 형식, 표, 질의, 웹 페이지로 갑니다."],
+ "learn.path.builder": ["Building an ontology", "要构建本体", "オントロジーを作る", "온톨로지를 만든다면"],
+ "learn.path.builder.note": ["Design method, OWL, naming, checks and release.", "设计方法、OWL、命名、检查与发布。", "設計手法、OWL、命名、チェック、公開。", "설계 방법, OWL, 이름 붙이기, 점검, 배포."],
+ "learn.path.returning": ["Coming back after a while", "隔了一段时间重新学习", "久しぶりに学び直す", "예전에 배웠다가 다시 본다면"],
+ "learn.path.returning.note": ["What has changed or grown: RDF 1.2, property graphs, SHACL, and language models. Check the glossary first.", "变化或新增的内容：RDF 1.2、属性图、SHACL 和语言模型。请先查看术语表。", "変わった点・増えた点：RDF 1.2、プロパティグラフ、SHACL、言語モデル。まず用語集を確認してください。", "달라지거나 늘어난 것: RDF 1.2, 속성 그래프, SHACL, 언어 모델. 먼저 용어집을 훑어보세요."],
+ "learn.toc": [P("All lessons · {count}", "All lessons · {count}"), "全部课程 · {count} 节", "全レッスン · {count}", "전체 수업 · {count}개"],
+ "learn.myths": ["Common misunderstandings", "常见误解", "よくある誤解", "흔한 오해"],
+ "learn.needs": ["Read first:", "请先阅读：", "先に読む：", "먼저 읽을 수업:"],
+})
 for code, v in DOMAINS.items():
     M[f"domain.{code}"] = v
 

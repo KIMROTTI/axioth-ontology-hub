@@ -11,6 +11,7 @@ const UI = {
     same: '그래프는 달라지지 않았습니다.', carried: '시작할 때의 파일입니다.', blank: '빈 파일에서 시작합니다.', typing: '적는 중…',
     noCode: '코드는 그대로', rows: '질의 결과', noRows: '일치하는 것이 없습니다.', legend: '파랑: 이번 단계에서 생긴 것 · 점선: 추론',
     hide: '접기', show: '코드와 결과 펼치기', show1: '여기까지 보기',
+    yes: '참 (true)', no: '거짓 (false)',
     check: '형태 검사 보고', pass: '모두 통과했습니다 (sh:conforms true).', fail: '위반 {n}건',
   },
   en: {
@@ -19,6 +20,7 @@ const UI = {
     same: 'The graph did not change.', carried: 'The file at the start.', blank: 'Starting from an empty file.', typing: 'Writing…',
     noCode: 'Code unchanged', rows: 'Query results', noRows: 'Nothing matches.', legend: 'Blue: new in this step · Dashed: inferred',
     hide: 'Collapse', show: 'Show code and result', show1: 'Show this state',
+    yes: 'true', no: 'false',
     check: 'Validation report', pass: 'Everything conforms (sh:conforms true).', fail: '{n} violations',
   },
 };
@@ -298,10 +300,15 @@ export function CodeAlong({ slug, lang, children }: { slug: string; lang: Lang; 
               {shown.error && <p className="wk-err">{shown.error}</p>}
               {shown.query && (
                 <div className="wk-rows">
-                  <p className="wk-head"><span>{u.rows}</span><span>{shown.query.rows.length}</span></p>
-                  {shown.query.rows.length ? (
-                    <table><thead><tr>{shown.query.vars.map((v) => <th key={v}>{v}</th>)}</tr></thead><tbody>{shown.query.rows.map((r, n) => <tr key={n}>{shown.query!.vars.map((v) => <td key={v}>{r[v] ? short(r[v]) : ''}</td>)}</tr>)}</tbody></table>
-                  ) : <p className="wk-none">{u.noRows}</p>}
+                  <p className="wk-head"><span>{u.rows}</span><span>{shown.query.ask !== undefined ? 'ASK' : (shown.query.triples ?? shown.query.rows).length}</span></p>
+                  {shown.query.error ? <p className="wk-err">{shown.query.error}</p>
+                    : shown.query.ask !== undefined ? <p className={shown.query.ask ? 'wk-pass' : 'wk-none'}>{shown.query.ask ? u.yes : u.no}</p>
+                    : shown.query.triples ? (shown.query.triples.length
+                      ? <ul className="wk-diff">{shown.query.triples.map((t) => <li key={tkey(t)} className="add"><b>+</b>{short(t[0])} {short(t[1], true)} {short(t[2])}</li>)}</ul>
+                      : <p className="wk-none">{u.noRows}</p>)
+                    : shown.query.rows.length ? (
+                      <table><thead><tr>{shown.query.vars.map((v) => <th key={v}>{v}</th>)}</tr></thead><tbody>{shown.query.rows.map((r, n) => <tr key={n}>{shown.query!.vars.map((v) => <td key={v}>{r[v] ? short(r[v]) : ''}</td>)}</tr>)}</tbody></table>
+                    ) : <p className="wk-none">{u.noRows}</p>}
                 </div>
               )}
               {shown.report && (

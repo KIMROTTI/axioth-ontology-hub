@@ -366,6 +366,29 @@ a.chip:hover { border-color: var(--fg); }
 .lesson-list h3 a { text-decoration: none; }
 .lesson-list h3 a::after { content: ''; position: absolute; inset: 0; }
 .lesson-list p { margin: 4px 0 0; color: var(--fg-2); font-size: 0.9rem; }
+.gloss-strip { max-width: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin: 8px 0 0; padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--r); background: var(--bg-2); font-size: 0.9rem; }
+.gloss-strip .muted { flex: 1 1 18rem; min-width: 0; }
+.gloss-strip .btn { height: 34px; }
+.paths { list-style: none; margin: 0; padding: 4px 0; border: 1px solid var(--border); border-radius: var(--r); background: var(--bg-2); }
+.paths > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 24px; align-items: center; padding: 12px 18px; border-bottom: 1px dashed var(--border); }
+.paths > li:last-child { border-bottom: 0; }
+.paths strong { display: block; font-size: 0.95rem; }
+.paths > li > div > span { display: block; color: var(--fg-2); font-size: 0.85rem; margin-top: 2px; }
+.path-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+.path-steps li + li::before { content: '→'; color: var(--fg-3); font-size: 0.75rem; margin-right: 4px; }
+.path-steps li { display: flex; align-items: center; }
+.path-steps a { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--border-2); border-radius: 50%; font-family: var(--mono); font-size: 0.8rem; text-decoration: none; color: var(--fg); background: var(--bg); }
+.path-steps a:hover { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+@media (max-width: 640px) { .paths > li { grid-template-columns: minmax(0, 1fr); } }
+.toc-divider { max-width: none; display: flex; align-items: center; gap: 14px; margin: 56px 0 0; font-family: var(--mono); font-size: 0.8rem; color: var(--fg-2); letter-spacing: 0.02em; }
+.toc-divider::before, .toc-divider::after { content: ''; flex: 1; height: 1px; background: var(--border-2); }
+.toc-divider::before { flex: 0 0 24px; }
+.page-head .needs { font-size: 0.875rem; color: var(--fg-2); margin-top: 10px; }
+.prose .myths { margin: 12px 0 0; display: grid; gap: 14px; }
+.prose .myths { max-width: 66ch; margin-bottom: 28px; }
+.prose .myths dt { color: var(--fg-2); }
+.prose .myths dt::before { content: '✗ '; color: var(--warn); }
+.prose .myths dd { margin: 4px 0 0; padding-left: 14px; border-left: 3px solid var(--fg); }
 .track { display: flex; gap: 4px; margin: 0 0 20px; padding: 0; list-style: none; }
 .track li { flex: 1; height: 4px; border-radius: 2px; background: var(--bg-3); }
 .track li.on { background: var(--fg); }
@@ -509,3 +532,6 @@ table.triples thead th { position: sticky; top: 0; }
   .tray { border-radius: 14px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+
+/* 지도 데이터를 받는 동안 */
+.map-status { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; max-width: none; color: var(--fg-2); font-size: 0.9rem; pointer-events: none; }
