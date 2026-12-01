@@ -76,8 +76,8 @@ The collector only fetches over HTTP(S), refuses internal addresses, limits redi
 | [TIB Terminology Service](https://terminology.tib.eu/ts/) | Engineering, materials, chemistry and construction ontologies with licences and repositories |
 | [AberOWL](http://aber-owl.net/) | Biomedical ontologies mirrored from other portals, with reported class counts |
 | [GitHub API](https://docs.github.com/en/rest) | Repository description, licence and last change (only when a token is set) |
-| [Crossref](https://www.crossref.org) | Bibliographic details for DOIs listed in the seed file |
-| Publishers' own definition files | Classes, properties, version and licence statements |
+| [Crossref](https://www.crossref.org), [DataCite](https://datacite.org), [PubMed](https://pubmed.ncbi.nlm.nih.gov) | Authors, year and venue of the papers, looked up by DOI or PubMed ID |
+| Publishers' own definition files | Classes, properties, version and licence statements, and the papers the file header cites by DOI |
 
 Entries that share a namespace IRI across sources are merged into one. Names, definitions and descriptions belong to their publishers and remain under their own terms; this project links to them and shows extracted excerpts.
 
@@ -87,7 +87,8 @@ Entries that share a namespace IRI across sources are merged into one. Names, de
 - Similarity is computed from shared words in descriptions and term labels. It is shown separately, dashed, as a candidate and never as a relation.
 - Class and property counts cover what a file states directly, without imports or inference.
 - A file that was not parsed is shown as not checked. Failures are recorded with their reason.
-- A DOI that Crossref does not confirm is not added.
+- A paper is linked only when a registry or the definition file itself names it. Papers are not found by searching for an ontology's name.
+- A DOI taken from a definition file is added only when Crossref or DataCite confirms it and classifies it as a paper, book or report.
 - When a file could not be parsed but a registry reports its size, that number is shown as reported, not as counted by this project.
 - Fields finer than those given by the registries are assigned by keyword rules. They are a convenience, not an official classification.
 

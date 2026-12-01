@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { Parser as N3Parser } from 'n3';
 import { RdfXmlParser } from 'rdfxml-streaming-parser';
 import { buildIndex } from './similarity.mjs';
-import { extract, NS } from './extract.mjs';
+import { extract, findDois, NS } from './extract.mjs';
 import { classifyDomain } from './domains.mjs';
 import net from 'node:net';
 import { gunzipSync } from 'node:zlib';
@@ -151,6 +151,106 @@ function trimTerms(ex, maxClasses = 500) {
   return { classes: [...own, ...ext].map(short), properties: ex.properties.filter((p) => !p.deprecated).slice(0, 300).map(short) };
 }
 
+// ---------- 서지정보 조회 (DOI·PubMed 번호 묶음) ----------
+const TIB_CITE_KEYS = new Set(['bibliographiccitation', 'citation', 'references', 'isreferencedby', 'seealso', 'source']);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const cleanText = (s) => String(s || '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&(apos|#39|#x27);/g, "'").replace(/\s+/g, ' ').trim();
+async function fetchJson(url, tries = 3) {
+  for (let i = 0; ; i++) {
+    try {
+      return JSON.parse((await safeFetch(url, 'application/json')).buf.toString('utf8'));
+    } catch (e) {
+      if (i >= tries - 1 || /http 40[04]/.test(e.message)) throw e;
+      await sleep(5000 * (i + 1));
+    }
+  }
+}
+// Crossref가 논문·책·보고서로 분류한 종류. 데이터셋, 구성 요소, 심사 기록, 연구비 등은 문헌으로 등록하지 않는다.
+const CROSSREF_PAPER = new Set(['journal-article', 'proceedings-article', 'book-chapter', 'book', 'monograph', 'edited-book', 'reference-book', 'reference-entry', 'posted-content', 'report', 'dissertation']);
+const crossrefMeta = (m) => ({
+  title: cleanText(m.title?.[0]),
+  authors: (m.author || []).map((a) => [a.given, a.family].filter(Boolean).join(' ') || a.name).filter(Boolean),
+  year: m.issued?.['date-parts']?.[0]?.[0] || null,
+  venue: cleanText(m['container-title']?.[0]) || null,
+  paper: CROSSREF_PAPER.has(m.type),
+});
+// 익명 사용자는 초당 1회로 제한되므로 DOI를 묶어서 묻는다. 묶음이 거절되면 하나씩 다시 묻는다.
+async function crossrefWorks(dois, log) {
+  const found = new Map();
+  const select = 'DOI,type,title,author,issued,container-title';
+  let failed = 0;
+  const single = async (doi) => {
+    try { found.set(doi, crossrefMeta((await fetchJson(`https://api.crossref.org/works/${encodeURIComponent(doi)}?select=${select}`)).message)); } catch (e) { if (!/http 404/.test(e.message)) failed++; }
+    await sleep(1100);
+  };
+  const batchable = dois.filter((d) => !d.includes(','));
+  for (let i = 0; i < batchable.length; i += 25) {
+    const chunk = batchable.slice(i, i + 25);
+    try {
+      const q = new URLSearchParams({ filter: chunk.map((d) => `doi:${d}`).join(','), rows: '100', select });
+      for (const m of (await fetchJson(`https://api.crossref.org/works?${q}`)).message.items) found.set(m.DOI.toLowerCase(), crossrefMeta(m));
+      await sleep(1100);
+    } catch {
+      await sleep(1100);
+      for (const d of chunk) await single(d);
+    }
+  }
+  for (const d of dois.filter((x) => x.includes(','))) await single(d);
+  log.push(`crossref: ${found.size} of ${dois.length} DOIs confirmed${failed ? `, ${failed} lookups failed` : ''}`);
+  return found;
+}
+// Crossref에 없는 DOI(arXiv, Zenodo 등)는 DataCite에 묻는다. 글로 분류된 것만 문헌으로 본다.
+const DATACITE_PAPER = new Set(['Preprint', 'JournalArticle', 'ConferencePaper', 'ConferenceProceeding', 'BookChapter', 'Book', 'Report', 'Dissertation']);
+async function dataciteWorks(dois, log) {
+  const found = new Map();
+  let failed = 0;
+  const batchable = dois.filter((d) => !d.includes(','));
+  for (let i = 0; i < batchable.length; i += 40) {
+    const chunk = batchable.slice(i, i + 40);
+    try {
+      const q = new URLSearchParams({ ids: chunk.join(','), 'page[size]': '100' });
+      for (const d of (await fetchJson(`https://api.datacite.org/dois?${q}`)).data || []) {
+        const a = d.attributes || {};
+        const t = a.types || {};
+        const publisher = typeof a.publisher === 'string' ? a.publisher : a.publisher?.name;
+        found.set(String(a.doi).toLowerCase(), {
+          title: cleanText(a.titles?.[0]?.title),
+          authors: (a.creators || []).map((c) => (c.givenName && c.familyName ? `${c.givenName} ${c.familyName}` : c.name)).filter(Boolean),
+          year: Number(a.publicationYear) || null,
+          venue: cleanText(a.container?.title || publisher) || null,
+          paper: DATACITE_PAPER.has(t.resourceTypeGeneral) || (t.resourceTypeGeneral === 'Text' && /article|paper|preprint|report|thesis|dissertation|book|proceeding/i.test(t.resourceType || '')),
+        });
+      }
+    } catch { failed += chunk.length; }
+    await sleep(500);
+  }
+  log.push(`datacite: ${found.size} of ${dois.length} DOIs confirmed${failed ? `, ${failed} lookups failed` : ''}`);
+  return found;
+}
+async function pubmedWorks(pmids, log) {
+  const found = new Map();
+  for (let i = 0; i < pmids.length; i += 150) {
+    const chunk = pmids.slice(i, i + 150);
+    try {
+      const res = (await fetchJson(`https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&retmode=json&id=${chunk.join(',')}`)).result || {};
+      for (const id of chunk) {
+        const m = res[id];
+        if (!m || m.error || !m.title) continue;
+        found.set(id, {
+          title: cleanText(m.title).replace(/\.$/, ''),
+          authors: (m.authors || []).filter((a) => a.authtype === 'Author').map((a) => a.name).filter(Boolean),
+          year: Number(String(m.pubdate || '').slice(0, 4)) || null,
+          venue: m.fulljournalname || m.source || null,
+          doi: (m.articleids || []).find((x) => x.idtype === 'doi')?.value?.toLowerCase() || null,
+        });
+      }
+    } catch (e) { log.push(`pubmed: ${e.message}`); }
+    await sleep(500);
+  }
+  if (pmids.length) log.push(`pubmed: ${found.size} of ${pmids.length} records confirmed`);
+  return found;
+}
+
 const normNs = (u) => String(u).toLowerCase().replace(/^https?:\/\/(www\.)?/, '').replace(/[#/]+$/, '');
 const normName = (n) => String(n).toLowerCase().replace(/\b(the|ontology|vocabulary|of|for|and)\b/g, '').replace(/[^a-z0-9]+/g, '');
 
@@ -163,6 +263,8 @@ async function main() {
   const publications = new Map();
   const relations = [];
   const log = [];
+  // 레지스트리나 정의 파일이 DOI만 알려 준 문헌 후보. 서지정보가 확인된 것만 3-i 단계에서 등록한다.
+  const cited = [];
   const addPub = (p) => {
     const ex = publications.get(p.slug);
     if (ex) return ex;
@@ -552,8 +654,9 @@ async function main() {
   // 3-e) TIB Terminology Service: 공학·화학·건축 등 분야의 온톨로지. 네임스페이스나 이름이 같은 기존 자원과는 합친다.
   if (!process.argv.includes('--skip-tib')) {
     try {
-      const { buf, finalUrl } = await safeFetch('https://api.terminology.tib.eu/api/ontologies?size=500', 'application/json');
-      const list = JSON.parse(buf.toString('utf8'))._embedded?.ontologies || [];
+      // 이 주소는 가끔 연결이 끊기므로 몇 번 다시 시도한다. 실패하면 TIB에서만 오는 자원이 통째로 빠진다.
+      const finalUrl = 'https://api.terminology.tib.eu/api/ontologies?size=500';
+      const list = (await fetchJson(finalUrl, 4))._embedded?.ontologies || [];
       const byNs = new Map(resources.map((r) => [normNs(r.namespace), r]));
       const byName = new Map(resources.map((r) => [normName(r.name), r]));
       const taken = new Set(resources.map((r) => r.slug));
@@ -567,7 +670,11 @@ async function main() {
         const license = c.license?.url || c.license?.label ? { label: c.license.label || c.license.url, url: c.license.url || null, basis: 'tib' } : null;
         const target = uris.map((u) => byNs.get(normNs(u))).find(Boolean) || byName.get(normName(c.title));
         const tibUrl = `https://terminology.tib.eu/ts/ontologies/${c.id}`;
+        // TIB가 온톨로지 헤더에서 읽어 둔 주석 가운데 문헌을 가리키는 것만 본다.
+        const tibDois = [...new Set(Object.entries(c.annotations || {}).filter(([k]) => TIB_CITE_KEYS.has(k.toLowerCase().replace(/[^a-z]/g, ''))).flatMap(([, v]) => findDois([v].flat().join(' '))))];
+        const cite = (r) => { for (const doi of tibDois) cited.push({ doi, to: r.slug, type: 'cited_by_definition', basis: 'tib', evidence: tibUrl }); };
         if (target) {
+          cite(target);
           target.alsoIn = [...new Set([...(target.alsoIn || []), 'tib'])];
           if (!target.stats && !target.reported && reported) target.reported = reported;
           if (!target.repository && c.repoUrl) target.repository = c.repoUrl;
@@ -592,6 +699,7 @@ async function main() {
           links: [], contact: null, usages: [], registryUrl: tibUrl,
         };
         resources.push(res);
+        cite(res);
         for (const u of uris) byNs.set(normNs(u), res);
         byName.set(normName(c.title), res);
         if (url && !/\.(zip|gz|nq|nt|jsonld|json|obo)(\?|$)/i.test(url)) queue.push(res); else if (url) res.check.status = 'unsupported';
@@ -623,7 +731,9 @@ async function main() {
         // 약칭이 같아도 다른 온톨로지일 수 있으므로, 생명과학 수집원에서 온 자원이거나 이름까지 같을 때만 합친다.
         const k = byKey.get(o.acronym.toLowerCase());
         const target = (k && (['obo', 'bioregistry'].includes(k.source) || normName(k.name) === normName(o.name)) ? k : null) || byName.get(normName(o.name));
+        const cite = (r) => { for (const doi of findDois(sub.publication)) cited.push({ doi, to: r.slug, type: 'registry_publication', basis: 'aberowl', evidence: aberUrl }); };
         if (target) {
+          cite(target);
           target.alsoIn = [...new Set([...(target.alsoIn || []), 'aberowl'])];
           if (!target.stats && !target.reported && reported) target.reported = reported;
           if (!target.description && sub.description) { target.description = sub.description; target.descriptionSource = 'aberowl'; }
@@ -646,6 +756,7 @@ async function main() {
           links: [], contact: null, usages: [], registryUrl: aberUrl,
         };
         resources.push(res);
+        cite(res);
         byName.set(normName(o.name), res);
         // 클래스가 아주 많은 파일은 크기 한도(12MB)를 넘으므로 받지 않고, 보고된 용어 수만 보여 준다.
         if (url && (sub.nb_classes || 0) < 40000) queue.push(res);
@@ -689,6 +800,102 @@ async function main() {
     log.push(`domain overrides: ${n} applied, ${resources.filter((r) => r.domain === 'unclassified').length} still unclassified`);
   } catch (e) {
     log.push(`domain overrides failed: ${e.message}`);
+  }
+
+  // 3-i) 문헌 보강: 정의 파일·TIB·AberOWL이 DOI로 가리킨 문헌을 등록하고, 이미 있는 문헌의 저자·연도·게재처를 채운다.
+  try {
+    const live = new Map(resources.map((r) => [r.slug, r]));
+    const fromFiles = [];
+    for (const [slug, ex] of refsBySlug) for (const c of ex.header?.citations || []) fromFiles.push({ doi: c.doi, to: slug, type: 'cited_by_definition', basis: 'definition_file', evidence: `<${c.predicate}> in ${live.get(slug)?.check.finalUrl || live.get(slug)?.check.requestedUrl}` });
+    // 정의 파일에서 직접 읽은 것을 앞에 두어, 같은 문헌을 TIB도 알려 줄 때 정의 파일을 근거로 남긴다. 연구비 지원 기관 DOI는 문헌이 아니다.
+    const candidates = [...fromFiles, ...cited].filter((c) => live.has(c.to) && !c.doi.startsWith('10.13039/'));
+    const incomplete = (p) => !p.authors.length || !p.year || !p.venue;
+    // DOI 없이 주소만 적힌 문헌 가운데 주소에서 DOI가 정해지는 것(arXiv, Zenodo, 주소에 DOI가 든 것)은 그 DOI로 조회한다.
+    // 그 DOI의 문헌이 이미 있으면 같은 문헌이 두 번 등록된 것이므로 하나로 합친다.
+    const known = new Map([...publications.values()].filter((p) => p.doi).map((p) => [p.doi.toLowerCase(), p]));
+    const doiOf = new Map();
+    let mergedByUrl = 0;
+    for (const p of [...publications.values()]) {
+      if (p.kind !== 'paper') continue;
+      const arxiv = p.url.match(/arxiv\.org\/abs\/(\d{4}\.\d{4,5})/i)?.[1], zenodo = p.url.match(/zenodo\.org\/records?\/(\d+)/i)?.[1];
+      const doi = p.doi?.toLowerCase() || (arxiv ? `10.48550/arxiv.${arxiv}` : zenodo ? `10.5281/zenodo.${zenodo}` : findDois(p.url)[0]);
+      if (!doi) continue;
+      const same = p.doi ? null : known.get(doi);
+      if (same) {
+        for (const r of relations) if (r.from === `pub:${p.slug}`) r.from = `pub:${same.slug}`;
+        publications.delete(p.slug);
+        mergedByUrl++;
+      } else doiOf.set(p, doi);
+    }
+    const wanted = [...new Set([...[...doiOf].filter(([p]) => incomplete(p)).map(([, doi]) => doi), ...candidates.map((c) => c.doi)])];
+    const crossrefFound = await crossrefWorks(wanted, log);
+    const dataciteFound = await dataciteWorks(wanted.filter((d) => !crossrefFound.has(d)), log);
+    const lookup = (doi) => (crossrefFound.has(doi) ? ['crossref', crossrefFound.get(doi)] : dataciteFound.has(doi) ? ['datacite', dataciteFound.get(doi)] : null);
+    const fill = (p, src, m) => {
+      if ((!p.title || /^https?:\/\//.test(p.title)) && m.title) p.title = m.title;
+      if (!p.authors.length && m.authors.length) p.authors = m.authors;
+      if (!p.year && m.year) p.year = m.year;
+      if (!p.venue && m.venue) p.venue = m.venue;
+      p.biblio = src;
+    };
+    let enriched = 0;
+    for (const [p, doi] of doiOf) {
+      const hit = incomplete(p) ? lookup(doi) : null;
+      if (!hit) continue;
+      fill(p, ...hit);
+      if (!p.doi) p.doi = doi;
+      enriched++;
+    }
+    // PubMed 번호만 있는 문헌: 서지정보와 DOI를 받아 오고, 같은 DOI의 문헌이 이미 있으면 하나로 합친다.
+    const byDoi = new Map([...publications.values()].filter((p) => p.doi).map((p) => [p.doi.toLowerCase(), p]));
+    const pmidOnly = [...publications.values()].filter((p) => !p.doi && /^pmid-\d+$/.test(p.slug));
+    const pubmedFound = await pubmedWorks(pmidOnly.map((p) => p.slug.slice(5)), log);
+    let fromPubmed = 0, mergedPubmed = 0;
+    for (const p of pmidOnly) {
+      const m = pubmedFound.get(p.slug.slice(5));
+      if (!m) continue;
+      const same = m.doi && byDoi.get(m.doi);
+      if (same) {
+        for (const r of relations) if (r.from === `pub:${p.slug}`) r.from = `pub:${same.slug}`;
+        publications.delete(p.slug);
+        mergedPubmed++;
+        continue;
+      }
+      fill(p, 'pubmed', m);
+      if (m.doi) { p.doi = m.doi; byDoi.set(m.doi, p); }
+      fromPubmed++;
+    }
+    // 합치면서 같은 문헌–자원 쌍이 두 번 생겼으면 하나만 남긴다.
+    const pubPairs = new Set();
+    for (let i = 0; i < relations.length; i++) {
+      const r = relations[i];
+      if (!r.from.startsWith('pub:')) continue;
+      if (pubPairs.has(`${r.from}|${r.to}`)) relations.splice(i--, 1); else pubPairs.add(`${r.from}|${r.to}`);
+    }
+    // 후보 등록: 서지정보가 확인되고 종류가 논문·책·보고서인 것만. 자원 하나에 12건까지.
+    const perResource = new Map();
+    let added = 0, linkedCount = 0, unverified = 0, notPaper = 0;
+    for (const c of candidates) {
+      let p = byDoi.get(c.doi);
+      if (!p) {
+        const hit = lookup(c.doi);
+        if (!hit) { unverified++; continue; }
+        const [src, m] = hit;
+        if (!m.paper || !m.title) { notPaper++; continue; }
+        p = addPub({ slug: slugify(c.doi), kind: 'paper', title: m.title, url: `https://doi.org/${c.doi}`, doi: c.doi, year: m.year, authors: m.authors, venue: m.venue, verifiedBy: src, biblio: src });
+        if (p.doi?.toLowerCase() !== c.doi) continue; // 다른 DOI와 주소 이름이 겹치면 등록하지 않는다.
+        byDoi.set(c.doi, p);
+        added++;
+      }
+      if (pubPairs.has(`pub:${p.slug}|${c.to}`) || (perResource.get(c.to) || 0) >= 12) continue;
+      pubPairs.add(`pub:${p.slug}|${c.to}`);
+      perResource.set(c.to, (perResource.get(c.to) || 0) + 1);
+      relations.push({ from: `pub:${p.slug}`, to: c.to, type: c.type, evidence: c.evidence, basis: c.basis, checkedAt: now() });
+      linkedCount++;
+    }
+    log.push(`publications: ${candidates.length} cited DOIs (${fromFiles.length} from definition files, ${cited.length} from TIB and AberOWL) → ${added} added, ${linkedCount} links, ${unverified} not confirmed, ${notPaper} not a paper; details filled for ${enriched} by DOI and ${fromPubmed} by PubMed, ${mergedPubmed + mergedByUrl} duplicates merged`);
+  } catch (e) {
+    log.push(`publications failed: ${e.message}`);
   }
 
   // 4) 파싱 결과에서 imports·용어 재사용 관계 도출
@@ -751,6 +958,8 @@ async function main() {
       { id: 'curated', label: 'Ontology Hub seed', url: null },
       { id: 'obo_registry', label: 'OBO Foundry registry', url: 'https://obofoundry.org/registry/ontologies.jsonld' },
       { id: 'crossref', label: 'Crossref REST API', url: 'https://api.crossref.org' },
+      { id: 'datacite', label: 'DataCite REST API', url: 'https://api.datacite.org' },
+      { id: 'pubmed', label: 'PubMed (NCBI E-utilities)', url: 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/' },
       { id: 'lov', label: 'Linked Open Vocabularies (LOV)', url: 'https://lov.linkeddata.es/dataset/lov/' },
       { id: 'bioregistry', label: 'Bioregistry', url: 'https://bioregistry.io' },
       { id: 'tib', label: 'TIB Terminology Service', url: 'https://terminology.tib.eu/ts/' },

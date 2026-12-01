@@ -15,7 +15,7 @@ export type Resource = {
   stats: { classes: number; properties: number; externalClasses: number; externalProperties: number; triples: number; basis: string } | null;
   links: { title: string; url: string }[]; contact: string | null; usages: { user: string; description: string | null }[]; registryUrl?: string;
 };
-export type Publication = { slug: string; kind: 'paper' | 'standard'; title: string; url: string; doi: string | null; year: number | null; authors: string[]; venue: string | null; verifiedBy: string; about?: string };
+export type Publication = { slug: string; kind: 'paper' | 'standard'; title: string; url: string; doi: string | null; year: number | null; authors: string[]; venue: string | null; verifiedBy: string; biblio?: string; about?: string };
 export type Relation = { from: string; to: string; type: string; evidence: string; basis: string; checkedAt: string; count?: number; examples?: string[] };
 export type Catalog = { generatedAt: string; sources: { id: string; label: string; url: string | null }[]; resources: Resource[]; publications: Publication[]; relations: Relation[]; collections: { slug: string; members: string[] }[]; repos?: Record<string, RepoInfo> };
 export type RepoInfo = { description: string | null; license: string | null; pushedAt: string | null; archived: boolean; fullName: string };
@@ -45,7 +45,7 @@ export const getTerms = async (slug: string): Promise<Terms | null> => {
 export const isFlagged = (r: { status: string }) => !['active', 'listed'].includes(r.status);
 export const BASIS_OF: Record<string, string> = { curated: 'curated', obo: 'obo_registry', lov: 'lov', bioregistry: 'bioregistry', tib: 'tib', aberowl: 'aberowl' };
 export const ONTO_RELATIONS = ['imports', 'depends_on', 'reuses_terms'];
-export const PUB_RELATIONS = ['introduces', 'specifies', 'registry_publication', 'related_publication'];
+export const PUB_RELATIONS = ['introduces', 'specifies', 'registry_publication', 'related_publication', 'cited_by_definition'];
 
 export { termLabel } from './termviews';
 

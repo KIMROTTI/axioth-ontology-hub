@@ -76,7 +76,7 @@ npm run ingest -- --skip-obo-files --skip-lov-files --skip-bioregistry-files --s
 | [TIB Terminology Service](https://terminology.tib.eu/ts/) | 공학·재료·화학·건축 분야 온톨로지와 라이선스·저장소 |
 | [AberOWL](http://aber-owl.net/) | 다른 포털의 생의학 온톨로지 미러와 보고된 클래스 수 |
 | [GitHub API](https://docs.github.com/en/rest) | 저장소 설명, 라이선스, 최근 변경일 (토큰이 있을 때만) |
-| [Crossref](https://www.crossref.org) | 시드 파일에 적은 DOI의 서지정보 |
+| [Crossref](https://www.crossref.org), [DataCite](https://datacite.org), [PubMed](https://pubmed.ncbi.nlm.nih.gov) | DOI나 PubMed 번호로 조회한 논문의 저자, 연도, 게재처 |
 | 발행처의 정의 파일 | 클래스, 속성, 버전, 라이선스 표기 |
 
 여러 출처에서 네임스페이스 IRI가 같은 항목은 하나로 합칩니다. 이름·정의·설명은 각 발행처의 것이며 해당 조건을 따릅니다. 이 프로젝트는 링크를 걸고 추출한 일부를 보여 줍니다.
@@ -87,7 +87,8 @@ npm run ingest -- --skip-obo-files --skip-lov-files --skip-bioregistry-files --s
 - 유사도는 설명과 용어 라벨의 단어 겹침으로 계산합니다. 관계와 구분해 점선으로, 후보로만 보여 줍니다.
 - 클래스·속성 수는 파일에 직접 적힌 것만 센 값입니다. 가져오기와 추론은 포함하지 않습니다.
 - 파싱하지 않은 파일은 미확인으로 표시하고, 실패는 이유와 함께 기록합니다.
-- Crossref에서 확인되지 않은 DOI는 등록하지 않습니다.
+- 논문은 레지스트리나 정의 파일이 직접 가리킨 것만 연결합니다. 온톨로지 이름으로 검색해서 붙이지 않습니다.
+- 정의 파일에서 읽은 DOI는 Crossref나 DataCite가 확인하고 논문·책·보고서로 분류한 것만 등록합니다.
 - 파일을 파싱하지 못했지만 레지스트리가 규모를 알려 주는 경우, 그 수치는 직접 센 값이 아니라 보고된 값으로 표시합니다.
 - 레지스트리가 준 것보다 잘게 나눈 분야는 키워드 규칙으로 붙인 것입니다. 편의를 위한 것이며 공식 분류가 아닙니다.
 
