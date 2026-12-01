@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import LabAnalyzer from '@/components/LabAnalyzer';
 import { getT, isLocale } from '@/lib/i18n';
 import { abs, JsonLd, pageMeta, PUBLISHER } from '@/lib/site';
@@ -52,6 +53,7 @@ export default async function Lab({ params, searchParams }: Props) {
           </dl>
         </details>
       </section>
+      <p style={{ margin: '20px 0 0' }}><Link href={`/${locale}/lab/questions`}>{t('cq.link')} →</Link></p>
       <LabAnalyzer locale={locale} s={s} autoSample={sp.sample === '1'} load={sp.load && /^[a-z0-9-]+$/.test(sp.load) ? sp.load : undefined} initialTab={sp.tab} />
     </div>
   );
