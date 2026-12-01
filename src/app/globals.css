@@ -547,8 +547,10 @@ table.triples thead th { position: sticky; top: 0; }
 
 /* 역량 질문 만들기 */
 .cq { margin-top: 28px; }
-.cq-form { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(0, 3fr) 130px 90px auto; gap: 12px; align-items: end; padding: 16px; border: 1px solid var(--border); border-radius: var(--r); background: var(--bg-2); }
-.cq-form label { display: flex; flex-direction: column; gap: 4px; font-family: var(--mono); font-size: 0.72rem; color: var(--fg-2); min-width: 0; }
+.cq-form { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(0, 3fr) 130px 90px auto; gap: 12px; align-items: start; padding: 16px; border: 1px solid var(--border); border-radius: var(--r); background: var(--bg-2); }
+/* 이름표를 한 줄에 맞추고, 버튼은 이름표 높이만큼 내려 입력 칸과 나란히 둔다. */
+.cq-form .btn { margin-top: calc(0.72rem * 1.6 + 4px); }
+.cq-form label { line-height: 1.6; display: flex; flex-direction: column; gap: 4px; font-family: var(--mono); font-size: 0.72rem; color: var(--fg-2); min-width: 0; }
 .cq-form select, .cq-form textarea, .cq-q textarea { border: 1px solid var(--border); background: var(--bg); border-radius: 6px; padding: 8px 10px; font-family: var(--sans); font-size: 0.9375rem; color: var(--fg); width: 100%; }
 .cq-form select { height: 40px; }
 .cq-form textarea { resize: vertical; min-height: 40px; line-height: 1.5; }
@@ -576,6 +578,6 @@ table.triples thead th { position: sticky; top: 0; }
 @media (max-width: 860px) {
   .cq-form { grid-template-columns: 1fr 1fr; }
   .cq-form .wide { grid-column: 1 / -1; grid-row: 2; }
-  .cq-form .btn { grid-column: 1 / -1; justify-content: center; }
+  .cq-form .btn { grid-column: 1 / -1; justify-content: center; margin-top: 0; }
   .cq-ev { margin-left: 0; }
 }
