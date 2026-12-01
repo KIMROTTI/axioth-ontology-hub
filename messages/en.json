@@ -373,7 +373,7 @@
   "home.mapHint": "Select a dot to open that ontology.",
   "home.openMap": "Open the full map",
   "home.title": "Public ontology blueprints, connected and readable",
-  "home.waysTitle": "Three things you can do here",
+  "home.waysTitle": "Four things you can do here",
   "kind.ontology": "Ontology",
   "kind.paper": "Paper",
   "kind.standard": "Standard",
@@ -473,6 +473,10 @@
     "other": "See all {count} lessons"
   },
   "learn.homeNote": "The first six lessons. The course continues with formats, SPARQL, SHACL, design and real-world use.",
+  "learn.homeReading": {
+    "one": "{count} paper or book to read next",
+    "other": "{count} papers and books to read next"
+  },
   "learn.lede": "Short lessons with things to try, from the first idea to SPARQL, SHACL, design, and use with web pages and language models, grounded in W3C specifications.",
   "learn.myths": "Common misunderstandings",
   "learn.needs": "Read first:",
@@ -679,7 +683,7 @@
   "similar.ontologies": "Similar ontologies",
   "similar.publications": "Similar papers and standards",
   "similar.shared": "Shared words:",
-  "site.description": "A catalogue of public ontologies with their papers, standards and repositories, class graphs, similarity search and a beginner course.",
+  "site.description": "A catalogue of public ontologies with their papers, standards and repositories, class graphs, similarity search, competency question drafting and a beginner course.",
   "site.tagline": "Find, connect and read public ontologies",
   "source.aberowl": "AberOWL",
   "source.bioregistry": "Bioregistry",
@@ -724,6 +728,9 @@
   "tree.more": "and {count} more",
   "tree.note": "Open a class to follow its subclasses downward. The number is how many direct subclasses it has.",
   "tree.title": "Class hierarchy",
+  "way.ask.body": "No expert to ask what your ontology must answer? Describe its purpose and get draft competency questions, each with how many related ontologies define its concepts, plus design questions whose answers become axioms.",
+  "way.ask.link": "Draft competency questions",
+  "way.ask.title": "Ask",
   "way.connect.body": "Put in your own ontology and see which hub ontologies it already builds on and which others are close. Or search with a sentence describing what you need.",
   "way.connect.link": "Analyse your own ontology",
   "way.connect.title": "Connect",

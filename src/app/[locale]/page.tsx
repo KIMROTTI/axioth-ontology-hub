@@ -6,13 +6,14 @@ import { ONTO_RELATIONS } from '@/lib/catalog';
 import { domainColor } from '@/lib/domains';
 import { EXAMPLES } from '../../../content/examples';
 import { LESSONS } from '../../../content/learn';
+import { READING } from '../../../content/reading';
 import { mapLabels, mapStrings } from '@/lib/mapdata';
 import { getT, isLocale } from '@/lib/i18n';
 import { abs, JsonLd, pageMeta, PUBLISHER, SITE_NAME } from '@/lib/site';
 import { domainLabel, pageContext } from '@/lib/view';
 
 // 세 가지 쓰임을 한눈에 보여 주는 작은 그림. 색은 테마 변수를 따른다.
-function Art({ kind }: { kind: 'find' | 'connect' | 'read' }) {
+function Art({ kind }: { kind: 'find' | 'connect' | 'read' | 'ask' }) {
   const line = 'var(--border-2)', fg = 'var(--fg)';
   if (kind === 'find')
     return (
@@ -27,6 +28,24 @@ function Art({ kind }: { kind: 'find' | 'connect' | 'read' }) {
             <rect x={[176, 190, 164][i]} y="4" width={[48, 34, 60][i]} height="8" rx="4" fill={i === 0 ? fg : line} />
           </g>
         ))}
+      </svg>
+    );
+  // 질문 목록 옆에 근거 수가 붙고, 아래에 답이 공리로 바뀌는 모양.
+  if (kind === 'ask')
+    return (
+      <svg className="cell-art" viewBox="0 0 240 120" aria-hidden="true">
+        {[0, 1, 2].map((i) => (
+          <g key={i} transform={`translate(8 ${10 + i * 24})`}>
+            <rect x="0" y="0" width="14" height="14" rx="3" fill={i < 2 ? fg : 'none'} stroke={fg} strokeWidth="1.5" />
+            {i < 2 && <path d="M3.5 7.5l2.5 2.5 4.5-5" stroke="var(--bg)" strokeWidth="1.6" fill="none" />}
+            <rect x="24" y="3" width={[118, 96, 132][i]} height="8" rx="4" fill={i < 2 ? fg : line} />
+            <rect x={[176, 154, 190][i]} y="1" width="34" height="12" rx="6" fill="none" stroke={i === 0 ? '#0070f3' : line} strokeWidth="1.5" />
+          </g>
+        ))}
+        <path d="M8 90H232" stroke={line} strokeWidth="1.5" strokeDasharray="4 4" />
+        <rect x="8" y="98" width="66" height="14" rx="5" fill="var(--bg)" stroke={fg} strokeWidth="1.5" />
+        <path d="M82 105h18m-5-4l5 4-5 4" stroke={fg} strokeWidth="1.5" fill="none" />
+        <rect x="108" y="98" width="88" height="14" rx="5" fill="#0070f3" />
       </svg>
     );
   if (kind === 'connect')
@@ -134,7 +153,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
         <div className="wrap">
           <h2>{t('home.waysTitle')}</h2>
           <div className="cells" style={{ marginTop: 20 }}>
-            {([['find', 'ontologies'], ['connect', 'lab'], ['read', 'ontologies/prov-o']] as const).map(([k, path]) => (
+            {([['find', 'ontologies'], ['connect', 'lab'], ['read', 'ontologies/prov-o'], ['ask', 'questions']] as const).map(([k, path]) => (
               <Link key={k} className="cell-link" href={`/${locale}/${path}`}>
                 <Art kind={k} />
                 <h3>{t(`way.${k}.title`)}</h3>
@@ -186,7 +205,8 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
         <div className="wrap">
           <h2>{t('learn.title')}</h2>
           <p className="section-note">{t('learn.lede')}</p>
-          <div className="cells" lang={locale === 'ko' ? 'ko' : 'en'}>
+          {/* 수업 여섯 개가 한 줄 다섯 칸에 하나 남지 않도록 세 칸씩 둔다. */}
+          <div className="cells" lang={locale === 'ko' ? 'ko' : 'en'} style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))' }}>
             {lessons.slice(0, 6).map((l, i) => (
               <Link key={l.slug} className="cell-link" href={`/${locale}/learn/${l.slug}`}>
                 <span className="label">{String(i + 1).padStart(2, '0')}</span>
@@ -195,7 +215,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
               </Link>
             ))}
           </div>
-          <p style={{ marginTop: 16 }} className="muted">{t('learn.homeNote')} <Link href={`/${locale}/learn`}>{t('learn.all', { count: lessons.length })}</Link></p>
+          <p style={{ marginTop: 16 }} className="muted">{t('learn.homeNote')} <Link href={`/${locale}/learn`}>{t('learn.all', { count: lessons.length })}</Link> · <Link href={`/${locale}/learn#reading`}>{t('learn.homeReading', { count: READING.reduce((n, g) => n + g.items.length, 0) })}</Link></p>
         </div>
       </section>
     </>

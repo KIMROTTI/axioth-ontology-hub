@@ -6,7 +6,7 @@ P = lambda one, other: {"one": one, "other": other}  # 영어 복수형
 
 M = {
  "site.tagline": ["Find, connect and read public ontologies", "查找、关联并读懂公开本体", "公開オントロジーを探し、つなぎ、読む", "공개 온톨로지를 찾고, 잇고, 읽는 곳"],
- "site.description": ["A catalogue of public ontologies with their papers, standards and repositories, class graphs, similarity search and a beginner course.", "公开本体目录：关联论文、标准与代码仓库，提供类图、相似度检索和入门课程。", "公開オントロジーのカタログ。論文・標準・リポジトリとの関連、クラスグラフ、類似検索、入門コースを提供します。", "공개 온톨로지와 관련 논문·표준·저장소를 연결하고, 클래스 그래프와 유사 자료 찾기, 입문 코스를 제공하는 카탈로그."],
+ "site.description": ["A catalogue of public ontologies with their papers, standards and repositories, class graphs, similarity search, competency question drafting and a beginner course.", "公开本体目录：关联论文、标准与代码仓库，提供类图、相似度检索、能力问题起草和入门课程。", "公開オントロジーのカタログ。論文・標準・リポジトリとの関連、クラスグラフ、類似検索、コンピテンシー質問の下書き、入門コースを提供します。", "공개 온톨로지와 관련 논문·표준·저장소를 연결하고, 클래스 그래프와 유사 자료 찾기, 역량 질문 초안 만들기, 입문 코스를 제공하는 카탈로그."],
  "nav.label": ["Main", "主导航", "メインナビゲーション", "주 메뉴"],
  "nav.language": ["Language", "语言", "言語", "언어"],
  "nav.ontologies": ["Ontologies", "本体", "オントロジー", "온톨로지"],
@@ -290,7 +290,7 @@ DOMAINS = {
 M.update({
  "home.badge": ["{count} ontologies collected from public registries", "已从公开注册表收录 {count} 个本体", "公開レジストリから {count} 件のオントロジーを収録", "공개 레지스트리에서 온톨로지 {count}개 수록"],
  "home.frame": ["Live map: every dot is one ontology", "实时关系图：每个点代表一个本体", "ライブマップ：点ひとつがオントロジーひとつ", "실시간 지도: 점 하나가 온톨로지 하나"],
- "home.waysTitle": ["Three things you can do here", "在这里可以做的三件事", "ここでできる 3 つのこと", "여기서 할 수 있는 세 가지"],
+ "home.waysTitle": ["Four things you can do here", "在这里可以做的四件事", "ここでできる 4 つのこと", "여기서 할 수 있는 네 가지"],
  "list.connections": [P("{count} connection", "{count} connections"), "{count} 个关联", "つながり {count} 件", "연결 {count}건"],
  "tree.title": ["Class hierarchy", "类层级", "クラス階層", "클래스 계층"],
  "tree.note": ["Open a class to follow its subclasses downward. The number is how many direct subclasses it has.", "展开某个类即可逐层查看其子类。数字表示直接子类的数量。", "クラスを開くとサブクラスをたどれます。数字は直下のサブクラス数です。", "클래스를 펼치면 하위 클래스를 따라 내려갈 수 있습니다. 숫자는 바로 아래 하위 클래스 수입니다."],
@@ -743,6 +743,10 @@ M.update({
  "cq.dq_valueKind": ["Does “{a}” point to another thing, or to a value such as a name, a number or a date?", "“{a}” 指向另一个事物，还是名称、数字、日期之类的值？", "「{a}」が指すのは別のものですか、それとも名前・数値・日付などの値ですか？", "'{a}' 관계가 가리키는 것은 다른 개체인가, 이름·숫자·날짜 같은 값인가?"],
  "cq.ans_thing": ["another thing", "另一个事物", "別のもの", "다른 개체"],
  "cq.ans_value": ["a value", "值", "値", "값"],
+ "way.ask.title": ["Ask", "提问", "問う", "묻기"],
+ "way.ask.body": ["No expert to ask what your ontology must answer? Describe its purpose and get draft competency questions, each with how many related ontologies define its concepts, plus design questions whose answers become axioms.", "找不到专家告诉你本体必须回答什么？写下用途，即可得到能力问题草稿，每个问题都标明有多少相关本体定义了其中的概念，并附有回答后即成为公理的设计问题。", "オントロジーが何に答えるべきか尋ねる専門家がいなくても、目的を書けばコンピテンシー質問の下書きが得られます。各質問の概念を定義する関連オントロジーの数と、答えが公理になる設計の質問も付きます。", "온톨로지가 무엇에 답해야 하는지 물어볼 전문가가 없나요? 목적을 적으면 역량 질문 초안을 만들고, 질문마다 그 개념을 정의한 관련 온톨로지 수와, 답하면 공리가 되는 설계 질문을 함께 보여 줍니다."],
+ "way.ask.link": ["Draft competency questions", "起草能力问题", "質問を下書きする", "역량 질문 만들기"],
+ "learn.homeReading": [P("{count} paper or book to read next", "{count} papers and books to read next"), "接下来可读的 {count} 篇论文与书籍", "次に読む論文・書籍 {count} 件", "다음에 읽을 논문·책 {count}건"],
  "cq.type.lookup": ["lookup", "查找", "検索", "찾기"],
  "cq.type.relation": ["relation", "关系", "関係", "관계"],
  "cq.type.condition": ["condition", "条件", "条件", "조건"],
