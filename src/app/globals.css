@@ -557,11 +557,12 @@ table.triples thead th { position: sticky; top: 0; }
 .cq-link { border: 0; background: none; padding: 0; color: var(--fg); text-decoration: underline; cursor: pointer; font-size: inherit; }
 .cq-plan summary strong { font-weight: 600; }
 .cq-sources { list-style: none; margin: 12px 0 0; padding: 0; border: 1px solid var(--border); border-radius: var(--r); max-height: 340px; overflow-y: auto; }
-.cq-sources li { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto; gap: 4px 16px; align-items: center; padding: 8px 14px; border-bottom: 1px solid var(--border); }
+.cq-sources li { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto; gap: 4px 16px; align-items: start; padding: 8px 14px; border-bottom: 1px solid var(--border); }
 .cq-sources li:last-child { border-bottom: 0; }
 .cq-sources li.off > span, .cq-sources li.off label span { color: var(--fg-3); }
-.cq-sources label { display: flex; gap: 10px; align-items: center; min-width: 0; font-weight: 500; }
-.cq-sources label span, .cq-sources li > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cq-sources label { display: flex; gap: 10px; align-items: flex-start; min-width: 0; font-weight: 500; line-height: 1.45; }
+.cq-sources label input { margin-top: 3px; flex: none; }
+.cq-sources li > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.45; }
 .cq-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
 .cq-add input { flex: 0 1 320px; height: 30px; border: 1px solid var(--border); background: var(--bg); border-radius: 6px; padding: 0 10px; font-size: 0.875rem; color: var(--fg); }
 .cq-add button.tag { cursor: pointer; }
@@ -585,11 +586,22 @@ table.triples thead th { position: sticky; top: 0; }
 .cq-legend { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0 0 12px; font-size: 0.8125rem; color: var(--fg-2); max-width: none; }
 .cq-legend > span { display: inline-flex; align-items: center; gap: 8px; }
 .cq-list > li.off { opacity: 0.45; }
-.cq-q { display: flex; gap: 12px; align-items: flex-start; }
-.cq-q input { margin-top: 12px; width: 16px; height: 16px; flex: none; }
-.cq-q textarea { resize: vertical; line-height: 1.5; font-weight: 500; }
-.cq-ev { margin: 8px 0 0 28px; display: flex; flex-wrap: wrap; gap: 6px; max-width: none; }
-.cq-ev.text { display: block; }
+/* 질문 한 줄: 위에 질문, 오른쪽에 유형·근거 단계·우선순위, 아래에 근거. 좁은 화면에서는 근거 단계를 질문 바로 아래로 올린다. */
+.cq-list > li { grid-template-areas: 'q side' 'ev side'; padding: 18px 20px; }
+.cq-list > li > .cq-q { grid-area: q; }
+.cq-list > li > .side { grid-area: side; }
+.cq-list > li > .cq-evs { grid-area: ev; padding-left: 35px; min-width: 0; }
+.cq-q { display: flex; gap: 12px; align-items: flex-start; min-width: 0; }
+.cq-q input { margin-top: 8px; width: 16px; height: 16px; flex: none; }
+.cq .cq-q textarea { field-sizing: content; resize: none; overflow: hidden; border-color: transparent; background: transparent; margin: 0 0 0 -6px; padding: 3px 6px; font-size: 1.02rem; line-height: 1.6; font-weight: 500; color: var(--fg); word-break: keep-all; overflow-wrap: anywhere; }
+.cq .cq-q textarea:hover { border-color: var(--border); }
+.cq .cq-q textarea:focus { border-color: var(--border-2); background: var(--bg); outline: none; }
+.cq-hint { margin: 0 0 8px; max-width: none; }
+.cq-ev { margin: 10px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: none; line-height: 1.55; }
+.cq-ev-label { font-size: 0.75rem; color: var(--fg-3); margin-right: 2px; }
+.cq .tag { white-space: normal; max-width: 100%; overflow-wrap: anywhere; }
+.cq .side .tag, .cq-legend .tag { white-space: nowrap; flex: none; }
+.cq-ev.text { display: block; margin-top: 8px; }
 .cq-export { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
 .cq-export .small { margin-right: auto; }
 .cq-ask { margin-top: 36px; }
@@ -600,5 +612,7 @@ table.triples thead th { position: sticky; top: 0; }
   .cq-form { grid-template-columns: 1fr 1fr; }
   .cq-form .wide { grid-column: 1 / -1; }
   .cq-form .btn { grid-column: 1 / -1; justify-content: center; margin-top: 0; }
-  .cq-ev { margin-left: 0; }
+  .cq-list > li { grid-template-columns: 1fr; grid-template-areas: 'q' 'side' 'ev'; padding: 16px; }
+  .cq-list > li > .side { padding-left: 35px; justify-content: flex-start; gap: 6px; }
+  .cq-list > li > .cq-evs { padding-left: 0; }
 }

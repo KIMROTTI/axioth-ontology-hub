@@ -19,7 +19,7 @@ export type Source = { slug: string; name: string; prefix: string; version: stri
 export type Grounding = { sources: Source[]; concepts: Concept[]; byId: Map<string, Concept>; bySlug: Map<string, Source> };
 
 export const MAX_SOURCES = 40;
-export const PROMPT_VERSION = 'cq-2';
+export const PROMPT_VERSION = 'cq-3';
 // 어느 온톨로지에나 있는 주석용 속성은 분야의 관계가 아니므로 뺀다.
 const ANNOTATION = new Set(['name', 'label', 'description', 'definition', 'comment', 'synonym', 'identifier', 'id', 'value', 'title', 'note', 'type', 'format', 'relation', 'see also', 'editorial note', 'example', 'source', 'version', 'status', 'created', 'creator', 'date']);
 

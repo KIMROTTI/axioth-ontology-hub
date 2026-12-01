@@ -19,7 +19,7 @@ const SHEET_KEYS = ['purpose', 'caution', 'tierHead', 'tier_common', 'tier_some'
   'pr_must', 'pr_should', 'pr_could', 'sheetTitle', 'sheetBasis', 'sheetHow', 'sheetHowBody', 'sheetMissing', 'sheetSources', 'ask1', 'ask2', 'ask3', 'ask4', 'ask5'];
 const KEYS = ['language', 'purpose', 'purposePlaceholder', 'count', 'finding', 'change', 'changed', 'regenerateWith', 'reset', 'privacy', 'planTitle', 'planNote', 'keywords', 'open', 'add', 'addPlaceholder',
   'groundTitle', 'groundNote', 'groundClasses', 'groundProperties', 'genericNote', 'generate', 'generating', 'regenerate', 'regenerateNote', 'resultTitle', 'sortEvidence', 'caution',
-  'tier_common', 'tier_some', 'tier_none', 'tier_common_note', 'tier_some_note', 'tier_none_note', 'keep', 'together', 'inStandard', 'reused', 'kept', 'colQuestion', 'colPriority', 'pr_none', 'pr_must', 'pr_should', 'pr_could',
+  'tier_common', 'tier_some', 'tier_none', 'tier_common_note', 'tier_some_note', 'tier_none_note', 'keep', 'editHint', 'conceptsLabel', 'together', 'inStandard', 'reused', 'kept', 'colQuestion', 'colPriority', 'pr_none', 'pr_must', 'pr_should', 'pr_could',
   'more', 'moreType', 'moreAny', 'moreNote', 'mineTitle', 'mineNote', 'minePlaceholder', 'mineRead', 'mineEmpty', 'mineError', 'mineLack', 'mineHave',
   'exportPrint', 'exportTurtle', 'exportRecord', 'exportNote', 'askNote',
   'err_not_configured', 'err_rate_limited', 'err_upstream_limit', 'err_upstream_error', 'err_bad_output', 'err_purpose_too_short', 'err_no_sources', 'err_forbidden', 'err_expired'];

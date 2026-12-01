@@ -40,6 +40,21 @@ function namesIn(turtle: string): Set<string> {
   return out;
 }
 
+// 질문 문장. 평소에는 글처럼 보이고, 누르면 그 자리에서 고친다. 내용만큼 높이를 늘려 잘리지 않게 한다.
+function AutoText({ value, onChange, label, title }: { value: string; onChange: (v: string) => void; label: string; title: string }) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () => { el.style.height = 'auto'; el.style.height = `${el.scrollHeight + 2}px`; };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el.parentElement || el);
+    return () => ro.disconnect();
+  }, [value]);
+  return <textarea ref={ref} value={value} rows={1} onChange={(e) => onChange(e.target.value)} aria-label={label} title={title} spellCheck={false} />;
+}
+
 export default function CqBuilder({ locale, s, types, sheets }: Props) {
   const [lang, setLang] = useState(locale);
   const [purpose, setPurpose] = useState('');
@@ -306,6 +321,7 @@ ${kept.map((q, i) => `<tr><td class="n">${i + 1}</td><td>${esc(q.question)}</td>
               <label className="cq-check"><input type="checkbox" checked={byEvidence} onChange={(e) => setByEvidence(e.target.checked)} />{s.sortEvidence}</label>
             </div>
             <p className="cq-note">{s.caution}</p>
+            <p className="small muted cq-hint">{s.editHint}</p>
             <p className="legend cq-legend">
               <span><span className="tag ok">{s.tier_common}</span>{fill(s.tier_common_note, { count: last.wide, read })}</span>
               <span><span className="tag">{s.tier_some}</span>{s.tier_some_note}</span>
@@ -316,13 +332,22 @@ ${kept.map((q, i) => `<tr><td class="n">${i + 1}</td><td>${esc(q.question)}</td>
                 const lack = missing(q);
                 return (
                   <li key={q.n} className={q.keep ? undefined : 'off'}>
-                    <div>
-                      <div className="cq-q">
-                        <input type="checkbox" checked={q.keep} onChange={(e) => patch(q.n, { keep: e.target.checked })} aria-label={s.keep} />
-                        <textarea value={q.question} rows={2} onChange={(e) => patch(q.n, { question: e.target.value })} aria-label={s.colQuestion} />
-                      </div>
+                    <div className="cq-q">
+                      <input type="checkbox" checked={q.keep} onChange={(e) => patch(q.n, { keep: e.target.checked })} aria-label={s.keep} />
+                      <AutoText value={q.question} onChange={(v) => patch(q.n, { question: v })} label={s.colQuestion} title={s.editHint} />
+                    </div>
+                    <div className="side">
+                      <span className="tag">{types[q.type] || q.type}</span>
+                      <span className={`tag ${q.tier === 'common' ? 'ok' : q.tier === 'none' ? 'cand' : ''}`}>{s[`tier_${q.tier}`]}</span>
+                      <select className="cq-pr" value={q.priority} onChange={(e) => patch(q.n, { priority: e.target.value as Question['priority'] })} aria-label={s.colPriority}>
+                        <option value="">{s.pr_none}</option>
+                        {PRIORITIES.map((p) => <option key={p} value={p}>{s[`pr_${p}`]}</option>)}
+                      </select>
+                    </div>
+                    <div className="cq-evs">
                       {q.concepts.length > 0 && (
                         <p className="small muted cq-ev">
+                          <span className="cq-ev-label">{s.conceptsLabel}</span>
                           {q.concepts.map((c) => <span key={c.id} className={`tag${c.generic ? ' cand' : ''}`} lang="en" title={c.generic ? s.genericNote : c.signature || undefined}>{c.label}&nbsp;<span className="mono">{c.count}/{read}</span></span>)}
                         </p>
                       )}
@@ -342,14 +367,6 @@ ${kept.map((q, i) => `<tr><td class="n">${i + 1}</td><td>${esc(q.question)}</td>
                           {lack.length ? <>{fill(s.mineLack, { have: specific(q).length - lack.length, total: specific(q).length })} <span lang="en">{lack.map((c) => c.label).join(', ')}</span></> : s.mineHave}
                         </p>
                       )}
-                    </div>
-                    <div className="side">
-                      <span className="tag">{types[q.type] || q.type}</span>
-                      <span className={`tag ${q.tier === 'common' ? 'ok' : q.tier === 'none' ? 'cand' : ''}`}>{s[`tier_${q.tier}`]}</span>
-                      <select className="cq-pr" value={q.priority} onChange={(e) => patch(q.n, { priority: e.target.value as Question['priority'] })} aria-label={s.colPriority}>
-                        <option value="">{s.pr_none}</option>
-                        {PRIORITIES.map((p) => <option key={p} value={p}>{s[`pr_${p}`]}</option>)}
-                      </select>
                     </div>
                   </li>
                 );
