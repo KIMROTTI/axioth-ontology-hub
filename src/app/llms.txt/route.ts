@@ -20,6 +20,8 @@ How to read the data:
 - Names, definitions and descriptions belong to their publishers. Site-written summaries and lessons are marked as such.
 
 ## Main pages
+- [Why ontology](${u('/why')}): when an ontology is worth it compared with relational joins, vector search and larger models, and when it is not
+- [About](${u('/about')}): what this site does, where its data comes from, and what it does not do
 - [Ontology catalogue](${u('/ontologies')}): search by name, prefix, IRI or a description in English
 - [Map of ontologies](${u('/map')}): every ontology grouped by field, with keywords per field
 - [Lab](${u('/lab')}): analyse a Turtle file in the browser, query it with triple patterns, convert formats
