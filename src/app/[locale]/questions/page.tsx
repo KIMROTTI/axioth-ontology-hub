@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import CqBuilder from '@/components/CqBuilder';
 import { isFlagged } from '@/lib/catalog';
 import { CQ_TYPES } from '@/lib/cq';
@@ -12,7 +11,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) return {};
   const t = await getT(locale);
-  return pageMeta({ locale, path: '/lab/questions', title: t('cq.title'), description: t('cq.lede') });
+  return pageMeta({ locale, path: '/questions', title: t('cq.title'), description: t('cq.lede') });
 }
 
 const KEYS = ['field', 'purpose', 'purposePlaceholder', 'count', 'generate', 'generating', 'privacy', 'groundTitle', 'groundLoading', 'groundNote', 'groundClasses', 'groundProperties', 'resultTitle', 'sortEvidence', 'caution',
@@ -31,9 +30,8 @@ export default async function Questions({ params }: Props) {
   const types = Object.fromEntries(CQ_TYPES.map((k) => [k, t(`cq.type.${k}`)]));
   return (
     <div className="wrap">
-      <JsonLd data={breadcrumb([['Axioth Ontology Hub', `/${locale}`], [t('lab.title'), `/${locale}/lab`], [t('cq.title'), `/${locale}/lab/questions`]])} />
+      <JsonLd data={breadcrumb([['Axioth Ontology Hub', `/${locale}`], [t('cq.title'), `/${locale}/questions`]])} />
       <div className="page-head">
-        <p className="crumbs"><Link href={`/${locale}/lab`}>{t('lab.title')}</Link></p>
         <h1>{t('cq.title')}</h1>
         <p>{t('cq.lede')}</p>
       </div>

@@ -606,6 +606,7 @@ M.update({
  "learn.needs": ["Read first:", "请先阅读：", "先に読む：", "먼저 읽을 수업:"],
 })
 M.update({
+ "nav.questions": ["Questions", "能力问题", "質問づくり", "역량 질문"],
  "cq.title": ["Competency questions", "能力问题", "コンピテンシー質問", "역량 질문 만들기"],
  "cq.lede": ["Draft the questions your ontology must answer when no domain expert is at hand. Candidates are generated from what existing ontologies in the field define, and each one shows how many of them cover it.", "在找不到领域专家时，起草本体必须能回答的问题。候选问题依据该领域现有本体所定义的内容生成，并标明有多少个本体涵盖了它。", "分野の専門家がいないときに、オントロジーが答えるべき質問を下書きします。候補はその分野の既存オントロジーが定義している内容から生成し、いくつのオントロジーが扱っているかを示します。", "분야 전문가를 구하기 어려울 때, 온톨로지가 답해야 할 질문의 초안을 만듭니다. 후보는 그 분야의 기존 온톨로지가 정의한 내용에서 만들고, 질문마다 몇 개의 온톨로지가 그 내용을 다루는지 보여 줍니다."],
  "cq.link": ["No expert to ask? Draft competency questions from the ontologies in a field", "找不到专家？依据某一领域的本体起草能力问题", "専門家がいない場合は、分野のオントロジーからコンピテンシー質問を下書きできます", "물어볼 전문가가 없나요? 분야의 온톨로지에서 역량 질문 초안을 만들어 보세요"],

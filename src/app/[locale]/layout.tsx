@@ -39,7 +39,7 @@ export default async function LocaleLayout({ children, params }: Props) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const [t, cat] = await Promise.all([getT(locale), getCatalog()]);
-  const nav = [['map', 'nav.map'], ['lab', 'nav.lab'], ['examples', 'nav.examples'], ['learn', 'nav.learn']];
+  const nav = [['map', 'nav.map'], ['lab', 'nav.lab'], ['questions', 'nav.questions'], ['examples', 'nav.examples'], ['learn', 'nav.learn']];
   const catalogue = [
     { href: `/${locale}/ontologies`, label: t('nav.allOntologies'), note: t('nav.allOntologies.note') },
     { href: `/${locale}/publications`, label: t('nav.publications'), note: t('nav.publications.note') },
