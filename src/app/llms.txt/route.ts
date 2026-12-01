@@ -1,4 +1,5 @@
 import { LESSONS } from '../../../content/learn';
+import { PAGES } from '../../../content/pages';
 import { getCatalog } from '@/lib/catalog';
 import { CONTACT_EMAIL, REPO_URL, SITE_NAME, SITE_URL } from '@/lib/site';
 
@@ -30,6 +31,10 @@ How to read the data:
 - [Repositories](${u('/tools')})
 
 Each ontology has a page at ${SITE_URL}/en/ontologies/{slug}, for example [PROV-O](${u('/ontologies/prov-o')}), [Gene Ontology](${u('/ontologies/go')}) and [DCAT](${u('/ontologies/dcat')}).
+
+## Why ontology, in short
+Full page with figures and sources: ${u('/why')}
+${PAGES.why.en.blocks.flatMap((b) => ('qa' in b ? b.qa.items : [])).map((x) => `- Q: ${x.q}\n  A: ${x.a}`).join('\n')}
 
 ## Course: ontology concepts
 - [Glossary of ${65} terms](${u('/learn/glossary')})

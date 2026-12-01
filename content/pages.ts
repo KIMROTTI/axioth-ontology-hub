@@ -4,7 +4,7 @@
 import type { Locale } from '../src/lib/locales';
 
 export type PageBlock =
-  | { h: string }
+  | { h: string; id?: string }
   | { p: string }
   | { ul: string[] }
   | { key: string }
@@ -14,11 +14,13 @@ export type PageBlock =
   | { refs: { title: string; by: string; year: number; url: string }[] }
   | { figures: true }
   | { sources: true }
-  | { art: ArtName };
+  | { art: ArtName }
+  | { qa: { title: string; items: { q: string; a: string }[] } };
 
 export type ArtName = 'meaning' | 'mapping' | 'subclass' | 'vector' | 'bench' | 'pipeline' | 'quadrant';
 
-export type Page = { title: string; lede: string; description: string; blocks: PageBlock[] };
+// seoTitle: 검색 결과와 공유 카드에 쓰는 제목(h1은 title). published/updated: 구조화 데이터의 작성·수정일.
+export type Page = { title: string; seoTitle?: string; lede: string; description: string; published?: string; updated?: string; keywords?: string[]; blocks: PageBlock[] };
 
 export const PAGE_NAV: Record<Locale, { why: string; about: string }> = {
   en: { why: 'Why ontology', about: 'About' },
@@ -38,11 +40,21 @@ const REFS = [
 const WHY_KO: Page = {
   title: '왜 온톨로지인가',
   lede: '"RDB로 조인하면 되지 않나?" "벡터 DB나 더 좋은 모델이면 되지 않나?" 둘 다 맞을 때가 많습니다. 이 페이지는 언제 맞고 언제 모자라는지 나눠서 설명합니다.',
-  description: 'RDB 조인, 벡터 검색, 더 큰 언어 모델과 비교해 온톨로지가 언제 필요하고 언제 필요 없는지 설명합니다.',
+  seoTitle: '왜 온톨로지인가: RDB 조인, 벡터 DB, LLM과 무엇이 다른가',
+  description: 'RDB 조인이나 벡터 검색, 더 큰 LLM이면 충분하지 않을까? 온톨로지가 필요한 경우와 필요 없는 경우를 그림과 벤치마크(GPT-4 정답률 16.7% → 54.2%)로 설명합니다.',
+  published: '2026-12-01',
+  updated: '2026-12-01',
+  keywords: ['온톨로지', '지식 그래프', 'RDB', '벡터 DB', 'RAG', 'GraphRAG', 'LLM 정확도', '시맨틱 레이어'],
   blocks: [
     { key: '한 줄로: 온톨로지는 데이터의 뜻을 데이터 옆에 기계가 읽을 수 있게 적어 두는 방법입니다. 데이터를 만든 사람과 쓰는 사람이 다를 때, 그리고 답이 맞는지 확인해야 할 때 값을 합니다.' },
+    { qa: { title: '짧은 답', items: [
+      { q: 'RDB로 조인하면 되지 않나요?', a: '출처가 하나이고 한 팀이 스키마를 잘 안다면 RDB로 충분합니다. 출처가 여럿이 되면 어떤 열들이 같은 대상을 가리키는지가 스키마 밖(사람의 머릿속, 매핑 코드)에 있어 비용이 커집니다. 온톨로지는 그 뜻을 IRI와 subClassOf 같은 관계로 데이터 옆에 적어, 매핑 수를 줄이고 상위 개념으로 묻는 질의를 추론으로 풀게 합니다.' },
+      { q: '벡터 DB나 더 좋은 LLM이면 되지 않나요?', a: '비슷한 문서를 찾고 요약하는 데는 벡터 검색이 싸고 좋습니다. 하지만 개수 세기, 빠짐없는 목록, 여러 단계의 관계, 부정, 정확한 식별자를 묻는 질문은 비슷한 글 찾기로 풀리지 않습니다. 더 큰 모델도 우리 데이터를 모르고 답의 근거를 보여 주지 못합니다. 실무에서는 벡터 검색, 온톨로지, 언어 모델을 함께 씁니다.' },
+      { q: '온톨로지를 쓰면 LLM의 답이 얼마나 정확해지나요?', a: 'Sequeda 외(2023)의 벤치마크에서 GPT-4의 정답률은 SQL 스키마만 줬을 때 16.7%, 온톨로지로 기술한 지식 그래프에서는 54.2%였고, 온톨로지로 질의를 점검하고 고치게 하자 72.6%였습니다(Allemang, Sequeda 2024). 한 분야, 한 모델의 결과이고 저자가 관련 제품 회사 소속이므로, 정확한 배율보다 방향을 보여 주는 근거로 읽어야 합니다.' },
+      { q: '온톨로지가 필요 없는 경우는 언제인가요?', a: '데이터 출처가 하나이고 만든 팀만 쓰는 경우, 관련 문서를 찾는 정도의 질문인 경우, 답이 조금 틀려도 비용이 작은 경우, 용어의 뜻을 맞출 상대가 없는 경우에는 필요 없습니다.' },
+    ] } },
 
-    { h: '"RDB로 조인하면 되지 않나?"' },
+    { h: '"RDB로 조인하면 되지 않나?"', id: 'rdb' },
     { p: '맞습니다. 한 팀이 한 시스템을 만들고 그 팀이 스키마를 잘 안다면 RDB가 더 빠르고 싸고 익숙합니다. 온톨로지가 저장소나 조인을 대신하는 것도 아닙니다.' },
     { p: '문제는 조인의 전제입니다. 조인은 두 열이 같은 것을 가리킨다는 사실을 이미 알 때만 쓸 수 있습니다. 그런데 그 사실은 스키마에 적혀 있지 않습니다. 개발자의 머릿속, 위키 문서, 매핑 코드에 흩어져 있습니다. 출처가 하나일 때는 괜찮지만, 둘, 열, 백 개가 되면 이 숨은 지식이 비용의 대부분이 됩니다.' },
     { art: 'meaning' },
@@ -56,7 +68,7 @@ const WHY_KO: Page = {
     { art: 'subclass' },
     { p: '차이는 저장 방식이 아니라 뜻이 어디에 있느냐입니다. 실제로 많은 시스템은 데이터를 RDB에 둔 채 그 위에 온톨로지를 얹어 씁니다. 수천 개 연구실이 각자 다른 데이터베이스를 쓰면서도 [Gene Ontology](/examples#gene-ontology)의 같은 용어 덕분에 결과를 서로 합칠 수 있는 것이 대표적인 예입니다. 표를 그래프로 옮기는 방법은 [표에서 그래프로](/learn/tables-to-graphs) 수업에 있습니다.' },
 
-    { h: '"벡터 DB나 더 좋은 모델이면 되지 않나?"' },
+    { h: '"벡터 DB나 더 좋은 모델이면 되지 않나?"', id: 'vector' },
     { p: '이것도 상당 부분 맞습니다. 비슷한 문서를 찾아 요약하는 일은 벡터 검색이 싸고 잘합니다. 모델도 계속 좋아집니다.' },
     { p: '다만 벡터 검색은 "비슷한 글"을 찾는 도구입니다. 업무 질문의 상당수는 비슷한 글이 아니라 세고, 빠짐없이 모으고, 관계를 따라가는 계산을 요구합니다.' },
     { art: 'vector' },
@@ -68,16 +80,16 @@ const WHY_KO: Page = {
       ['정확한 식별자', '진단 코드 `I21.4`와 `I21.9`', '표기가 비슷하면 벡터도 비슷하다'],
     ] } },
     { p: '모델을 키워도 이 문제는 그대로 남습니다. 모델은 우리 회사 데이터를 학습하지 않았습니다. 데이터를 통째로 컨텍스트에 넣으면 길이와 비용의 한계가 있고, 넣더라도 수천 행을 정확히 세는 일은 여전히 틀리기 쉽습니다. 무엇보다 답이 왜 맞는지 근거를 보여 줄 수 없습니다. 모델이 좋아지면 질문을 질의로 바꾸는 일이 더 잘될 뿐, 데이터의 뜻을 정해 주지는 않습니다.' },
-    { h: '측정된 차이는 얼마나 되나' },
+    { h: '측정된 차이는 얼마나 되나', id: 'evidence' },
     { art: 'bench' },
     { p: 'Sequeda 외(2023)는 보험 업무 데이터베이스에 대한 질문으로 GPT-4를 시험했습니다. SQL 스키마만 주고 SQL을 쓰게 했을 때 정답률은 16.7%, 같은 데이터를 온톨로지로 기술한 지식 그래프에서 SPARQL을 쓰게 했을 때는 54.2%였습니다. 후속 연구(Allemang, Sequeda 2024)에서 생성된 질의를 온톨로지로 점검하고 고치게 하자 72.6%까지 올랐습니다.' },
     { note: '읽을 때 주의할 점: 한 분야, 한 모델(2023년의 GPT-4), 한 연구팀의 결과이고, 저자들은 지식 그래프 제품을 만드는 회사 소속입니다. 비교 대상도 벡터 검색이 아니라 SQL 생성입니다. 숫자 자체보다 "스키마에 뜻이 적혀 있을수록 모델이 덜 틀린다"는 방향을 보는 것이 맞습니다. 벡터 검색과의 비교로는 문서 전체를 묻는 질문에서 그래프 기반 방식이 더 포괄적인 답을 냈다는 GraphRAG 연구(Edge 외 2024)가 있는데, 이 역시 모델이 채점한 결과입니다.' },
 
-    { h: '그래서 "대신"이 아니라 "함께"' },
+    { h: '그래서 "대신"이 아니라 "함께"', id: 'together' },
     { art: 'pipeline' },
     { p: '각 단계를 어떻게 붙이는지는 [LLM과 지식 그래프](/learn/kg-and-llm) 수업에서 다룹니다.' },
 
-    { h: '온톨로지가 필요 없는 경우' },
+    { h: '온톨로지가 필요 없는 경우', id: 'when-not' },
     { ul: [
       '데이터 출처가 하나이고, 그 데이터를 만든 팀만 쓴다.',
       '질문이 "이 주제와 관련된 문서를 찾아 줘" 수준이다.',
@@ -87,7 +99,7 @@ const WHY_KO: Page = {
     { art: 'quadrant' },
     { p: '반대로 출처가 여럿이고, 데이터를 쓰는 사람이 만든 사람과 다르고, 답을 검증해야 한다면 온톨로지를 고려할 때입니다. 처음부터 모두 만들 필요도 없습니다. 이미 공개된 온톨로지를 가져다 쓰는 것이 출발점입니다.' },
 
-    { h: '다음으로' },
+    { h: '다음으로', id: 'next' },
     { go: [
       { href: '/examples', title: '실제 사례', note: '검색, 의료, 문화유산, 미디어에서 무엇을 만들었고 무엇이 달라졌나' },
       { href: '/learn/what-is-an-ontology', title: '온톨로지란', note: '입문 코스의 첫 수업' },
@@ -102,11 +114,21 @@ const WHY_KO: Page = {
 const WHY_EN: Page = {
   title: 'Why ontology',
   lede: '"Why not just join tables in a relational database?" "Why not a vector database, or a better model?" Both are often right. This page sets out when they are, and when they fall short.',
-  description: 'When an ontology is worth it compared with relational joins, vector search and larger language models, and when it is not.',
+  seoTitle: 'Why ontology? Joins vs vector databases vs LLMs',
+  description: 'Why not just join tables, use a vector database or a bigger LLM? When an ontology is worth it and when it is not, with figures and a benchmark (GPT-4 accuracy 16.7% → 54.2%).',
+  published: '2026-12-01',
+  updated: '2026-12-01',
+  keywords: ['ontology', 'knowledge graph', 'relational database', 'vector database', 'RAG', 'GraphRAG', 'LLM accuracy', 'semantic layer'],
   blocks: [
     { key: 'In one line: an ontology writes down what the data means, next to the data, in a form machines can read. It pays off when the people who use the data are not the people who made it, and when answers have to be checked.' },
+    { qa: { title: 'Short answers', items: [
+      { q: 'Why not just join tables in a relational database?', a: 'If there is one source and one team knows its schema, a relational database is enough. With many sources, the knowledge of which columns refer to the same thing lives outside the schema, in people and mapping code, and that becomes the main cost. An ontology states that meaning next to the data with IRIs and relations such as subClassOf, which cuts the number of mappings and lets a reasoner answer queries asked at a broader concept.' },
+      { q: 'Why not a vector database or a better LLM?', a: 'Vector search is cheap and good at finding and summarising similar documents. But questions that count, list everything, follow several hops, ask about absence or need exact identifiers are not solved by finding similar text. A bigger model does not know your data and cannot show why its answer holds. In practice vector search, an ontology and a language model are used together.' },
+      { q: 'How much more accurate are LLM answers with an ontology?', a: 'In the benchmark by Sequeda et al. (2023), GPT-4 answered 16.7% of questions correctly from the SQL schema alone and 54.2% over a knowledge graph described by an ontology; checking and repairing queries against the ontology raised this to 72.6% (Allemang and Sequeda, 2024). It is one domain and one model, by authors who sell knowledge graph software, so read it as evidence of direction rather than an exact ratio.' },
+      { q: 'When do you not need an ontology?', a: 'You do not need one when there is a single data source used only by the team that made it, when questions are of the "find related documents" kind, when a slightly wrong answer costs little, or when there is no one whose terms you need to agree with.' },
+    ] } },
 
-    { h: '"Why not just join tables?"' },
+    { h: '"Why not just join tables?"', id: 'rdb' },
     { p: 'Often you should. When one team builds one system and knows its schema, a relational database is faster, cheaper and more familiar. An ontology does not replace storage or joins either.' },
     { p: 'The catch is what a join assumes. You can only join two columns once you already know they refer to the same thing, and that knowledge is not in the schema. It lives in developers\' heads, wiki pages and mapping code. With one source that is fine. With two, ten or a hundred, that hidden knowledge becomes most of the cost.' },
     { art: 'meaning' },
@@ -120,7 +142,7 @@ const WHY_EN: Page = {
     { art: 'subclass' },
     { p: 'The difference is not how data is stored but where its meaning lives. Many systems keep their data in a relational database and lay an ontology over it. Thousands of labs run different databases and can still combine results because they use the same [Gene Ontology](/examples#gene-ontology) terms. How to turn tables into a graph is covered in [From tables to graphs](/learn/tables-to-graphs).' },
 
-    { h: '"Why not a vector database, or a better model?"' },
+    { h: '"Why not a vector database, or a better model?"', id: 'vector' },
     { p: 'Also largely right. Finding and summarising similar documents is what vector search does cheaply and well. Models keep getting better too.' },
     { p: 'But vector search finds similar text. Many business questions do not ask for similar text: they ask you to count, to collect everything, or to follow relations.' },
     { art: 'vector' },
@@ -132,16 +154,16 @@ const WHY_EN: Page = {
       ['Exact identifiers', 'Diagnosis codes `I21.4` and `I21.9`', 'Similar spelling gives similar vectors'],
     ] } },
     { p: 'A bigger model does not remove these problems. It has not been trained on your data. Putting all of it in the context runs into length and cost, and even then counting thousands of rows exactly is error-prone. Above all, it cannot show why an answer is right. A better model gets better at turning a question into a query; it does not decide what your data means.' },
-    { h: 'How big is the measured difference?' },
+    { h: 'How big is the measured difference?', id: 'evidence' },
     { art: 'bench' },
     { p: 'Sequeda et al. (2023) tested GPT-4 on questions over an insurance database. Given only the SQL schema and asked to write SQL, it answered 16.7% correctly. Asked to write SPARQL over a knowledge graph of the same data described by an ontology, it answered 54.2% correctly. In a follow-up (Allemang and Sequeda, 2024), checking the generated queries against the ontology and having the model repair them raised this to 72.6%.' },
     { note: 'Read with care: one domain, one model (GPT-4 as of 2023), one research group, and the authors work for a company that sells knowledge graph software. The comparison is with SQL generation, not with vector search. Take the direction rather than the numbers: the more meaning the schema states, the less the model gets wrong. For a comparison with vector search, the GraphRAG study (Edge et al., 2024) found graph-based answers more comprehensive for questions about a whole document collection, again as judged by a model.' },
 
-    { h: 'So: together, not instead' },
+    { h: 'So: together, not instead', id: 'together' },
     { art: 'pipeline' },
     { p: 'How to connect the steps is covered in [LLMs and knowledge graphs](/learn/kg-and-llm).' },
 
-    { h: 'When you do not need one' },
+    { h: 'When you do not need one', id: 'when-not' },
     { ul: [
       'There is one data source, and only the team that made it uses it.',
       'Your questions are of the "find documents about this" kind.',
@@ -151,7 +173,7 @@ const WHY_EN: Page = {
     { art: 'quadrant' },
     { p: 'If instead there are many sources, the people using the data are not the people who made it, and answers must be verifiable, it is time to consider an ontology. You do not have to build it all: reusing published ontologies is the place to start.' },
 
-    { h: 'Where to next' },
+    { h: 'Where to next', id: 'next' },
     { go: [
       { href: '/examples', title: 'Real cases', note: 'What was built in search, medicine, cultural heritage and media, and what changed' },
       { href: '/learn/what-is-an-ontology', title: 'What is an ontology', note: 'The first lesson of the course' },
@@ -165,12 +187,22 @@ const WHY_EN: Page = {
 
 const WHY_JA: Page = {
   title: 'なぜオントロジーか',
-  lede: '「RDB で JOIN すればいいのでは?」「ベクトル DB や、もっと良いモデルを使えばいいのでは?」どちらも正しいことが多いです。このページでは、どんなときに正しく、どんなときに足りないのかを分けて説明します。',
-  description: 'RDB の JOIN、ベクトル検索、より大きな言語モデルと比べて、オントロジーが必要なとき、不要なときを説明します。',
+  lede: '「RDB で JOIN すればいいのでは？」「ベクトル DB や、もっと良いモデルを使えばいいのでは？」どちらも正しいことが多いです。このページでは、どんなときに正しく、どんなときに足りないのかを分けて説明します。',
+  seoTitle: 'なぜオントロジーか：RDB の JOIN、ベクトル DB、LLM と何が違うのか',
+  description: 'RDB の JOIN やベクトル検索、より大きな LLM で十分では？オントロジーが必要な場合と不要な場合を、図とベンチマーク（GPT-4 の正答率 16.7% → 54.2%）で説明します。',
+  published: '2026-12-01',
+  updated: '2026-12-01',
+  keywords: ['オントロジー', 'ナレッジグラフ', 'RDB', 'ベクトル DB', 'RAG', 'GraphRAG', 'LLM の精度'],
   blocks: [
     { key: 'ひとことで言えば、オントロジーはデータの意味を、データのそばに、機械が読める形で書いておく方法です。データを作った人と使う人が違うとき、そして答えが正しいか確かめる必要があるときに効きます。' },
+    { qa: { title: '要点', items: [
+      { q: 'RDB で JOIN すればいいのでは？', a: 'データ源がひとつで、一つのチームがスキーマをよく知っているなら RDB で十分です。データ源が増えると、どの列が同じものを指すかという知識がスキーマの外（人の頭やマッピングのコード）にあり、それがコストの大半になります。オントロジーはその意味を IRI や subClassOf などの関係でデータのそばに書き、マッピングの数を減らし、上位概念での問い合わせを推論で解けるようにします。' },
+      { q: 'ベクトル DB や、もっと良い LLM でいいのでは？', a: '似た文書を探して要約するなら、ベクトル検索が安くて優秀です。しかし、件数、漏れのない一覧、複数段の関係、否定、正確な識別子を問う質問は、似た文章を探しても解けません。大きなモデルも自社のデータを知らず、答えの根拠を示せません。実務では、ベクトル検索、オントロジー、言語モデルを一緒に使います。' },
+      { q: 'オントロジーを使うと LLM の答えはどれくらい正確になるのか？', a: 'Sequeda ら（2023）のベンチマークでは、GPT-4 の正答率は SQL スキーマだけのとき 16.7%、オントロジーで記述したナレッジグラフでは 54.2% で、オントロジーでクエリを点検・修正させると 72.6% になりました（Allemang、Sequeda 2024）。ひとつの分野、ひとつのモデルの結果で、著者は関連製品の会社に所属しているため、正確な倍率ではなく方向を示す根拠として読むべきです。' },
+      { q: 'オントロジーが要らないのはどんなときか？', a: 'データ源がひとつで作ったチームだけが使う場合、関連文書を探す程度の質問の場合、答えが少し間違っても損失が小さい場合、用語の意味を合わせる相手がいない場合には不要です。' },
+    ] } },
 
-    { h: '「RDB で JOIN すればいいのでは?」' },
+    { h: '「RDB で JOIN すればいいのでは？」', id: 'rdb' },
     { p: 'その通りです。ひとつのチームがひとつのシステムを作り、スキーマをよく知っているなら、RDB のほうが速く、安く、慣れています。オントロジーが保存先や JOIN を置き換えるわけでもありません。' },
     { p: '問題は JOIN の前提です。JOIN は、二つの列が同じものを指すとすでに知っているときにしか書けません。その知識はスキーマには書かれておらず、開発者の頭の中、Wiki、マッピングのコードに散らばっています。出典がひとつなら問題ありませんが、二つ、十、百と増えると、この隠れた知識がコストの大半になります。' },
     { art: 'meaning' },
@@ -184,7 +216,7 @@ const WHY_JA: Page = {
     { art: 'subclass' },
     { p: '違いは保存の仕方ではなく、意味がどこにあるかです。実際、多くのシステムはデータを RDB に置いたまま、その上にオントロジーを重ねて使っています。何千もの研究室が別々のデータベースを使いながら、[Gene Ontology](/examples#gene-ontology) の同じ用語のおかげで結果を合わせられるのが代表的な例です。表をグラフに移す方法は[表からグラフへ](/learn/tables-to-graphs)で扱います。' },
 
-    { h: '「ベクトル DB や、もっと良いモデルでいいのでは?」' },
+    { h: '「ベクトル DB や、もっと良いモデルでいいのでは？」', id: 'vector' },
     { p: 'これもかなりの部分で正しいです。似た文書を探して要約するのは、ベクトル検索が安くうまくこなします。モデルも良くなり続けています。' },
     { p: 'ただし、ベクトル検索は「似た文章」を探す道具です。業務の質問の多くは似た文章ではなく、数える、漏れなく集める、関係をたどるといった計算を求めます。' },
     { art: 'vector' },
@@ -196,16 +228,16 @@ const WHY_JA: Page = {
       ['正確な識別子', '診断コード `I21.4` と `I21.9`', '表記が似ていればベクトルも似る'],
     ] } },
     { p: 'モデルを大きくしても、この問題は残ります。モデルは自社のデータを学習していません。データを丸ごとコンテキストに入れれば長さと費用の限界があり、入れても何千行を正確に数えるのは依然として間違えやすい作業です。何より、答えがなぜ正しいのか根拠を示せません。モデルが良くなれば質問をクエリに変えるのがうまくなるだけで、データの意味を決めてはくれません。' },
-    { h: '測定された差はどれくらいか' },
+    { h: '測定された差はどれくらいか', id: 'evidence' },
     { art: 'bench' },
     { p: 'Sequeda ら（2023）は、保険業務のデータベースに対する質問で GPT-4 を試しました。SQL スキーマだけを渡して SQL を書かせると正答率は 16.7%、同じデータをオントロジーで記述したナレッジグラフに SPARQL を書かせると 54.2% でした。続く研究（Allemang、Sequeda 2024）では、生成したクエリをオントロジーで点検して直させることで 72.6% まで上がりました。' },
     { note: '読むときの注意：ひとつの分野、ひとつのモデル（2023 年の GPT-4）、ひとつの研究チームの結果で、著者はナレッジグラフ製品を作る会社に所属しています。比較対象もベクトル検索ではなく SQL 生成です。数字そのものより、「スキーマに意味が書かれているほどモデルは間違えにくい」という方向を見るのが妥当です。ベクトル検索との比較では、文書全体を問う質問でグラフに基づく方法がより網羅的な答えを出したという GraphRAG の研究（Edge ら 2024）がありますが、これもモデルが採点した結果です。' },
 
-    { h: 'だから「代わりに」ではなく「一緒に」' },
+    { h: 'だから「代わりに」ではなく「一緒に」', id: 'together' },
     { art: 'pipeline' },
     { p: '各段階のつなぎ方は[LLM とナレッジグラフ](/learn/kg-and-llm)で扱います。' },
 
-    { h: 'オントロジーが要らない場合' },
+    { h: 'オントロジーが要らない場合', id: 'when-not' },
     { ul: [
       'データ源がひとつで、作ったチームだけが使う。',
       '質問が「このテーマに関する文書を探して」程度である。',
@@ -215,7 +247,7 @@ const WHY_JA: Page = {
     { art: 'quadrant' },
     { p: '逆に、データ源が複数あり、使う人と作った人が違い、答えを検証しなければならないなら、オントロジーを検討するときです。すべてを一から作る必要もありません。公開済みのオントロジーを再利用するのが出発点です。' },
 
-    { h: '次に読む' },
+    { h: '次に読む', id: 'next' },
     { go: [
       { href: '/examples', title: '実際の事例', note: '検索、医療、文化遺産、メディアで何を作り、何が変わったか' },
       { href: '/learn/what-is-an-ontology', title: 'オントロジーとは', note: '入門コースの最初の授業' },
@@ -229,12 +261,22 @@ const WHY_JA: Page = {
 
 const WHY_ZH: Page = {
   title: '为什么用本体',
-  lede: '“用关系数据库做连接（JOIN）不就行了?”“用向量数据库或更好的模型不就行了?”这两种说法往往都对。本页分开说明它们什么时候对、什么时候不够。',
-  description: '与关系数据库连接、向量检索和更大的语言模型相比，说明什么时候需要本体、什么时候不需要。',
+  lede: '“用关系数据库做连接（JOIN）不就行了？”“用向量数据库或更好的模型不就行了？”这两种说法往往都对。本页分开说明它们什么时候对、什么时候不够。',
+  seoTitle: '为什么用本体：与关系数据库连接、向量数据库和 LLM 有何不同',
+  description: '用关系数据库连接、向量检索或更大的 LLM 还不够吗？用图示和基准测试（GPT-4 正确率 16.7% → 54.2%）说明什么时候需要本体、什么时候不需要。',
+  published: '2026-12-01',
+  updated: '2026-12-01',
+  keywords: ['本体', '知识图谱', '关系数据库', '向量数据库', 'RAG', 'GraphRAG', 'LLM 准确率'],
   blocks: [
     { key: '一句话：本体是把数据的含义，以机器可读的形式写在数据旁边的方法。当使用数据的人不是制作数据的人，并且答案需要核实时，它才显出价值。' },
+    { qa: { title: '简要回答', items: [
+      { q: '用关系数据库做连接不就行了？', a: '如果只有一个数据源，且一个团队熟悉其模式，关系数据库就够了。数据源一多，哪些列指向同一事物的知识就存在于模式之外（人的脑子里、映射代码中），并成为主要成本。本体用 IRI 和 subClassOf 等关系把这些含义写在数据旁边，从而减少映射数量，并让推理机解决按上位概念提出的查询。' },
+      { q: '用向量数据库或更好的 LLM 不就行了？', a: '查找并总结相似文档，向量检索既便宜又好用。但涉及计数、完整列表、多跳关系、否定或精确标识符的问题，靠查找相似文字解决不了。更大的模型也不了解你的数据，无法说明答案的依据。实践中，向量检索、本体和语言模型是一起使用的。' },
+      { q: '使用本体后，LLM 的答案能准确多少？', a: '在 Sequeda 等（2023）的基准测试中，GPT-4 只用 SQL 模式时正确率为 16.7%，在用本体描述的知识图谱上为 54.2%；依据本体检查并修正查询后升至 72.6%（Allemang、Sequeda 2024）。这是一个领域、一个模型的结果，作者任职于相关产品公司，因此应把它看作方向上的证据，而不是精确的倍数。' },
+      { q: '什么时候不需要本体？', a: '只有一个数据源且只有制作它的团队在用、问题只是查找相关文档、答案稍有错误代价也很小、或者没有需要对齐术语含义的对象时，就不需要本体。' },
+    ] } },
 
-    { h: '“用关系数据库连接不就行了?”' },
+    { h: '“用关系数据库连接不就行了？”', id: 'rdb' },
     { p: '没错。如果一个团队做一个系统，并且熟悉自己的模式（schema），关系数据库更快、更便宜、也更熟悉。本体也不会取代存储或连接。' },
     { p: '问题在于连接的前提。只有事先知道两列指向同一事物，才能写出连接。而这一知识并不写在模式里，而是散落在开发者的脑子里、Wiki 页面和映射代码中。数据源只有一个时没问题；变成两个、十个、一百个时，这些隐藏的知识就成了成本的大头。' },
     { art: 'meaning' },
@@ -248,7 +290,7 @@ const WHY_ZH: Page = {
     { art: 'subclass' },
     { p: '区别不在于怎么存储，而在于含义放在哪里。实际上，很多系统把数据留在关系数据库中，再在上面叠加本体。成千上万个实验室使用各自不同的数据库，却能借助 [Gene Ontology](/examples#gene-ontology) 的同一套术语合并结果，就是典型例子。如何把表转成图，见[从表到图](/learn/tables-to-graphs)一课。' },
 
-    { h: '“用向量数据库或更好的模型不就行了?”' },
+    { h: '“用向量数据库或更好的模型不就行了？”', id: 'vector' },
     { p: '这在很大程度上也对。查找并总结相似文档，向量检索又便宜又好用。模型也在不断变好。' },
     { p: '但向量检索找的是“相似的文字”。很多业务问题要的不是相似的文字，而是计数、完整收集、沿关系追踪这类计算。' },
     { art: 'vector' },
@@ -260,16 +302,16 @@ const WHY_ZH: Page = {
       ['精确标识符', '诊断编码 `I21.4` 与 `I21.9`', '写法相近，向量也相近'],
     ] } },
     { p: '模型再大，这些问题依然存在。模型没有学过你们公司的数据。把数据全部放进上下文，会受长度和费用限制；即使放进去，准确数清几千行依然容易出错。最重要的是，它无法说明答案为什么正确。更好的模型只会更善于把问题转成查询，并不会替你决定数据的含义。' },
-    { h: '实测差距有多大' },
+    { h: '实测差距有多大', id: 'evidence' },
     { art: 'bench' },
     { p: 'Sequeda 等（2023）用保险业务数据库上的问题测试了 GPT-4。只给 SQL 模式并让它写 SQL 时，正确率为 16.7%；让它在用本体描述同一数据的知识图谱上写 SPARQL 时，正确率为 54.2%。后续研究（Allemang、Sequeda 2024）让模型依据本体检查并修正生成的查询，正确率升至 72.6%。' },
     { note: '阅读时请注意：这是一个领域、一个模型（2023 年的 GPT-4）、一个研究团队的结果，作者任职于销售知识图谱产品的公司。比较对象也是 SQL 生成，而不是向量检索。与其看具体数字，不如看方向：模式中写明的含义越多，模型出错越少。至于与向量检索的比较，GraphRAG 研究（Edge 等 2024）发现，对于涉及整个文档集合的问题，基于图的方法给出的答案更全面，但这同样是由模型评分的结果。' },
 
-    { h: '所以是“一起用”，而不是“取而代之”' },
+    { h: '所以是“一起用”，而不是“取而代之”', id: 'together' },
     { art: 'pipeline' },
     { p: '各步骤如何衔接，见[LLM 与知识图谱](/learn/kg-and-llm)一课。' },
 
-    { h: '不需要本体的情况' },
+    { h: '不需要本体的情况', id: 'when-not' },
     { ul: [
       '只有一个数据源，而且只有制作它的团队在用。',
       '问题停留在“帮我找和这个主题相关的文档”。',
@@ -279,7 +321,7 @@ const WHY_ZH: Page = {
     { art: 'quadrant' },
     { p: '反过来，如果数据源有多个、使用数据的人不是制作数据的人、答案需要可核实，那就是考虑本体的时候了。也不必从零做起：复用已公开的本体就是起点。' },
 
-    { h: '接下来' },
+    { h: '接下来', id: 'next' },
     { go: [
       { href: '/examples', title: '真实案例', note: '在搜索、医疗、文化遗产、媒体领域做了什么，带来了什么变化' },
       { href: '/learn/what-is-an-ontology', title: '什么是本体', note: '入门课程的第一课' },
@@ -296,7 +338,8 @@ const WHY_ZH: Page = {
 const ABOUT_KO: Page = {
   title: '소개',
   lede: 'Axioth Ontology Hub는 공개 온톨로지를 찾고, 서로 어떻게 이어지는지 보고, 무슨 뜻인지 읽고, 내 온톨로지를 시작하도록 돕는 사이트입니다.',
-  description: 'Axioth Ontology Hub가 무엇을 하는 곳인지, 데이터는 어디서 오는지, 무엇을 하지 않는지 설명합니다.',
+  seoTitle: 'Axioth Ontology Hub 소개: 공개 온톨로지 카탈로그와 학습 사이트',
+  description: '공개 온톨로지 약 2,600개를 논문·표준·저장소와 연결해 찾고, 관계를 보고, 구조를 읽고, 역량 질문으로 설계를 시작하도록 돕는 무료 오픈소스 사이트입니다. 데이터 출처와 개인정보 처리 방식도 설명합니다.',
   blocks: [
     { key: '온톨로지는 어떤 분야의 개념과 그 관계를 기계가 읽을 수 있게 적은 것입니다. 이미 수천 개가 공개되어 있지만 여러 레지스트리에 흩어져 있고, 파일을 열어 보기 전에는 무엇이 들어 있는지 알기 어렵습니다. 이 사이트는 그것을 한곳에 모아 읽을 수 있게 만듭니다.' },
     { p: '온톨로지가 왜 필요한지부터 궁금하다면 [왜 온톨로지인가](/why)를 먼저 읽어 보세요.' },
@@ -335,7 +378,8 @@ const ABOUT_KO: Page = {
 const ABOUT_EN: Page = {
   title: 'About',
   lede: 'Axioth Ontology Hub helps you find public ontologies, see how they connect, read what they mean, and start your own.',
-  description: 'What Axioth Ontology Hub does, where its data comes from, and what it does not do.',
+  seoTitle: 'About Axioth Ontology Hub: a catalogue and course for public ontologies',
+  description: 'A free, open-source site that links about 2,600 public ontologies to their papers, standards and repositories, so you can find them, see relations, read their structure and start a design. Where the data comes from and how your input is handled.',
   blocks: [
     { key: 'An ontology writes down the concepts of a field and how they relate, in a form machines can read. Thousands are already published, but they are scattered across registries, and you rarely know what is inside one until you open its file. This site gathers them in one place and makes them readable.' },
     { p: 'If you first want to know why ontologies are worth it, start with [Why ontology](/why).' },
@@ -374,7 +418,8 @@ const ABOUT_EN: Page = {
 const ABOUT_JA: Page = {
   title: 'このサイトについて',
   lede: 'Axioth Ontology Hub は、公開オントロジーを探し、つながりを見て、意味を読み、自分のオントロジーを始めるためのサイトです。',
-  description: 'Axioth Ontology Hub が何をするサイトか、データはどこから来るのか、何をしないのかを説明します。',
+  seoTitle: 'Axioth Ontology Hub について：公開オントロジーのカタログと学習サイト',
+  description: '約 2,600 の公開オントロジーを論文・標準・リポジトリと結び付け、探す、関係を見る、構造を読む、設計を始めるを支援する無料のオープンソースサイトです。データの出どころと入力の扱いも説明します。',
   blocks: [
     { key: 'オントロジーは、ある分野の概念とその関係を機械が読める形で書いたものです。すでに何千も公開されていますが、複数のレジストリに散らばっており、ファイルを開くまで中身が分かりにくいのが現状です。このサイトはそれを一か所に集め、読めるようにします。' },
     { p: 'そもそもなぜオントロジーが必要なのか知りたい方は、まず[なぜオントロジーか](/why)をお読みください。' },
@@ -413,7 +458,8 @@ const ABOUT_JA: Page = {
 const ABOUT_ZH: Page = {
   title: '关于',
   lede: 'Axioth Ontology Hub 帮助你查找公开本体、查看它们之间的联系、读懂其含义，并开始构建自己的本体。',
-  description: '介绍 Axioth Ontology Hub 做什么、数据从哪里来，以及它不做什么。',
+  seoTitle: '关于 Axioth Ontology Hub：公开本体目录与学习网站',
+  description: '免费开源网站，把约 2,600 个公开本体与论文、标准和代码仓库关联起来，帮助你查找、查看关系、读懂结构并开始设计。并说明数据来源和输入内容的处理方式。',
   blocks: [
     { key: '本体以机器可读的形式写下某个领域的概念及其关系。已公开的本体有数千个，但分散在不同的注册库中，不打开文件就很难知道里面有什么。本站把它们汇集到一处，让它们可以被读懂。' },
     { p: '如果你想先了解为什么需要本体，请先读[为什么用本体](/why)。' },

@@ -7,6 +7,7 @@ import { abs, breadcrumb, JsonLd, pageMeta, PUBLISHER, WRITTEN_LOCALES } from '@
 import { LOCALE_NAMES } from '@/lib/locales';
 import { pageContext } from '@/lib/view';
 import { READING } from '../../../../content/reading';
+import { PAGE_NAV } from '../../../../content/pages';
 
 type Props = { params: Promise<{ locale: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -27,7 +28,7 @@ export default async function Learn({ params }: Props) {
         hasPart: LESSONS[lang].map((l, i) => ({ '@type': 'LearningResource', position: i + 1, name: l.title, description: l.summary, url: abs(`/${lang}/learn/${l.slug}`) })),
       }} />
       <JsonLd data={breadcrumb([['Axioth Ontology Hub', `/${locale}`], [t('learn.title'), `/${locale}/learn`]])} />
-      <div className="page-head"><h1>{t('learn.title')}</h1><p>{t('learn.lede')}</p></div>
+      <div className="page-head"><h1>{t('learn.title')}</h1><p>{t('learn.lede')}</p><p className="small" style={{ marginTop: 8 }}><Link href={`/${locale}/why`}>{PAGE_NAV[locale].why} →</Link></p></div>
       {locale !== lang && <p className="notice">{t('translation.fallback', { language: LOCALE_NAMES[lang] })}</p>}
       <p className="gloss-strip">
         <span><strong>{t('glossary.title')}</strong> · {t('glossary.terms', { count: termCount })}</span>

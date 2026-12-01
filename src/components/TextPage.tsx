@@ -5,8 +5,8 @@ import { ART_TEXT, PAGES, type PageBlock } from '../../content/pages';
 import WhyArt from '@/components/WhyArt';
 import { ONTO_RELATIONS } from '@/lib/catalog';
 import { formatDate, isLocale } from '@/lib/i18n';
-import type { Locale } from '@/lib/locales';
-import { abs, breadcrumb, JsonLd, pageMeta, PUBLISHER } from '@/lib/site';
+import { LOCALES, type Locale } from '@/lib/locales';
+import { abs, breadcrumb, JsonLd, pageMeta, PUBLISHER, REPO_URL, SITE_NAME } from '@/lib/site';
 import { pageContext } from '@/lib/view';
 
 // "왜 온톨로지인가"와 "소개"처럼 글이 중심인 화면. 글은 content/pages.ts에 있다.
@@ -29,7 +29,7 @@ export async function textPageMeta(name: Name, params: Params): Promise<Metadata
   const { locale } = await params;
   if (!isLocale(locale)) return {};
   const p = PAGES[name][locale];
-  return pageMeta({ locale, path: `/${name}`, title: p.title, description: p.description, type: name === 'why' ? 'article' : 'website' });
+  return pageMeta({ locale, path: `/${name}`, title: p.seoTitle || p.title, description: p.description, type: name === 'why' ? 'article' : 'website' });
 }
 
 export async function TextPage({ name, params }: { name: Name; params: Params }) {
@@ -39,7 +39,21 @@ export async function TextPage({ name, params }: { name: Name; params: Params })
   const n = (v: number) => v.toLocaleString(locale);
   const render = (b: PageBlock, i: number) => {
     if ('art' in b) return <WhyArt key={i} name={b.art} t={ART_TEXT[locale]} />;
-    if ('h' in b) return <h2 key={i}>{b.h}</h2>;
+    if ('h' in b) return <h2 key={i} id={b.id}>{b.h}</h2>;
+    // 질문별 짧은 답. 같은 내용을 FAQPage 구조화 데이터로도 낸다(화면에 보이는 글과 같아야 한다).
+    if ('qa' in b) return (
+      <section key={i} id="short-answers" aria-labelledby="short-answers-h">
+        <h2 id="short-answers-h">{b.qa.title}</h2>
+        <dl style={{ margin: '12px 0 0', display: 'grid', gap: 16 }}>
+          {b.qa.items.map((x, j) => (
+            <div key={j} style={{ borderLeft: '3px solid var(--border-2)', paddingLeft: 14 }}>
+              <dt style={{ fontWeight: 600 }}>{x.q}</dt>
+              <dd style={{ margin: '4px 0 0', color: 'var(--fg-2)', lineHeight: 1.7 }}>{x.a}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    );
     if ('p' in b) return <p key={i}>{inline(b.p.replace('{date}', date), locale)}</p>;
     if ('key' in b) return <p key={i} className="key">{inline(b.key, locale)}</p>;
     if ('note' in b) return <p key={i} className="notice">{inline(b.note, locale)}</p>;
@@ -66,20 +80,42 @@ export async function TextPage({ name, params }: { name: Name; params: Params })
     if ('sources' in b) return <ul key={i}>{cat.sources.filter((s) => s.url).map((s) => <li key={s.id}><a href={s.url!} rel="noopener noreferrer">{s.label}</a></li>)}</ul>;
     if ('refs' in b) return (
       <section key={i}>
-        <h2>{REFS_LABEL[locale]}</h2>
+        <h2 id="references">{REFS_LABEL[locale]}</h2>
         <ul>{b.refs.map((r) => <li key={r.url} lang="en">{r.by} ({r.year}). <a href={r.url} rel="noopener noreferrer">{r.title}</a></li>)}</ul>
       </section>
     );
     return null;
   };
   const refs = page.blocks.flatMap((b) => ('refs' in b ? b.refs : []));
+  const qa = page.blocks.flatMap((b) => ('qa' in b ? b.qa.items : []));
+  const url = abs(`/${locale}/${name}`);
+  const site = { '@type': 'WebSite', name: SITE_NAME, url: abs(`/${locale}`) };
+  const about = [
+    { '@type': 'Thing', name: 'Ontology (information science)', sameAs: 'https://en.wikipedia.org/wiki/Ontology_(information_science)' },
+    { '@type': 'Thing', name: 'Knowledge graph', sameAs: 'https://en.wikipedia.org/wiki/Knowledge_graph' },
+  ];
+  const ld = name === 'why'
+    ? [{
+        '@context': 'https://schema.org', '@type': 'Article', '@id': `${url}#article`, headline: page.seoTitle || page.title, name: page.title, alternativeHeadline: page.title,
+        description: page.description, inLanguage: locale, url, mainEntityOfPage: url, image: abs(`/${locale}/opengraph-image`),
+        datePublished: page.published, dateModified: page.updated, author: PUBLISHER, publisher: PUBLISHER, isPartOf: site,
+        keywords: page.keywords?.join(', '), about,
+        citation: refs.map((r) => ({ '@type': 'ScholarlyArticle', name: r.title, author: r.by, datePublished: String(r.year), url: r.url })),
+      }, ...(qa.length ? [{
+        '@context': 'https://schema.org', '@type': 'FAQPage', '@id': `${url}#faq`, inLanguage: locale, url,
+        mainEntity: qa.map((x) => ({ '@type': 'Question', name: x.q, acceptedAnswer: { '@type': 'Answer', text: x.a } })),
+      }] : [])]
+    : [{
+        '@context': 'https://schema.org', '@type': 'AboutPage', '@id': `${url}#about`, name: page.seoTitle || page.title, description: page.description, inLanguage: locale, url,
+        dateModified: cat.generatedAt.slice(0, 10), publisher: PUBLISHER,
+        mainEntity: {
+          ...site, description: page.description, inLanguage: [...LOCALES], publisher: PUBLISHER, about,
+          isAccessibleForFree: true, license: 'https://opensource.org/licenses/MIT', sameAs: [REPO_URL],
+        },
+      }];
   return (
     <div className="wrap">
-      <JsonLd data={{
-        '@context': 'https://schema.org', '@type': name === 'why' ? 'Article' : 'AboutPage', name: page.title, headline: page.title, description: page.description,
-        inLanguage: locale, url: abs(`/${locale}/${name}`), author: PUBLISHER, publisher: PUBLISHER,
-        ...(refs.length ? { citation: refs.map((r) => ({ '@type': 'CreativeWork', name: r.title, url: r.url })) } : {}),
-      }} />
+      {ld.map((d, i) => <JsonLd key={i} data={d} />)}
       <JsonLd data={breadcrumb([['Axioth Ontology Hub', `/${locale}`], [page.title, `/${locale}/${name}`]])} />
       <div className="page-head"><h1>{page.title}</h1><p>{page.lede}</p></div>
       <article className="prose">{page.blocks.map(render)}</article>
