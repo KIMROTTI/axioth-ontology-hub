@@ -76,7 +76,7 @@ npm run data:push   # data/를 묶어 Blob 저장소에 올림
 npm run data:pull   # 내려받아 풂 (Vercel 빌드가 실행하는 명령)
 ```
 
-두 명령 모두 `BLOB_READ_WRITE_TOKEN`이 필요합니다. Vercel에서는 Blob 저장소를 프로젝트에 연결하면 설정되고, 로컬에서는 `.env.local`에 적습니다. 사이트는 마지막으로 올린 데이터를 보여 주므로, 새로 수집한 내용은 `data:push` 후 다시 배포해야 반영됩니다.
+Vercel 빌드는 프로젝트에 연결된 Blob 저장소로 인증합니다. 로컬에서는 `BLOB_READ_WRITE_TOKEN`을 `.env.local`에 적습니다. 사이트는 마지막으로 올린 데이터를 보여 주므로, 새로 수집한 내용은 `data:push` 후 다시 배포해야 반영됩니다.
 
 ## 데이터 출처
 

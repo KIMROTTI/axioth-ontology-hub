@@ -76,7 +76,7 @@ npm run data:push   # pack data/ and upload it to the Blob store
 npm run data:pull   # download and unpack it (this is what the Vercel build runs)
 ```
 
-Both commands need `BLOB_READ_WRITE_TOKEN`. On Vercel it is set by connecting the Blob store to the project; locally put it in `.env.local`. The site shows whatever was last pushed, so a new collection reaches the site only after `data:push` and a redeploy.
+On Vercel the build authenticates through the Blob store connected to the project. Locally, put `BLOB_READ_WRITE_TOKEN` in `.env.local`. The site shows whatever was last pushed, so a new collection reaches the site only after `data:push` and a redeploy.
 
 ## Data sources
 

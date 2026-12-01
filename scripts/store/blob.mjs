@@ -2,7 +2,8 @@
 //   node scripts/store/blob.mjs push   수집한 뒤 로컬에서 실행한다.
 //   node scripts/store/blob.mjs pull   빌드 전에 실행한다. 빌드는 수집을 하지 않는다.
 //   node scripts/store/blob.mjs check  올리지 않고 묶음만 만들어 풀어 본다.
-// 토큰은 환경 변수 BLOB_READ_WRITE_TOKEN에서 읽는다. 로컬에서는 .env.local에 적어 둔다.
+// 인증은 환경 변수로 한다: BLOB_STORE_ID와 VERCEL_OIDC_TOKEN(저장소를 프로젝트에 연결하면 Vercel 빌드에 들어온다),
+// 또는 BLOB_READ_WRITE_TOKEN. 로컬에서는 OIDC 토큰이 개발 환경용이라 쓸 수 없으므로 BLOB_READ_WRITE_TOKEN을 .env.local에 적는다.
 import { execFileSync } from 'node:child_process';
 import { createReadStream, createWriteStream, existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -50,7 +51,7 @@ try {
     pack(file);
     unpack(file, tmp);
   } else if (cmd === 'push' || cmd === 'pull') {
-    if (!process.env.BLOB_READ_WRITE_TOKEN) throw new Error('BLOB_READ_WRITE_TOKEN is not set. Connect the Blob store to the Vercel project, or put the token in .env.local.');
+    if (!process.env.BLOB_READ_WRITE_TOKEN && !(process.env.BLOB_STORE_ID && process.env.VERCEL_OIDC_TOKEN)) throw new Error('No Blob credentials. On Vercel, connect the Blob store to the project. Locally, put BLOB_READ_WRITE_TOKEN in .env.local.');
     const blob = await import('@vercel/blob');
     if (cmd === 'push') {
       pack(file);
