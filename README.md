@@ -66,6 +66,18 @@ npm run ingest -- --skip-obo-files --skip-lov-files --skip-bioregistry-files --s
 
 The collector only fetches over HTTP(S), refuses internal addresses, limits redirects, and stops at 12 MB per file. It never executes anything it downloads.
 
+### Deployed data
+
+The deployed site does not collect anything while it builds. The collected `data/` folder is kept as one archive in a Vercel Blob store, and the build downloads it:
+
+```bash
+npm run ingest      # collect locally
+npm run data:push   # pack data/ and upload it to the Blob store
+npm run data:pull   # download and unpack it (this is what the Vercel build runs)
+```
+
+Both commands need `BLOB_READ_WRITE_TOKEN`. On Vercel it is set by connecting the Blob store to the project; locally put it in `.env.local`. The site shows whatever was last pushed, so a new collection reaches the site only after `data:push` and a redeploy.
+
 ## Data sources
 
 | Source | What is taken from it |

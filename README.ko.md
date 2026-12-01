@@ -66,6 +66,18 @@ npm run ingest -- --skip-obo-files --skip-lov-files --skip-bioregistry-files --s
 
 수집기는 HTTP(S)로만 받고, 내부 주소를 거부하며, 리다이렉트 횟수를 제한하고, 파일당 12MB에서 멈춥니다. 받은 것을 실행하지 않습니다.
 
+### 배포에 쓰는 데이터
+
+배포된 사이트는 빌드하면서 수집하지 않습니다. 수집한 `data/` 폴더를 묶음 하나로 Vercel Blob 저장소에 올려 두고, 빌드가 그것을 내려받습니다.
+
+```bash
+npm run ingest      # 로컬에서 수집
+npm run data:push   # data/를 묶어 Blob 저장소에 올림
+npm run data:pull   # 내려받아 풂 (Vercel 빌드가 실행하는 명령)
+```
+
+두 명령 모두 `BLOB_READ_WRITE_TOKEN`이 필요합니다. Vercel에서는 Blob 저장소를 프로젝트에 연결하면 설정되고, 로컬에서는 `.env.local`에 적습니다. 사이트는 마지막으로 올린 데이터를 보여 주므로, 새로 수집한 내용은 `data:push` 후 다시 배포해야 반영됩니다.
+
 ## 데이터 출처
 
 | 출처 | 가져오는 것 |
