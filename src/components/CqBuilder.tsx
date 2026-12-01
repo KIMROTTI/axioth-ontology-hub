@@ -2,11 +2,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Parser } from 'n3';
 import { keyOf } from '../../scripts/ingest/names.mjs';
+import { axioms, consequence, designQuestions, localName, type DesignGroup } from '@/lib/cqdesign';
 
 type ConceptRef = { id: string; kind: 'class' | 'property'; label: string; count: number; signature: string | null; generic: boolean; terms: { slug: string; iri: string }[] };
 type Tier = 'common' | 'some' | 'none';
 type Question = {
-  question: string; orig: string; type: string; tier: Tier; concepts: ConceptRef[]; together: { slug: string; name: string }[]; togetherCount: number;
+  question: string; orig: string; type: string; role: 'scoping' | 'validating' | null; layer: 'abox' | 'tbox' | 'axiom' | null; tier: Tier; concepts: ConceptRef[]; together: { slug: string; name: string }[]; togetherCount: number;
   standards: { slug: string; name: string; standard: string }[]; mostReused: { slug: string; name: string; reusedBy: number } | null;
   keep: boolean; priority: '' | 'must' | 'should' | 'could'; n: number; run: number;
 };
@@ -16,7 +17,8 @@ type Plan = { purpose: string; keywords: string[]; ticket: string; ontologies: C
 type Run = { at: string; language: string; count: number; promptVersion: string; model: string; keywordModel: string; temperature: number; catalogue: string; focus: string | null; avoided: number; wide: number; sources: Source[] };
 type Sheet = { name: string; s: Record<string, string>; types: Record<string, string> };
 type Props = { locale: string; s: Record<string, string>; types: Record<string, string>; sheets: Record<string, Sheet> };
-type Saved = { v: 2; lang: string; purpose: string; count: number; plan: Plan | null; questions: Question[]; runs: Run[] };
+type Saved = { v: 2; lang: string; purpose: string; count: number; plan: Plan | null; questions: Question[]; runs: Run[]; design?: Record<string, string> };
+const GROUPS: DesignGroup[] = ['foundational', 'metaproperty', 'relationship', 'constraint'];
 
 const STORE = 'axioth:cq';
 const TIER_RANK = { common: 0, some: 1, none: 2 };
@@ -62,6 +64,7 @@ export default function CqBuilder({ locale, s, types, sheets }: Props) {
   const [plan, setPlan] = useState<Plan | null>(null);
   const [concepts, setConcepts] = useState<ConceptRef[]>([]);
   const [questions, setQuestions] = useState<Question[]>([]);
+  const [design, setDesign] = useState<Record<string, string>>({});
   const [runs, setRuns] = useState<Run[]>([]);
   const [busy, setBusy] = useState<'' | 'plan' | 'generate'>('');
   const [error, setError] = useState('');
@@ -83,14 +86,14 @@ export default function CqBuilder({ locale, s, types, sheets }: Props) {
   useEffect(() => {
     try {
       const d = JSON.parse(localStorage.getItem(STORE) || 'null') as Saved | null;
-      if (d?.v === 2) { setLang(d.lang in sheets ? d.lang : locale); setPurpose(d.purpose); setCount(d.count); setPlan(d.plan); setQuestions(d.questions); setRuns(d.runs); }
+      if (d?.v === 2) { setLang(d.lang in sheets ? d.lang : locale); setPurpose(d.purpose); setCount(d.count); setPlan(d.plan); setQuestions(d.questions); setRuns(d.runs); setDesign(d.design || {}); }
     } catch { /* 저장된 것이 없거나 읽을 수 없으면 빈 화면에서 시작한다. */ }
     setLoaded(true);
   }, [locale, sheets]);
   useEffect(() => {
     if (!loaded) return;
-    try { localStorage.setItem(STORE, JSON.stringify({ v: 2, lang, purpose, count, plan, questions, runs } satisfies Saved)); } catch { /* 저장 공간이 없어도 화면은 그대로 쓴다. */ }
-  }, [loaded, lang, purpose, count, plan, questions, runs]);
+    try { localStorage.setItem(STORE, JSON.stringify({ v: 2, lang, purpose, count, plan, questions, runs, design } satisfies Saved)); } catch { /* 저장 공간이 없어도 화면은 그대로 쓴다. */ }
+  }, [loaded, lang, purpose, count, plan, questions, runs, design]);
 
   // 고른 온톨로지가 바뀌면 그 온톨로지들이 정의한 개념을 다시 받는다. 모델은 부르지 않는다.
   const pickedKey = picked.join(',');
@@ -152,7 +155,7 @@ export default function CqBuilder({ locale, s, types, sheets }: Props) {
       if (!more) requestAnimationFrame(() => results.current?.scrollIntoView({ block: 'start' }));
     } catch { fail(); } finally { setBusy(''); }
   };
-  const reset = () => { setPlan(null); setQuestions([]); setRuns([]); setConcepts([]); setPurpose(''); setMine(null); setError(''); };
+  const reset = () => { setDesign({}); setPlan(null); setQuestions([]); setRuns([]); setConcepts([]); setPurpose(''); setMine(null); setError(''); };
 
   const toggle = (slug: string) => setPlan((p) => p && { ...p, ontologies: p.ontologies.map((o) => (o.slug === slug ? { ...o, picked: !o.picked } : o)) });
   const lookFor = async () => {
@@ -178,10 +181,17 @@ export default function CqBuilder({ locale, s, types, sheets }: Props) {
 
   const shown = useMemo(() => (byEvidence ? [...questions].sort((a, b) => TIER_RANK[a.tier] - TIER_RANK[b.tier] || b.togetherCount - a.togetherCount || a.n - b.n) : questions), [questions, byEvidence]);
   const kept = questions.filter((q) => q.keep && q.question.trim());
+  // 남긴 질문이 기대는 개념에서 설계 결정 질문을 만든다. 질문을 빼면 그 개념의 결정 질문도 빠진다.
+  const designQs = useMemo(() => designQuestions(questions.filter((q) => q.keep && q.question.trim()).map(specific), design), [questions, design]);
+  const answered = designQs.filter((d) => design[d.id]).length;
+  const roles = { scoping: kept.filter((q) => q.role === 'scoping').length, validating: kept.filter((q) => q.role === 'validating').length };
+  const dq = (o: Sheet, d: (typeof designQs)[number]) => fill(o.s[`dq_${d.kind}`], { a: d.a, b: d.b ?? '', d: d.d ?? '', r: d.r ?? '' });
   const patch = (n: number, p: Partial<Question>) => setQuestions((qs) => qs.map((q) => (q.n === n ? { ...q, ...p } : q)));
 
   // 내보내는 파일은 질문을 만든 언어의 문구로 쓴다.
   const out = sheets[last?.language ?? lang] ?? sheets[locale];
+  // 설계 결정 질문은 화면 언어로 보여 준다.
+  const cur = sheets[locale] ?? out;
   const read = last?.sources.length ?? 0;
   const evidence = (q: Question) => (q.tier === 'none' ? out.s.tier_none : specific(q).map((c) => `${c.label} ${c.count}/${read}`).join('; '));
   const today = () => new Date().toISOString().slice(0, 10);
@@ -203,13 +213,14 @@ export default function CqBuilder({ locale, s, types, sheets }: Props) {
     `| ${head().join(' | ')} |`, `| ${head().map(() => '---').join(' | ')} |`,
     ...kept.map((q, i) => `| ${i + 1} | ${cell(q.question)} | ${out.types[q.type] || q.type} | ${cell(evidence(q))} |  |  |  |`), '',
     `## ${out.s.sheetMissing}`, '', ...[1, 2, 3, 4, 5].map((i) => `${i}. ${out.s[`ask${i}`]}`), '',
+    ...(designQs.length ? [`## ${out.s.designTitle}`, '', out.s.designNote, '', ...designQs.map((d) => `- ${dq(out, d)}  ${d.answers.map((a) => `${design[d.id] === a ? '[x]' : '[ ]'} ${out.s[`ans_${a}`]}`).join('  ')}`), ''] : []),
     `## ${out.s.sheetSources}`, '', ...(last?.sources ?? []).map((o) => `- ${o.name} (${o.prefix})`), '',
     `> ${out.s.caution}`, '',
   ].join('\n');
   const csv = () => {
     const q = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
-    const rows = [[out.s.colNo, out.s.colQuestion, out.s.colType, out.s.tierHead, out.s.colEvidence, out.s.colTogether, out.s.colPriority, out.s.colVerdict, out.s.colImportance, out.s.colRewrite],
-      ...kept.map((x, i) => [i + 1, x.question, out.types[x.type] || x.type, out.s[`tier_${x.tier}`], evidence(x), x.togetherCount, x.priority ? out.s[`pr_${x.priority}`] : '', '', '', ''])];
+    const rows = [[out.s.colNo, out.s.colQuestion, out.s.colType, out.s.colRole, out.s.colLayer, out.s.tierHead, out.s.colEvidence, out.s.colTogether, out.s.colPriority, out.s.colVerdict, out.s.colImportance, out.s.colRewrite],
+      ...kept.map((x, i) => [i + 1, x.question, out.types[x.type] || x.type, x.role ? out.s[`role_${x.role}`] : '', x.layer ? out.s[`layer_${x.layer}`] : '', out.s[`tier_${x.tier}`], evidence(x), x.togetherCount, x.priority ? out.s[`pr_${x.priority}`] : '', '', '', ''])];
     // 엑셀이 한글을 올바로 읽도록 BOM을 붙인다.
     return '﻿' + rows.map((r) => r.map(q).join(',')).join('\r\n');
   };
@@ -223,27 +234,39 @@ td.w{width:13%}td.n{width:4%}.small{font-size:9pt;color:#444}@media print{body{m
 <table><thead><tr>${head().map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>
 ${kept.map((q, i) => `<tr><td class="n">${i + 1}</td><td>${esc(q.question)}</td><td style="white-space:nowrap">${esc(out.types[q.type] || q.type)}</td><td class="small">${esc(evidence(q))}</td><td class="w"></td><td class="w"></td><td style="width:22%"></td></tr>`).join('\n')}
 </tbody></table><h2>${esc(out.s.sheetMissing)}</h2><ol>${[1, 2, 3, 4, 5].map((i) => `<li>${esc(out.s[`ask${i}`])}<br><br><br></li>`).join('')}</ol>
-<h2>${esc(out.s.sheetSources)}</h2><p class="small">${(last?.sources ?? []).map((o) => esc(`${o.name} (${o.prefix})`)).join('; ')}</p><p class="small">${esc(out.s.caution)}</p>
+${designQs.length ? `<h2>${esc(out.s.designTitle)}</h2><p class="small">${esc(out.s.designNote)}</p><table><tbody>${designQs.map((d) => `<tr><td>${esc(dq(out, d))}</td><td style="white-space:nowrap">${d.answers.map((a) => `${design[d.id] === a ? '&#9746;' : '&#9744;'} ${esc(out.s[`ans_${a}`])}`).join('&nbsp;&nbsp; ')}</td></tr>`).join('')}</tbody></table>` : ''}<h2>${esc(out.s.sheetSources)}</h2><p class="small">${(last?.sources ?? []).map((o) => esc(`${o.name} (${o.prefix})`)).join('; ')}</p><p class="small">${esc(out.s.caution)}</p>
 <script>addEventListener('load',()=>setTimeout(()=>print(),200))</script></body></html>`;
   // 남긴 질문에 필요한 클래스와 속성의 뼈대. 기존 온톨로지의 같은 이름 용어를 재사용 후보로 적어 둔다.
   const turtle = () => {
-    const local = (c: ConceptRef) => { const w = c.label.replace(/([a-z0-9])([A-Z])/g, '$1 $2').split(/[^A-Za-z0-9]+/).filter(Boolean).map((x) => x[0].toUpperCase() + x.slice(1)); const name = w.join(''); return c.kind === 'class' ? name : name[0].toLowerCase() + name.slice(1); };
     const lit = (v: string) => `"${v.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\s+/g, ' ')}"`;
     const need = new Map<string, { c: ConceptRef; qs: number[] }>();
     kept.forEach((q, i) => specific(q).forEach((c) => { const e = need.get(c.id) || { c, qs: [] }; e.qs.push(i + 1); need.set(c.id, e); }));
     const prefixOf = new Map((last?.sources ?? []).map((o) => [o.slug, o.prefix]));
+    const nameOf = (id: string) => { const c = need.get(id)?.c; return c ? localName(c.label, c.kind) : undefined; };
+    const ax = axioms(designQs, design, nameOf, new Set([...need.values()].map(({ c }) => localName(c.label, c.kind))));
+    const entries = [...need.values()].sort((a, b) => (a.c.kind === b.c.kind ? b.qs.length - a.qs.length : a.c.kind === 'class' ? -1 : 1));
     return [
       `# ${out.s.sheetTitle} — Axioth Ontology Hub, ${today()}`,
       `# ${out.s.purpose}: ${(plan?.purpose ?? purpose).replace(/\s+/g, ' ')}`,
-      '#', ...kept.map((q, i) => `# Q${i + 1}${q.priority ? ` [${q.priority}]` : ''} ${q.question.replace(/\s+/g, ' ')}`), '',
-      '@prefix : <https://example.org/my-ontology#> .', '@prefix owl: <http://www.w3.org/2002/07/owl#> .', '@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .', '@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .', '',
-      ...[...need.values()].sort((a, b) => (a.c.kind === b.c.kind ? b.qs.length - a.qs.length : a.c.kind === 'class' ? -1 : 1)).flatMap(({ c, qs }) => [
-        `# ${c.label}: ${c.count}/${read} — ${c.terms.map((t) => prefixOf.get(t.slug) || t.slug).join(', ')}`,
-        `:${local(c)} a ${c.kind === 'class' ? 'owl:Class' : 'rdf:Property'} ;`,
-        `  rdfs:label ${lit(c.label)} ;`,
-        `  rdfs:comment ${lit(qs.map((n) => `Q${n}`).join(', '))} ;`,
-        `  rdfs:seeAlso ${c.terms.map((t) => `<${t.iri}>`).join(', ')} .`, '',
-      ]),
+      '#', ...kept.map((q, i) => `# Q${i + 1}${q.priority ? ` [${q.priority}]` : ''}${q.role ? ` (${q.role}${q.layer ? `, ${q.layer}` : ''})` : ''} ${q.question.replace(/\s+/g, ' ')}`), '',
+      '@prefix : <https://example.org/my-ontology#> .', '@prefix owl: <http://www.w3.org/2002/07/owl#> .', '@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .', '@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .',
+      ...(ax.usesBfo ? ['@prefix obo: <http://purl.obolibrary.org/obo/> .  # BFO: BFO_0000002 continuant, BFO_0000003 occurrent'] : []), '',
+      ...entries.flatMap(({ c, qs }) => {
+        const kinds = ax.types.get(c.id) || [];
+        const declared = c.kind === 'class' ? ['owl:Class'] : [...new Set(kinds.length ? kinds : ['rdf:Property'])];
+        const more = ax.lines.get(c.id) || [];
+        return [
+          `# ${c.label}: ${c.count}/${read} — ${c.terms.map((t) => prefixOf.get(t.slug) || t.slug).join(', ')}`,
+          `:${localName(c.label, c.kind)} a ${declared.join(', ')} ;`,
+          `  rdfs:label ${lit(c.label)} ;`,
+          `  rdfs:comment ${lit(qs.map((n) => `Q${n}`).join(', '))} ;`,
+          ...more.map((l) => `  ${l} ;`),
+          `  rdfs:seeAlso ${c.terms.map((t) => `<${t.iri}>`).join(', ')} .`, '',
+        ];
+      }),
+      ...ax.needClass.flatMap(([n, label]) => [`:${n} a owl:Class ; rdfs:label ${lit(label)} .`]),
+      ...(ax.needClass.length ? [''] : []),
+      ...ax.extra, ...(ax.extra.length ? [''] : []),
     ].join('\n');
   };
   const record = () => JSON.stringify({
@@ -252,9 +275,11 @@ ${kept.map((q, i) => `<tr><td class="n">${i + 1}</td><td>${esc(q.question)}</td>
     candidateOntologies: plan?.ontologies.map((o) => ({ slug: o.slug, name: o.name, similarity: o.score ?? null, used: o.picked })) ?? [],
     runs,
     questions: questions.map((q, i) => ({
-      no: i + 1, run: q.run + 1, generated: q.orig, edited: q.question !== q.orig ? q.question : null, kept: q.keep, priority: q.priority || null, type: q.type, coverage: q.tier,
+      no: i + 1, run: q.run + 1, generated: q.orig, edited: q.question !== q.orig ? q.question : null, kept: q.keep, priority: q.priority || null, type: q.type, role: q.role, checkedAgainst: q.layer, coverage: q.tier,
       concepts: q.concepts.map((c) => ({ label: c.label, kind: c.kind, definedBy: c.count, generic: c.generic, terms: c.terms })), ontologiesDefiningAll: q.togetherCount,
     })),
+    designDecisions: designQs.map((d) => ({ group: d.group, kind: d.kind, about: [d.a, d.b].filter(Boolean), question: dq(sheets.en ?? out, d), answer: design[d.id] ?? null, becomes: design[d.id] ? consequence(d.kind, design[d.id]) : null })),
+    typology: 'Keet & Khan, Discerning and Characterising Types of Competency Questions for Ontologies, arXiv:2412.13688',
     note: 'Coverage counts how many of the ontologies used define a concept by name. The link between a question and its concepts was stated by the model and checked only against the list of concepts. Neither is an expert judgement.',
   }, null, 2);
 
@@ -317,11 +342,11 @@ ${kept.map((q, i) => `<tr><td class="n">${i + 1}</td><td>${esc(q.question)}</td>
         {questions.length > 0 && last && (
           <>
             <div className="cq-bar">
-              <h2>{fill(s.resultTitle, { count: questions.length })}</h2>
+              <h2>{fill(s.resultTitle, { count: questions.length })} {(roles.scoping + roles.validating > 0) && <span className="small muted cq-count">{fill(s.roleCount, roles)}</span>}</h2>
               <label className="cq-check"><input type="checkbox" checked={byEvidence} onChange={(e) => setByEvidence(e.target.checked)} />{s.sortEvidence}</label>
             </div>
             <p className="cq-note">{s.caution}</p>
-            <p className="small muted cq-hint">{s.editHint}</p>
+            <p className="small muted cq-hint">{s.editHint} {s.roleNote}</p>
             <p className="legend cq-legend">
               <span><span className="tag ok">{s.tier_common}</span>{fill(s.tier_common_note, { count: last.wide, read })}</span>
               <span><span className="tag">{s.tier_some}</span>{s.tier_some_note}</span>
@@ -338,6 +363,7 @@ ${kept.map((q, i) => `<tr><td class="n">${i + 1}</td><td>${esc(q.question)}</td>
                     </div>
                     <div className="side">
                       <span className="tag">{types[q.type] || q.type}</span>
+                      {q.role && <span className={`tag cq-role ${q.role}`} title={q.layer ? s[`layer_${q.layer}_note`] : undefined}>{s[`role_${q.role}`]}{q.layer ? ` · ${s[`layer_${q.layer}`]}` : ''}</span>}
                       <span className={`tag ${q.tier === 'common' ? 'ok' : q.tier === 'none' ? 'cand' : ''}`}>{s[`tier_${q.tier}`]}</span>
                       <select className="cq-pr" value={q.priority} onChange={(e) => patch(q.n, { priority: e.target.value as Question['priority'] })} aria-label={s.colPriority}>
                         <option value="">{s.pr_none}</option>
@@ -379,6 +405,40 @@ ${kept.map((q, i) => `<tr><td class="n">${i + 1}</td><td>${esc(q.question)}</td>
               <button type="button" className="btn ghost" disabled={!!busy || !plan || !picked.length} onClick={() => generate(true)}>{busy === 'generate' ? s.generating : s.more}</button>
               <span className="small muted">{s.moreNote}</span>
             </div>
+
+            {designQs.length > 0 && (
+              <section className="cq-design">
+                <h3>{s.designTitle} <span className="small muted">{fill(s.designCount, { count: answered, total: designQs.length })}</span></h3>
+                <p className="small muted">{s.designNote}</p>
+                {GROUPS.map((g) => {
+                  const list = designQs.filter((d) => d.group === g);
+                  if (!list.length) return null;
+                  return (
+                    <details key={g} className="cq-dgroup" open={g === GROUPS.find((x) => designQs.some((d) => d.group === x))}>
+                      <summary><strong>{cur.s[`dg_${g}`]}</strong> <span className="small muted">{fill(s.designCount, { count: list.filter((d) => design[d.id]).length, total: list.length })}</span></summary>
+                      <p className="small muted">{s[`dg_${g}_note`]}</p>
+                      <ul className="cq-dlist">
+                        {list.map((d) => {
+                          const to = design[d.id] ? consequence(d.kind, design[d.id]) : null;
+                          return (
+                            <li key={d.id}>
+                              <span className="cq-dq">{dq(cur, d)}</span>
+                              <span className="cq-dans" role="radiogroup" aria-label={dq(cur, d)}>
+                                {d.answers.map((a) => (
+                                  <label key={a}><input type="radio" name={d.id} checked={design[d.id] === a} onChange={() => setDesign((x) => ({ ...x, [d.id]: a }))} />{cur.s[`ans_${a}`]}</label>
+                                ))}
+                                {design[d.id] && <button type="button" className="cq-link small" onClick={() => setDesign((x) => { const y = { ...x }; delete y[d.id]; return y; })}>{s.clear}</button>}
+                              </span>
+                              {to && <span className="mono small cq-to">→ {to}</span>}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </details>
+                  );
+                })}
+              </section>
+            )}
 
             <details className="cq-ground cq-mine">
               <summary>{s.mineTitle}</summary>

@@ -571,6 +571,22 @@ table.triples thead th { position: sticky; top: 0; }
 .cq-more { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 14px; }
 .cq-more label { display: inline-flex; gap: 8px; align-items: center; }
 .cq-more select { border: 1px solid var(--border); background: var(--bg); border-radius: 6px; padding: 6px 8px; font-size: 0.875rem; color: var(--fg); }
+.cq-count { font-weight: 400; margin-left: 6px; }
+.cq-role.validating { border-color: var(--fg-3); color: var(--fg); }
+.cq-design { margin-top: 36px; }
+.cq-design h3 { margin: 0 0 4px; }
+.cq-dgroup { margin-top: 12px; border: 1px solid var(--border); border-radius: var(--r); padding: 10px 14px; }
+.cq-dgroup > summary { cursor: pointer; }
+.cq-dgroup > p { margin: 8px 0; }
+.cq-dgroup .cq-dlist { border: 0; border-top: 1px solid var(--border); border-radius: 0; margin: 0 -14px -10px; }
+.cq-dlist { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: var(--r); }
+.cq-dlist li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 20px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+.cq-dlist li:last-child { border-bottom: 0; }
+.cq-dq { line-height: 1.55; word-break: keep-all; overflow-wrap: anywhere; }
+.cq-dans { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; font-size: 0.875rem; }
+.cq-dans label { display: inline-flex; gap: 5px; align-items: center; white-space: nowrap; cursor: pointer; }
+.cq-dans input { accent-color: var(--fg); }
+.cq-to { grid-column: 1 / -1; color: var(--ok); }
 .cq-mine textarea { width: 100%; margin-top: 8px; border: 1px solid var(--border); background: var(--bg); border-radius: 6px; padding: 8px 10px; font-family: var(--mono); font-size: 0.8125rem; color: var(--fg); resize: vertical; }
 .cq-lack { color: var(--warn); }
 .cq-have { color: var(--ok); }
@@ -608,6 +624,7 @@ table.triples thead th { position: sticky; top: 0; }
 .cq-ask ol { margin: 10px 0 0; padding-left: 1.3em; display: grid; gap: 6px; }
 @media (max-width: 860px) {
   .cq-sources li { grid-template-columns: minmax(0, 1fr) auto; }
+  .cq-dlist li { grid-template-columns: 1fr; }
   .cq-sources li > span { display: none; }
   .cq-form { grid-template-columns: 1fr 1fr; }
   .cq-form .wide { grid-column: 1 / -1; }
