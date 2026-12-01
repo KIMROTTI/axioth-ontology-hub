@@ -69,6 +69,8 @@
   "cq.ask5": "Which decision in your field is the most costly to get wrong, and what must be known to make it?",
   "cq.askNote": "A list of candidates shows what is there, not what is absent. These five prompts are included in the review sheet.",
   "cq.caution": "These questions were written by a language model. The numbers show how many of the chosen ontologies define a concept by name, which hints at how established it is. Which concepts a question relies on was stated by the model and is not verified. None of this is an expert's judgement of importance.",
+  "cq.change": "check or change",
+  "cq.changed": "changed; draft again to apply",
   "cq.colEvidence": "Concepts and how many of the ontologies define them",
   "cq.colImportance": "Importance (1-5)",
   "cq.colNo": "No.",
@@ -92,9 +94,7 @@
   "cq.exportPrint": "Review sheet (print or PDF)",
   "cq.exportRecord": "Generation record (JSON)",
   "cq.exportTurtle": "Turtle skeleton",
-  "cq.find": "Find related ontologies",
-  "cq.findAgain": "Search again",
-  "cq.finding": "Searching…",
+  "cq.finding": "Finding related ontologies…",
   "cq.generate": "Draft questions",
   "cq.generating": "Drafting…",
   "cq.genericNote": "Common across the whole hub; not counted as evidence",
@@ -105,7 +105,7 @@
     "one": "What the chosen ontology defines",
     "other": "What the {read} chosen ontologies define"
   },
-  "cq.how1.body": "Say in a few sentences what the ontology is for and who will use it. The hub finds ontologies on the same subject, and you choose which ones to rely on.",
+  "cq.how1.body": "Say in a few sentences what the ontology is for and who will use it. One click finds ontologies on the same subject and drafts questions from them; you can change which ones are used afterwards.",
   "cq.how1.title": "1. Describe the purpose",
   "cq.how2.body": "A language model writes the questions. The hub then attaches which ontologies define the concepts each question relies on.",
   "cq.how2.title": "2. Read the candidates with their evidence",
@@ -136,8 +136,8 @@
   "cq.open": "open",
   "cq.planNote": "Found by comparing the search terms below with the names, descriptions and terms of every ontology in the hub. Untick what is off the subject and add any you know to be relevant. The numbers shown with each question count these ontologies only.",
   "cq.planTitle": {
-    "one": "Ontologies to rely on ({count} chosen)",
-    "other": "Ontologies to rely on ({count} chosen)"
+    "one": "Drafted from {count} ontology",
+    "other": "Drafted from {count} ontologies"
   },
   "cq.pr_could": "could answer",
   "cq.pr_must": "must answer",
@@ -148,6 +148,7 @@
   "cq.purposePlaceholder": "Example: an ontology for a hospital ward to record which nurse gave which medication to which patient and when, so that missed doses can be found.",
   "cq.regenerate": "Draft again",
   "cq.regenerateNote": "Drafting again replaces the questions below.",
+  "cq.regenerateWith": "Draft again from these ontologies",
   "cq.reset": "Start over",
   "cq.resultTitle": {
     "one": "{count} candidate question",

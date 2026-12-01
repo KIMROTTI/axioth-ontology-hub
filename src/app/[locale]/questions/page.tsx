@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 // 검토지와 내보내는 파일에 들어가는 문구. 질문 언어를 화면 언어와 다르게 고를 수 있으므로 네 언어 모두 넘긴다.
 const SHEET_KEYS = ['purpose', 'caution', 'tierHead', 'tier_common', 'tier_some', 'tier_none', 'colNo', 'colQuestion', 'colType', 'colEvidence', 'colTogether', 'colPriority', 'colVerdict', 'colImportance', 'colRewrite',
   'pr_must', 'pr_should', 'pr_could', 'sheetTitle', 'sheetBasis', 'sheetHow', 'sheetHowBody', 'sheetMissing', 'sheetSources', 'ask1', 'ask2', 'ask3', 'ask4', 'ask5'];
-const KEYS = ['language', 'purpose', 'purposePlaceholder', 'count', 'find', 'finding', 'findAgain', 'reset', 'privacy', 'planTitle', 'planNote', 'keywords', 'open', 'add', 'addPlaceholder',
+const KEYS = ['language', 'purpose', 'purposePlaceholder', 'count', 'finding', 'change', 'changed', 'regenerateWith', 'reset', 'privacy', 'planTitle', 'planNote', 'keywords', 'open', 'add', 'addPlaceholder',
   'groundTitle', 'groundNote', 'groundClasses', 'groundProperties', 'genericNote', 'generate', 'generating', 'regenerate', 'regenerateNote', 'resultTitle', 'sortEvidence', 'caution',
   'tier_common', 'tier_some', 'tier_none', 'tier_common_note', 'tier_some_note', 'tier_none_note', 'keep', 'together', 'inStandard', 'reused', 'kept', 'colQuestion', 'colPriority', 'pr_none', 'pr_must', 'pr_should', 'pr_could',
   'more', 'moreType', 'moreAny', 'moreNote', 'mineTitle', 'mineNote', 'minePlaceholder', 'mineRead', 'mineEmpty', 'mineError', 'mineLack', 'mineHave',

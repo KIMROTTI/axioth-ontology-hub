@@ -60,6 +60,9 @@ export default function CqBuilder({ locale, s, types, sheets }: Props) {
   const results = useRef<HTMLDivElement>(null);
   const picked = useMemo(() => (plan ? plan.ontologies.filter((o) => o.picked).map((o) => o.slug) : []), [plan]);
   const last = runs[runs.length - 1];
+  const same = !!plan && plan.purpose === purpose.trim();
+  // 마지막으로 만든 뒤 근거 온톨로지 선택이 바뀌었는지.
+  const dirty = !!last && [...picked].sort().join(',') !== last.sources.map((o) => o.slug).sort().join(',');
 
   // 작업하던 내용을 이 브라우저에 남겨 두었다가 다시 열면 이어서 쓴다. 서버에는 저장하지 않는다.
   useEffect(() => {
@@ -92,27 +95,35 @@ export default function CqBuilder({ locale, s, types, sheets }: Props) {
     if (!res.ok) { fail(d.error); return null; }
     return { purpose: purpose.trim(), keywords: d.keywords, ticket: d.ticket, ontologies: d.ontologies };
   };
-  const search = async () => {
-    setBusy('plan');
+  // 한 번 누르면 관련 온톨로지를 찾고 곧바로 질문을 만든다. 목적이 그대로면 고른 온톨로지를 다시 쓴다.
+  const draft = async () => {
     setError('');
-    try {
-      const p = await makePlan();
-      if (p) { setPlan(p); setFound([]); setFind(''); }
-    } catch { fail(); } finally { setBusy(''); }
+    let p = plan;
+    if (!p || p.purpose !== purpose.trim()) {
+      setBusy('plan');
+      try { p = await makePlan(); } catch { p = null; fail(); }
+      if (!p) { setBusy(''); return; }
+      setPlan(p);
+      setFound([]);
+      setFind('');
+    }
+    await generate(false, p);
   };
-  const generate = async (more: boolean) => {
-    if (!plan) return;
+  const generate = async (more: boolean, given?: Plan | null) => {
+    const p = given ?? plan;
+    if (!p) return;
     setBusy('generate');
     setError('');
     try {
-      const body = { mode: 'generate', purpose, lang, count: more ? Math.min(count, 10) : count, slugs: picked, avoid: more ? questions.map((q) => q.question) : [], focus: more ? focus : '' };
-      let res = await post({ ...body, ticket: plan.ticket });
+      const slugs = p.ontologies.filter((o) => o.picked).map((o) => o.slug);
+      const body = { mode: 'generate', purpose, lang, count: more ? Math.min(count, 10) : count, slugs, avoid: more ? questions.map((q) => q.question) : [], focus: more ? focus : '' };
+      let res = await post({ ...body, ticket: p.ticket });
       let d = await res.json().catch(() => ({}));
       // 표가 오래되었으면 새로 받아 한 번 더 시도한다. 고른 온톨로지는 그대로 둔다.
       if (res.status === 403 && d.error === 'expired') {
         const fresh = await makePlan();
         if (!fresh) return;
-        setPlan({ ...plan, ticket: fresh.ticket });
+        setPlan({ ...p, ticket: fresh.ticket });
         res = await post({ ...body, ticket: fresh.ticket });
         d = await res.json().catch(() => ({}));
       }
@@ -234,7 +245,7 @@ ${kept.map((q, i) => `<tr><td class="n">${i + 1}</td><td>${esc(q.question)}</td>
 
   return (
     <div className="cq">
-      <form className="cq-form" onSubmit={(e) => { e.preventDefault(); if (!busy) search(); }}>
+      <form className="cq-form" onSubmit={(e) => { e.preventDefault(); if (!busy) draft(); }}>
         <label className="wide">{s.purpose}
           <textarea value={purpose} onChange={(e) => setPurpose(e.target.value)} maxLength={600} rows={3} placeholder={s.purposePlaceholder} required minLength={10} />
         </label>
@@ -244,15 +255,15 @@ ${kept.map((q, i) => `<tr><td class="n">${i + 1}</td><td>${esc(q.question)}</td>
         <label>{s.count}
           <select value={count} onChange={(e) => setCount(Number(e.target.value))}>{[10, 15, 20, 25].map((n) => <option key={n} value={n}>{n}</option>)}</select>
         </label>
-        <button className={`btn${plan ? ' ghost' : ''}`} type="submit" disabled={!!busy || purpose.trim().length < 10}>{busy === 'plan' ? s.finding : plan ? s.findAgain : s.find}</button>
+        <button className="btn" type="submit" disabled={!!busy || purpose.trim().length < 10}>{busy === 'plan' ? s.finding : busy === 'generate' ? s.generating : questions.length && same ? s.regenerate : s.generate}</button>
       </form>
       <p className="small muted">{s.privacy}{(plan || questions.length > 0) && <> <button type="button" className="cq-link" onClick={reset}>{s.reset}</button></>}</p>
       {error && <p className="cq-note" role="alert">{error}</p>}
 
       {plan && (
-        <section className="cq-plan">
-          <h2>{fill(s.planTitle, { count: picked.length })}</h2>
-          <p className="section-note">{s.planNote}</p>
+        <details className="cq-ground cq-plan">
+          <summary><strong>{fill(s.planTitle, { count: picked.length })}</strong> <span className="small muted">{dirty ? s.changed : s.change}</span></summary>
+          <p className="small muted">{s.planNote}</p>
           <p className="small muted" lang="en">{s.keywords} {plan.keywords.join(', ')}</p>
           <ul className="cq-sources">
             {plan.ontologies.map((o) => (
@@ -281,10 +292,10 @@ ${kept.map((q, i) => `<tr><td class="n">${i + 1}</td><td>${esc(q.question)}</td>
             ))}
           </details>
           <p className="cq-go">
-            <button type="button" className="btn" disabled={!!busy || !picked.length} onClick={() => generate(false)}>{busy === 'generate' ? s.generating : questions.length ? s.regenerate : s.generate}</button>
-            {questions.length > 0 && <span className="small muted">{s.regenerateNote}</span>}
+            <button type="button" className={`btn${dirty ? '' : ' ghost'}`} disabled={!!busy || !picked.length || !same} onClick={() => generate(false)}>{busy === 'generate' ? s.generating : s.regenerateWith}</button>
+            <span className="small muted">{s.regenerateNote}</span>
           </p>
-        </section>
+        </details>
       )}
 
       <div ref={results} className="cq-results" aria-live="polite">
