@@ -8,10 +8,13 @@
     "build": "next build",
     "start": "next start",
     "ingest": "node --max-old-space-size=6000 scripts/ingest/run.mjs",
+    "data:push": "node scripts/store/blob.mjs push",
+    "data:pull": "node scripts/store/blob.mjs pull",
     "validate:messages": "node scripts/validate/messages.mjs",
     "map": "node scripts/ingest/map.mjs"
   },
   "dependencies": {
+    "@vercel/blob": "^2.9.0",
     "d3-force": "^3.0.1",
     "n3": "^2.13.12",
     "next": "^16.4.6",

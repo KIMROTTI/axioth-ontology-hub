@@ -6,6 +6,7 @@ import { getT, isLocale } from '@/lib/i18n';
 import { abs, breadcrumb, JsonLd, pageMeta, PUBLISHER, WRITTEN_LOCALES } from '@/lib/site';
 import { LOCALE_NAMES } from '@/lib/locales';
 import { pageContext } from '@/lib/view';
+import { READING } from '../../../../content/reading';
 
 type Props = { params: Promise<{ locale: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -65,6 +66,28 @@ export default async function Learn({ params }: Props) {
           </section>
         );
       })}
+      <section className="section reading" id="reading" style={{ paddingTop: 56 }}>
+        <h2>{t('learn.reading')}</h2>
+        <p className="section-note">{t('learn.reading.note', { count: READING.reduce((n, g) => n + g.items.length, 0) })}</p>
+        {READING.map((g) => (
+          <div className="reading-group" key={g.id}>
+            <h3 lang={lang}>{g.title[lang]}</h3>
+            <p className="small muted" lang={lang}>{g.note[lang]}</p>
+            <ul className="rows">
+              {g.items.map((r) => (
+                <li key={r.url}>
+                  <div>
+                    <h4 lang="en"><a href={r.url} rel="noopener noreferrer">{r.title}</a></h4>
+                    <p className="small muted" lang="en">{[r.by, r.venue, r.year].join(' · ')}</p>
+                    <p className="reading-why" lang={lang}>{r.note[lang]}</p>
+                  </div>
+                  <div className="side"><span className="tag">{t(`reading.kind.${r.kind}`)}</span></div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </section>
     </div>
   );
 }

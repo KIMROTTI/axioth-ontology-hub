@@ -66,6 +66,18 @@ npm run ingest -- --skip-obo-files --skip-lov-files --skip-bioregistry-files --s
 
 수집기는 HTTP(S)로만 받고, 내부 주소를 거부하며, 리다이렉트 횟수를 제한하고, 파일당 12MB에서 멈춥니다. 받은 것을 실행하지 않습니다.
 
+### 배포에 쓰는 데이터
+
+배포된 사이트는 빌드하면서 수집하지 않습니다. 수집한 `data/` 폴더를 묶음 하나로 Vercel Blob 저장소에 올려 두고, 빌드가 그것을 내려받습니다.
+
+```bash
+npm run ingest      # 로컬에서 수집
+npm run data:push   # data/를 묶어 Blob 저장소에 올림
+npm run data:pull   # 내려받아 풂 (Vercel 빌드가 실행하는 명령)
+```
+
+Vercel 빌드는 프로젝트에 연결된 Blob 저장소로 인증합니다. 로컬에서는 `BLOB_READ_WRITE_TOKEN`을 `.env.local`에 적습니다. 사이트는 마지막으로 올린 데이터를 보여 주므로, 새로 수집한 내용은 `data:push` 후 다시 배포해야 반영됩니다.
+
 ## 데이터 출처
 
 | 출처 | 가져오는 것 |
@@ -76,7 +88,7 @@ npm run ingest -- --skip-obo-files --skip-lov-files --skip-bioregistry-files --s
 | [TIB Terminology Service](https://terminology.tib.eu/ts/) | 공학·재료·화학·건축 분야 온톨로지와 라이선스·저장소 |
 | [AberOWL](http://aber-owl.net/) | 다른 포털의 생의학 온톨로지 미러와 보고된 클래스 수 |
 | [GitHub API](https://docs.github.com/en/rest) | 저장소 설명, 라이선스, 최근 변경일 (토큰이 있을 때만) |
-| [Crossref](https://www.crossref.org) | 시드 파일에 적은 DOI의 서지정보 |
+| [Crossref](https://www.crossref.org), [DataCite](https://datacite.org), [PubMed](https://pubmed.ncbi.nlm.nih.gov) | DOI나 PubMed 번호로 조회한 논문의 저자, 연도, 게재처 |
 | 발행처의 정의 파일 | 클래스, 속성, 버전, 라이선스 표기 |
 
 카탈로그는 2,629개입니다. LOV 862, Bioregistry 714, AberOWL 644, OBO 269, TIB 90, 직접 고른 것 50입니다. 여러 출처에 있는 항목은 하나로 합칩니다(633개가 둘 이상의 출처에 등재). 기준은 네임스페이스 IRI이고, TIB는 제목이 같을 때, AberOWL은 약칭과 이름이 함께 맞을 때도 합칩니다. 수집원별 상태와 결과, API 키 필요 여부는 `docs/data-sources.md` 에 있습니다. 이름·정의·설명은 각 발행처의 것이며 해당 조건을 따릅니다. 이 프로젝트는 링크를 걸고 추출한 일부를 보여 줍니다.
@@ -87,7 +99,8 @@ npm run ingest -- --skip-obo-files --skip-lov-files --skip-bioregistry-files --s
 - 유사도는 설명과 용어 라벨의 단어 겹침으로 계산합니다. 관계와 구분해 점선으로, 후보로만 보여 줍니다.
 - 클래스·속성 수는 파일에 직접 적힌 것만 센 값입니다. 가져오기와 추론은 포함하지 않습니다.
 - 파싱하지 않은 파일은 미확인으로 표시하고, 실패는 이유와 함께 기록합니다.
-- Crossref에서 확인되지 않은 DOI는 등록하지 않습니다.
+- 논문은 레지스트리나 정의 파일이 직접 가리킨 것만 연결합니다. 온톨로지 이름으로 검색해서 붙이지 않습니다.
+- 정의 파일에서 읽은 DOI는 Crossref나 DataCite가 확인하고 논문·책·보고서로 분류한 것만 등록합니다.
 - 파일을 파싱하지 못했지만 레지스트리가 규모를 알려 주는 경우, 그 수치는 직접 센 값이 아니라 보고된 값으로 표시합니다.
 - 분야는 레지스트리가 주는 것이 있으면 그대로 씁니다. 없으면 키워드 규칙(`scripts/ingest/domains.mjs`)으로 정하고, 규칙으로 정해지지 않는 항목은 이름·설명·클래스 이름을 보고 직접 지정했습니다(`content/seeds/domain-overrides.json`). 지도에서 큰 분야를 더 잘게 나눈 것도 규칙 기반입니다(`src/lib/areas.ts`). 편의를 위한 것이며 공식 분류가 아닙니다. 근거가 없는 4개는 미분류로 남아 있습니다.
 

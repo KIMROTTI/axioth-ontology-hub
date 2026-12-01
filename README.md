@@ -66,6 +66,18 @@ npm run ingest -- --skip-obo-files --skip-lov-files --skip-bioregistry-files --s
 
 The collector only fetches over HTTP(S), refuses internal addresses, limits redirects, and stops at 12 MB per file. It never executes anything it downloads.
 
+### Deployed data
+
+The deployed site does not collect anything while it builds. The collected `data/` folder is kept as one archive in a Vercel Blob store, and the build downloads it:
+
+```bash
+npm run ingest      # collect locally
+npm run data:push   # pack data/ and upload it to the Blob store
+npm run data:pull   # download and unpack it (this is what the Vercel build runs)
+```
+
+On Vercel the build authenticates through the Blob store connected to the project. Locally, put `BLOB_READ_WRITE_TOKEN` in `.env.local`. The site shows whatever was last pushed, so a new collection reaches the site only after `data:push` and a redeploy.
+
 ## Data sources
 
 | Source | What is taken from it |
@@ -76,8 +88,8 @@ The collector only fetches over HTTP(S), refuses internal addresses, limits redi
 | [TIB Terminology Service](https://terminology.tib.eu/ts/) | Engineering, materials, chemistry and construction ontologies with licences and repositories |
 | [AberOWL](http://aber-owl.net/) | Biomedical ontologies mirrored from other portals, with reported class counts |
 | [GitHub API](https://docs.github.com/en/rest) | Repository description, licence and last change (only when a token is set) |
-| [Crossref](https://www.crossref.org) | Bibliographic details for DOIs listed in the seed file |
-| Publishers' own definition files | Classes, properties, version and licence statements |
+| [Crossref](https://www.crossref.org), [DataCite](https://datacite.org), [PubMed](https://pubmed.ncbi.nlm.nih.gov) | Authors, year and venue of the papers, looked up by DOI or PubMed ID |
+| Publishers' own definition files | Classes, properties, version and licence statements, and the papers the file header cites by DOI |
 
 The catalogue holds 2,629 entries: 862 from LOV, 714 from Bioregistry, 644 from AberOWL, 269 from OBO, 90 from TIB and 50 hand-picked. Entries found in several sources are merged into one (633 entries are listed in more than one source): by namespace IRI, by matching title for TIB, and by acronym together with name for AberOWL. `docs/data-sources.md` describes every source, what it returned, and which ones need an API key. Names, definitions and descriptions belong to their publishers and remain under their own terms; this project links to them and shows extracted excerpts.
 
@@ -87,7 +99,8 @@ The catalogue holds 2,629 entries: 862 from LOV, 714 from Bioregistry, 644 from 
 - Similarity is computed from shared words in descriptions and term labels. It is shown separately, dashed, as a candidate and never as a relation.
 - Class and property counts cover what a file states directly, without imports or inference.
 - A file that was not parsed is shown as not checked. Failures are recorded with their reason.
-- A DOI that Crossref does not confirm is not added.
+- A paper is linked only when a registry or the definition file itself names it. Papers are not found by searching for an ontology's name.
+- A DOI taken from a definition file is added only when Crossref or DataCite confirms it and classifies it as a paper, book or report.
 - When a file could not be parsed but a registry reports its size, that number is shown as reported, not as counted by this project.
 - Fields come from the registries where they provide one. Otherwise they are assigned by keyword rules (`scripts/ingest/domains.mjs`), and for entries the rules cannot place, by hand from the name, description and class labels (`content/seeds/domain-overrides.json`). Finer fields inside large ones on the map are also rule-based (`src/lib/areas.ts`). These assignments are a convenience, not an official classification. Four entries with no usable information remain unclassified.
 

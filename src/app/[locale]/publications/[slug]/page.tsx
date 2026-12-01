@@ -48,6 +48,7 @@ export default async function PublicationDetail({ params }: Props) {
         <div><dt>{t('publications.year')}</dt><dd>{p.year ?? <span className="muted">{t('common.unverified')}</span>}</dd></div>
         <div><dt>{t('publications.venue')}</dt><dd lang="en">{p.venue ?? <span className="muted" lang={locale}>{t('common.unverified')}</span>}</dd></div>
         <div><dt>{t('publications.verifiedBy')}</dt><dd>{t(`basis.${p.verifiedBy}`)}</dd></div>
+        {p.biblio && p.biblio !== p.verifiedBy && <div><dt>{t('publications.biblioBy')}</dt><dd>{t(`basis.${p.biblio}`)}</dd></div>}
         {p.authors.length > 0 && <div className="wide"><dt>{t('publications.authors')}</dt><dd lang="en">{p.authors.join(', ')}</dd></div>}
         {p.doi && <div className="wide"><dt>DOI</dt><dd className="mono">{p.doi}</dd></div>}
       </dl>

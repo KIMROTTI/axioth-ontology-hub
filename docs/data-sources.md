@@ -19,7 +19,9 @@
 | TIB Terminology Service | 연결됨 | 불필요 | 289개 | 공학·화학·건축 분야 온톨로지, 라이선스, 저장소 |
 | AberOWL | 연결됨 | 불필요 | 971개 | BioPortal 등의 생의학 온톨로지 미러, 보고된 클래스 수 |
 | Crossref | 연결됨 | 불필요 | DOI 단위 | 논문 제목, 저자, 연도, 게재처 |
-| 발행처의 정의 파일 | 연결됨 | 불필요 | 온톨로지마다 1개 | 클래스, 속성, 버전, 라이선스 표기 |
+| DataCite | 연결됨 | 불필요 | DOI 단위 | Crossref에 없는 DOI(arXiv, Zenodo 등)의 제목, 저자, 연도 |
+| PubMed (NCBI E-utilities) | 연결됨 | 불필요 | PubMed 번호 단위 | DOI 없이 PubMed 번호만 있는 문헌의 서지정보와 DOI |
+| 발행처의 정의 파일 | 연결됨 | 불필요 | 온톨로지마다 1개 | 클래스, 속성, 버전, 라이선스 표기, 헤더가 인용한 문헌의 DOI |
 | Wikidata | 연결 가능 | 불필요 | 약 930개 | 여러 분야의 온톨로지 이름, 공식 사이트, 다국어 라벨 |
 | EBI OLS4 | 연결 가능 | 불필요 | 295개 | 큰 온톨로지의 용어 수, 최상위 클래스 |
 | BioPortal | 키 필요 | **필요** | 약 1,000개 이상 (미확인) | 생의학 온톨로지, 클래스 수, 매핑 |
@@ -56,7 +58,9 @@
 | Bioregistry | `https://raw.githubusercontent.com/biopragmatics/bioregistry/main/exports/registry/registry.json` | 714개 추가, 413개 보강, 논문 302건 추가. 정의 파일 572개 파싱 | `--skip-bioregistry`, `--skip-bioregistry-files` |
 | TIB Terminology Service | `https://api.terminology.tib.eu/api/ontologies` | 289개 중 90개 추가, 199개는 기존 항목과 합침. 정의 파일 63개 파싱 | `--skip-tib`, `--skip-tib-files` |
 | AberOWL | `http://aber-owl.net/api/ontology/?format=json` | 971개 중 646개 추가, 325개는 기존 항목과 합침. 미러 파일 411개 파싱 | `--skip-aberowl`, `--skip-aberowl-files` |
-| Crossref | `https://api.crossref.org/works/{DOI}` | 시드 파일에 적은 DOI만 조회. 확인되지 않으면 등록하지 않음 | 없음 |
+| Crossref | `https://api.crossref.org/works/{DOI}`, 묶음은 `https://api.crossref.org/works?filter=doi:…` | 시드·레지스트리·정의 파일에서 얻은 DOI를 조회. 정의 파일에서 얻은 DOI는 확인되지 않으면 등록하지 않음 | 없음 |
+| DataCite | `https://api.datacite.org/dois?ids=…` | Crossref에 없는 DOI만 조회 | 없음 |
+| PubMed | `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi` | DOI 없이 PubMed 번호만 있는 문헌을 한 번에 조회 | 없음 |
 | 발행처 정의 파일 | 시드 파일(`content/seeds/curated.json`)에 적은 주소 | 직접 고른 50개 중 48개 파싱 | 없음 |
 
 수집할 때 지키는 것:
@@ -73,7 +77,8 @@
 - **Bioregistry**: 3,010개 대부분은 온톨로지가 아니라 데이터베이스 식별자 체계다. 정의 파일 링크가 있는 것만 받고, 데이터베이스를 제3자가 OWL로 변환한 파일 65개는 제외한다. SWEET 온톨로지가 모듈 약 200개로 따로 등재되어 있어 환경 분야가 부풀어 보인다.
 - **TIB Terminology Service**: 분류(컬렉션·주제)와 네임스페이스, 라이선스, 저장소 주소를 함께 준다. 대부분이 Bioregistry에 이미 등재되어 있어 순증가는 90개다.
 - **AberOWL**: BioPortal 등에 등록된 온톨로지를 미러링하는 곳이라, BioPortal 키 없이도 그 범위의 상당 부분을 얻는다. 정의 파일은 발행처 원본이 아니라 AberOWL의 사본이다. 클래스가 4만 개를 넘는 것은 받지 않고 AberOWL이 알려 주는 클래스 수만 "보고값"으로 표시한다. 646개 중 187개는 파싱에 실패했는데, 대부분 RDF가 아닌 OWL 문법(OWL/XML 등)으로 보인다. 약칭만 같고 다른 온톨로지인 경우를 피하려고, 약칭이 같으면서 생명과학 수집원에서 온 항목이거나 이름까지 같을 때만 합친다.
-- **Crossref**: 키는 필요 없지만 연락처 이메일을 요청에 넣으면 더 안정적인 대역으로 처리된다고 안내되어 있다. 지금은 이메일을 넣지 않는다.
+- **Crossref**: 키는 필요 없지만 연락처 이메일을 요청에 넣으면 더 안정적인 대역으로 처리된다고 안내되어 있다. 지금은 이메일을 넣지 않는다. 이메일이 없으면 초당 1회로 제한되므로 DOI를 25개씩 묶어 조회한다.
+- **문헌을 얻는 경로**: 온톨로지 이름으로 논문을 검색하지 않는다. (1) OBO Foundry와 Bioregistry가 적어 둔 문헌, (2) 정의 파일 헤더가 `dcterms:bibliographicCitation`, `dcterms:references`, `dcterms:isReferencedBy`, `dcterms:source`, `rdfs:seeAlso`, `schema:citation`, CiTO 속성으로 가리킨 DOI, (3) TIB가 같은 주석을 읽어 둔 값, (4) AberOWL의 publication 항목에 적힌 DOI만 쓴다. (2)~(4)는 Crossref나 DataCite가 확인하고 논문·책·보고서로 분류한 것만 등록한다. LOV는 문헌 정보를 주지 않으므로 LOV에서만 온 어휘는 정의 파일이 인용한 경우에만 문헌이 붙는다.
 
 ### 2.2 접속은 되지만 아직 연결하지 않은 곳
 

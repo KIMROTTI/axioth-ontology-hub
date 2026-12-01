@@ -20,6 +20,29 @@ const PROP_TYPES = {
 const LANGS = ['en', 'ko', 'ja', 'zh'];
 export const localName = (iri) => iri.replace(/^.*[#/]/, '') || iri;
 
+/** 글이나 IRI에 적힌 DOI를 찾아 소문자로 돌려준다. 문장 끝의 구두점과 짝이 맞지 않는 닫는 괄호는 뗀다. */
+export function findDois(text) {
+  const out = new Set();
+  let src = String(text || '');
+  if (/10\.\d{4,9}%2f/i.test(src)) { try { src = decodeURIComponent(src); } catch { /* 그대로 쓴다 */ } }
+  for (const m of src.matchAll(/\b10\.\d{4,9}\/[^\s"'<>\\^`{|}]+/g)) {
+    let d = m[0];
+    for (let prev = ''; prev !== d; ) {
+      prev = d;
+      d = d.replace(/[.,;:!?*]+$/, '');
+      for (const [open, close] of ['()', '[]']) if (d.endsWith(close) && d.split(open).length < d.split(close).length) d = d.slice(0, -1);
+    }
+    if (/\/./.test(d)) out.add(d.toLowerCase());
+  }
+  return [...out];
+}
+// 온톨로지 헤더에서 문헌을 가리키는 속성. 온톨로지 자신의 식별자(DOI)나 설명문은 인용이 아니므로 읽지 않는다.
+const CITE_PREDS = [
+  NS.dct + 'bibliographicCitation', NS.dct + 'references', NS.dct + 'isReferencedBy', NS.dct + 'source', NS.dc + 'source',
+  NS.rdfs + 'seeAlso', NS.schema + 'citation', NS.schemaHttp + 'citation',
+];
+const CITO = 'http://purl.org/spar/cito/';
+
 export function extract(quads, namespace) {
   const bySubj = new Map();
   for (const q of quads) {
@@ -113,6 +136,17 @@ export function extract(quads, namespace) {
         parents: iris(s, NS.rdfs + 'subPropertyOf'),
       });
   }
+  // 헤더가 문헌을 가리키는 속성으로 적은 DOI. 값이 빈 노드면 그 노드에 적힌 값까지 한 단계 읽는다.
+  const citationsOf = (s) => {
+    const out = new Map();
+    for (const q of bySubj.get(s) || []) {
+      const p = q.predicate.value;
+      if (!CITE_PREDS.includes(p) && !p.startsWith(CITO)) continue;
+      const values = q.object.termType === 'BlankNode' ? (bySubj.get(q.object.value) || []).map((x) => x.object).filter((o) => o.termType !== 'BlankNode') : [q.object];
+      for (const v of values) for (const doi of findDois(v.value)) if (!out.has(doi)) out.set(doi, p);
+    }
+    return [...out].slice(0, 20).map(([doi, predicate]) => ({ doi, predicate }));
+  };
   // 온톨로지 헤더: owl:Ontology 주어가 여럿이면 서술이 가장 많은 것을 쓴다.
   let header = null;
   const ontSubjects = [...bySubj].filter(([, qs]) => qs.some((q) => q.predicate.value === NS.rdf + 'type' && q.object.value === NS.owl + 'Ontology')).sort((a, b) => b[1].length - a[1].length);
@@ -129,6 +163,7 @@ export function extract(quads, namespace) {
       modified: objs(s, NS.dct + 'modified', NS.dc + 'date')[0]?.value || null,
       license: lic ? lic.value.slice(0, 300) : null,
       imports: objs(s, NS.owl + 'imports').map((o) => o.value),
+      citations: citationsOf(s),
     };
   }
   // 다른 네임스페이스의 용어를 얼마나 참조하는지 (재사용 근거)
