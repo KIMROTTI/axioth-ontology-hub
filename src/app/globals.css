@@ -509,3 +509,13 @@ table.triples thead th { position: sticky; top: 0; }
   .tray { border-radius: 14px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+
+/* 학습 목차 아래의 읽을거리 */
+.reading-group { margin-top: 28px; }
+.reading-group > h3 { margin: 0 0 2px; font-size: 1.05rem; }
+.reading-group > p { margin: 0 0 12px; }
+.reading .rows h4 { margin: 0; font-size: 1rem; font-weight: 600; line-height: 1.4; }
+.reading .rows h4 a { text-decoration: none; }
+.reading .rows h4 a:hover { text-decoration: underline; }
+.reading .rows p { margin: 2px 0 0; }
+.reading .rows .reading-why { margin-top: 6px; color: var(--fg); font-size: 0.93rem; line-height: 1.6; }
