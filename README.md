@@ -88,8 +88,21 @@ Configuration:
 | `OPENROUTER_API_KEY` | Required for drafting. Without it the page shows related ontologies and their concepts but drafts no questions |
 | `OPENROUTER_MODEL` | Model that writes the questions (default `anthropic/claude-sonnet-5.5`) |
 | `OPENROUTER_FAST_MODEL` | Model for search terms and concept linking (default `anthropic/claude-haiku-5.5`) |
+| `CQ_DRAFT_PER_10MIN`, `CQ_DRAFT_PER_DAY`, `CQ_PLAN_PER_10MIN` | Drafts per address in 10 minutes (default 5) and per day (20), and searches per address in 10 minutes (10) |
+| `CQ_DAILY_LIMIT` | Drafts per day for the whole site (default 300) |
+| `CQ_DISABLED` | Set to `1` to stop drafting without changing the code. On Vercel, environment variables take effect on the next deployment |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Optional. Counts requests in Upstash Redis so that all server instances share the limits (`KV_REST_API_URL` and `KV_REST_API_TOKEN` also work) |
 
-One draft takes three model calls. Requests are refused unless they come from the page itself, and drafting needs a ticket issued by the search step. Rate limits are counted per address in memory and do not add up across server instances, so set a spending limit on the OpenRouter key; that is the limit that holds.
+One draft takes three model calls, so the API (`src/lib/cqguard.ts`) limits what can reach the model:
+
+- requests must come from the page itself, with a body under 24 KB;
+- the purpose must be 10 to 500 characters, at most 8 lines, and mostly letters;
+- drafting needs a ticket from the search step, valid for an hour, bound to the address and the purpose, and good for 8 drafts;
+- searching again for the same purpose reuses the earlier search terms without a model call;
+- at most four model requests wait at a time on one server instance;
+- the list of earlier questions sent when drafting more is capped at 40 items and 6,000 characters.
+
+Without Upstash the counts are kept in each server instance's memory, so they multiply when several instances run. Set a spending limit on the OpenRouter key and, on Vercel, a rate-limit rule for `/api/cq` in the firewall; those are the limits that hold.
 
 ### Deployed data
 

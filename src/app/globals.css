@@ -554,6 +554,9 @@ table.triples thead th { position: sticky; top: 0; }
 .cq-form select, .cq-form textarea, .cq-q textarea { border: 1px solid var(--border); background: var(--bg); border-radius: 6px; padding: 8px 10px; font-family: var(--sans); font-size: 0.9375rem; color: var(--fg); width: 100%; }
 .cq-form select { height: 40px; }
 .cq-form textarea { resize: vertical; min-height: 40px; line-height: 1.5; }
+.cq-form .wide { position: relative; }
+.cq-chars { position: absolute; right: 8px; bottom: 6px; font-family: var(--mono); font-size: 0.6875rem; color: var(--fg-3); pointer-events: none; }
+.cq-chars.near { color: var(--warn); }
 .cq-link { border: 0; background: none; padding: 0; color: var(--fg); text-decoration: underline; cursor: pointer; font-size: inherit; }
 .cq-plan summary strong { font-weight: 600; }
 .cq-sources { list-style: none; margin: 12px 0 0; padding: 0; border: 1px solid var(--border); border-radius: var(--r); max-height: 340px; overflow-y: auto; }

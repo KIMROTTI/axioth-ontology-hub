@@ -287,7 +287,8 @@ ${designQs.length ? `<h2>${esc(out.s.designTitle)}</h2><p class="small">${esc(ou
     <div className="cq">
       <form className="cq-form" onSubmit={(e) => { e.preventDefault(); if (!busy) draft(); }}>
         <label className="wide">{s.purpose}
-          <textarea value={purpose} onChange={(e) => setPurpose(e.target.value)} maxLength={600} rows={3} placeholder={s.purposePlaceholder} required minLength={10} />
+          <textarea value={purpose} onChange={(e) => setPurpose(e.target.value)} maxLength={500} rows={3} placeholder={s.purposePlaceholder} required minLength={10} />
+          <span className={`cq-chars${purpose.length > 450 ? ' near' : ''}`} aria-live="polite">{purpose.length}/500</span>
         </label>
         <label>{s.language}
           <select value={lang} onChange={(e) => setLang(e.target.value)}>{Object.entries(sheets).map(([code, v]) => <option key={code} value={code} lang={code}>{v.name}</option>)}</select>

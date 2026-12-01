@@ -27,7 +27,7 @@ const KEYS = ['language', 'purpose', 'purposePlaceholder', 'count', 'finding', '
   'roleCount', 'roleNote', 'role_scoping', 'role_validating', 'layer_abox', 'layer_tbox', 'layer_axiom', 'layer_abox_note', 'layer_tbox_note', 'layer_axiom_note',
   'designTitle', 'designCount', 'designNote', 'clear', 'dg_foundational_note', 'dg_metaproperty_note', 'dg_relationship_note', 'dg_constraint_note',
   'exportPrint', 'exportTurtle', 'exportRecord', 'exportNote', 'askNote',
-  'err_not_configured', 'err_rate_limited', 'err_upstream_limit', 'err_upstream_error', 'err_bad_output', 'err_purpose_too_short', 'err_no_sources', 'err_forbidden', 'err_expired'];
+  'err_not_configured', 'err_rate_limited', 'err_upstream_limit', 'err_upstream_error', 'err_bad_output', 'err_purpose_too_short', 'err_no_sources', 'err_forbidden', 'err_expired', 'err_too_large', 'err_purpose_too_long', 'err_purpose_invalid', 'err_paused', 'err_busy', 'err_daily_limit', 'err_site_limit', 'err_invalid_body'];
 
 export default async function Questions({ params }: Props) {
   const { locale, t } = await pageContext(params);
