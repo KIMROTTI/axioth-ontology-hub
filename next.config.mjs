@@ -5,7 +5,7 @@ const nextConfig = {
     '/**': ['./data/catalog.json', './data/similar.json', './data/similarity-index.json', './messages/*'],
     '/[locale]/ontologies/[slug]': ['./data/terms/**/*'],
     '/api/terms/[slug]': ['./data/terms/**/*'],
-    '/api/cq': ['./data/terms/**/*'],
+    '/api/cq': ['./data/terms/**/*', './data/label-df.json'],
   },
 };
 export default nextConfig;

@@ -66,6 +66,12 @@ npm run ingest -- --skip-obo-files --skip-lov-files --skip-bioregistry-files --s
 
 수집기는 HTTP(S)로만 받고, 내부 주소를 거부하며, 리다이렉트 횟수를 제한하고, 파일당 12MB에서 멈춥니다. 받은 것을 실행하지 않습니다.
 
+### 역량 질문
+
+`/questions` 화면은 [OpenRouter](https://openrouter.ai)를 거쳐 언어 모델로 역량 질문 초안을 만듭니다. `OPENROUTER_API_KEY`가 필요하며, 없으면 질문을 만들지 않습니다. `OPENROUTER_MODEL`, `OPENROUTER_FAST_MODEL`로 질문 작성과 검색어 추출에 쓰는 모델을 바꿀 수 있습니다.
+
+요청 제한은 주소별로 메모리에서 세므로 서버 인스턴스가 여럿이면 합산되지 않습니다. OpenRouter 키에 사용 한도를 걸어 두세요. 실제로 지켜지는 한도는 그것입니다.
+
 ### 배포에 쓰는 데이터
 
 배포된 사이트는 빌드하면서 수집하지 않습니다. 수집한 `data/` 폴더를 묶음 하나로 Vercel Blob 저장소에 올려 두고, 빌드가 그것을 내려받습니다.

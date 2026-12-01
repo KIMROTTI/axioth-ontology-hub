@@ -12,6 +12,7 @@ import { buildIndex } from './similarity.mjs';
 import { extract, findDois, NS } from './extract.mjs';
 import { classifyDomain } from './domains.mjs';
 import { buildMap } from './map.mjs';
+import { buildLabelStats } from './labels.mjs';
 import net from 'node:net';
 import { gunzipSync } from 'node:zlib';
 
@@ -974,6 +975,7 @@ async function main() {
   await writeFile(path.join(DATA, 'similarity-index.json'), JSON.stringify(index.serialize()));
   // 지도용 좌표와 선을 미리 계산해 정적 파일로 남긴다.
   try { log.push(`map: ${JSON.stringify(await buildMap(ROOT))}`); } catch (e) { log.push(`map failed: ${e.message}`); }
+  try { log.push(`labels: ${JSON.stringify(await buildLabelStats(ROOT))}`); } catch (e) { log.push(`labels failed: ${e.message}`); }
   await writeFile(path.join(DATA, 'ingest-log.txt'), log.join('\n') + '\n');
   console.log(log.join('\n'));
   console.log(`\nresources=${resources.length} publications=${publications.size} relations=${relations.length}`);

@@ -66,6 +66,12 @@ npm run ingest -- --skip-obo-files --skip-lov-files --skip-bioregistry-files --s
 
 The collector only fetches over HTTP(S), refuses internal addresses, limits redirects, and stops at 12 MB per file. It never executes anything it downloads.
 
+### Competency questions
+
+The page at `/questions` drafts competency questions with a language model through [OpenRouter](https://openrouter.ai). It needs `OPENROUTER_API_KEY`; without it no questions are drafted. `OPENROUTER_MODEL` and `OPENROUTER_FAST_MODEL` override the models used for drafting and for extracting search terms.
+
+Requests are rate limited per address in memory, which does not add up across server instances. Set a spending limit on the OpenRouter key; that is the limit that holds.
+
 ### Deployed data
 
 The deployed site does not collect anything while it builds. The collected `data/` folder is kept as one archive in a Vercel Blob store, and the build downloads it:

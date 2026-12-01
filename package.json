@@ -11,7 +11,8 @@
     "data:push": "node scripts/store/blob.mjs push",
     "data:pull": "node scripts/store/blob.mjs pull",
     "validate:messages": "node scripts/validate/messages.mjs",
-    "map": "node scripts/ingest/map.mjs"
+    "map": "node scripts/ingest/map.mjs",
+    "labels": "node scripts/ingest/labels.mjs"
   },
   "dependencies": {
     "@vercel/blob": "^2.9.0",
