@@ -11,13 +11,14 @@ It collects ontologies and vocabularies from public registries, links them to th
 ## What you can do with it
 
 - **Browse a catalogue** of about 2,630 ontologies and vocabularies, with search and filters by field, source, licence statement and parsing status.
-- **See connections with evidence.** About 17,800 relations (imports, dependencies, term reuse) are taken from definition files and registries, and each one shows where it comes from. A third of the catalogue (about 950 entries) is linked to its source repository, and 275 entries to papers or standards.
-- **Read an ontology at a glance.** For about 2,060 ontologies whose definition file could be parsed, a page shows central classes, example statements, a class hierarchy tree and an interactive class graph. Relations between classes are read from property domains and ranges and from OWL class restrictions.
+- **See connections with evidence.** About 17,800 relations (imports, dependencies, term reuse) are taken from definition files and registries, and each one shows where it comes from. A third of the catalogue (about 950 entries) is linked to its source repository, and about 300 entries to 506 papers and standards, nearly all with authors, year and venue.
+- **Read an ontology at a glance.** For about 2,050 ontologies whose definition file could be parsed, a page shows central classes, example statements, a class hierarchy tree and an interactive class graph. Relations between classes are read from property domains and ranges and from OWL class restrictions.
 - **Explore the map.** Every ontology is a dot, grouped into 53 fields. Select a field to list its ontologies and keywords.
 - **Analyse your own ontology in the lab.** Paste a Turtle file and get the same reading, tree and graph, plus which catalogue ontologies it already reuses. Query it with triple patterns, or convert it between Turtle, N-Triples, TriG and N-Quads. Parsing happens in the browser with [N3.js](https://github.com/rdfjs/N3.js).
+- **Draft competency questions without an expert.** Describe what the ontology is for; the hub drafts candidate questions with a language model, shows how many related ontologies define the concepts each one relies on, separates scoping from validating questions, and adds design decision questions whose answers become axioms. Export a review sheet for an expert, a Turtle skeleton or a record for a methods section.
 - **Search by description.** Type a sentence instead of a name and the list adds ontologies whose descriptions are close.
 - **See what others built.** Fourteen public cases (Schema.org in web search, Wikidata, Gene Ontology, CELLxGENE, Europeana, the BBC and more) with what was built and why it mattered, plus uses reported to the OBO registry.
-- **Learn the concepts** in a 24-lesson course in five parts (foundations, representing data, querying, design and quality, putting it to use) with a code-along panel, suggested starting routes for different readers, and an 85-term glossary.
+- **Learn the concepts** in a 24-lesson course in five parts (foundations, representing data, querying, design and quality, putting it to use) with a code-along panel, suggested starting routes for different readers, an 85-term glossary, and 40 papers, books and specifications for further reading.
 
 The interface is available in English, Korean, Japanese and Simplified Chinese.
 
@@ -27,7 +28,7 @@ The interface is available in English, Korean, Japanese and Simplified Chinese.
 
 ![The lab, querying PROV-O with a triple pattern](docs/images/lab.png)
 
-Figures are as of the collection run on 2026-11-30 and change with every run.
+Figures are as of the collection run on 2026-12-01 and change with every run.
 
 ## Getting started
 
@@ -41,7 +42,7 @@ npm run ingest     # collect the catalogue into data/ (about 25 minutes, needs n
 npm run dev        # http://localhost:3000
 ```
 
-The collected data is not part of the repository, so `npm run ingest` must run once before the site has anything to show. For a production build use `npm run build && npm start`.
+The collected data is not part of the repository, so `npm run ingest` must run once before the site has anything to show. With access to the project's Blob store, `npm run data:pull` downloads the last collection instead. For a production build use `npm run build && npm start`.
 
 ### Collecting data
 
@@ -68,9 +69,27 @@ The collector only fetches over HTTP(S), refuses internal addresses, limits redi
 
 ### Competency questions
 
-The page at `/questions` drafts competency questions with a language model through [OpenRouter](https://openrouter.ai). It needs `OPENROUTER_API_KEY`; without it no questions are drafted. `OPENROUTER_MODEL` and `OPENROUTER_FAST_MODEL` override the models used for drafting and for extracting search terms.
+The page at `/questions` helps when there is no domain expert to ask what an ontology must answer. Write a few sentences about what the ontology is for and press one button:
 
-Requests are rate limited per address in memory, which does not add up across server instances. Set a spending limit on the OpenRouter key; that is the limit that holds.
+1. A small model turns the purpose into English search terms, and the hub finds related ontologies across the whole catalogue (any language works for the purpose).
+2. A language model writes candidate questions from the purpose alone.
+3. A second call links each question to the concepts those ontologies define, and labels it as a scoping or a validating question and, for validating ones, whether it is checked against instance data, the schema or an axiom. The hub then counts how many of the chosen ontologies define each concept, ignoring names that are common across the whole catalogue, and shows standards and the most reused ontology behind it.
+
+From the concepts of the questions you keep, the page also generates design decision questions from templates, without a model: the upper category of each class (BFO continuant or occurrent), whether it is rigid, whether two classes can overlap, and for each property whether it points to a thing or a value, its domain and range, symmetry, transitivity, functionality and arity. Each answer becomes an axiom. The question types follow Keet and Khan, [Discerning and Characterising Types of Competency Questions for Ontologies](https://arxiv.org/abs/2412.13688).
+
+You can change which ontologies are used, edit or drop questions, set priorities, draft more without repeats, and paste your own Turtle draft to see which concepts it already names. Exports: a printable review sheet for an expert, Markdown, CSV, a Turtle skeleton with the axioms and same-named terms from existing ontologies as reuse candidates, and a JSON record of the models, prompt version, ontologies and every edit, for a methods section. Work is kept in the browser only.
+
+`scripts/eval/cq.mjs` measures how many questions of a published set (234 questions for five ontologies, [Wiśniewski et al.](https://github.com/CQ2SPARQLOWL/Dataset)) the drafts reproduce. Giving the model the concept list to build on reproduced 14%, against 35% for the same model with the purpose only, which is why questions are now drafted from the purpose and linked afterwards: 27%, against 32% for the unaided model in the same run. Each figure comes from one run, judged by a model and not checked by people.
+
+Configuration:
+
+| Variable | Purpose |
+| --- | --- |
+| `OPENROUTER_API_KEY` | Required for drafting. Without it the page shows related ontologies and their concepts but drafts no questions |
+| `OPENROUTER_MODEL` | Model that writes the questions (default `anthropic/claude-sonnet-5.5`) |
+| `OPENROUTER_FAST_MODEL` | Model for search terms and concept linking (default `anthropic/claude-haiku-5.5`) |
+
+One draft takes three model calls. Requests are refused unless they come from the page itself, and drafting needs a ticket issued by the search step. Rate limits are counted per address in memory and do not add up across server instances, so set a spending limit on the OpenRouter key; that is the limit that holds.
 
 ### Deployed data
 
@@ -114,16 +133,20 @@ The catalogue holds 2,629 entries: 862 from LOV, 714 from Bioregistry, 644 from 
 
 | Path | Contents |
 | --- | --- |
-| `src/app/[locale]/` | Pages: home, ontologies, map, lab, publications, repositories, examples, compare, learn |
+| `src/app/[locale]/` | Pages: home, ontologies, map, lab, competency questions, publications, repositories, examples, compare, learn |
+| `src/app/api/cq/route.ts`, `src/lib/cq.ts`, `src/lib/cqdesign.ts`, `src/components/CqBuilder.tsx` | Competency questions: finding related ontologies, drafting and linking, design decision templates and their axioms, and the page |
 | `src/components/` | Map, class graph, lab tools, learning demos |
 | `src/lib/` | Catalogue loader, i18n, term analysis shared by server and browser |
-| `scripts/ingest/` | Collector (`run.mjs`), RDF extraction (`extract.mjs`), field rules (`domains.mjs`), similarity (`similarity.mjs`) |
+| `scripts/ingest/` | Collector (`run.mjs`), RDF extraction (`extract.mjs`), field rules (`domains.mjs`), similarity (`similarity.mjs`), map layout (`map.mjs`), how common each term name is across the catalogue (`labels.mjs`) |
+| `scripts/store/blob.mjs` | Packs `data/` into one archive and uploads it to, or downloads it from, the Vercel Blob store |
+| `scripts/eval/cq.mjs` | Evaluation of drafted competency questions against a published question set |
 | `scripts/build-messages.py` | Source table for UI messages; writes `messages/{locale}.json` |
 | `scripts/validate/messages.mjs` | Checks that every locale has the same keys and parameters |
 | `content/seeds/curated.json` | Hand-picked ontologies with their official file locations, plus papers that Crossref does not cover |
 | `content/seeds/domain-overrides.json` | Fields assigned by hand to entries the rules could not classify, and entries removed as test registrations |
 | `content/examples.ts` | Real-world cases shown on the examples page (Korean and English) |
 | `content/learn.ts`, `content/learn-more.ts`, `content/learn-extra.ts`, `content/glossary.ts` | Course lessons and glossary (Korean and English). `learn.ts` sets the lesson order, prerequisites and starting routes |
+| `content/reading.ts` | Further reading below the lesson list, with details taken from the Crossref and DataCite records of each DOI |
 | `content/walks.ts` | Code-along steps for the lessons: the lines written into the side panel and what each one changes. The graph, inferences and query results are computed from that code by `src/lib/walk.ts`, with queries run by the small SPARQL engine in `src/lib/sparql.ts` (OPTIONAL, FILTER, UNION, aggregates, property paths, ASK, CONSTRUCT) |
 | `docs/data-sources.md` | Every data source: status, what it returned, API keys, and how fields are assigned (Korean) |
 | `docs/` | The planning document this project started from (Korean) |
@@ -142,12 +165,14 @@ Lessons and the glossary currently exist in Korean and English; other locales fa
 
 - Ontology descriptions are shown in their original language, mostly English.
 - Similarity (search by description, similarity candidates) works on English words only and is a weak signal.
-- Definition files larger than 12 MB (109 entries), and formats other than Turtle and RDF/XML, are not parsed. OWL files in OWL/XML, functional or Manchester syntax cannot be read. Of 2,629 entries, 2,060 are parsed; for 383 of the rest only a size reported by a registry is shown.
+- Definition files larger than 12 MB (108 entries), and formats other than Turtle and RDF/XML, are not parsed. OWL files in OWL/XML, functional or Manchester syntax cannot be read. Of 2,629 entries, 2,052 are parsed; for 391 of the rest only a size reported by a registry is shown.
 - Some ontologies are listed twice. AberOWL registers copies of well-known vocabularies (DCAT, DCMI Terms, Schema.org, QUDT, OM, SWEET) under names or acronyms that do not match the existing entries, so they were not merged.
 - One ontology published as many modules inflates its field: SWEET appears as about 225 entries in Environment.
 - The lab reads Turtle, TriG, N-Triples and N-Quads, not RDF/XML or JSON-LD.
 - BioPortal and AgroPortal are not connected yet; both need an API key. See `docs/data-sources.md` for every source and what it needs.
 - Repository details need a GitHub token in `GITHUB_TOKEN`; without it that step is skipped.
+- Competency question evidence matches concepts by name, so different ontologies may mean different things by the same name, and large ontologies contribute only their 500 most connected classes. Which concepts a question relies on, and whether it is a scoping or validating question, is decided by a model and not verified.
+- Only about 300 entries have a paper. Papers are linked only when a registry or the definition file names them; most vocabularies from LOV, TIB and AberOWL come without one.
 - The planning document also describes an editorial workflow, a submission form and versioned history. None of these exist yet.
 
 ## Contributing
@@ -171,14 +196,16 @@ UI text lives in `scripts/build-messages.py`, not in the generated JSON files, s
 
 ## Deploying
 
-The repository includes a `vercel.json` for Vercel. Because the collected data is not in the repository, the build runs the collector first, so a build takes about 25 minutes and depends on the registries being reachable at that moment.
+The repository includes a `vercel.json` for Vercel. The build does not collect anything: it downloads the last collection from the Vercel Blob store connected to the project (`npm run data:pull`) and then builds, which takes about a minute. To publish a new collection, run `npm run ingest` and `npm run data:push` locally, then redeploy (see Deployed data above).
 
 Environment variables, all optional:
 
 | Variable | Purpose |
 | --- | --- |
 | `NEXT_PUBLIC_SITE_URL` | Public address used in canonical URLs, the sitemap and `llms.txt`. Set it when using a custom domain; otherwise the address Vercel provides is used |
-| `GITHUB_TOKEN` | Lets the collector read repository descriptions, licences and last-change dates. Without it that step is skipped |
+| `GITHUB_TOKEN` | Lets the collector read repository descriptions, licences and last-change dates. Without it that step is skipped. Used when collecting, not when building |
+| `BLOB_READ_WRITE_TOKEN` | Only for `data:push` and `data:pull` outside Vercel. On Vercel the connected Blob store provides access |
+| `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`, `OPENROUTER_FAST_MODEL` | Competency question drafting (see above) |
 
 The site serves `robots.txt`, `sitemap.xml` and `llms.txt`, and each page carries structured data (JSON-LD).
 
@@ -192,4 +219,4 @@ Questions and corrections: open an issue, or write to kimrotti6239@gmail.com.
 
 ## Acknowledgements
 
-This project depends on the work of the OBO Foundry, Linked Open Vocabularies, Bioregistry, TIB Terminology Service, AberOWL and Crossref communities, and on the W3C specifications the learning course is based on.
+This project depends on the work of the OBO Foundry, Linked Open Vocabularies, Bioregistry, TIB Terminology Service, AberOWL, Crossref, DataCite and PubMed communities, on the competency question research of Keet and Khan and of Wiśniewski and colleagues, and on the W3C specifications the learning course is based on.
