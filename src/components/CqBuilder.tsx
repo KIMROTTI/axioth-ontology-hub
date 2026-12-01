@@ -4,19 +4,21 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 type ConceptRef = { id: string; kind: 'class' | 'property'; label: string; count: number; signature: string | null };
 type Question = { question: string; type: string; tier: 'common' | 'some' | 'none'; concepts: ConceptRef[]; together: { slug: string; name: string }[]; togetherCount: number; keep: boolean; n: number };
 type Basis = { total: number; read: number };
-type Props = { locale: string; s: Record<string, string>; fields: { code: string; label: string; count: number }[]; types: Record<string, string> };
+type Sheet = { name: string; s: Record<string, string>; types: Record<string, string>; field: Record<string, string> };
+type Props = { locale: string; s: Record<string, string>; fields: { code: string; label: string; count: number }[]; types: Record<string, string>; sheets: Record<string, Sheet> };
 
 const fill = (text: string, values: Record<string, string | number>) => text.replace(/\{(\w+)\}/g, (m, k) => (k in values ? String(values[k]) : m));
 const TIER_RANK = { common: 0, some: 1, none: 2 };
 
-export default function CqBuilder({ locale, s, fields, types }: Props) {
+export default function CqBuilder({ locale, s, fields, types, sheets }: Props) {
+  const [lang, setLang] = useState(locale);
   const [domain, setDomain] = useState(fields[0]?.code ?? '');
   const [purpose, setPurpose] = useState('');
   const [count, setCount] = useState(15);
   const [basis, setBasis] = useState<Basis | null>(null);
   const [concepts, setConcepts] = useState<ConceptRef[]>([]);
   const [questions, setQuestions] = useState<Question[]>([]);
-  const [made, setMade] = useState<{ field: string; purpose: string; model: string; basis: Basis } | null>(null);
+  const [made, setMade] = useState<{ domain: string; lang: string; purpose: string; model: string; basis: Basis } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [byEvidence, setByEvidence] = useState(false);
@@ -39,11 +41,11 @@ export default function CqBuilder({ locale, s, fields, types }: Props) {
     setBusy(true);
     setError('');
     try {
-      const res = await fetch('/api/cq', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ domain, purpose, count, lang: locale }) });
+      const res = await fetch('/api/cq', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ domain, purpose, count, lang }) });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) { setError(s[`err_${d.error}`] || s.err_upstream_error); return; }
       setQuestions(d.questions.map((q: Omit<Question, 'keep' | 'n'>, i: number) => ({ ...q, keep: true, n: i })));
-      setMade({ field: fieldLabel, purpose: purpose.trim(), model: d.model, basis: d.basis });
+      setMade({ domain, lang, purpose: purpose.trim(), model: d.model, basis: d.basis });
       requestAnimationFrame(() => results.current?.scrollIntoView({ block: 'start' }));
     } catch {
       setError(s.err_upstream_error);
@@ -55,7 +57,9 @@ export default function CqBuilder({ locale, s, fields, types }: Props) {
   const shown = useMemo(() => (byEvidence ? [...questions].sort((a, b) => TIER_RANK[a.tier] - TIER_RANK[b.tier] || b.togetherCount - a.togetherCount || a.n - b.n) : questions), [questions, byEvidence]);
   const kept = questions.filter((q) => q.keep && q.question.trim());
   const patch = (n: number, p: Partial<Question>) => setQuestions((qs) => qs.map((q) => (q.n === n ? { ...q, ...p } : q)));
-  const evidence = (q: Question) => (q.tier === 'none' ? s.tier_none : q.concepts.map((c) => `${c.label} ${c.count}/${made?.basis.read ?? 0}`).join('; '));
+  // 내보내는 파일은 질문을 만든 언어의 문구로 쓴다.
+  const out = sheets[made?.lang ?? locale] ?? sheets[locale];
+  const evidence = (q: Question) => (q.tier === 'none' ? out.s.tier_none : q.concepts.map((c) => `${c.label} ${c.count}/${made?.basis.read ?? 0}`).join('; '));
 
   const save = (name: string, mime: string, text: string) => {
     const a = document.createElement('a');
@@ -67,22 +71,24 @@ export default function CqBuilder({ locale, s, fields, types }: Props) {
   const cell = (v: string) => v.replace(/\|/g, '\\|').replace(/\s+/g, ' ');
   const sheet = () => {
     if (!made) return '';
-    const head = [s.colNo, s.colQuestion, s.colType, s.colEvidence, s.colVerdict, s.colImportance, s.colRewrite];
+    const o = out.s;
+    const head = [o.colNo, o.colQuestion, o.colType, o.colEvidence, o.colVerdict, o.colImportance, o.colRewrite];
     return [
-      `# ${s.sheetTitle}: ${made.field}`, '',
-      `- ${s.purpose}: ${made.purpose}`,
-      `- ${fill(s.sheetBasis, { read: made.basis.read, total: made.basis.total, model: made.model, date: new Date().toISOString().slice(0, 10) })}`, '',
-      `## ${s.sheetHow}`, '', s.sheetHowBody, '',
+      `# ${o.sheetTitle}: ${out.field[made.domain] ?? made.domain}`, '',
+      `- ${o.purpose}: ${made.purpose}`,
+      `- ${fill(o.sheetBasis, { read: made.basis.read, total: made.basis.total, model: made.model, date: new Date().toISOString().slice(0, 10) })}`, '',
+      `## ${o.sheetHow}`, '', o.sheetHowBody, '',
       `| ${head.join(' | ')} |`, `| ${head.map(() => '---').join(' | ')} |`,
-      ...kept.map((q, i) => `| ${i + 1} | ${cell(q.question)} | ${types[q.type] || q.type} | ${cell(evidence(q))} |  |  |  |`), '',
-      `## ${s.sheetMissing}`, '', ...[1, 2, 3, 4, 5].map((i) => `${i}. ${s[`ask${i}`]}`), '',
-      `> ${s.caution}`, '',
+      ...kept.map((q, i) => `| ${i + 1} | ${cell(q.question)} | ${out.types[q.type] || q.type} | ${cell(evidence(q))} |  |  |  |`), '',
+      `## ${o.sheetMissing}`, '', ...[1, 2, 3, 4, 5].map((i) => `${i}. ${o[`ask${i}`]}`), '',
+      `> ${o.caution}`, '',
     ].join('\n');
   };
   const csv = () => {
     const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
-    const rows = [[s.colNo, s.colQuestion, s.colType, s.tierHead, s.colEvidence, s.colTogether, s.colVerdict, s.colImportance, s.colRewrite],
-      ...kept.map((q, i) => [i + 1, q.question, types[q.type] || q.type, s[`tier_${q.tier}`], evidence(q), q.togetherCount, '', '', ''])];
+    const o = out.s;
+    const rows = [[o.colNo, o.colQuestion, o.colType, o.tierHead, o.colEvidence, o.colTogether, o.colVerdict, o.colImportance, o.colRewrite],
+      ...kept.map((q, i) => [i + 1, q.question, out.types[q.type] || q.type, o[`tier_${q.tier}`], evidence(q), q.togetherCount, '', '', ''])];
     // 엑셀이 한글을 올바로 읽도록 BOM을 붙인다.
     return '﻿' + rows.map((r) => r.map(esc).join(',')).join('\r\n');
   };
@@ -97,6 +103,11 @@ export default function CqBuilder({ locale, s, fields, types }: Props) {
         </label>
         <label className="wide">{s.purpose}
           <textarea value={purpose} onChange={(e) => setPurpose(e.target.value)} maxLength={600} rows={3} placeholder={s.purposePlaceholder} required minLength={10} />
+        </label>
+        <label>{s.language}
+          <select value={lang} onChange={(e) => setLang(e.target.value)}>
+            {Object.entries(sheets).map(([code, v]) => <option key={code} value={code} lang={code}>{v.name}</option>)}
+          </select>
         </label>
         <label>{s.count}
           <select value={count} onChange={(e) => setCount(Number(e.target.value))}>{[10, 15, 20, 25].map((n) => <option key={n} value={n}>{n}</option>)}</select>
@@ -126,7 +137,7 @@ export default function CqBuilder({ locale, s, fields, types }: Props) {
               <h2>{fill(s.resultTitle, { count: questions.length })}</h2>
               <label className="cq-check"><input type="checkbox" checked={byEvidence} onChange={(e) => setByEvidence(e.target.checked)} />{s.sortEvidence}</label>
             </div>
-            <p className="notice">{s.caution}</p>
+            <p className="cq-note">{s.caution}</p>
             <p className="legend cq-legend">
               <span><span className="tag ok">{s.tier_common}</span>{s.tier_common_note}</span>
               <span><span className="tag">{s.tier_some}</span>{s.tier_some_note}</span>

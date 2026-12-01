@@ -547,7 +547,7 @@ table.triples thead th { position: sticky; top: 0; }
 
 /* 역량 질문 만들기 */
 .cq { margin-top: 28px; }
-.cq-form { display: grid; grid-template-columns: minmax(200px, 1fr) minmax(0, 3fr) 110px auto; gap: 12px; align-items: end; padding: 16px; border: 1px solid var(--border); border-radius: var(--r); background: var(--bg-2); }
+.cq-form { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(0, 3fr) 130px 90px auto; gap: 12px; align-items: end; padding: 16px; border: 1px solid var(--border); border-radius: var(--r); background: var(--bg-2); }
 .cq-form label { display: flex; flex-direction: column; gap: 4px; font-family: var(--mono); font-size: 0.72rem; color: var(--fg-2); min-width: 0; }
 .cq-form select, .cq-form textarea, .cq-q textarea { border: 1px solid var(--border); background: var(--bg); border-radius: 6px; padding: 8px 10px; font-family: var(--sans); font-size: 0.9375rem; color: var(--fg); width: 100%; }
 .cq-form select { height: 40px; }
@@ -559,6 +559,8 @@ table.triples thead th { position: sticky; top: 0; }
 .cq-bar { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 36px 0 12px; }
 .cq-bar h2 { margin: 0; }
 .cq-check { display: inline-flex; align-items: center; gap: 8px; font-size: 0.875rem; color: var(--fg-2); }
+.cq-note { margin: 0 0 14px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-2); color: var(--fg-2); font-size: 0.875rem; max-width: none; }
+.cq input[type='checkbox'] { accent-color: var(--fg); }
 .cq-legend { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0 0 12px; font-size: 0.8125rem; color: var(--fg-2); max-width: none; }
 .cq-legend > span { display: inline-flex; align-items: center; gap: 8px; }
 .cq-list > li.off { opacity: 0.45; }

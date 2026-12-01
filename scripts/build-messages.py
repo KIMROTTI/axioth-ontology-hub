@@ -616,6 +616,7 @@ M.update({
  "cq.how2.body": ["A language model writes the questions. The hub then attaches which ontologies define the concepts each question relies on.", "问题由语言模型撰写，本站再为每个问题附上定义了相关概念的本体。", "質問は言語モデルが書き、ハブが各質問の依拠する概念を定義しているオントロジーを添えます。", "질문은 언어 모델이 쓰고, 허브가 질문마다 그 개념을 정의한 온톨로지를 근거로 붙입니다."],
  "cq.how3.title": ["3. Keep, edit, and take it to an expert", "3. 取舍、修改，并交给专家", "3. 取捨・修正して専門家に渡す", "3. 고르고 고쳐서 전문가에게 가져가기"],
  "cq.how3.body": ["Untick what does not fit, rewrite what is close, and download a review sheet an expert can mark in half an hour.", "去掉不合适的，改写接近的，并下载一份专家半小时即可批注完的审阅表。", "合わないものを外し、近いものを書き直し、専門家が30分で記入できるレビューシートをダウンロードします。", "맞지 않는 것은 빼고 비슷한 것은 고친 뒤, 전문가가 30분이면 표시할 수 있는 검토지를 내려받습니다."],
+ "cq.language": ["Language of the questions", "问题语言", "質問の言語", "질문 언어"],
  "cq.field": ["Field", "领域", "分野", "분야"],
  "cq.purpose": ["Purpose", "目的", "目的", "목적"],
  "cq.purposePlaceholder": ["Example: an ontology for a hospital ward to record which nurse gave which medication to which patient and when, so that missed doses can be found.", "例如：供医院病房使用的本体，记录哪位护士在何时给哪位患者用了哪种药，以便查出漏服的情况。", "例：病棟で、どの看護師がいつどの患者にどの薬を投与したかを記録し、投与漏れを見つけるためのオントロジー。", "예: 병동에서 어느 간호사가 언제 어느 환자에게 어떤 약을 투여했는지 기록해, 빠뜨린 투약을 찾아내기 위한 온톨로지."],

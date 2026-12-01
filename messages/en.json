@@ -100,6 +100,7 @@
   "cq.how3.title": "3. Keep, edit, and take it to an expert",
   "cq.keep": "Keep this question",
   "cq.kept": "{count} of {total} kept",
+  "cq.language": "Language of the questions",
   "cq.lede": "Draft the questions your ontology must answer when no domain expert is at hand. Candidates are generated from what existing ontologies in the field define, and each one shows how many of them cover it.",
   "cq.link": "No expert to ask? Draft competency questions from the ontologies in a field",
   "cq.privacy": "The field and the purpose you write are sent to a language model through OpenRouter. Do not include confidential details.",
