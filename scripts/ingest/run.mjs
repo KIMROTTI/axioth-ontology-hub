@@ -788,7 +788,7 @@ async function main() {
         try {
           const { buf } = await safeFetch(`https://api.github.com/repos/${owner}/${name}`, 'application/vnd.github+json', { authorization: `Bearer ${ghToken}` });
           const d = JSON.parse(buf.toString('utf8'));
-          repos[u] = { description: d.description || null, license: d.license?.spdx_id && d.license.spdx_id !== 'NOASSERTION' ? d.license.spdx_id : null, pushedAt: d.pushed_at || null, archived: !!d.archived, fullName: d.full_name || `${owner}/${name}` };
+          repos[u] = { description: d.description || null, license: d.license?.spdx_id && d.license.spdx_id !== 'NOASSERTION' ? d.license.spdx_id : null, pushedAt: d.pushed_at || null, archived: !!d.archived, fullName: d.full_name || `${owner}/${name}`, openIssues: Number.isFinite(d.open_issues_count) ? d.open_issues_count : null };
           ok++;
         } catch { failed++; }
       }

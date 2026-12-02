@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { CompareToggle } from '@/components/Compare';
 import EgoGraph, { type EgoItem } from '@/components/EgoGraph';
 import TermGraph from '@/components/TermGraph';
-import { getCatalog, getSimilar, getTerms, isFlagged, ONTO_RELATIONS, PUB_RELATIONS, repoName, termLabel } from '@/lib/catalog';
+import { getCatalog, getSimilar, getTerms, isFlagged, ONTO_RELATIONS, PUB_RELATIONS, repoName, termLabel, upkeep } from '@/lib/catalog';
 import { formatDate, getT, isLocale } from '@/lib/i18n';
 import { abs, breadcrumb, JsonLd, pageMeta } from '@/lib/site';
 import { analyzeTerms, ClassTree } from '@/lib/termviews';
@@ -63,6 +63,7 @@ export default async function OntologyDetail({ params }: Props) {
   ].filter((v, i, a) => a.findIndex((w) => w.id === v.id) === i);
   const c = r.check;
   const repo = r.repository ? cat.repos?.[r.repository.replace(/\/$/, '').replace(/\.git$/, '')] : undefined;
+  const up = upkeep(r, cat);
 
   return (
     <div className="wrap">
@@ -91,6 +92,10 @@ export default async function OntologyDetail({ params }: Props) {
         <div><dt>{t('field.steward')}</dt><dd>{r.standard || r.contact || <span className="muted">{t('common.unregistered')}</span>}</dd></div>
         <div><dt>{t('field.check')}</dt><dd>{t(`check.${c.status}`)}{c.checkedAt && <span className="small muted"> · {formatDate(c.checkedAt, locale)}</span>}</dd></div>
         <div><dt>{t('field.source')}</dt><dd>{t(`source.${r.source}`)}</dd></div>
+        <div className="wide"><dt>{t('field.upkeep')}</dt><dd>
+          <span className={`tag ${up.level === 'recent' ? 'ok' : up.level === 'archived' ? 'warn' : ''}`}>{t(`upkeep.${up.level}`)}</span>
+          {up.changed && <span className="small muted"> {[t('repo.pushed', { date: formatDate(up.changed, locale) }) + ` (${t(repo?.pushedAt ? 'upkeep.basisRepo' : 'upkeep.basisFile')})`, up.openIssues !== null ? t('upkeep.issues', { count: up.openIssues }) : null].filter(Boolean).join(' · ')}</span>}
+        </dd></div>
         {!r.stats && r.reported && <div className="wide"><dt>{t('field.reported')}</dt><dd>{t('reported.value', { classes: r.reported.classes, properties: r.reported.properties, source: t(`source.${r.reported.source}`) })}</dd></div>}
         {r.alsoIn?.length ? <div><dt>{t('field.alsoIn')}</dt><dd>{r.alsoIn.map((x) => t(`source.${x}`)).join(', ')}</dd></div> : null}
         {r.lovStats && r.lovStats.reusedByVocabularies !== null && <div><dt>{t('field.lovReuse')}</dt><dd>{t('lov.reuse', { vocabs: r.lovStats.reusedByVocabularies, datasets: r.lovStats.reusedByDatasets ?? 0 })}</dd></div>}

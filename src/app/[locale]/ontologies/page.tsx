@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CompareToggle } from '@/components/Compare';
-import { getCatalog, getSimilarityIndex, isFlagged, matches, ONTO_RELATIONS, PUB_RELATIONS } from '@/lib/catalog';
+import { getCatalog, getSimilarityIndex, isFlagged, matches, ONTO_RELATIONS, PUB_RELATIONS, upkeep } from '@/lib/catalog';
 import { rank, vectorize } from '../../../../scripts/ingest/similarity.mjs';
 import { getT, isLocale } from '@/lib/i18n';
 import { abs, breadcrumb, JsonLd, pageMeta } from '@/lib/site';
@@ -35,6 +35,7 @@ export default async function Ontologies({ params, searchParams }: Props) {
   if (sp.source) list = list.filter((x) => x.r.source === sp.source);
   if (sp.def === 'parsed') list = list.filter((x) => x.r.check.status === 'parsed');
   if (sp.status === 'active') list = list.filter((x) => !isFlagged(x.r));
+  if (sp.status === 'recent') list = list.filter((x) => upkeep(x.r, cat).level === 'recent');
   const collator = new Intl.Collator(locale);
   list.sort((a, b) => (sp.sort === 'name' || !q ? 0 : b.score - a.score) || Number(b.r.source === 'curated') - Number(a.r.source === 'curated') || collator.compare(a.r.name, b.r.name));
   // 문장으로 검색했거나 이름으로 찾은 것이 적으면, 설명이 비슷한 온톨로지를 후보로 덧붙인다.
@@ -45,7 +46,7 @@ export default async function Ontologies({ params, searchParams }: Props) {
     similar = (rank(vectorize(q, index.idf), index.docs, 400) as { id: string; kind: string; score: number; shared: string[] }[])
       .filter((x) => x.kind === 'ontology' && !found.has(x.id))
       .map((x) => ({ r: cat.bySlug.get(x.id)!, score: x.score, shared: x.shared }))
-      .filter((x) => x.r && (!sp.domain || x.r.domain === sp.domain) && (!sp.source || x.r.source === sp.source) && (sp.def !== 'parsed' || x.r.check.status === 'parsed') && (sp.status !== 'active' || !isFlagged(x.r)))
+      .filter((x) => x.r && (!sp.domain || x.r.domain === sp.domain) && (!sp.source || x.r.source === sp.source) && (sp.def !== 'parsed' || x.r.check.status === 'parsed') && (sp.status !== 'active' || !isFlagged(x.r)) && (sp.status !== 'recent' || upkeep(x.r, cat).level === 'recent'))
       .slice(0, 10);
   }
   const pages = Math.max(1, Math.ceil(list.length / PER));
@@ -75,7 +76,7 @@ export default async function Ontologies({ params, searchParams }: Props) {
           <select name="def" defaultValue={sp.def || ''}><option value="">{t('filter.all')}</option><option value="parsed">{t('filter.parsedOnly')}</option></select>
         </label>
         <label>{t('filter.status')}
-          <select name="status" defaultValue={sp.status || ''}><option value="">{t('filter.all')}</option><option value="active">{t('filter.activeOnly')}</option></select>
+          <select name="status" defaultValue={sp.status || ''}><option value="">{t('filter.all')}</option><option value="active">{t('filter.activeOnly')}</option><option value="recent">{t('filter.recentOnly')}</option></select>
         </label>
         <button className="btn" type="submit">{t('search.submit')}</button>
       </form>
@@ -91,7 +92,7 @@ export default async function Ontologies({ params, searchParams }: Props) {
               <div>
                 <h3><Link href={`/${locale}/ontologies/${r.slug}`} lang="en">{r.name}</Link><span className="prefix">{r.prefix}</span></h3>
                 <Description r={r} t={t} locale={locale} clamp />
-                <ResourceTags r={r} t={t} pubCount={pubCount.get(r.slug)} />
+                <ResourceTags r={r} t={t} pubCount={pubCount.get(r.slug)} up={upkeep(r, cat)} />
               </div>
               <div className="side">
                 {r.stats && <span className="mono">{t('stats.short', { classes: r.stats.classes, properties: r.stats.properties })}</span>}

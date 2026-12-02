@@ -10,7 +10,7 @@ It collects ontologies and vocabularies from public registries, links them to th
 
 ## What you can do with it
 
-- **Browse a catalogue** of about 2,630 ontologies and vocabularies, with search and filters by field, source, licence statement and parsing status.
+- **Browse a catalogue** of about 2,630 ontologies and vocabularies, with search and filters by field, source, licence statement, parsing status and whether it changed in the last year. Each page says when the ontology's repository or definition file last changed.
 - **See connections with evidence.** About 17,900 relations (imports, dependencies, term reuse) are taken from definition files and registries, and each one shows where it comes from. A third of the catalogue (about 950 entries) is linked to its source repository, and about 300 entries to 506 papers and standards, nearly all with authors, year and venue.
 - **Read an ontology at a glance.** For about 2,060 ontologies whose definition file could be parsed, a page shows central classes, example statements, a class hierarchy tree and an interactive class graph. Every ontology page also offers starter code to copy (an import in Turtle, a SPARQL query and Python rdflib loading code). Relations between classes are read from property domains and ranges and from OWL class restrictions.
 - **Explore the map.** Every ontology is a dot, grouped into 53 fields. Select a field to list its ontologies and keywords.

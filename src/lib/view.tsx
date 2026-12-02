@@ -1,7 +1,7 @@
 import 'server-only';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { getCatalog, isFlagged, type Resource } from './catalog';
+import { getCatalog, isFlagged, type Resource, type Upkeep } from './catalog';
 import { domainColor } from './domains';
 import { getT, isLocale, type T } from './i18n';
 import type { Locale } from './locales';
@@ -17,7 +17,7 @@ export async function pageContext(params: Promise<{ locale: string }>) {
 export const domainLabel = (t: T, code: string) => t(`domain.${code}`) || code.replace(/-/g, ' ');
 export const or = (t: T, key: string, fallback: string) => t(key) || fallback;
 
-export function ResourceTags({ r, t, pubCount }: { r: Resource; t: T; pubCount?: number }) {
+export function ResourceTags({ r, t, pubCount, up }: { r: Resource; t: T; pubCount?: number; up?: Upkeep }) {
   return (
     <div className="tags">
       <span className="tag"><span className="dot" style={{ background: domainColor(r.domain) }} />{domainLabel(t, r.domain)}</span>
@@ -27,6 +27,7 @@ export function ResourceTags({ r, t, pubCount }: { r: Resource; t: T; pubCount?:
       {r.license ? <span className="tag">{t('license.stated')}</span> : <span className="tag warn">{t('resource.licenseUnknown')}</span>}
       {r.repository && <span className="tag">{t('has.repository')}</span>}
       {pubCount ? <span className="tag">{t('has.publications', { count: pubCount })}</span> : null}
+      {up && (up.level === 'recent' || up.level === 'archived') && <span className={`tag ${up.level === 'recent' ? 'ok' : 'warn'}`}>{t(`upkeep.${up.level}`)}</span>}
     </div>
   );
 }

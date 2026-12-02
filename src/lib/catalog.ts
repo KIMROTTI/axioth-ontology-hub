@@ -18,7 +18,19 @@ export type Resource = {
 export type Publication = { slug: string; kind: 'paper' | 'standard'; title: string; url: string; doi: string | null; year: number | null; authors: string[]; venue: string | null; verifiedBy: string; biblio?: string; about?: string };
 export type Relation = { from: string; to: string; type: string; evidence: string; basis: string; checkedAt: string; count?: number; examples?: string[] };
 export type Catalog = { generatedAt: string; sources: { id: string; label: string; url: string | null }[]; resources: Resource[]; publications: Publication[]; relations: Relation[]; collections: { slug: string; members: string[] }[]; repos?: Record<string, RepoInfo> };
-export type RepoInfo = { description: string | null; license: string | null; pushedAt: string | null; archived: boolean; fullName: string };
+export type RepoInfo = { description: string | null; license: string | null; pushedAt: string | null; archived: boolean; fullName: string; openIssues?: number | null };
+
+// 관리 상태: 저장소의 마지막 변경(없으면 정의 파일의 수정일)으로 나눈다. 기준 시각은 수집 시각이라 같은 데이터면 늘 같은 결과다.
+export type Upkeep = { level: 'archived' | 'recent' | 'quiet' | 'stale' | 'unknown'; changed: string | null; openIssues: number | null };
+export function upkeep(r: Resource, cat: Pick<Catalog, 'repos' | 'generatedAt'>): Upkeep {
+  const repo = r.repository ? cat.repos?.[r.repository.replace(/\/$/, '').replace(/\.git$/, '')] : undefined;
+  const changed = repo?.pushedAt || (r.version?.modified && !Number.isNaN(Date.parse(r.version.modified)) ? r.version.modified : null);
+  const openIssues = repo?.openIssues ?? null;
+  if (repo?.archived) return { level: 'archived', changed, openIssues };
+  if (!changed) return { level: 'unknown', changed: null, openIssues };
+  const years = (Date.parse(cat.generatedAt) - Date.parse(changed)) / (365.25 * 864e5);
+  return { level: years <= 1 ? 'recent' : years <= 3 ? 'quiet' : 'stale', changed, openIssues };
+}
 export type Term = { iri: string; own: boolean; label: string; labels: Record<string, string>; comment: string | null; deprecated?: boolean; parents: string[]; kind?: string; domain?: string[]; range?: string[]; rel?: [string, string][] };
 // all, deprecated: 그 온톨로지가 정의한 용어 IRI 전부와 폐기된 것. 실험실의 외부 용어 확인에 쓴다(수집기가 2026-12-02 이후 기록).
 export type Terms = { slug: string; classes: Term[]; properties: Term[]; all?: string[]; deprecated?: string[] };
