@@ -1,9 +1,10 @@
 'use client';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Parser } from 'n3';
 import { keyOf } from '../../scripts/ingest/names.mjs';
 import { axioms, consequence, designQuestions, localName, shaclShapes, type DesignGroup } from '@/lib/cqdesign';
 import { makeStore, passed, runQuery, validateShacl, type Outcome, type ShaclReport } from '@/lib/rdfrun';
+import { SAMPLE_EVENT } from '@/components/CqSamples';
 
 type ConceptRef = { id: string; kind: 'class' | 'property'; label: string; count: number; signature: string | null; generic: boolean; terms: { slug: string; iri: string }[] };
 type Tier = 'common' | 'some' | 'none';
@@ -17,7 +18,7 @@ type Candidate = { slug: string; name: string; prefix: string; score?: number; s
 type Plan = { purpose: string; keywords: string[]; ticket: string; ontologies: Candidate[] };
 type Run = { at: string; language: string; count: number; promptVersion: string; model: string; keywordModel: string; temperature: number; catalogue: string; focus: string | null; avoided: number; wide: number; sources: Source[] };
 type Sheet = { name: string; s: Record<string, string>; types: Record<string, string> };
-type Props = { locale: string; s: Record<string, string>; types: Record<string, string>; sheets: Record<string, Sheet> };
+type Props = { locale: string; s: Record<string, string>; types: Record<string, string>; sheets: Record<string, Sheet> ; children?: ReactNode };
 type Test = { form: string; query: string; note: string; vocab: 'draft' | 'skeleton' };
 type Saved = { v: 2; lang: string; purpose: string; count: number; plan: Plan | null; questions: Question[]; runs: Run[]; design?: Record<string, string>; tests?: Record<number, Test>; mineText?: string };
 const NS = 'https://example.org/my-ontology#';
@@ -63,7 +64,7 @@ function AutoText({ value, onChange, label, title }: { value: string; onChange: 
   return <textarea ref={ref} value={value} rows={1} onChange={(e) => onChange(e.target.value)} aria-label={label} title={title} spellCheck={false} />;
 }
 
-export default function CqBuilder({ locale, s, types, sheets }: Props) {
+export default function CqBuilder({ locale, s, types, sheets, children }: Props) {
   const [lang, setLang] = useState(locale);
   const [purpose, setPurpose] = useState('');
   const [count, setCount] = useState(15);
@@ -87,6 +88,22 @@ export default function CqBuilder({ locale, s, types, sheets }: Props) {
   const [mineError, setMineError] = useState('');
   const [loaded, setLoaded] = useState(false);
   const results = useRef<HTMLDivElement>(null);
+  const purposeBox = useRef<HTMLTextAreaElement>(null);
+
+  // 위쪽 예시에서 "이 예시로 시작하기"를 누르면 그 목적을 입력란에 넣는다. 만들기는 사용자가 누른다.
+  useEffect(() => {
+    const take = (e: Event) => {
+      const d = (e as CustomEvent<{ purpose: string; lang: string }>).detail;
+      setPurpose(d.purpose);
+      if (d.lang in sheets) setLang(d.lang);
+      setError('');
+      const box = purposeBox.current;
+      box?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      box?.focus({ preventScroll: true });
+    };
+    window.addEventListener(SAMPLE_EVENT, take);
+    return () => window.removeEventListener(SAMPLE_EVENT, take);
+  }, [sheets]);
   const picked = useMemo(() => (plan ? plan.ontologies.filter((o) => o.picked).map((o) => o.slug) : []), [plan]);
   const last = runs[runs.length - 1];
   const same = !!plan && plan.purpose === purpose.trim();
@@ -355,7 +372,7 @@ ${designQs.length ? `<h2>${esc(out.s.designTitle)}</h2><p class="small">${esc(ou
     <div className="cq">
       <form className="cq-form" onSubmit={(e) => { e.preventDefault(); if (!busy) draft(); }}>
         <label className="wide">{s.purpose}
-          <textarea value={purpose} onChange={(e) => setPurpose(e.target.value)} maxLength={500} rows={3} placeholder={s.purposePlaceholder} required minLength={10} />
+          <textarea ref={purposeBox} value={purpose} onChange={(e) => setPurpose(e.target.value)} maxLength={500} rows={3} placeholder={s.purposePlaceholder} required minLength={10} />
           <span className={`cq-chars${purpose.length > 450 ? ' near' : ''}`} aria-live="polite">{purpose.length}/500</span>
         </label>
         <label>{s.language}
@@ -476,8 +493,8 @@ ${designQs.length ? `<h2>${esc(out.s.designTitle)}</h2><p class="small">${esc(ou
             </div>
 
             {designQs.length > 0 && (
-              <section className="cq-design">
-                <h3>{s.designTitle} <span className="small muted">{fill(s.designCount, { count: answered, total: designQs.length })}</span></h3>
+              <section className="cq-stage cq-design">
+                <h2>{s.designTitle} <span className="cq-stage-meta">{fill(s.designCount, { count: answered, total: designQs.length })}</span></h2>
                 <p className="small muted">{s.designNote}</p>
                 {GROUPS.map((g) => {
                   const list = designQs.filter((d) => d.group === g);
@@ -509,18 +526,18 @@ ${designQs.length ? `<h2>${esc(out.s.designTitle)}</h2><p class="small">${esc(ou
               </section>
             )}
 
-            <section className="cq-verify">
-              <h3>{s.mineTitle}</h3>
+            <section className="cq-stage cq-verify">
+              <h2>{s.mineTitle}</h2>
               <p className="small muted">{s.mineNote}</p>
               <textarea rows={6} spellCheck={false} value={mineText} placeholder={s.minePlaceholder} onChange={(e) => { setMineText(e.target.value); readMine(e.target.value); setTestRuns({}); setShacl(null); }} aria-label={s.mineTitle} />
               {mine && <p className="small muted">{fill(s.mineRead, { count: mine.count })}</p>}
               {mineError && <p className="small cq-lack">{mineError}</p>}
+              <p className="small muted">{mine?.terms.length ? fill(s.vocabDraft, { count: mine.terms.length }) : s.vocabSkeleton} {s.testsNote}</p>
               <div className="cq-run">
                 <button type="button" className="btn ghost" disabled={!!checking || !!busy || !plan || !questions.some(testable)} onClick={makeTests}>{checking === 'make' ? s.testsMaking : s.testsMake}</button>
                 <button type="button" className="btn" disabled={!!checking || !Object.values(tests).some((t) => t.query) || !mineText.trim()} onClick={runTests}>{checking === 'run' ? s.testsRunning : s.testsRun}</button>
                 <button type="button" className="btn" disabled={!!checking || !shapes().count || !mineText.trim()} onClick={runShacl}>{checking === 'shacl' ? s.testsRunning : s.shaclRun}</button>
               </div>
-              <p className="small muted">{mine?.terms.length ? fill(s.vocabDraft, { count: mine.terms.length }) : s.vocabSkeleton} {s.testsNote}</p>
               {(() => { const e = testRuns[-1]; return e?.kind === 'error' ? <p className="small cq-lack">{e.message}</p> : null; })()}
               {Object.keys(tests).length > 0 && (() => {
                 const listed = kept.filter((q) => tests[q.n]);
@@ -570,8 +587,10 @@ ${designQs.length ? `<h2>${esc(out.s.designTitle)}</h2><p class="small">${esc(ou
               {!shapes().count && <p className="small muted">{s.shaclNone}</p>}
             </section>
 
-            <div className="cq-export">
-              <span className="small muted">{fill(s.kept, { count: kept.length, total: questions.length })}</span>
+            <section className="cq-stage cq-export-stage">
+              <h2>{s.exportTitle} <span className="cq-stage-meta">{fill(s.kept, { count: kept.length, total: questions.length })}</span></h2>
+              <p className="small muted">{s.exportNote}</p>
+              <div className="cq-export">
               <button type="button" className="btn" disabled={!kept.length} onClick={() => window.open(URL.createObjectURL(new Blob([printable()], { type: 'text/html;charset=utf-8' })), '_blank')}>{s.exportPrint}</button>
               <button type="button" className="btn ghost" disabled={!kept.length} onClick={() => save('competency-questions-review.md', 'text/markdown;charset=utf-8', markdown())}>Markdown</button>
               <button type="button" className="btn ghost" disabled={!kept.length} onClick={() => save('competency-questions.csv', 'text/csv;charset=utf-8', csv())}>CSV</button>
@@ -579,16 +598,17 @@ ${designQs.length ? `<h2>${esc(out.s.designTitle)}</h2><p class="small">${esc(ou
               <button type="button" className="btn ghost" disabled={!shapes().count} onClick={() => save('competency-questions-shapes.ttl', 'text/turtle;charset=utf-8', shapes().turtle)}>{s.exportShacl}</button>
               <button type="button" className="btn ghost" disabled={!Object.values(tests).some((t) => t.query)} onClick={() => save('competency-questions-tests.rq', 'application/sparql-query;charset=utf-8', sparqlFile())}>{s.exportTests}</button>
               <button type="button" className="btn ghost" onClick={() => save('competency-questions-record.json', 'application/json', record())}>{s.exportRecord}</button>
-            </div>
-            <p className="small muted">{s.exportNote}</p>
-            <section className="cq-ask">
-              <h3>{out.s.sheetMissing}</h3>
-              <p className="small muted">{s.askNote}</p>
-              <ol lang={last.language}>{[1, 2, 3, 4, 5].map((i) => <li key={i}>{out.s[`ask${i}`]}</li>)}</ol>
+              </div>
+              <div className="cq-ask">
+                <h3>{out.s.sheetMissing}</h3>
+                <p className="small muted">{s.askNote}</p>
+                <ol lang={last.language}>{[1, 2, 3, 4, 5].map((i) => <li key={i}>{out.s[`ask${i}`]}</li>)}</ol>
+              </div>
             </section>
           </>
         )}
       </div>
+      {!questions.length && children}
     </div>
   );
 }

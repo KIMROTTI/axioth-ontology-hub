@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
+import { SAMPLE_META, SAMPLE_TEXT, SAMPLES, type SampleId } from '../../../../content/cq-samples';
 import CqBuilder from '@/components/CqBuilder';
+import CqSamples from '@/components/CqSamples';
 import { CQ_TYPES } from '@/lib/cq';
 import { getT, isLocale } from '@/lib/i18n';
 import { LOCALE_NAMES, LOCALES } from '@/lib/locales';
@@ -28,8 +30,54 @@ const KEYS = ['language', 'purpose', 'purposePlaceholder', 'count', 'finding', '
   'shaclConforms', 'shaclViolations', 'shaclNone', 'shaclApplied', 'shaclUnmatched', 'shaclNoneApplied', 'exportShacl', 'exportTests', 'err_no_questions', 'err_no_vocabulary',
   'roleCount', 'roleNote', 'role_scoping', 'role_validating', 'layer_abox', 'layer_tbox', 'layer_axiom', 'layer_abox_note', 'layer_tbox_note', 'layer_axiom_note',
   'designTitle', 'designCount', 'designNote', 'clear', 'dg_foundational_note', 'dg_metaproperty_note', 'dg_relationship_note', 'dg_constraint_note',
-  'exportPrint', 'exportTurtle', 'exportRecord', 'exportNote', 'askNote',
+  'exportTitle', 'exportPrint', 'exportTurtle', 'exportRecord', 'exportNote', 'askNote',
   'err_not_configured', 'err_rate_limited', 'err_upstream_limit', 'err_upstream_error', 'err_bad_output', 'err_purpose_too_short', 'err_no_sources', 'err_forbidden', 'err_expired', 'err_too_large', 'err_purpose_too_long', 'err_purpose_invalid', 'err_paused', 'err_busy', 'err_daily_limit', 'err_site_limit', 'err_invalid_body'];
+
+// 세 단계를 한눈에: 목적 문장 → 질문마다 근거 수 → 고른 질문을 검토지로. 홈 화면 그림과 같은 선과 색.
+function HowArt({ n }: { n: number }) {
+  const line = 'var(--border-2)', fg = 'var(--fg)', accent = 'var(--accent)', bg = 'var(--bg)';
+  if (n === 1)
+    return (
+      <svg className="cell-art" viewBox="0 0 240 120" aria-hidden="true">
+        <rect x="8" y="8" width="160" height="104" rx="8" fill={bg} stroke={fg} strokeWidth="1.5" />
+        {[0, 1, 2, 3].map((i) => <rect key={i} x="22" y={26 + i * 18} width={[128, 112, 132, 70][i]} height="8" rx="4" fill={i === 3 ? fg : line} />)}
+        <path d="M96 92l3-12 46-46 9 9-46 46z" fill={bg} stroke={fg} strokeWidth="1.5" />
+        <path d="M188 60h22m-6-5l6 5-6 5" stroke={fg} strokeWidth="1.5" fill="none" />
+        {[[222, 34], [222, 60], [222, 86]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="7" fill={i === 1 ? accent : bg} stroke={i === 1 ? accent : fg} strokeWidth="1.5" />)}
+        <path d="M222 41v12M222 67v12" stroke={line} strokeWidth="1.5" />
+      </svg>
+    );
+  if (n === 2)
+    return (
+      <svg className="cell-art" viewBox="0 0 240 120" aria-hidden="true">
+        {[0, 1, 2].map((i) => (
+          <g key={i} transform={`translate(8 ${8 + i * 38})`}>
+            <rect x="0" y="0" width="224" height="30" rx="6" fill={bg} stroke={line} strokeWidth="1.5" />
+            <rect x="10" y="7" width={[112, 96, 124][i]} height="7" rx="3.5" fill={fg} />
+            {/* 그 개념을 정의한 온톨로지 수를 막대로 */}
+            {Array.from({ length: [7, 3, 0][i] }, (_, k) => <rect key={k} x={10 + k * 9} y="19" width="6" height="5" rx="1.5" fill={i === 0 ? accent : line} />)}
+            {i === 2 && <rect x="10" y="19" width="40" height="5" rx="2.5" fill="none" stroke={line} strokeDasharray="3 2" />}
+            <rect x="164" y="8" width="50" height="14" rx="7" fill={i === 0 ? 'var(--accent-soft)' : 'none'} stroke={i === 0 ? accent : line} strokeWidth="1.5" strokeDasharray={i === 2 ? '3 2' : undefined} />
+          </g>
+        ))}
+      </svg>
+    );
+  return (
+    <svg className="cell-art" viewBox="0 0 240 120" aria-hidden="true">
+      <rect x="8" y="8" width="132" height="104" rx="8" fill={bg} stroke={fg} strokeWidth="1.5" />
+      {[0, 1, 2, 3].map((i) => (
+        <g key={i} transform={`translate(20 ${22 + i * 22})`}>
+          <rect x="0" y="0" width="12" height="12" rx="3" fill={i === 2 ? 'none' : fg} stroke={fg} strokeWidth="1.5" />
+          {i !== 2 && <path d="M3 6.5l2.2 2.2 4-4.4" stroke={bg} strokeWidth="1.6" fill="none" />}
+          <rect x="20" y="2" width={[84, 70, 90, 60][i]} height="8" rx="4" fill={i === 2 ? line : fg} />
+        </g>
+      ))}
+      <path d="M150 60h22m-6-5l6 5-6 5" stroke={fg} strokeWidth="1.5" fill="none" />
+      <circle cx="206" cy="44" r="12" fill="none" stroke={accent} strokeWidth="1.5" />
+      <path d="M182 92c0-14 10-24 24-24s24 10 24 24" fill="none" stroke={accent} strokeWidth="1.5" />
+    </svg>
+  );
+}
 
 export default async function Questions({ params }: Props) {
   const { locale, t } = await pageContext(params);
@@ -48,12 +96,22 @@ export default async function Questions({ params }: Props) {
         <h1>{t('cq.title')}</h1>
         <p>{t('cq.lede')}</p>
       </div>
-      <section aria-label={t('lab.howTitle')} style={{ marginTop: 20 }}>
-        <div className="cells">
-          {[1, 2, 3].map((n) => <div key={n}><h3>{t(`cq.how${n}.title`)}</h3><p>{t(`cq.how${n}.body`)}</p></div>)}
-        </div>
-      </section>
-      <CqBuilder locale={locale} s={s} types={types} sheets={sheets} />
+      <CqSamples
+        locale={locale}
+        samples={Object.fromEntries(Object.entries(SAMPLES).map(([id, v]) => [id, v[locale]])) as Record<SampleId, (typeof SAMPLES)[SampleId][typeof locale]>}
+        text={{ ...SAMPLE_TEXT[locale], note: SAMPLE_TEXT[locale].note.replace('{date}', SAMPLE_META.date).replace('{model}', SAMPLE_META.model) }}
+        types={types}
+        tiers={{ common: t('cq.tier_common'), some: t('cq.tier_some'), none: t('cq.tier_none') }}
+      />
+      <h2 id="cq-try" className="cq-try-h">{SAMPLE_TEXT[locale].tryTitle}</h2>
+      <CqBuilder locale={locale} s={s} types={types} sheets={sheets}>
+        <section className="cq-how" aria-labelledby="cq-how-h">
+          <h2 id="cq-how-h">{t('lab.howTitle')}</h2>
+          <div className="cells">
+            {[1, 2, 3].map((n) => <div key={n}><HowArt n={n} /><h3>{t(`cq.how${n}.title`)}</h3><p>{t(`cq.how${n}.body`)}</p></div>)}
+          </div>
+        </section>
+      </CqBuilder>
     </div>
   );
 }
