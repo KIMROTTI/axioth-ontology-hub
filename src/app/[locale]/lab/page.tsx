@@ -20,7 +20,7 @@ export default async function Lab({ params, searchParams }: Props) {
   const keep = Object.fromEntries(['count', 'total', 'term', 'lines', 'chars', 'ext', 'name', 'line', 'message'].map((k) => [k, `{${k}}`]));
   const lab = ['input', 'placeholder', 'analyze', 'analyzing', 'sample', 'file', 'drop', 'privacy', 'errorParse', 'errorXml', 'errorEmpty', 'errorLarge', 'noTerms', 'result', 'ontologyIri', 'ownNs', 'titleField', 'contact', 'reuse', 'reuseNote', 'reuseNone', 'usedTerms', 'unmatched', 'alreadyUsed', 'hubError', 'comparing',
     'figNote', 'contactNote', 'tabAnalyze', 'tabQuery', 'tabConvert', 'loadedFrom', 'loadError', 'qTitle', 'qNote', 'qSubject', 'qPredicate', 'qObject', 'qAny', 'qReset', 'qBad', 'qCount', 'qLimit', 'qNone', 'qFollow', 'qAllClasses', 'qAllSub', 'qSubOf', 'qAbout', 'qDomain', 'qPointing', 'cTitle', 'cNote', 'cFormat', 'cSame', 'cCopy', 'cCopied', 'cDownload', 'cUnsupported',
-    'tabSparql', 'sTitle', 'sNote', 'sExamples', 'sEx_classes', 'sEx_properties', 'sEx_ancestors', 'sEx_unlabelled', 'sRun', 'sRunning', 'sLoading', 'sShortcut', 'sRows', 'sShown', 'sTriples', 'sLimits'];
+    'tabSparql', 'starters', 'sampleChip', 'sTitle', 'sNote', 'sExamples', 'sEx_classes', 'sEx_properties', 'sEx_ancestors', 'sEx_unlabelled', 'sRun', 'sRunning', 'sLoading', 'sShortcut', 'sRows', 'sShown', 'sTriples', 'sLimits'];
   const s: Record<string, string> = {
     ...Object.fromEntries(lab.map((k) => [k, t(`lab.${k}`, keep)])),
     classes: t('stats.classes'), properties: t('stats.properties'), triples: t('stats.triples'), version: t('field.version'), license: t('field.license'),
@@ -42,7 +42,8 @@ export default async function Lab({ params, searchParams }: Props) {
         mainEntity: ['formats', 'none', 'count', 'match', 'limits'].map((k) => ({ '@type': 'Question', name: t(`lab.faq.${k}.q`), acceptedAnswer: { '@type': 'Answer', text: t(`lab.faq.${k}.a`) } })),
       }} />
       <div className="page-head"><h1>{t('lab.title')}</h1><p>{t('lab.lede')}</p></div>
-      <section aria-label={t('lab.howTitle')} style={{ marginTop: 20 }}>
+      <LabAnalyzer locale={locale} s={s} autoSample={sp.sample === '1'} load={sp.load && /^[a-z0-9-]+$/.test(sp.load) ? sp.load : undefined} initialTab={sp.tab}>
+      <section className="lab-intro" aria-label={t('lab.howTitle')}>
         <div className="cells">
           {[1, 2, 3].map((n) => <div key={n}><h3>{t(`lab.how${n}.title`)}</h3><p>{t(`lab.how${n}.body`)}</p></div>)}
         </div>
@@ -53,9 +54,9 @@ export default async function Lab({ params, searchParams }: Props) {
             {['formats', 'none', 'count', 'match', 'limits'].map((k) => <div key={k}><dt>{t(`lab.faq.${k}.q`)}</dt><dd>{t(`lab.faq.${k}.a`)}</dd></div>)}
           </dl>
         </details>
+        <p style={{ margin: '20px 0 0' }}><Link href={`/${locale}/questions`}>{t('cq.link')} →</Link></p>
       </section>
-      <p style={{ margin: '20px 0 0' }}><Link href={`/${locale}/questions`}>{t('cq.link')} →</Link></p>
-      <LabAnalyzer locale={locale} s={s} autoSample={sp.sample === '1'} load={sp.load && /^[a-z0-9-]+$/.test(sp.load) ? sp.load : undefined} initialTab={sp.tab} />
+      </LabAnalyzer>
     </div>
   );
 }

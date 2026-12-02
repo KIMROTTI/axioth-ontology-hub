@@ -472,6 +472,8 @@
   "lab.sTitle": "SPARQL で問い合わせる",
   "lab.sTriples": "{count} トリプル",
   "lab.sample": "サンプルを読み込む",
+  "lab.sampleChip": "小さな例",
+  "lab.starters": "こちらで試す：",
   "lab.tabAnalyze": "分析",
   "lab.tabConvert": "形式変換",
   "lab.tabQuery": "質問する",

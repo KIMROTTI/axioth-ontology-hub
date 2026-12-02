@@ -472,6 +472,8 @@
   "lab.sTitle": "用 SPARQL 查询",
   "lab.sTriples": "{count} 个三元组",
   "lab.sample": "载入示例",
+  "lab.sampleChip": "小示例",
+  "lab.starters": "或者试试：",
   "lab.tabAnalyze": "分析",
   "lab.tabConvert": "格式转换",
   "lab.tabQuery": "提问",

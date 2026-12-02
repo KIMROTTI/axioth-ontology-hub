@@ -472,6 +472,8 @@
   "lab.sTitle": "SPARQL로 질의하기",
   "lab.sTriples": "트리플 {count}개",
   "lab.sample": "예시 불러오기",
+  "lab.sampleChip": "작은 예시",
+  "lab.starters": "이걸로 해 보기:",
   "lab.tabAnalyze": "분석",
   "lab.tabConvert": "형식 변환",
   "lab.tabQuery": "질문하기",

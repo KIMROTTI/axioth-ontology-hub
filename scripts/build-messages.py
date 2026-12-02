@@ -427,6 +427,8 @@ M.update({
  "lab.analyzing": ["Analysing…", "正在分析…", "分析中…", "분석하는 중…"],
  "lab.sample": ["Load a sample", "载入示例", "サンプルを読み込む", "예시 불러오기"],
  "lab.file": ["Choose a file", "选择文件", "ファイルを選択", "파일 선택"],
+ "lab.starters": ["Or try one:", "或者试试：", "こちらで試す：", "이걸로 해 보기:"],
+ "lab.sampleChip": ["Small sample", "小示例", "小さな例", "작은 예시"],
  "lab.drop": ["or drop a .ttl file onto the box", "或将 .ttl 文件拖到输入框", "または .ttl ファイルを入力欄にドロップ", "또는 .ttl 파일을 입력 칸에 끌어다 놓기"],
  "lab.errorParse": ["Could not read the file near line {line}: {message}", "在第 {line} 行附近无法读取文件：{message}", "{line} 行目付近でファイルを読み取れませんでした：{message}", "{line}번째 줄 근처에서 읽지 못했습니다: {message}"],
  "lab.errorXml": ["This looks like RDF/XML. The lab reads Turtle, TriG and N-Triples only. Convert the file to Turtle first.", "这看起来是 RDF/XML。实验室仅支持 Turtle、TriG 和 N-Triples，请先转换为 Turtle。", "RDF/XML のようです。ラボが読めるのは Turtle・TriG・N-Triples のみです。先に Turtle へ変換してください。", "RDF/XML로 보입니다. 실험실은 Turtle, TriG, N-Triples만 읽습니다. 먼저 Turtle로 변환해 주세요."],

@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { Parser, type N3Quad } from 'n3';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { extract } from '../../scripts/ingest/extract.mjs';
 import { BASE_PREFIXES, ConvertTab, QueryTab, termsToTurtle, SparqlTab } from './LabTools';
 import TermGraph from './TermGraph';
@@ -94,7 +94,10 @@ function analyze(quads: N3Quad[], locale: string): Result | { triples: number } 
 }
 
 type Tab = 'analyze' | 'query' | 'sparql' | 'convert';
-export default function LabAnalyzer({ locale, s, autoSample, load: loadSlug, initialTab }: { locale: string; s: S; autoSample?: boolean; load?: string; initialTab?: string }) {
+// 허브에 있는 유명한 온톨로지를 바로 불러와 보는 버튼. 이름은 원래 표기 그대로 둔다.
+const HUB_STARTERS = [['prov-o', 'PROV-O'], ['foaf', 'FOAF'], ['skos', 'SKOS'], ['sosa', 'SOSA']] as const;
+
+export default function LabAnalyzer({ locale, s, autoSample, load: loadSlug, initialTab, children }: { locale: string; s: S; autoSample?: boolean; load?: string; initialTab?: string; children?: ReactNode }) {
   const [parsed, setParsed] = useState<{ quads: N3Quad[]; prefixes: Record<string, string> } | null>(null);
   const [tab, setTab] = useState<Tab>(initialTab === 'query' || initialTab === 'sparql' || initialTab === 'convert' ? initialTab : 'analyze');
   const [noTerms, setNoTerms] = useState<number | null>(null);
@@ -136,10 +139,14 @@ export default function LabAnalyzer({ locale, s, autoSample, load: loadSlug, ini
     }, 30);
   };
   const load = (file: File | undefined) => { if (!file) return; setLoaded(null); file.text().then((t) => { setText(t); run(t); }); };
+  // 허브의 온톨로지를 불러온다: 추출해 둔 용어 정보로 Turtle을 다시 만들어 같은 흐름으로 분석한다.
+  const loadHub = (slug: string) => {
+    setError(null);
+    fetch(`/api/terms/${slug}`).then((r) => (r.ok ? r.json() : Promise.reject())).then(async (d) => { const ttl = await termsToTurtle(d); setLoaded(d.name); setText(ttl); run(ttl); }).catch(() => setError(s.loadError));
+  };
   useEffect(() => {
     if (loadSlug) {
-      // 허브의 온톨로지를 불러온다: 추출해 둔 용어 정보로 Turtle을 다시 만들어 같은 흐름으로 분석한다.
-      fetch(`/api/terms/${loadSlug}`).then((r) => (r.ok ? r.json() : Promise.reject())).then(async (d) => { const ttl = await termsToTurtle(d); setLoaded(d.name); setText(ttl); run(ttl); }).catch(() => setError(s.loadError));
+      loadHub(loadSlug);
     } else if (autoSample) { setText(SAMPLE); run(SAMPLE); }
     /* eslint-disable-next-line */
   }, []);
@@ -150,22 +157,32 @@ export default function LabAnalyzer({ locale, s, autoSample, load: loadSlug, ini
   const max = hub && typeof hub === 'object' ? Math.max(0.0001, hub.ontologies[0]?.score ?? 0, hub.publications[0]?.score ?? 0) : 1;
   return (
     <>
-      <form className="lab-input" onSubmit={(e) => { e.preventDefault(); run(text); }}>
-        <label className="label" htmlFor="lab-text">{s.input}</label>
+      {/* 이 화면의 주인공. 붙여 넣는 칸을 제목 바로 아래에 크게 두고, 파일 고르기와 분석 버튼은 칸 안 아래쪽에 모은다. 칸 전체에 파일을 끌어다 놓을 수 있다. */}
+      <form
+        className={`lab-input${over ? ' over' : ''}`} onSubmit={(e) => { e.preventDefault(); run(text); }}
+        onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(false); }}
+        onDrop={(e) => { e.preventDefault(); setOver(false); load(e.dataTransfer.files[0]); }}
+      >
+        <label className="sr-only" htmlFor="lab-text">{s.input}</label>
         <textarea
-          id="lab-text" lang="en" spellCheck={false} value={text} placeholder={s.placeholder} className={over ? 'over' : undefined}
+          id="lab-text" lang="en" spellCheck={false} value={text} placeholder={`${s.input}\n\n${s.placeholder}`}
           onChange={(e) => { setText(e.target.value); setLoaded(null); }}
-          onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
-          onDrop={(e) => { e.preventDefault(); setOver(false); load(e.dataTransfer.files[0]); }}
+          onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }}
         />
-        <div className="actions" style={{ marginTop: 10, alignItems: 'center' }}>
-          <button className="btn" type="submit" disabled={busy}>{busy ? s.analyzing : s.analyze}</button>
-          <label className="btn ghost" style={{ cursor: 'pointer' }}>{s.file}<input type="file" accept=".ttl,.trig,.nt,.nq,.n3,text/turtle" className="sr" onChange={(e) => load(e.target.files?.[0])} /></label>
-          <button className="btn ghost" type="button" onClick={() => { setLoaded(null); setText(SAMPLE); run(SAMPLE); }}>{s.sample}</button>
-          <span className="small muted">{s.drop}</span>
+        <div className="lab-input-bar">
+          <label className="btn ghost sm" style={{ cursor: 'pointer' }}>{s.file}<input type="file" accept=".ttl,.trig,.nt,.nq,.n3,text/turtle" className="sr" onChange={(e) => load(e.target.files?.[0])} /></label>
+          <span className="small muted lab-drop">{s.drop}</span>
+          <button className="btn" type="submit" disabled={busy || !text.trim()}>{busy ? s.analyzing : s.analyze}</button>
         </div>
-        <p className="small muted" style={{ marginTop: 10 }}>{s.privacy}</p>
       </form>
+      {!parsed && (
+        <div className="cq-starters">
+          <span>{s.starters}</span>
+          <button type="button" onClick={() => { setLoaded(null); setText(SAMPLE); run(SAMPLE); }}>{s.sampleChip}</button>
+          {HUB_STARTERS.map(([slug, name]) => <button key={slug} type="button" lang="en" onClick={() => loadHub(slug)}>{name}</button>)}
+        </div>
+      )}
+      <p className="small muted cq-privacy">{s.privacy}</p>
 
       <div ref={out} aria-live="polite">
         {error && <p className="notice" style={{ marginTop: 20 }}>{error}</p>}
@@ -298,6 +315,7 @@ export default function LabAnalyzer({ locale, s, autoSample, load: loadSlug, ini
           </>
         )}
       </div>
+      {!parsed && !busy && children}
     </>
   );
 }

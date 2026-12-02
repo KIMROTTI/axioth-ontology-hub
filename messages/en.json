@@ -511,6 +511,8 @@
   "lab.sTitle": "Query with SPARQL",
   "lab.sTriples": "{count} triples",
   "lab.sample": "Load a sample",
+  "lab.sampleChip": "Small sample",
+  "lab.starters": "Or try one:",
   "lab.tabAnalyze": "Analyse",
   "lab.tabConvert": "Convert format",
   "lab.tabQuery": "Ask",

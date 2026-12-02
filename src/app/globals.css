@@ -498,9 +498,15 @@ a.chip:hover { border-color: var(--fg); }
 .faq dl > div { padding: 12px 0; border-top: 1px solid var(--border); }
 .faq dt { font-weight: 600; margin-bottom: 4px; }
 .faq dd { margin: 0; color: var(--fg-2); max-width: 78ch; font-size: 0.9333rem; }
-.lab-input { margin-top: 28px; }
-.lab-input textarea { width: 100%; min-height: 240px; padding: 14px 16px; border: 1px solid var(--border-2); border-radius: var(--r); background: var(--bg); resize: vertical; margin-top: 6px; font-family: var(--mono); font-size: 0.8125rem; line-height: 1.6; white-space: pre; overflow-wrap: normal; overflow-x: auto; }
-.lab-input textarea.over { border-color: var(--accent); background: var(--accent-soft); }
+/* 붙여 넣는 칸: 화면의 주인공. 역량 질문의 목적 칸과 같은 카드 모양이고, 칸 전체가 파일을 받는다. */
+.lab-input { margin-top: 28px; border: 1px solid var(--border-2); border-radius: 14px; background: var(--bg); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 28px rgba(0, 0, 0, 0.06); transition: border-color 0.15s, box-shadow 0.15s, background 0.15s; }
+.lab-input:focus-within { border-color: var(--fg-3); box-shadow: 0 0 0 4px var(--accent-soft), 0 8px 28px rgba(0, 0, 0, 0.06); }
+.lab-input.over { border-color: var(--accent); border-style: dashed; background: var(--accent-soft); }
+.lab-input textarea { display: block; width: 100%; min-height: 220px; padding: 18px 20px 8px; border: 0; outline: none; background: transparent; resize: vertical; font-family: var(--mono); font-size: 0.8125rem; line-height: 1.6; color: var(--fg); white-space: pre; overflow-wrap: normal; overflow-x: auto; }
+.lab-input textarea::placeholder { color: var(--fg-3); }
+.lab-input-bar { display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; padding: 10px 12px 12px 20px; border-top: 1px solid var(--border); }
+.lab-input-bar .btn:last-child { margin-left: auto; height: 40px; border-radius: 10px; padding: 0 18px; }
+.lab-intro { margin-top: 64px; }
 .pattern { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 10px; align-items: end; padding: 14px; border: 1px solid var(--border); border-radius: var(--r); background: var(--bg-2); }
 .pattern label { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .pattern input, .pattern select { height: 38px; border: 1px solid var(--border); border-radius: 6px; padding: 0 10px; background: var(--bg); font-family: var(--mono); font-size: 0.8125rem; min-width: 0; width: 100%; }
@@ -669,6 +675,10 @@ table.triples thead th { position: sticky; top: 0; }
   .cq-form-bar { padding-left: 14px; }
   .cq-form textarea { padding: 14px 14px 6px; }
   .cq-form-bar .btn { flex-basis: 100%; justify-content: center; }
+  .lab-input-bar { padding-left: 14px; }
+  .lab-input textarea { padding: 14px 14px 6px; min-height: 180px; }
+  .lab-drop { display: none; }
+  .lab-input-bar .btn:last-child { flex: 1; justify-content: center; }
   .cq-list > li { grid-template-columns: 1fr; grid-template-areas: 'q' 'side' 'ev'; padding: 16px; }
   .cq-list > li > .side { padding-left: 35px; justify-content: flex-start; gap: 6px; }
   .cq-list > li > .cq-evs { padding-left: 0; }
