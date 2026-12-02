@@ -8,6 +8,8 @@ import { getCatalog, getSimilar, getTerms, isFlagged, ONTO_RELATIONS, PUB_RELATI
 import { formatDate, getT, isLocale } from '@/lib/i18n';
 import { abs, breadcrumb, JsonLd, pageMeta } from '@/lib/site';
 import { analyzeTerms, ClassTree } from '@/lib/termviews';
+import UseOntology from '@/components/UseOntology';
+import { buildSnippets } from '@/lib/snippets';
 import { Description, domainLabel, Ext, or, pageContext } from '@/lib/view';
 
 type Props = { params: Promise<{ locale: string; slug: string }> };
@@ -100,6 +102,12 @@ export default async function OntologyDetail({ params }: Props) {
         {terms && <Link className="btn ghost" href={`/${locale}/lab?load=${r.slug}&tab=query`}>{t('lab.askThis')}</Link>}
         <CompareToggle slug={r.slug} add={t('compare.add')} remove={t('compare.remove')} full={t('compare.full')} />
       </div>
+      {r.namespace && (
+        <UseOntology
+          snippets={buildSnippets(r, reading?.hubs[0]?.iri ?? null, terms?.properties ?? [])}
+          s={{ title: t('use.title'), note: t('use.note'), copy: t('lab.cCopy'), copied: t('lab.cCopied') }}
+        />
+      )}
       <nav className="subnav" aria-label={t('detail.sections')}>
         {reading && <a href="#reading">{t('detail.reading')}</a>}
         {tree.length > 0 && <a href="#tree">{t('tree.title')}</a>}

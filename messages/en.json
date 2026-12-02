@@ -798,6 +798,8 @@
   "tree.more": "and {count} more",
   "tree.note": "Open a class to follow its subclasses downward. The number is how many direct subclasses it has.",
   "tree.title": "Class hierarchy",
+  "use.note": "Starter code to copy. The example class is the most connected class of this ontology, and the properties are ones whose domain fits it. Check the import address before relying on it: some ontologies publish their file elsewhere.",
+  "use.title": "Use this ontology",
   "way.ask.body": "No expert to ask what your ontology must answer? Describe its purpose and get draft competency questions, each with how many related ontologies define its concepts, plus design questions whose answers become axioms.",
   "way.ask.link": "Draft competency questions",
   "way.ask.title": "Ask",

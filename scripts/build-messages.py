@@ -435,6 +435,8 @@ M.update({
  "lab.iriNotListed": ["not in the part of {name} the hub keeps; check the source.", "不在本站保存的 {name} 部分术语中，请查看原文件。", "ハブが保持している {name} の一部にはありません。元のファイルで確かめてください。", "허브가 가진 {name} 용어 일부에는 없습니다. 원본에서 확인하세요."],
  "lab.iriDeprecated": ["deprecated in its ontology.", "在其本体中已弃用。", "元のオントロジーで廃止されています。", "원래 온톨로지에서 폐기된 용어입니다."],
  "lab.iriSuggest": ["Did you mean {term}?", "是否是 {term}？", "もしかして {term}？", "혹시 {term}?"],
+ "use.title": ["Use this ontology", "使用这个本体", "このオントロジーを使う", "이 온톨로지 쓰기"],
+ "use.note": ["Starter code to copy. The example class is the most connected class of this ontology, and the properties are ones whose domain fits it. Check the import address before relying on it: some ontologies publish their file elsewhere.", "可直接复制的起步代码。示例中的类是该本体中连接最多的类，属性是定义域与之相符的属性。使用前请核对导入地址：有些本体把文件发布在别处。", "コピーしてすぐ使える出発点のコードです。例のクラスはこのオントロジーで最もつながりの多いクラス、プロパティは定義域がそのクラスに合うものです。インポート先の住所は使う前に確かめてください。ファイルを別の場所で公開しているオントロジーもあります。", "복사해서 바로 쓸 수 있는 시작 코드입니다. 예시의 클래스는 이 온톨로지에서 연결이 가장 많은 클래스이고, 속성은 정의역이 그 클래스에 맞는 것입니다. 가져오기 주소는 쓰기 전에 확인하세요. 파일을 다른 곳에 공개하는 온톨로지도 있습니다."],
  "lab.starters": ["Or try one:", "或者试试：", "こちらで試す：", "이걸로 해 보기:"],
  "lab.sampleChip": ["Small sample", "小示例", "小さな例", "작은 예시"],
  "lab.drop": ["or drop a .ttl file onto the box", "或将 .ttl 文件拖到输入框", "または .ttl ファイルを入力欄にドロップ", "또는 .ttl 파일을 입력 칸에 끌어다 놓기"],
