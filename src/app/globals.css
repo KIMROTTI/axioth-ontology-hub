@@ -521,6 +521,15 @@ a.chip:hover { border-color: var(--fg); }
 .use-tabs button.on { background: var(--bg); color: var(--fg); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); }
 .use-code { margin: 10px 0 0; padding: 14px 16px; border-radius: var(--r); background: var(--bg-2); border: 1px solid var(--border); overflow-x: auto; font-size: 0.8125rem; line-height: 1.6; }
 @media (prefers-reduced-motion: reduce) { .use-panel > summary::after { transition: none; } }
+.qa-score { font-weight: 400; margin-left: 8px; font-size: 0.875rem; }
+.qa-list { list-style: none; margin: 14px 0 0; padding: 0; border: 1px solid var(--border); border-radius: var(--r); }
+.qa-list li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--border); line-height: 1.5; }
+.qa-list li:last-child { border-bottom: 0; }
+.qa-mark { width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; margin-top: 2px; }
+.qa-list li.ok .qa-mark { background: var(--ok-soft, #e6f6ec); color: var(--ok, #1a7f37); }
+.qa-list li.warn .qa-mark { background: var(--warn-soft); color: var(--warn); }
+.qa-list li.ok strong { font-weight: 500; color: var(--fg-2); }
+.qa-ex { margin: 4px 0 0; color: var(--fg-2); word-break: break-word; }
 .iri-check { margin-top: 28px; }
 .iri-check h3 { margin: 0 0 4px; }
 .iri-ok { margin: 10px 0 0; padding: 10px 14px; border-radius: var(--r); background: var(--bg-2); border: 1px solid var(--border); }

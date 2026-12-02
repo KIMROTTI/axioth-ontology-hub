@@ -17,10 +17,10 @@ export default async function Lab({ params, searchParams }: Props) {
   const { locale, t } = await pageContext(params);
   const sp = await searchParams;
   // 실험실 문구는 브라우저에서 값을 끼워 넣으므로 자리표시자를 그대로 남겨 전달한다.
-  const keep = Object.fromEntries(['count', 'total', 'term', 'bad', 'lines', 'chars', 'ext', 'name', 'line', 'message'].map((k) => [k, `{${k}}`]));
+  const keep = Object.fromEntries(['count', 'total', 'term', 'bad', 'pass', 'list', 'lines', 'chars', 'ext', 'name', 'line', 'message'].map((k) => [k, `{${k}}`]));
   const lab = ['input', 'placeholder', 'analyze', 'analyzing', 'sample', 'file', 'drop', 'privacy', 'errorParse', 'errorXml', 'errorEmpty', 'errorLarge', 'noTerms', 'result', 'ontologyIri', 'ownNs', 'titleField', 'contact', 'reuse', 'reuseNote', 'reuseNone', 'usedTerms', 'unmatched', 'alreadyUsed', 'hubError', 'comparing',
     'figNote', 'contactNote', 'tabAnalyze', 'tabQuery', 'tabConvert', 'loadedFrom', 'loadError', 'qTitle', 'qNote', 'qSubject', 'qPredicate', 'qObject', 'qAny', 'qReset', 'qBad', 'qCount', 'qLimit', 'qNone', 'qFollow', 'qAllClasses', 'qAllSub', 'qSubOf', 'qAbout', 'qDomain', 'qPointing', 'cTitle', 'cNote', 'cFormat', 'cSame', 'cCopy', 'cCopied', 'cDownload', 'cUnsupported',
-    'tabSparql', 'starters', 'sampleChip', 'iriTitle', 'iriNote', 'iriAllFound', 'iriSummary', 'iriMissing', 'iriNotListed', 'iriDeprecated', 'iriSuggest', 'sTitle', 'sNote', 'sExamples', 'sEx_classes', 'sEx_properties', 'sEx_ancestors', 'sEx_unlabelled', 'sRun', 'sRunning', 'sLoading', 'sShortcut', 'sRows', 'sShown', 'sTriples', 'sLimits'];
+    'tabSparql', 'starters', 'sampleChip', 'qaTitle', 'qaNote', 'qaPassed', 'qaOk', 'qaCount', 'qaMissing', 'qa_labels', 'qa_definitions', 'qa_domainRange', 'qa_undeclared', 'qa_isolated', 'qa_cycles', 'qa_naming', 'qa_header',  'iriTitle', 'iriNote', 'iriAllFound', 'iriSummary', 'iriMissing', 'iriNotListed', 'iriDeprecated', 'iriSuggest', 'sTitle', 'sNote', 'sExamples', 'sEx_classes', 'sEx_properties', 'sEx_ancestors', 'sEx_unlabelled', 'sRun', 'sRunning', 'sLoading', 'sShortcut', 'sRows', 'sShown', 'sTriples', 'sLimits'];
   const s: Record<string, string> = {
     ...Object.fromEntries(lab.map((k) => [k, t(`lab.${k}`, keep)])),
     classes: t('stats.classes'), properties: t('stats.properties'), triples: t('stats.triples'), version: t('field.version'), license: t('field.license'),

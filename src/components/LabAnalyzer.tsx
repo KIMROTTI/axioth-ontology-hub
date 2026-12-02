@@ -9,6 +9,7 @@ import type { Term } from '@/lib/catalog';
 import { analyzeTerms, ClassTree, termLabel, type TermViews } from '@/lib/termviews';
 
 import type { IriCheck } from '@/lib/iricheck';
+import { checkQuality, type QualityCheck } from '@/lib/quality';
 type S = Record<string, string>;
 type Hub = { reuse: { ns: string; count: number; slug: string; name: string; prefix: string }[]; check?: IriCheck[]; ontologies: { slug: string; name: string; prefix: string; score: number; shared: string[]; reused: boolean }[]; publications: { slug: string; title: string; year: number | null; score: number; shared: string[] }[] };
 type Result = {
@@ -17,6 +18,7 @@ type Result = {
   views: TermViews; namespaces: Map<string, { count: number; examples: string[] }>; text: string;
   // 외부 용어 확인용: 네임스페이스마다 파일이 가져다 쓴 용어의 지역 이름 (파일이 직접 정의한 것은 뺀다).
   external: Record<string, string[]>;
+  quality: QualityCheck[];
 };
 const CORE = ['http://www.w3.org/1999/02/22-rdf-syntax-ns#', 'http://www.w3.org/2000/01/rdf-schema#', 'http://www.w3.org/2002/07/owl#', 'http://www.w3.org/2001/XMLSchema#'];
 // OBO 용어는 접두어까지를 네임스페이스로 본다 (…/obo/BFO_0000001 → …/obo/BFO_).
@@ -92,6 +94,7 @@ function analyze(quads: N3Quad[], locale: string): Result | { triples: number } 
   const own = terms.filter((t) => t.own && !t.deprecated);
   return {
     triples: quads.length, ownNs, header: ex.header, namespaces, external,
+    quality: checkQuality(ex.classes, ex.properties, ex.header, quads, ownNs),
     classes: ex.classes.filter((c) => c.own && !c.deprecated).length, properties: ex.properties.filter((p) => p.own && !p.deprecated).length,
     views: analyzeTerms(ex, locale),
     text: [ex.header?.title, (ex.header as { description?: string } | null)?.description, ...own.slice(0, 400).map((t) => `${t.label} ${t.label} ${(t.comment || '').slice(0, 200)}`)].filter(Boolean).join(' '),
@@ -99,6 +102,30 @@ function analyze(quads: N3Quad[], locale: string): Result | { triples: number } 
 }
 
 type Tab = 'analyze' | 'query' | 'sparql' | 'convert';
+// 품질 점검 결과. 통과한 항목은 짧게, 걸린 항목은 수와 예시를 보여 준다.
+function QualityReport({ checks, locale, s }: { checks: QualityCheck[]; locale: string; s: S }) {
+  const passed = checks.filter((c) => !c.count).length;
+  const n = (v: number) => v.toLocaleString(locale);
+  return (
+    <section className="section" style={{ paddingTop: 48 }} id="quality">
+      <h2>{s.qaTitle} <span className="small muted qa-score">{s.qaPassed.replace('{pass}', n(passed)).replace('{total}', n(checks.length))}</span></h2>
+      <p className="section-note">{s.qaNote}</p>
+      <ul className="qa-list">
+        {checks.map((c) => (
+          <li key={c.id} className={c.count ? 'warn' : 'ok'}>
+            <span className="qa-mark" aria-hidden="true">{c.count ? '!' : '✓'}</span>
+            <div>
+              <strong>{s[`qa_${c.id}`]}</strong>{' '}
+              <span className="small muted">{c.count ? (c.id === 'header' ? s.qaMissing.replace('{list}', c.examples.join(', ')) : s.qaCount.replace('{count}', n(c.count)).replace('{total}', n(c.total))) : s.qaOk}</span>
+              {c.count > 0 && c.id !== 'header' && <p className="mono small qa-ex" lang="en">{c.examples.join(', ')}{c.count > c.examples.length ? ', …' : ''}</p>}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 // 외부 용어 확인 결과. 없다고 확실히 말할 수 있는 것(전체 목록이 있는 온톨로지)과, 허브가 가진 일부 목록에서 못 찾은 것을 나눠 보여 준다.
 function IriReport({ check, locale, s }: { check: IriCheck[]; locale: string; s: S }) {
   const checked = check.reduce((n, c) => n + c.checked, 0);
@@ -254,6 +281,8 @@ export default function LabAnalyzer({ locale, s, autoSample, load: loadSlug, ini
                 <div><dt>{s.license}</dt><dd className="small">{h?.license || <span className="muted">{s.licenseUnknown}</span>}</dd></div>
               </dl>
             </section>
+
+            {!loaded && <QualityReport checks={res.quality} locale={locale} s={s} />}
 
             <section className="section" style={{ paddingTop: 48 }}>
               <h2>{s.reading}</h2>
