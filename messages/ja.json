@@ -104,6 +104,7 @@
   "cq.dg_metaproperty_note": "常にそうである種類と、離れうる役割や段階を見分けます。",
   "cq.dg_relationship": "関係の性質",
   "cq.dg_relationship_note": "各関係が何を結び、どう振る舞うかを決めます。",
+  "cq.dockExport": "Export",
   "cq.dq_arity": "「{a}」を述べるのに、時点・場所・役割など3つ以上の参加者が必要ですか？",
   "cq.dq_disjoint": "あるものが {a} であり同時に {b} であることはありますか？",
   "cq.dq_domainRange": "「{a}」は {d} を {r} に結びつけますか？",

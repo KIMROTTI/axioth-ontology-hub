@@ -690,6 +690,7 @@ M.update({
  "cq.mineLack": ["Your draft names {have} of {total} concepts. Missing:", "草稿中已有 {total} 个概念中的 {have} 个。缺少：", "草稿には {total} 個中 {have} 個の概念があります。不足：", "초안에 개념 {total}개 중 {have}개가 있습니다. 없는 것:"],
  "cq.mineHave": ["Your draft names every concept this question relies on.", "草稿已包含此问题依赖的全部概念。", "草稿にはこの質問が依拠する概念がすべてあります。", "초안에 이 질문이 기대는 개념이 모두 있습니다."],
  "cq.exportTitle": ["Export", "导出", "書き出す", "내보내기"],
+ "cq.dockExport": ["Export", "Export", "Export", "Export"],
  "cq.exportPrint": ["Review sheet (print or PDF)", "审阅表（打印或 PDF）", "レビューシート（印刷・PDF）", "검토지 (인쇄·PDF)"],
  "cq.exportTurtle": ["Turtle skeleton", "Turtle 骨架", "Turtle の骨組み", "Turtle 뼈대"],
  "cq.exportRecord": ["Generation record (JSON)", "生成记录（JSON）", "生成記録（JSON）", "생성 기록 (JSON)"],

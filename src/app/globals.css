@@ -642,6 +642,13 @@ table.triples thead th { position: sticky; top: 0; }
 .cq .side .tag, .cq-legend .tag { white-space: nowrap; flex: none; }
 .cq-ev.text { display: block; margin-top: 8px; }
 .cq-export { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+.cq-export-stage { scroll-margin-top: 80px; }
+/* 결과를 보는 동안 아래쪽에 떠 있는 내보내기 버튼 */
+.cq-dock { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); z-index: 40; display: flex; align-items: center; gap: 14px; padding: 6px 6px 6px 18px; border-radius: 999px; background: var(--bg); border: 1px solid var(--border-2); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12); transform: translate(-50%, 12px); opacity: 0; pointer-events: none; transition: opacity 0.18s, transform 0.18s; }
+.cq-dock.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.cq-dock .btn { border-radius: 999px; }
+.cq-dock-count { font-size: 0.875rem; color: var(--fg-2); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .cq-dock { transition: none; } }
 .cq-ask { margin-top: 24px; padding: 16px 18px; border-radius: var(--r); background: var(--bg-2); border: 1px solid var(--border); }
 .cq-ask h3 { margin: 0 0 4px; font-size: 1rem; }
 .cq-ask .small { margin: 0; }

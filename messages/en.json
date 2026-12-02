@@ -104,6 +104,7 @@
   "cq.dg_metaproperty_note": "Tells a kind that something always is apart from a role or phase it can leave.",
   "cq.dg_relationship": "Properties of relations",
   "cq.dg_relationship_note": "Decides what each relation links and how it behaves.",
+  "cq.dockExport": "Export",
   "cq.dq_arity": "Does stating “{a}” need more than two participants, such as a time, a place or a role?",
   "cq.dq_disjoint": "Can something be both a {a} and a {b}?",
   "cq.dq_domainRange": "Does “{a}” link a {d} to a {r}?",

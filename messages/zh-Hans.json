@@ -104,6 +104,7 @@
   "cq.dg_metaproperty_note": "区分事物始终属于的类别与可脱离的角色或阶段。",
   "cq.dg_relationship": "关系的性质",
   "cq.dg_relationship_note": "确定每个关系连接什么以及其性质。",
+  "cq.dockExport": "Export",
   "cq.dq_arity": "表述 “{a}” 是否需要两个以上的参与者，例如时间、地点或角色？",
   "cq.dq_disjoint": "某物能否同时是 {a} 和 {b}？",
   "cq.dq_domainRange": "“{a}” 是否连接 {d} 与 {r}？",

@@ -104,6 +104,7 @@
   "cq.dg_metaproperty_note": "항상 그것인 종류와, 벗어날 수 있는 역할·단계를 구분합니다.",
   "cq.dg_relationship": "관계의 성질",
   "cq.dg_relationship_note": "각 관계가 무엇을 잇고 어떻게 동작하는지 정합니다.",
+  "cq.dockExport": "Export",
   "cq.dq_arity": "'{a}' 관계를 말하려면 둘보다 많은 참여자(시점, 장소, 역할 등)가 필요한가?",
   "cq.dq_disjoint": "어떤 것이 {a}이면서 동시에 {b}일 수 있는가?",
   "cq.dq_domainRange": "'{a}' 관계는 {d}에서 {r}로 이어지는가?",

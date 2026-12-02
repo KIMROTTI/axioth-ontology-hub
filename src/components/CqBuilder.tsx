@@ -89,6 +89,22 @@ export default function CqBuilder({ locale, s, types, sheets, children }: Props)
   const [loaded, setLoaded] = useState(false);
   const results = useRef<HTMLDivElement>(null);
   const purposeBox = useRef<HTMLTextAreaElement>(null);
+  const exportBox = useRef<HTMLElement>(null);
+  const [dock, setDock] = useState(false);
+
+  // 결과가 길어서 내보내기가 맨 아래에 있다. 결과를 보는 동안 아래쪽에 바로 가는 버튼을 띄우고, 내보내기가 화면에 들어오면 숨긴다.
+  const hasResults = questions.length > 0;
+  useEffect(() => {
+    if (!hasResults) { setDock(false); return; }
+    const check = () => {
+      const r = results.current?.getBoundingClientRect(), e = exportBox.current?.getBoundingClientRect();
+      setDock(!!r && !!e && r.top < window.innerHeight * 0.6 && e.top > window.innerHeight - 40);
+    };
+    check();
+    window.addEventListener('scroll', check, { passive: true });
+    window.addEventListener('resize', check);
+    return () => { window.removeEventListener('scroll', check); window.removeEventListener('resize', check); };
+  }, [hasResults]);
 
   // 위쪽 예시에서 "이 예시로 시작하기"를 누르면 그 목적을 입력란에 넣는다. 만들기는 사용자가 누른다.
   useEffect(() => {
@@ -587,7 +603,7 @@ ${designQs.length ? `<h2>${esc(out.s.designTitle)}</h2><p class="small">${esc(ou
               {!shapes().count && <p className="small muted">{s.shaclNone}</p>}
             </section>
 
-            <section className="cq-stage cq-export-stage">
+            <section ref={exportBox} id="cq-export" className="cq-stage cq-export-stage">
               <h2>{s.exportTitle} <span className="cq-stage-meta">{fill(s.kept, { count: kept.length, total: questions.length })}</span></h2>
               <p className="small muted">{s.exportNote}</p>
               <div className="cq-export">
@@ -608,6 +624,18 @@ ${designQs.length ? `<h2>${esc(out.s.designTitle)}</h2><p class="small">${esc(ou
           </>
         )}
       </div>
+      {hasResults && (
+        <div className={`cq-dock${dock ? ' on' : ''}`} aria-hidden={!dock}>
+          <span className="cq-dock-count">{fill(s.kept, { count: kept.length, total: questions.length })}</span>
+          <button type="button" className="btn" tabIndex={dock ? 0 : -1} disabled={!kept.length} onClick={() => {
+            const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            exportBox.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+          }}>
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 1.5v8.5m-3.5-3.5L8 10l3.5-3.5M2 10.5v2.5a1.5 1.5 0 0 0 1.5 1.5h9a1.5 1.5 0 0 0 1.5-1.5v-2.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            {s.dockExport}
+          </button>
+        </div>
+      )}
       {!questions.length && children}
     </div>
   );
