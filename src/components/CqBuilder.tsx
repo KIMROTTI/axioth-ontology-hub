@@ -4,6 +4,7 @@ import { Parser } from 'n3';
 import { keyOf } from '../../scripts/ingest/names.mjs';
 import { axioms, consequence, designQuestions, localName, shaclShapes, type DesignGroup } from '@/lib/cqdesign';
 import { makeStore, passed, runQuery, validateShacl, type Outcome, type ShaclReport } from '@/lib/rdfrun';
+import { ciWorkflow } from '@/lib/cqci';
 import { SAMPLE_EVENT } from '@/components/CqSamples';
 
 type ConceptRef = { id: string; kind: 'class' | 'property'; label: string; count: number; signature: string | null; generic: boolean; terms: { slug: string; iri: string }[] };
@@ -624,6 +625,7 @@ ${designQs.length ? `<h2>${esc(out.s.designTitle)}</h2><p class="small">${esc(ou
               <button type="button" className="btn ghost" disabled={!kept.length} onClick={() => save('competency-questions-skeleton.ttl', 'text/turtle;charset=utf-8', turtle())}>{s.exportTurtle}</button>
               <button type="button" className="btn ghost" disabled={!shapes().count} onClick={() => save('competency-questions-shapes.ttl', 'text/turtle;charset=utf-8', shapes().turtle)}>{s.exportShacl}</button>
               <button type="button" className="btn ghost" disabled={!Object.values(tests).some((t) => t.query)} onClick={() => save('competency-questions-tests.rq', 'application/sparql-query;charset=utf-8', sparqlFile())}>{s.exportTests}</button>
+              <button type="button" className="btn ghost" disabled={!Object.values(tests).some((t) => t.query)} title={s.exportCiNote} onClick={() => save('competency-questions.yml', 'text/yaml;charset=utf-8', ciWorkflow(today()))}>{s.exportCi}</button>
               <button type="button" className="btn ghost" onClick={() => save('competency-questions-record.json', 'application/json', record())}>{s.exportRecord}</button>
               </div>
               <div className="cq-ask">
