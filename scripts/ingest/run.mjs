@@ -150,7 +150,12 @@ function trimTerms(ex, maxClasses = 500) {
   const need = new Set(own.slice(0, 200).flatMap((c) => c.parents));
   const ext = ex.classes.filter((c) => !c.own && need.has(c.iri)).slice(0, 300);
   const short = (t) => ({ ...t, comment: t.comment ? t.comment.slice(0, 200) : null, ...(t.rel ? { rel: t.rel.slice(0, 12) } : {}) });
-  return { classes: [...own, ...ext].map(short), properties: ex.properties.filter((p) => !p.deprecated).slice(0, 300).map(short) };
+  // 화면용 목록은 잘라 두지만, 실험실의 외부 용어 확인을 위해 정의된 용어의 IRI는 모두 남긴다.
+  const defined = [...ex.classes, ...ex.properties].filter((t) => t.own);
+  return {
+    classes: [...own, ...ext].map(short), properties: ex.properties.filter((p) => !p.deprecated).slice(0, 300).map(short),
+    all: defined.slice(0, 60000).map((t) => t.iri), deprecated: defined.filter((t) => t.deprecated).map((t) => t.iri),
+  };
 }
 
 // ---------- 서지정보 조회 (DOI·PubMed 번호 묶음) ----------

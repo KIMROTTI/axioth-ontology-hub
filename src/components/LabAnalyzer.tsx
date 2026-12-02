@@ -8,12 +8,15 @@ import TermGraph from './TermGraph';
 import type { Term } from '@/lib/catalog';
 import { analyzeTerms, ClassTree, termLabel, type TermViews } from '@/lib/termviews';
 
+import type { IriCheck } from '@/lib/iricheck';
 type S = Record<string, string>;
-type Hub = { reuse: { ns: string; count: number; slug: string; name: string; prefix: string }[]; ontologies: { slug: string; name: string; prefix: string; score: number; shared: string[]; reused: boolean }[]; publications: { slug: string; title: string; year: number | null; score: number; shared: string[] }[] };
+type Hub = { reuse: { ns: string; count: number; slug: string; name: string; prefix: string }[]; check?: IriCheck[]; ontologies: { slug: string; name: string; prefix: string; score: number; shared: string[]; reused: boolean }[]; publications: { slug: string; title: string; year: number | null; score: number; shared: string[] }[] };
 type Result = {
   triples: number; classes: number; properties: number; ownNs: string;
   header: { ontologyIri: string; title: string | null; versionInfo: string | null; versionIri: string | null; license: string | null } | null;
   views: TermViews; namespaces: Map<string, { count: number; examples: string[] }>; text: string;
+  // 외부 용어 확인용: 네임스페이스마다 파일이 가져다 쓴 용어의 지역 이름 (파일이 직접 정의한 것은 뺀다).
+  external: Record<string, string[]>;
 };
 const CORE = ['http://www.w3.org/1999/02/22-rdf-syntax-ns#', 'http://www.w3.org/2000/01/rdf-schema#', 'http://www.w3.org/2002/07/owl#', 'http://www.w3.org/2001/XMLSchema#'];
 // OBO 용어는 접두어까지를 네임스페이스로 본다 (…/obo/BFO_0000001 → …/obo/BFO_).
@@ -84,9 +87,11 @@ function analyze(quads: N3Quad[], locale: string): Result | { triples: number } 
     used.get(ns)!.add(term.value);
   }
   const namespaces = new Map([...used].map(([ns, set]) => [ns, { count: set.size, examples: [...set].slice(0, 4).map((i) => i.slice(ns.length)) }]));
+  const defined = new Set(terms.map((t) => t.iri));
+  const external = Object.fromEntries([...used].slice(0, 100).map(([ns, set]) => [ns, [...set].filter((i) => !defined.has(i)).slice(0, 400).map((i) => i.slice(ns.length))]));
   const own = terms.filter((t) => t.own && !t.deprecated);
   return {
-    triples: quads.length, ownNs, header: ex.header, namespaces,
+    triples: quads.length, ownNs, header: ex.header, namespaces, external,
     classes: ex.classes.filter((c) => c.own && !c.deprecated).length, properties: ex.properties.filter((p) => p.own && !p.deprecated).length,
     views: analyzeTerms(ex, locale),
     text: [ex.header?.title, (ex.header as { description?: string } | null)?.description, ...own.slice(0, 400).map((t) => `${t.label} ${t.label} ${(t.comment || '').slice(0, 200)}`)].filter(Boolean).join(' '),
@@ -94,6 +99,38 @@ function analyze(quads: N3Quad[], locale: string): Result | { triples: number } 
 }
 
 type Tab = 'analyze' | 'query' | 'sparql' | 'convert';
+// 외부 용어 확인 결과. 없다고 확실히 말할 수 있는 것(전체 목록이 있는 온톨로지)과, 허브가 가진 일부 목록에서 못 찾은 것을 나눠 보여 준다.
+function IriReport({ check, locale, s }: { check: IriCheck[]; locale: string; s: S }) {
+  const checked = check.reduce((n, c) => n + c.checked, 0);
+  const bad = check.filter((c) => c.missing.length);
+  const sure = bad.filter((c) => c.complete), unsure = bad.filter((c) => !c.complete);
+  const name = (c: IriCheck, local: string) => (c.prefix ? `${c.prefix}:${local}` : c.ns + local);
+  const row = (c: IriCheck) => c.missing.map((m) => (
+    <li key={c.ns + m.local}>
+      <code>{name(c, m.local)}</code>{' '}
+      <span className="small muted">
+        {m.deprecated ? s.iriDeprecated : (c.complete ? s.iriMissing : s.iriNotListed).replace('{name}', c.name)}
+        {m.suggest && <> {s.iriSuggest.split('{term}')[0]}<code>{name(c, m.suggest)}</code>{s.iriSuggest.split('{term}')[1]}</>}
+      </span>
+    </li>
+  ));
+  return (
+    <div className="iri-check">
+      <h3>{s.iriTitle}</h3>
+      <p className="small muted">{s.iriNote}</p>
+      {!bad.length ? (
+        <p className="iri-ok">{s.iriAllFound.replace('{count}', checked.toLocaleString(locale))}</p>
+      ) : (
+        <>
+          {sure.length > 0 && <ul className="iri-list bad" lang="en">{sure.map(row)}</ul>}
+          {unsure.length > 0 && <ul className="iri-list maybe" lang="en">{unsure.map(row)}</ul>}
+          <p className="small muted">{s.iriSummary.replace('{count}', checked.toLocaleString(locale)).replace('{bad}', bad.reduce((n, c) => n + c.missing.length, 0).toLocaleString(locale))}</p>
+        </>
+      )}
+    </div>
+  );
+}
+
 // 허브에 있는 유명한 온톨로지를 바로 불러와 보는 버튼. 이름은 원래 표기 그대로 둔다.
 const HUB_STARTERS = [['prov-o', 'PROV-O'], ['foaf', 'FOAF'], ['skos', 'SKOS'], ['sosa', 'SOSA']] as const;
 
@@ -127,7 +164,7 @@ export default function LabAnalyzer({ locale, s, autoSample, load: loadSlug, ini
         setRes(r);
         setHub('loading');
         try {
-          const resp = await fetch('/api/lab', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ namespaces: Object.fromEntries([...r.namespaces].map(([ns, x]) => [ns, x.count])), text: r.text }) });
+          const resp = await fetch('/api/lab', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ namespaces: Object.fromEntries([...r.namespaces].map(([ns, x]) => [ns, x.count])), terms: r.external, text: r.text }) });
           if (!resp.ok) throw new Error();
           setHub(await resp.json());
         } catch { setHub('error'); }
@@ -276,6 +313,7 @@ export default function LabAnalyzer({ locale, s, autoSample, load: loadSlug, ini
                       </table>
                     </div>
                   )}
+                  {hub.check && hub.check.length > 0 && <IriReport check={hub.check} locale={locale} s={s} />}
                   {unmatched.length > 0 && (
                     <details style={{ marginTop: 10 }}>
                       <summary>{s.unmatched} ({unmatched.length})</summary>

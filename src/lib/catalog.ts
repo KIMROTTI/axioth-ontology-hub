@@ -20,7 +20,8 @@ export type Relation = { from: string; to: string; type: string; evidence: strin
 export type Catalog = { generatedAt: string; sources: { id: string; label: string; url: string | null }[]; resources: Resource[]; publications: Publication[]; relations: Relation[]; collections: { slug: string; members: string[] }[]; repos?: Record<string, RepoInfo> };
 export type RepoInfo = { description: string | null; license: string | null; pushedAt: string | null; archived: boolean; fullName: string };
 export type Term = { iri: string; own: boolean; label: string; labels: Record<string, string>; comment: string | null; deprecated?: boolean; parents: string[]; kind?: string; domain?: string[]; range?: string[]; rel?: [string, string][] };
-export type Terms = { slug: string; classes: Term[]; properties: Term[] };
+// all, deprecated: 그 온톨로지가 정의한 용어 IRI 전부와 폐기된 것. 실험실의 외부 용어 확인에 쓴다(수집기가 2026-12-02 이후 기록).
+export type Terms = { slug: string; classes: Term[]; properties: Term[]; all?: string[]; deprecated?: string[] };
 export type Sim = { id: string; score: number; shared: string[] };
 
 const readJson = async <T,>(rel: string): Promise<T> => JSON.parse(await readFile(path.join(process.cwd(), 'data', rel), 'utf8'));
