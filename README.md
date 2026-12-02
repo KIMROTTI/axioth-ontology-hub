@@ -87,14 +87,14 @@ To check a draft, paste your ontology with some example data in Turtle. The page
 
 Exports: a printable review sheet for an expert, Markdown, CSV, a Turtle skeleton with the axioms and same-named terms from existing ontologies as reuse candidates, SHACL shapes, SPARQL tests, and a JSON record of the models, prompt version, ontologies, tests and every edit, for a methods section. Work is kept in the browser only.
 
-`scripts/eval/cq.mjs` measures how many questions of a published set (234 questions for five ontologies, [Wiśniewski et al.](https://github.com/CQ2SPARQLOWL/Dataset)) the drafts reproduce. Giving the model the concept list to build on reproduced 14%, against 35% for the same model with the purpose only, which is why questions are now drafted from the purpose and linked afterwards: 27%, against 32% for the unaided model in the same run. Each figure comes from one run, judged by a model and not checked by people.
+`scripts/eval/cq.mjs` measures how many questions of a published set (234 questions for five ontologies, [Wiśniewski et al.](https://github.com/CQ2SPARQLOWL/Dataset)) the drafts reproduce. Giving the model the concept list to build on reproduced 14%, against 35% for the same model with the purpose only, which is why questions are now drafted from the purpose and linked afterwards: 27%, against 32% for the unaided model in the same run. Each figure comes from one run with Claude Sonnet 5.5 (the default is now Claude Haiku 5.5, which has not been measured this way), judged by a model and not checked by people.
 
 Configuration:
 
 | Variable | Purpose |
 | --- | --- |
 | `OPENROUTER_API_KEY` | Required for drafting. Without it the page shows related ontologies and their concepts but drafts no questions |
-| `OPENROUTER_MODEL` | Model that writes the questions (default `anthropic/claude-sonnet-5.5`) |
+| `OPENROUTER_MODEL` | Model that writes the questions and SPARQL tests (default `anthropic/claude-haiku-5.5`) |
 | `OPENROUTER_FAST_MODEL` | Model for search terms and concept linking (default `anthropic/claude-haiku-5.5`) |
 | `CQ_DRAFT_PER_10MIN`, `CQ_DRAFT_PER_DAY`, `CQ_PLAN_PER_10MIN` | Drafts per address in 10 minutes (default 5) and per day (20), and searches per address in 10 minutes (10) |
 | `CQ_DAILY_LIMIT` | Drafts per day for the whole site (default 300) |

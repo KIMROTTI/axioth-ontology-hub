@@ -87,14 +87,14 @@ npm run ingest -- --skip-obo-files --skip-lov-files --skip-bioregistry-files --s
 
 내보내기는 전문가용 검토지(인쇄·PDF), Markdown, CSV, 공리와 기존 온톨로지의 같은 이름 용어를 재사용 후보로 담은 Turtle 뼈대, SHACL 형태, SPARQL 테스트, 그리고 논문의 방법 절에 쓸 수 있도록 모델·프롬프트 판·근거 온톨로지·테스트·모든 수정 내역을 담은 JSON 기록입니다. 작업 내용은 브라우저에만 저장됩니다.
 
-`scripts/eval/cq.mjs` 는 공개된 역량 질문 모음(온톨로지 5개, 질문 234개, [Wiśniewski 외](https://github.com/CQ2SPARQLOWL/Dataset)) 중 몇 개를 초안이 다시 만들어 내는지 잽니다. 개념 목록을 주고 거기에 맞춰 쓰게 했을 때는 14%로, 같은 모델에 목적만 준 35%보다 낮았습니다. 그래서 지금은 목적만 보고 쓴 뒤 개념을 따로 맞추며, 그 결과는 27%(같은 실행에서 목적만 준 경우 32%)입니다. 각 수치는 한 번 실행한 결과이고, 같은 질문인지는 모델이 판정했으며 사람이 검수하지 않았습니다.
+`scripts/eval/cq.mjs` 는 공개된 역량 질문 모음(온톨로지 5개, 질문 234개, [Wiśniewski 외](https://github.com/CQ2SPARQLOWL/Dataset)) 중 몇 개를 초안이 다시 만들어 내는지 잽니다. 개념 목록을 주고 거기에 맞춰 쓰게 했을 때는 14%로, 같은 모델에 목적만 준 35%보다 낮았습니다. 그래서 지금은 목적만 보고 쓴 뒤 개념을 따로 맞추며, 그 결과는 27%(같은 실행에서 목적만 준 경우 32%)입니다. 각 수치는 Claude Sonnet 5.5로 한 번 실행한 결과이고(지금 기본값인 Claude Haiku 5.5로는 아직 재지 않았습니다), 같은 질문인지는 모델이 판정했으며 사람이 검수하지 않았습니다.
 
 설정:
 
 | 변수 | 용도 |
 | --- | --- |
 | `OPENROUTER_API_KEY` | 질문 생성에 필요합니다. 없으면 관련 온톨로지와 그 개념까지만 보여 주고 질문은 만들지 않습니다 |
-| `OPENROUTER_MODEL` | 질문을 쓰는 모델 (기본값 `anthropic/claude-sonnet-5.5`) |
+| `OPENROUTER_MODEL` | 질문과 SPARQL 테스트를 쓰는 모델 (기본값 `anthropic/claude-haiku-5.5`) |
 | `OPENROUTER_FAST_MODEL` | 검색어 추출과 개념 맞추기에 쓰는 모델 (기본값 `anthropic/claude-haiku-5.5`) |
 | `CQ_DRAFT_PER_10MIN`, `CQ_DRAFT_PER_DAY`, `CQ_PLAN_PER_10MIN` | 주소별 10분 생성 횟수(기본값 5), 하루 생성 횟수(20), 10분 검색 횟수(10) |
 | `CQ_DAILY_LIMIT` | 사이트 전체의 하루 생성 횟수 (기본값 300) |

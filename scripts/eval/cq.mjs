@@ -18,7 +18,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 for (const f of ['.env.local', '.env']) if (existsSync(path.join(ROOT, f))) process.loadEnvFile(path.join(ROOT, f));
 const BASE = process.argv[2] || 'http://localhost:3000';
 const KEY = process.env.OPENROUTER_API_KEY;
-const MODEL = process.env.OPENROUTER_MODEL || 'anthropic/claude-sonnet-5.5';
+const MODEL = process.env.OPENROUTER_MODEL || 'anthropic/claude-haiku-5.5';
 const PER_RUN = 25, RUNS = 2;
 if (!KEY) throw new Error('OPENROUTER_API_KEY is not set');
 
@@ -48,7 +48,7 @@ async function model(system, user, schema, maxTokens = 3000, temperature = 0.4) 
       method: 'POST', headers: { authorization: `Bearer ${KEY}`, 'content-type': 'application/json', 'x-title': 'Ontology Hub evaluation' },
       body: JSON.stringify({ model: MODEL, max_tokens: maxTokens, temperature, messages: [{ role: 'system', content: system }, { role: 'user', content: user }], response_format: { type: 'json_schema', json_schema: { name: 'out', strict: true, schema } } }),
     });
-    if (res.ok) return JSON.parse((await res.json()).choices[0].message.content.replace(/^```(?:json)?\s*|\s*```$/g, ''));
+    if (res.ok) return JSON.parse((await res.json()).choices[0].message.content.replace(/<think>[\s\S]*?<\/think>/g, '').trim().replace(/^```(?:json)?\s*|\s*```$/g, ''));
     if (attempt >= 2) throw new Error(`model: http ${res.status}`);
     await sleep(5000);
   }
