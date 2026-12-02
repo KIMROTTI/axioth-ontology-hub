@@ -96,6 +96,10 @@ export default async function Questions({ params }: Props) {
         <h1>{t('cq.title')}</h1>
         <p>{t('cq.lede')}</p>
       </div>
+      <CqBuilder
+        locale={locale} s={s} types={types} sheets={sheets}
+        starters={{ label: SAMPLE_TEXT[locale].starters, title: SAMPLE_TEXT[locale].tryTitle, items: Object.values(SAMPLES).map((v) => ({ title: v[locale].title, purpose: v[locale].purpose })) }}
+      >
       <CqSamples
         locale={locale}
         samples={Object.fromEntries(Object.entries(SAMPLES).map(([id, v]) => [id, v[locale]])) as Record<SampleId, (typeof SAMPLES)[SampleId][typeof locale]>}
@@ -103,8 +107,6 @@ export default async function Questions({ params }: Props) {
         types={types}
         tiers={{ common: t('cq.tier_common'), some: t('cq.tier_some'), none: t('cq.tier_none') }}
       />
-      <h2 id="cq-try" className="cq-try-h">{SAMPLE_TEXT[locale].tryTitle}</h2>
-      <CqBuilder locale={locale} s={s} types={types} sheets={sheets}>
         <section className="cq-how" aria-labelledby="cq-how-h">
           <h2 id="cq-how-h">{t('lab.howTitle')}</h2>
           <div className="cells">

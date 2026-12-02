@@ -18,7 +18,7 @@ type Candidate = { slug: string; name: string; prefix: string; score?: number; s
 type Plan = { purpose: string; keywords: string[]; ticket: string; ontologies: Candidate[] };
 type Run = { at: string; language: string; count: number; promptVersion: string; model: string; keywordModel: string; temperature: number; catalogue: string; focus: string | null; avoided: number; wide: number; sources: Source[] };
 type Sheet = { name: string; s: Record<string, string>; types: Record<string, string> };
-type Props = { locale: string; s: Record<string, string>; types: Record<string, string>; sheets: Record<string, Sheet> ; children?: ReactNode };
+type Props = { locale: string; s: Record<string, string>; types: Record<string, string>; sheets: Record<string, Sheet>; starters?: { label: string; title: string; items: { title: string; purpose: string }[] }; children?: ReactNode };
 type Test = { form: string; query: string; note: string; vocab: 'draft' | 'skeleton' };
 type Saved = { v: 2; lang: string; purpose: string; count: number; plan: Plan | null; questions: Question[]; runs: Run[]; design?: Record<string, string>; tests?: Record<number, Test>; mineText?: string };
 const NS = 'https://example.org/my-ontology#';
@@ -64,7 +64,7 @@ function AutoText({ value, onChange, label, title }: { value: string; onChange: 
   return <textarea ref={ref} value={value} rows={1} onChange={(e) => onChange(e.target.value)} aria-label={label} title={title} spellCheck={false} />;
 }
 
-export default function CqBuilder({ locale, s, types, sheets, children }: Props) {
+export default function CqBuilder({ locale, s, types, sheets, starters, children }: Props) {
   const [lang, setLang] = useState(locale);
   const [purpose, setPurpose] = useState('');
   const [count, setCount] = useState(15);
@@ -386,20 +386,31 @@ ${designQs.length ? `<h2>${esc(out.s.designTitle)}</h2><p class="small">${esc(ou
 
   return (
     <div className="cq">
-      <form className="cq-form" onSubmit={(e) => { e.preventDefault(); if (!busy) draft(); }}>
-        <label className="wide">{s.purpose}
-          <textarea ref={purposeBox} value={purpose} onChange={(e) => setPurpose(e.target.value)} maxLength={500} rows={3} placeholder={s.purposePlaceholder} required minLength={10} />
+      {/* 이 화면의 주인공. 목적을 적는 칸을 제목 바로 아래에 크게 두고, 설정과 버튼은 칸 안 아래쪽에 모은다. */}
+      <form className="cq-form" aria-label={starters?.title} onSubmit={(e) => { e.preventDefault(); if (!busy) draft(); }}>
+        <label className="cq-prompt"><span className="sr-only">{s.purpose}</span>
+          <textarea ref={purposeBox} value={purpose} onChange={(e) => setPurpose(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} maxLength={500} rows={3} placeholder={s.purposePlaceholder} required minLength={10} />
+        </label>
+        <div className="cq-form-bar">
+          <label className="cq-opt">{s.language}
+            <select value={lang} onChange={(e) => setLang(e.target.value)}>{Object.entries(sheets).map(([code, v]) => <option key={code} value={code} lang={code}>{v.name}</option>)}</select>
+          </label>
+          <label className="cq-opt">{s.count}
+            <select value={count} onChange={(e) => setCount(Number(e.target.value))}>{[10, 15, 20, 25].map((n) => <option key={n} value={n}>{n}</option>)}</select>
+          </label>
           <span className={`cq-chars${purpose.length > 450 ? ' near' : ''}`} aria-live="polite">{purpose.length}/500</span>
-        </label>
-        <label>{s.language}
-          <select value={lang} onChange={(e) => setLang(e.target.value)}>{Object.entries(sheets).map(([code, v]) => <option key={code} value={code} lang={code}>{v.name}</option>)}</select>
-        </label>
-        <label>{s.count}
-          <select value={count} onChange={(e) => setCount(Number(e.target.value))}>{[10, 15, 20, 25].map((n) => <option key={n} value={n}>{n}</option>)}</select>
-        </label>
-        <button className="btn" type="submit" disabled={!!busy || purpose.trim().length < 10}>{busy === 'plan' ? s.finding : busy === 'generate' ? s.generating : questions.length && same ? s.regenerate : s.generate}</button>
+          <button className="btn" type="submit" disabled={!!busy || purpose.trim().length < 10}>{busy === 'plan' ? s.finding : busy === 'generate' ? s.generating : questions.length && same ? s.regenerate : s.generate}</button>
+        </div>
       </form>
-      <p className="small muted">{s.privacy}{(plan || questions.length > 0) && <> <button type="button" className="cq-link" onClick={reset}>{s.reset}</button></>}</p>
+      {starters && !questions.length && (
+        <div className="cq-starters">
+          <span>{starters.label}</span>
+          {starters.items.map((x) => (
+            <button key={x.title} type="button" className={purpose === x.purpose ? 'on' : undefined} onClick={() => { setPurpose(x.purpose); setLang(locale in sheets ? locale : lang); setError(''); purposeBox.current?.focus(); }}>{x.title}</button>
+          ))}
+        </div>
+      )}
+      <p className="small muted cq-privacy">{s.privacy}{(plan || questions.length > 0) && <> <button type="button" className="cq-link" onClick={reset}>{s.reset}</button></>}</p>
       {error && <p className="cq-note" role="alert">{error}</p>}
 
       {plan && (
