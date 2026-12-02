@@ -1,7 +1,7 @@
 import 'server-only';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { getCatalog, isFlagged, type Resource, type Upkeep } from './catalog';
+import { getCatalog, getTermIndex, isFlagged, type Resource, type Upkeep } from './catalog';
 import { domainColor } from './domains';
 import { getT, isLocale, type T } from './i18n';
 import type { Locale } from './locales';
@@ -69,11 +69,12 @@ export function Ext({ href, children }: { href: string; children: ReactNode }) {
 }
 
 // 온톨로지·논문·저장소가 한 묶음임을 보여 주는 탭. 개수는 실제 데이터에서 센다.
-export async function CatalogueTabs({ locale, t, current }: { locale: Locale; t: T; current: 'ontologies' | 'publications' | 'tools' }) {
+export async function CatalogueTabs({ locale, t, current }: { locale: Locale; t: T; current: 'ontologies' | 'terms' | 'publications' | 'tools' }) {
   const cat = await getCatalog();
   const repos = new Set(cat.resources.filter((r) => r.repository).map((r) => r.repository!.replace(/\/$/, ''))).size;
   const tabs = [
     ['ontologies', t('nav.allOntologies'), cat.resources.length],
+    ['terms', t('nav.terms'), (await getTermIndex()).sorted.length],
     ['publications', t('nav.publications'), cat.publications.length],
     ['tools', t('nav.tools'), repos],
   ] as const;

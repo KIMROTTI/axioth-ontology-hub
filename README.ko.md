@@ -11,6 +11,7 @@
 ## 할 수 있는 것
 
 - **카탈로그 탐색**: 온톨로지·어휘 약 2,630개를 분야, 수집원, 라이선스 표기, 파싱 상태, 최근 1년 안에 바뀌었는지로 검색하고 걸러 봅니다. 페이지마다 저장소나 정의 파일이 마지막으로 바뀐 날을 보여 줍니다.
+- **용어로 찾기**: `Patient`, `hasPart` 같은 개념 이름을 넣으면 그것을 정의한 모든 온톨로지를 정의·상위 클래스와 함께 나란히, 많이 재사용되는 순으로 보여 줍니다(파싱한 2,062개 온톨로지의 이름 약 22만 개).
 - **근거 있는 연결 보기**: 정의 파일과 레지스트리에서 뽑은 관계 약 17,900건(가져오기, 의존, 용어 재사용)을 출처와 함께 보여 줍니다. 카탈로그의 3분의 1가량(약 950개)은 소스 저장소와, 약 300개는 논문·표준 506건과 연결되어 있으며 논문 대부분에 저자·연도·게재처가 있습니다.
 - **한눈에 읽기**: 정의 파일을 파싱한 약 2,060개에 대해 중심 클래스, 예시 문장, 클래스 계층 트리, 클래스 그래프를 제공합니다. 모든 온톨로지 페이지에서 바로 복사해 쓸 수 있는 시작 코드(Turtle 가져오기, SPARQL 질의, Python rdflib 불러오기)도 제공합니다. 클래스 사이의 관계는 속성의 정의역·치역과 OWL 클래스 제약에서 읽습니다.
 - **지도**: 온톨로지 하나가 점 하나이고 53개 분야로 모여 있습니다. 분야를 고르면 그 분야의 온톨로지와 키워드가 나옵니다.
@@ -158,6 +159,7 @@ Vercel 빌드는 프로젝트에 연결된 Blob 저장소로 인증합니다. �
 | `src/app/api/cq/route.ts`, `src/lib/cq.ts`, `src/lib/cqdesign.ts`, `src/lib/cqguard.ts`, `src/lib/llm.ts`, `src/components/CqBuilder.tsx`, `src/components/CqSamples.tsx` | 역량 질문: 관련 온톨로지 찾기, 질문 작성과 개념 맞추기, SPARQL 테스트 작성, 설계 결정 질문 틀과 공리·SHACL 형태, 남용 방지, OpenRouter 호출, 화면과 예시 |
 | `src/lib/rdfrun.ts` | 브라우저에서 SPARQL(Oxigraph, WebAssembly)과 SHACL 검증. 쓸 때만 불러옴 |
 | `scripts/build/copy-wasm.mjs` | `dev`, `build` 전에 Oxigraph의 WebAssembly 파일을 `public/vendor/` 로 복사 |
+| `scripts/build/term-index.mjs` | `dev`, `build` 전에 `data/terms/` 에서 용어 이름 색인(`data/term-index.json`)을 만듦 |
 | `src/components/` | 지도, 클래스 그래프, 실험실 도구, 학습 데모 |
 | `src/lib/` | 카탈로그 로더, 다국어, 서버와 브라우저가 함께 쓰는 용어 분석 |
 | `scripts/ingest/` | 수집기(`run.mjs`), RDF 추출(`extract.mjs`), 분야 규칙(`domains.mjs`), 유사도(`similarity.mjs`), 지도 배치(`map.mjs`), 용어 이름이 카탈로그 전체에서 얼마나 흔한지(`labels.mjs`) |

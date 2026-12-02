@@ -5,9 +5,9 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "predev": "node scripts/build/copy-wasm.mjs",
+    "predev": "node scripts/build/copy-wasm.mjs && node scripts/build/term-index.mjs",
     "dev": "next dev",
-    "prebuild": "node scripts/build/copy-wasm.mjs",
+    "prebuild": "node scripts/build/copy-wasm.mjs && node scripts/build/term-index.mjs",
     "build": "next build",
     "start": "next start",
     "ingest": "node --max-old-space-size=6000 scripts/ingest/run.mjs",

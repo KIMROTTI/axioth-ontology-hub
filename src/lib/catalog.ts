@@ -46,6 +46,16 @@ export const getCatalog = memo(async () => {
 });
 export const getSimilar = memo(() => readJson<Record<string, { ontologies: Sim[]; publications: Sim[] }>>('similar.json'));
 export const getSimilarityIndex = memo(() => readJson<{ idf: Record<string, number>; docs: { id: string; kind: string; vec: Record<string, number> }[] }>('similarity-index.json'));
+// 용어 이름 색인(scripts/build/term-index.mjs가 빌드 전에 만든다). 없으면 빈 색인.
+export type TermIndex = { slugs: string[]; keys: Record<string, number[]>; sorted: string[] };
+export const getTermIndex = memo(async (): Promise<TermIndex> => {
+  try {
+    const d = await readJson<{ slugs: string[]; keys: Record<string, number[]> }>('term-index.json');
+    return { ...d, sorted: Object.keys(d.keys) };
+  } catch {
+    return { slugs: [], keys: {}, sorted: [] };
+  }
+});
 export const getTerms = async (slug: string): Promise<Terms | null> => {
   if (!/^[a-z0-9-]+$/.test(slug)) return null;
   try {
