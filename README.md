@@ -11,8 +11,8 @@ It collects ontologies and vocabularies from public registries, links them to th
 ## What you can do with it
 
 - **Browse a catalogue** of about 2,630 ontologies and vocabularies, with search and filters by field, source, licence statement and parsing status.
-- **See connections with evidence.** About 17,800 relations (imports, dependencies, term reuse) are taken from definition files and registries, and each one shows where it comes from. A third of the catalogue (about 950 entries) is linked to its source repository, and about 300 entries to 506 papers and standards, nearly all with authors, year and venue.
-- **Read an ontology at a glance.** For about 2,050 ontologies whose definition file could be parsed, a page shows central classes, example statements, a class hierarchy tree and an interactive class graph. Relations between classes are read from property domains and ranges and from OWL class restrictions.
+- **See connections with evidence.** About 17,900 relations (imports, dependencies, term reuse) are taken from definition files and registries, and each one shows where it comes from. A third of the catalogue (about 950 entries) is linked to its source repository, and about 300 entries to 506 papers and standards, nearly all with authors, year and venue.
+- **Read an ontology at a glance.** For about 2,060 ontologies whose definition file could be parsed, a page shows central classes, example statements, a class hierarchy tree and an interactive class graph. Relations between classes are read from property domains and ranges and from OWL class restrictions.
 - **Explore the map.** Every ontology is a dot, grouped into 53 fields. Select a field to list its ontologies and keywords.
 - **Analyse your own ontology in the lab.** Paste a Turtle file and get the same reading, tree and graph, plus which catalogue ontologies it already reuses. Query it with triple patterns or full SPARQL 1.1, or convert it between Turtle, N-Triples, TriG and N-Quads. Parsing happens in the browser with [N3.js](https://github.com/rdfjs/N3.js), and SPARQL runs in the browser with [Oxigraph](https://github.com/oxigraph/oxigraph).
 - **Draft competency questions without an expert.** Describe what the ontology is for; the hub drafts candidate questions with a language model, shows how many related ontologies define the concepts each one relies on, separates scoping from validating questions, and adds design decision questions whose answers become axioms. Paste your ontology with example data to run the validating questions as SPARQL tests and check the data against SHACL shapes made from your answers. Export a review sheet for an expert, a Turtle skeleton, SHACL shapes, SPARQL tests or a record for a methods section.
@@ -29,7 +29,7 @@ The interface is available in English, Korean, Japanese and Simplified Chinese.
 
 ![The lab, querying PROV-O with a triple pattern](docs/images/lab.png)
 
-Figures are as of the collection run on 2026-12-01 and change with every run.
+Figures are as of the collection run on 2026-12-02 and change with every run.
 
 ## Getting started
 
@@ -70,7 +70,7 @@ The collector only fetches over HTTP(S), refuses internal addresses, limits redi
 
 ### Competency questions
 
-The page at `/questions` helps when there is no domain expert to ask what an ontology must answer. Write a few sentences about what the ontology is for and press one button:
+The page at `/questions` helps when there is no domain expert to ask what an ontology must answer. It opens with three worked examples (a clinic, a research group, a factory) showing real output, kept as generated in `content/cq-samples.ts`; one click puts an example's purpose into the form. Write a few sentences about what the ontology is for and press one button:
 
 1. A small model turns the purpose into English search terms, and the hub finds related ontologies across the whole catalogue (any language works for the purpose).
 2. A language model writes candidate questions from the purpose alone.
@@ -154,8 +154,8 @@ The catalogue holds 2,629 entries: 862 from LOV, 714 from Bioregistry, 644 from 
 
 | Path | Contents |
 | --- | --- |
-| `src/app/[locale]/` | Pages: home, ontologies, map, lab, competency questions, publications, repositories, examples, compare, learn |
-| `src/app/api/cq/route.ts`, `src/lib/cq.ts`, `src/lib/cqdesign.ts`, `src/lib/cqguard.ts`, `src/components/CqBuilder.tsx` | Competency questions: finding related ontologies, drafting and linking, SPARQL test drafting, design decision templates with their axioms and SHACL shapes, abuse limits, and the page |
+| `src/app/[locale]/` | Pages: home, ontologies, map, lab, competency questions, publications, repositories, examples, compare, learn, why ontology, about |
+| `src/app/api/cq/route.ts`, `src/lib/cq.ts`, `src/lib/cqdesign.ts`, `src/lib/cqguard.ts`, `src/lib/llm.ts`, `src/components/CqBuilder.tsx`, `src/components/CqSamples.tsx` | Competency questions: finding related ontologies, drafting and linking, SPARQL test drafting, design decision templates with their axioms and SHACL shapes, abuse limits, the OpenRouter call, the page and its worked examples |
 | `src/lib/rdfrun.ts` | SPARQL (Oxigraph, WebAssembly) and SHACL validation in the browser, loaded only when used |
 | `scripts/build/copy-wasm.mjs` | Copies Oxigraph's WebAssembly file to `public/vendor/` before `dev` and `build` |
 | `src/components/` | Map, class graph, lab tools, learning demos |
@@ -168,6 +168,8 @@ The catalogue holds 2,629 entries: 862 from LOV, 714 from Bioregistry, 644 from 
 | `content/seeds/curated.json` | Hand-picked ontologies with their official file locations, plus papers that Crossref does not cover |
 | `content/seeds/domain-overrides.json` | Fields assigned by hand to entries the rules could not classify, and entries removed as test registrations |
 | `content/examples.ts` | Real-world cases shown on the examples page (Korean and English) |
+| `content/pages.ts` | The why ontology and about pages, with their references and short answers (all four languages) |
+| `content/cq-samples.ts` | The worked examples on the competency questions page: real drafts with the date and model that produced them (all four languages) |
 | `content/learn.ts`, `content/learn-more.ts`, `content/learn-extra.ts`, `content/glossary.ts` | Course lessons and glossary (Korean and English). `learn.ts` sets the lesson order, prerequisites and starting routes |
 | `content/reading.ts` | Further reading below the lesson list, with details taken from the Crossref and DataCite records of each DOI |
 | `content/walks.ts` | Code-along steps for the lessons: the lines written into the side panel and what each one changes. The graph, inferences and query results are computed from that code by `src/lib/walk.ts`, with queries run by the small SPARQL engine in `src/lib/sparql.ts` (OPTIONAL, FILTER, UNION, aggregates, property paths, ASK, CONSTRUCT) |
@@ -188,7 +190,7 @@ Lessons and the glossary currently exist in Korean and English; other locales fa
 
 - Ontology descriptions are shown in their original language, mostly English.
 - Similarity (search by description, similarity candidates) works on English words only and is a weak signal.
-- Definition files larger than 12 MB (108 entries), and formats other than Turtle and RDF/XML, are not parsed. OWL files in OWL/XML, functional or Manchester syntax cannot be read. Of 2,629 entries, 2,052 are parsed; for 391 of the rest only a size reported by a registry is shown.
+- Definition files larger than 12 MB (109 entries), and formats other than Turtle and RDF/XML, are not parsed. OWL files in OWL/XML, functional or Manchester syntax cannot be read. Of 2,629 entries, 2,062 are parsed; for 383 of the rest only a size reported by a registry is shown.
 - Some ontologies are listed twice. AberOWL registers copies of well-known vocabularies (DCAT, DCMI Terms, Schema.org, QUDT, OM, SWEET) under names or acronyms that do not match the existing entries, so they were not merged.
 - One ontology published as many modules inflates its field: SWEET appears as about 225 entries in Environment.
 - The lab reads Turtle, TriG, N-Triples and N-Quads, not RDF/XML or JSON-LD.
