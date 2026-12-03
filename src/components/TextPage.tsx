@@ -3,12 +3,14 @@ import Link from 'next/link';
 import { Fragment, type ReactNode } from 'react';
 import { deflateRawSync } from 'node:zlib';
 import { ART_TEXT, PAGES, type PageBlock } from '../../content/pages';
+import BlogFigure from '@/components/BlogFigure';
 import WhyArt from '@/components/WhyArt';
 import { ONTO_RELATIONS } from '@/lib/catalog';
 import { formatDate, isLocale } from '@/lib/i18n';
 import { LOCALES, type Locale } from '@/lib/locales';
 import { abs, breadcrumb, JsonLd, pageMeta, PUBLISHER, REPO_URL, SITE_NAME } from '@/lib/site';
 import { pageContext } from '@/lib/view';
+import type { Catalog } from '@/lib/catalog';
 
 // "왜 온톨로지인가"와 "소개"처럼 글이 중심인 화면. 글은 content/pages.ts에 있다.
 type Name = keyof typeof PAGES;
@@ -26,20 +28,14 @@ function inline(s: string, locale: Locale): ReactNode[] {
   });
 }
 
-export async function textPageMeta(name: Name, params: Params): Promise<Metadata> {
-  const { locale } = await params;
-  if (!isLocale(locale)) return {};
-  const p = PAGES[name][locale];
-  return pageMeta({ locale, path: `/${name}`, title: p.seoTitle || p.title, description: p.description, type: name === 'about' ? 'website' : 'article' });
-}
-
-export async function TextPage({ name, params }: { name: Name; params: Params }) {
-  const { locale, t, cat } = await pageContext(params);
-  const page = PAGES[name][locale];
+// 글 블록을 화면 요소로 바꾼다. 글 중심 화면과 블로그 글이 함께 쓴다.
+type T = Awaited<ReturnType<typeof pageContext>>['t'];
+export function blockRenderer({ locale, t, cat }: { locale: Locale; t: T; cat: Catalog }) {
   const date = formatDate(cat.generatedAt, locale);
   const n = (v: number) => v.toLocaleString(locale);
-  const render = (b: PageBlock, i: number) => {
+  return (b: PageBlock, i: number) => {
     if ('art' in b) return <WhyArt key={i} name={b.art} t={ART_TEXT[locale]} />;
+    if ('fig' in b) return <BlogFigure key={i} name={b.fig} locale={locale} />;
     if ('h' in b) return <h2 key={i} id={b.id}>{b.h}</h2>;
     // 질문별 짧은 답. 같은 내용을 FAQPage 구조화 데이터로도 낸다(화면에 보이는 글과 같아야 한다).
     if ('qa' in b) return (
@@ -94,6 +90,19 @@ export async function TextPage({ name, params }: { name: Name; params: Params })
     );
     return null;
   };
+}
+
+export async function textPageMeta(name: Name, params: Params): Promise<Metadata> {
+  const { locale } = await params;
+  if (!isLocale(locale)) return {};
+  const p = PAGES[name][locale];
+  return pageMeta({ locale, path: `/${name}`, title: p.seoTitle || p.title, description: p.description, type: name === 'about' ? 'website' : 'article' });
+}
+
+export async function TextPage({ name, params }: { name: Name; params: Params }) {
+  const { locale, t, cat } = await pageContext(params);
+  const page = PAGES[name][locale];
+  const render = blockRenderer({ locale, t, cat });
   const refs = page.blocks.flatMap((b) => ('refs' in b ? b.refs : []));
   const qa = page.blocks.flatMap((b) => ('qa' in b ? b.qa.items : []));
   const url = abs(`/${locale}/${name}`);

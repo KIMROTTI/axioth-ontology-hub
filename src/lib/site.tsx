@@ -20,8 +20,10 @@ const image = (locale: Locale) => ({ url: `/${locale}/opengraph-image`, width: 1
 const clip = (s: string, n = 160) => { const t = s.replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : t; };
 
 // 페이지마다 자기 주소를 canonical로, 같은 내용의 다른 언어판을 hreflang으로 알린다.
-export function pageMeta({ locale, path = '', title, description, locales = [...LOCALES], noindex = false, absoluteTitle = false, type = 'website' }: {
+export function pageMeta({ locale, path = '', title, description, locales = [...LOCALES], noindex = false, absoluteTitle = false, type = 'website', cover, article, keywords }: {
   locale: Locale; path?: string; title: string; description?: string | null; locales?: Locale[]; noindex?: boolean; absoluteTitle?: boolean; type?: 'website' | 'article';
+  // 글마다 따로 만든 대표 이미지와 글의 작성·수정일(블로그)
+  cover?: { url: string; alt: string }; article?: { published: string; modified: string; tags: string[] }; keywords?: string[];
 }): Metadata {
   const indexable = !noindex && locales.includes(locale);
   const desc = description ? clip(description) : undefined;
@@ -34,8 +36,13 @@ export function pageMeta({ locale, path = '', title, description, locales = [...
     alternates: { canonical: `/${indexable ? locale : locales.includes(locale) ? locale : 'en'}${path}`, languages: indexable ? languages : undefined },
     robots: indexable ? undefined : { index: false, follow: true },
     // 하위 페이지에서 openGraph를 새로 정의하면 상위의 대표 이미지가 빠지므로 직접 지정한다.
-    openGraph: { title: full, description: desc, url: `/${locale}${path}`, siteName: SITE_NAME, locale: OG_LOCALE[locale], type, images: [image(locale)] },
-    twitter: { card: 'summary_large_image', title: full, description: desc, images: [image(locale)] },
+    keywords,
+    openGraph: {
+      title: full, description: desc, url: `/${locale}${path}`, siteName: SITE_NAME, locale: OG_LOCALE[locale], type,
+      images: [cover ? { ...cover, width: 1200, height: 630 } : image(locale)],
+      ...(article ? { publishedTime: article.published, modifiedTime: article.modified, tags: article.tags, authors: [REPO_URL] } : {}),
+    },
+    twitter: { card: 'summary_large_image', title: full, description: desc, images: [cover ? { ...cover, width: 1200, height: 630 } : image(locale)] },
   };
 }
 

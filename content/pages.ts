@@ -18,7 +18,11 @@ export type PageBlock =
   | { sources: true }
   | { art: ArtName }
   | { qa: { title: string; items: { q: string; a: string }[] } }
-  | { code: string; lab?: string };
+  | { code: string; lab?: string }
+  | { fig: FigName };
+
+// 블로그 글의 그림(src/components/BlogFigure.tsx)
+export type FigName = 'r2rml-modes' | 'r2rml-cdc' | 'r2rml-choose';
 
 export type ArtName = 'meaning' | 'mapping' | 'subclass' | 'vector' | 'bench' | 'pipeline' | 'quadrant';
 

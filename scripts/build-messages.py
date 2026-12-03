@@ -960,6 +960,15 @@ M.update({
  "cq.err_purpose_too_short": ["Describe the purpose in at least a sentence.", "请至少用一句话说明目的。", "目的を一文以上で書いてください。", "목적을 한 문장 이상으로 적어 주세요."],
 })
 M.update({
+ "nav.blog": ["Blog", "博客", "ブログ", "블로그"],
+ "blog.title": ["Blog", "博客", "ブログ", "블로그"],
+ "blog.lede": ["Notes on building and running ontologies and knowledge graphs in practice: integration, data pipelines, reasoning and design decisions.", "关于在实践中构建和运行本体与知识图谱的笔记：集成、数据管道、推理和设计决策。", "オントロジーとナレッジグラフを実際に作り、運用するためのノート。連携、データパイプライン、推論、設計の判断について書きます。", "온톨로지와 지식 그래프를 실제로 만들고 운영하는 이야기. 연동, 데이터 파이프라인, 추론, 설계 판단을 다룹니다."],
+ "blog.minutes": ["{count} min read", "约 {count} 分钟", "約{count}分", "{count}분 분량"],
+ "blog.published": ["Published {date}", "发布于 {date}", "{date} 公開", "{date} 작성"],
+ "blog.updated": ["updated {date}", "更新于 {date}", "{date} 更新", "{date} 수정"],
+ "blog.onThisPage": ["On this page", "本页内容", "このページの内容", "이 글의 차례"],
+ "blog.all": ["All posts", "全部文章", "すべての記事", "글 전체"],
+ "blog.rss": ["RSS feed", "RSS 订阅", "RSS フィード", "RSS 구독"],
  "sim.title": ["Medication safety monitor", "用药安全监测", "投薬安全モニター", "투약 안전 모니터"],
  "sim.lede": ["A ward dashboard run on real HPO, MONDO and ChEBI terms. Play a simulated morning shift: each admission, finding and prescription goes into an RDF graph, and alert rules written in SPARQL run again after every event. Each alert shows the ontology path that set it off.", "一个基于真实 HPO、MONDO 和 ChEBI 术语运行的病房面板。播放一段模拟的上午班次：每次入院、发现和处方都会写入 RDF 图，用 SPARQL 编写的警报规则在每个事件后重新运行。每条警报都会显示触发它的本体路径。", "実在の HPO・MONDO・ChEBI の用語で動く病棟ダッシュボードです。模擬の午前勤務を再生すると、入院・所見・処方のたびに RDF グラフへ記録され、SPARQL で書いた警告ルールがイベントごとに実行し直されます。警告ごとに、それを鳴らしたオントロジーの経路を表示します。", "실제 HPO·MONDO·ChEBI 용어로 돌아가는 병동 대시보드입니다. 가상의 오전 근무를 재생하면 입원, 소견, 처방이 들어올 때마다 RDF 그래프에 기록되고, SPARQL로 적은 경고 규칙이 이벤트마다 다시 실행됩니다. 경고마다 그것을 울린 온톨로지 경로를 보여 줍니다."],
  "sim.labLink": ["See it in action: medication safety monitor", "实际演示：用药安全监测", "使ってみる：投薬安全モニター", "실제로 써 보기: 투약 안전 모니터"],

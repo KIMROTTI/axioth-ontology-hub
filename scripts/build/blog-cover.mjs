@@ -1,0 +1,55 @@
+// 블로그 대표 이미지(1200×630)의 원본 SVG를 만든다. PNG는 이 SVG를 IBM Plex 글꼴로 렌더링해 같은 폴더에 둔다.
+// 사용: node scripts/build/blog-cover.mjs  →  public/blog/<slug>/cover-<lang>.svg
+import { writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+// R2RML 실시간 글: RDB에서 나가는 세 갈래 레일. 레일 끝의 점과 오른쪽 "지금" 선 사이의 간격이 지연이다.
+const COVERS = {
+  'r2rml-real-time': {
+    ko: { kicker: 'axioth 블로그', title: ['R2RML로 연결한 RDB,', '실시간성은 어떻게', '보장하나'], rails: [['가상화', '0초'], ['변경분 반영 (CDC)', '수 초'], ['일괄 구체화', '하루']], now: '지금' },
+    en: { kicker: 'axioth blog', title: ['Keeping an R2RML-', 'mapped database', 'real time'], rails: [['Virtualisation', 'zero'], ['Change data capture', 'seconds'], ['Batch materialisation', 'a day']], now: 'now' },
+  },
+};
+
+function cover(c, lang) {
+  const font = lang === 'ko' ? "'IBM Plex Sans KR', 'IBM Plex Sans', sans-serif" : "'IBM Plex Sans', sans-serif";
+  const nowX = 1050, y0 = 250, gap = 96, dbX = 670;
+  const ends = [nowX, nowX - 70, dbX + 215];
+  const rails = c.rails.map(([name, lag], i) => {
+    const y = y0 + i * gap, end = ends[i], hot = i === 1;
+    const col = hot ? '#0070f3' : '#171717';
+    return `
+  <path d="M${dbX + 142} ${y0 + 46} C ${dbX + 156} ${y0 + 46}, ${dbX + 146} ${y}, ${dbX + 170} ${y}" fill="none" stroke="#d4d4d4" stroke-width="2"/>
+  <line x1="${dbX + 170}" y1="${y}" x2="${end}" y2="${y}" stroke="${col}" stroke-width="${hot ? 4 : 3}" stroke-linecap="round"/>
+  ${end < nowX ? `<line x1="${end + 10}" y1="${y}" x2="${nowX}" y2="${y}" stroke="${col}" stroke-width="2" stroke-dasharray="3 7" opacity="0.45"/>` : ''}
+  <circle cx="${end}" cy="${y}" r="${hot ? 11 : 9}" fill="${hot ? '#0070f3' : '#ffffff'}" stroke="${col}" stroke-width="3"/>
+  <text x="${dbX + 170}" y="${y - 16}" font-size="21" fill="#666666" font-family="${font}">${esc(name)}</text>
+  <text x="${nowX + 18}" y="${y + 7}" font-size="21" font-weight="600" fill="${col}" font-family="${font}">${esc(lag)}</text>`;
+  }).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#ffffff"/>
+  <g stroke="#f0f0f0" stroke-width="1">${Array.from({ length: 30 }, (_, i) => `<line x1="${i * 40}" y1="0" x2="${i * 40}" y2="630"/>`).join('')}${Array.from({ length: 16 }, (_, i) => `<line x1="0" y1="${i * 40}" x2="1200" y2="${i * 40}"/>`).join('')}</g>
+  <text x="72" y="104" font-size="24" fill="#666666" font-family="${font}">${esc(c.kicker)}</text>
+  ${c.title.map((l, i) => `<text x="72" y="${196 + i * 72}" font-size="${lang === 'ko' ? 56 : 54}" font-weight="700" letter-spacing="-1.5" fill="#171717" font-family="${font}">${esc(l)}</text>`).join('\n  ')}
+  <text x="72" y="560" font-size="22" fill="#171717" font-family="'IBM Plex Mono', monospace">rr:template "…/order/{id}"</text>
+  <g transform="translate(${dbX} ${y0 + 10})">
+    <path d="M0 10v52c0 7 31 12 70 12s70-5 70-12V10" fill="#ffffff" stroke="#171717" stroke-width="3"/>
+    <ellipse cx="70" cy="10" rx="70" ry="11" fill="#f2f2f2" stroke="#171717" stroke-width="3"/>
+    <text x="70" y="52" text-anchor="middle" font-size="22" font-weight="700" fill="#171717" font-family="'IBM Plex Mono', monospace">RDB</text>
+  </g>
+  <line x1="${nowX}" y1="${y0 - 56}" x2="${nowX}" y2="${y0 + 2 * gap + 40}" stroke="#171717" stroke-width="2"/>
+  <text x="${nowX}" y="${y0 - 66}" text-anchor="middle" font-size="20" font-weight="600" fill="#171717" font-family="${font}">${esc(c.now)}</text>
+  ${rails}
+</svg>
+`;
+}
+
+for (const [slug, langs] of Object.entries(COVERS)) for (const [lang, c] of Object.entries(langs)) {
+  const out = path.join(ROOT, 'public/blog', slug, `cover-${lang}.svg`);
+  writeFileSync(out, cover(c, lang));
+  console.log(path.relative(ROOT, out));
+}

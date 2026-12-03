@@ -1,3 +1,4 @@
+import { POSTS } from '../../../content/blog';
 import { LESSONS } from '../../../content/learn';
 import { PAGES } from '../../../content/pages';
 import { GLOSSARY } from '../../../content/glossary';
@@ -33,6 +34,9 @@ How to read the data:
 - [Persistent IRIs](${u('/persistent-iris')}): how to give an ontology lasting, versioned IRIs
 - [Design patterns](${u('/patterns')}): n-ary relations, relations over time, roles, part-whole, quantities with units and code lists, each with Turtle
 - [Examples](${u('/examples')}): public cases built with ontologies and why they mattered
+- [Medication safety monitor](${u('/lab/medication-safety')}): a simulated ward where SPARQL rules over HPO, MONDO and ChEBI raise drug alerts and show the ontology path behind each
+- [Plant equipment monitor](${u('/lab/plant-monitor')}): a simulated machining hall on original SAREF, SAREF4INMA and QUDT triples, with unit conversion, unit-mismatch checks and chained quality holds
+- [Blog](${u('/blog')}): practical notes on running ontologies and knowledge graphs
 - [Papers and standards](${u('/publications')})
 - [Repositories](${u('/tools')})
 
@@ -49,6 +53,9 @@ Read-only, no key, CORS open, 60 requests per minute per address. Check IRIs her
 ## Why ontology, in short
 Full page with figures and sources: ${u('/why')}
 ${PAGES.why.en.blocks.flatMap((b) => ('qa' in b ? b.qa.items : [])).map((x) => `- Q: ${x.q}\n  A: ${x.a}`).join('\n')}
+
+## Blog
+${POSTS.map((p) => `- [${p.en.title}](${u(`/blog/${p.slug}`)}) (${p.updated}): ${p.en.description}\n${p.en.blocks.flatMap((b) => ('qa' in b ? b.qa.items : [])).map((x) => `  - Q: ${x.q}\n    A: ${x.a}`).join('\n')}`).join('\n')}
 
 ## Course: ontology concepts
 - [Glossary of ${GLOSSARY.en.reduce((n, g) => n + g.entries.length, 0)} terms](${u('/learn/glossary')})
