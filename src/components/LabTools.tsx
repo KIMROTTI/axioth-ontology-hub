@@ -1,7 +1,7 @@
 'use client';
 import { DataFactory, Store, Writer, type N3Quad, type N3Term } from 'n3';
 import { useEffect, useMemo, useState } from 'react';
-import { makeStore, runQuery, type Outcome, type Store as OxStore } from '@/lib/rdfrun';
+import { infer, makeStore, runQuery, type Outcome, type Store as OxStore } from '@/lib/rdfrun';
 
 type S = Record<string, string>;
 const { namedNode } = DataFactory;
@@ -181,21 +181,23 @@ export function SparqlTab({ quads, prefixes, s }: { quads: N3Quad[]; prefixes: R
   const header = useMemo(() => Object.entries({ ...BASE_PREFIXES, ...prefixes }).filter(([p, ns]) => p && ns).map(([p, ns]) => `PREFIX ${p}: <${ns}>`).join('\n') + '\n\n', [prefixes]);
   const [query, setQuery] = useState(() => EXAMPLES[0][1](header));
   const [store, setStore] = useState<OxStore | null>(null);
+  const [reason, setReason] = useState(false);
+  const [inferred, setInferred] = useState<number | null>(null);
   const [loadError, setLoadError] = useState('');
   const [out, setOut] = useState<Outcome | null>(null);
   const [running, setRunning] = useState(false);
   // 파일이 바뀌면 저장소를 새로 만든다. N-Quads로 적어 넘기면 접두어와 기준 IRI 문제가 생기지 않는다.
   useEffect(() => {
     let alive = true;
-    setStore(null); setOut(null); setLoadError('');
+    setStore(null); setOut(null); setLoadError(''); setInferred(null);
     const w = new Writer({ format: 'N-Quads' });
     w.addQuads(quads);
     w.end((err, nq) => {
       if (err) { setLoadError(String(err.message)); return; }
-      makeStore(nq, 'application/n-quads').then((st) => { if (alive) setStore(st); }).catch((e) => { if (alive) setLoadError(String(e?.message || e)); });
+      makeStore(nq, 'application/n-quads').then((st) => { if (!alive) return; if (reason) setInferred(infer(st)); setStore(st); }).catch((e) => { if (alive) setLoadError(String(e?.message || e)); });
     });
     return () => { alive = false; };
-  }, [quads]);
+  }, [quads, reason]);
   useEffect(() => { setQuery(EXAMPLES[0][1](header)); }, [header]);
   const run = () => { if (!store) return; setRunning(true); setTimeout(() => { setOut(runQuery(store, query, 200)); setRunning(false); }, 0); };
   // IRI만 접두어로 줄이고, 리터럴·빈 노드·수는 그대로 보여 준다.
@@ -211,7 +213,9 @@ export function SparqlTab({ quads, prefixes, s }: { quads: N3Quad[]; prefixes: R
       <div className="actions" style={{ marginTop: 10, alignItems: 'center' }}>
         <button type="button" className="btn" disabled={!store || running} onClick={run}>{!store && !loadError ? s.sLoading : running ? s.sRunning : s.sRun}</button>
         <span className="small muted">{s.sShortcut}</span>
+        <label className="cq-reason"><input type="checkbox" checked={reason} onChange={(e) => setReason(e.target.checked)} /> {s.reasonToggle}</label>
       </div>
+      {inferred !== null && <p className="small muted">{s.reasonAdded.replace('{count}', inferred.toLocaleString())}</p>}
       {loadError && <p className="notice" role="alert">{loadError}</p>}
       <div aria-live="polite">
         {out?.kind === 'error' && <p className="notice mono" role="alert">{out.message}</p>}

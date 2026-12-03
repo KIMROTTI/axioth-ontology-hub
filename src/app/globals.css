@@ -805,6 +805,7 @@ table.triples thead th { position: sticky; top: 0; }
 .cq-stage > h2 { margin: 0 0 6px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .cq-stage > h2 + .small { margin: 0 0 4px; }
 .cq-rank-combo { margin: 10px 0 12px; line-height: 1.7; }
+.cq-reason { display: inline-flex; align-items: center; gap: 6px; font-size: 0.875rem; color: var(--fg-2); cursor: pointer; }
 .cq-stage-meta { font-size: 0.875rem; font-weight: 400; color: var(--fg-3); }
 .cq-verify > textarea { margin-top: 14px; }
 .cq-results + .cq-how, .cq > .cq-how { margin-top: 56px; }

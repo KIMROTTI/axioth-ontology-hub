@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Parser } from 'n3';
 import { keyOf } from '../../scripts/ingest/names.mjs';
 import { axioms, consequence, designQuestions, localName, shaclShapes, type DesignGroup } from '@/lib/cqdesign';
-import { makeStore, passed, runQuery, validateShacl, type Outcome, type ShaclReport } from '@/lib/rdfrun';
+import { infer, makeStore, passed, runQuery, validateShacl, type Outcome, type ShaclReport } from '@/lib/rdfrun';
 import { ciWorkflow } from '@/lib/cqci';
 import { SAMPLE_EVENT } from '@/components/CqSamples';
 
@@ -107,6 +107,9 @@ export default function CqBuilder({ locale, s, types, sheets, starters, children
   const [mineText, setMineText] = useState('');
   const [tests, setTests] = useState<Record<number, Test>>({});
   const [testRuns, setTestRuns] = useState<Record<number, Outcome>>({});
+  // 추론을 켜면 테스트 전에 RDFS·OWL RL 일부 규칙으로 트리플을 더한다. 더한 수를 보여 준다.
+  const [reason, setReason] = useState(false);
+  const [inferred, setInferred] = useState<number | null>(null);
   const [shacl, setShacl] = useState<ShaclReport | null>(null);
   const [checking, setChecking] = useState('');
   const [mineError, setMineError] = useState('');
@@ -283,6 +286,7 @@ export default function CqBuilder({ locale, s, types, sheets, starters, children
     setChecking('run');
     try {
       const store = await makeStore(mineText);
+      setInferred(reason ? infer(store) : null);
       setTestRuns(Object.fromEntries(Object.entries(tests).filter(([, t]) => t.query).map(([n, t]) => [n, runQuery(store, t.query, 5)])));
     } catch (e) {
       setTestRuns({ [-1]: { kind: 'error', message: String(e instanceof Error ? e.message : e).slice(0, 300) } });
@@ -617,7 +621,9 @@ ${designQs.length ? `<h2>${esc(out.s.designTitle)}</h2><p class="small">${esc(ou
                 <button type="button" className="btn ghost" disabled={!!checking || !!busy || !plan || !questions.some(testable)} onClick={makeTests}>{checking === 'make' ? s.testsMaking : s.testsMake}</button>
                 <button type="button" className="btn" disabled={!!checking || !Object.values(tests).some((t) => t.query) || !mineText.trim()} onClick={runTests}>{checking === 'run' ? s.testsRunning : s.testsRun}</button>
                 <button type="button" className="btn" disabled={!!checking || !shapes().count || !mineText.trim()} onClick={runShacl}>{checking === 'shacl' ? s.testsRunning : s.shaclRun}</button>
+                <label className="cq-reason"><input type="checkbox" checked={reason} onChange={(e) => { setReason(e.target.checked); setTestRuns({}); setInferred(null); }} /> {s.reasonToggle}</label>
               </div>
+              {inferred !== null && <p className="small muted">{fill(s.reasonAdded, { count: inferred })}</p>}
               {(() => { const e = testRuns[-1]; return e?.kind === 'error' ? <p className="small cq-lack">{e.message}</p> : null; })()}
               {Object.keys(tests).length > 0 && (() => {
                 const listed = kept.filter((q) => tests[q.n]);
