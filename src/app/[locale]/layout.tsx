@@ -43,8 +43,6 @@ export default async function LocaleLayout({ children, params }: Props) {
   const nav = [['map', 'nav.map'], ['lab', 'nav.lab'], ['questions', 'nav.questions'], ['examples', 'nav.examples'], ['learn', 'nav.learn']];
   const catalogue = [
     { href: `/${locale}/ontologies`, label: t('nav.allOntologies'), note: t('nav.allOntologies.note') },
-    { href: `/${locale}/terms`, label: t('terms.title'), note: t('nav.terms.note') },
-    { href: `/${locale}/kits`, label: t('kits.title'), note: t('nav.kits.note') },
     { href: `/${locale}/publications`, label: t('nav.publications'), note: t('nav.publications.note') },
     { href: `/${locale}/tools`, label: t('nav.tools'), note: t('nav.tools.note') },
   ];
