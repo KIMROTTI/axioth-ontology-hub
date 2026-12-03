@@ -10,6 +10,7 @@ import { abs, breadcrumb, JsonLd, pageMeta } from '@/lib/site';
 import { analyzeTerms, ClassTree } from '@/lib/termviews';
 import UseOntology from '@/components/UseOntology';
 import { buildSnippets } from '@/lib/snippets';
+import { lineage, type LineageNode } from '@/lib/lineage';
 import { Description, domainLabel, Ext, or, pageContext } from '@/lib/view';
 
 type Props = { params: Promise<{ locale: string; slug: string }> };
@@ -64,6 +65,19 @@ export default async function OntologyDetail({ params }: Props) {
   const c = r.check;
   const repo = r.repository ? cat.repos?.[r.repository.replace(/\/$/, '').replace(/\.git$/, '')] : undefined;
   const up = upkeep(r, cat);
+  const lin = await lineage(slug);
+  const LinTree = ({ nodes }: { nodes: LineageNode[] }) => (
+    <ul className="lineage">
+      {nodes.map((n) => (
+        <li key={n.slug}>
+          <Link href={`/${locale}/ontologies/${n.slug}`} title={name(n.slug)}><span className="mono">{cat.bySlug.get(n.slug)?.prefix}</span> <span className="small" lang="en">{name(n.slug)}</span></Link>
+          {n.seen && <span className="small muted"> {t('lineage.repeat')}</span>}
+          {n.more > 0 && <span className="small muted"> +{n.more}</span>}
+          {n.children.length > 0 && <LinTree nodes={n.children} />}
+        </li>
+      ))}
+    </ul>
+  );
 
   return (
     <div className="wrap">
@@ -193,6 +207,26 @@ export default async function OntologyDetail({ params }: Props) {
       <section className="section" id="relations">
         <h2>{t('detail.relations')}</h2>
         <p className="section-note">{t('relations.note')}</p>
+        {(lin.upTotal > 0 || lin.downTotal > 0) && (
+          <div className="lineage-cells">
+            <div>
+              <h3>{t('lineage.up')} <span className="small muted">{t('lineage.upCount', { count: lin.upTotal })}</span></h3>
+              {lin.up.length ? <LinTree nodes={lin.up} /> : <p>{t('common.none')}</p>}
+            </div>
+            <div>
+              <h3>{t('lineage.down')} <span className="small muted">{t('lineage.downCount', { direct: lin.downDirect.length, total: lin.downTotal })}</span></h3>
+              {lin.downDirect.length ? (
+                <ul className="lineage">
+                  {lin.downDirect.slice(0, 12).map((d) => (
+                    <li key={d.slug}><Link href={`/${locale}/ontologies/${d.slug}`} title={name(d.slug)}><span className="mono">{cat.bySlug.get(d.slug)?.prefix}</span> <span className="small" lang="en">{name(d.slug)}</span></Link>{d.total > 0 && <span className="small muted"> {t('lineage.sub', { count: d.total })}</span>}</li>
+                  ))}
+                  {lin.downDirect.length > 12 && <li className="small muted">{t('tree.more', { count: lin.downDirect.length - 12 })}</li>}
+                </ul>
+              ) : <p>{t('common.none')}</p>}
+            </div>
+          </div>
+        )}
+        {(lin.upTotal > 0 || lin.downTotal > 0) && <p className="small muted" style={{ margin: '8px 0 20px', maxWidth: '80ch' }}>{t('lineage.note')}</p>}
         {(uses.length > 0 || usedBy.length > 0) && (
           <div className="cells" style={{ marginBottom: 16 }}>
             {([[t('relations.uses'), uses], [t('relations.usedBy'), usedBy]] as const).map(([title, list]) => (

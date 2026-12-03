@@ -610,6 +610,13 @@
   "legend.publication": "Paper or standard",
   "legend.repository": "Repository",
   "license.stated": "Licence stated",
+  "lineage.down": "Built on this",
+  "lineage.downCount": "{direct} direct, {total} including indirect",
+  "lineage.note": "Follows imports and declared dependencies, up to three levels. Term reuse is listed below but not followed here. Changing an ontology can affect everything that is built on it, directly or not.",
+  "lineage.repeat": "(shown above)",
+  "lineage.sub": "and {count} more built on it",
+  "lineage.up": "Built on",
+  "lineage.upCount": "{count} including indirect",
   "list.connections": {
     "one": "{count} connection",
     "other": "{count} connections"

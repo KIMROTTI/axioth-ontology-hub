@@ -530,6 +530,17 @@ a.chip:hover { border-color: var(--fg); }
 .qa-list li.warn .qa-mark { background: var(--warn-soft); color: var(--warn); }
 .qa-list li.ok strong { font-weight: 500; color: var(--fg-2); }
 .qa-ex { margin: 4px 0 0; color: var(--fg-2); word-break: break-word; }
+.lineage-cells { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); border: 1px solid var(--border); border-radius: var(--r); }
+.lineage-cells > div { padding: 16px 20px; min-width: 0; }
+.lineage-cells > div + div { border-left: 1px solid var(--border); }
+@media (max-width: 760px) { .lineage-cells > div + div { border-left: 0; border-top: 1px solid var(--border); } }
+.lineage-cells h3 { margin: 0; font-size: 1rem; }
+.lineage { list-style: none; margin: 10px 0 0; padding: 0; }
+.lineage .lineage { margin: 4px 0 0 10px; padding-left: 12px; border-left: 1px solid var(--border-2); }
+.lineage li { margin: 4px 0; line-height: 1.45; }
+.lineage a { text-decoration: none; }
+.lineage a:hover .small { text-decoration: underline; }
+.lineage .mono { font-size: 0.8125rem; }
 .iri-check { margin-top: 28px; }
 .iri-check h3 { margin: 0 0 4px; }
 .iri-ok { margin: 10px 0 0; padding: 10px 14px; border-radius: var(--r); background: var(--bg-2); border: 1px solid var(--border); }
