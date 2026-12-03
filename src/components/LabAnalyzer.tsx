@@ -161,7 +161,14 @@ function IriReport({ check, locale, s }: { check: IriCheck[]; locale: string; s:
 // 허브에 있는 유명한 온톨로지를 바로 불러와 보는 버튼. 이름은 원래 표기 그대로 둔다.
 const HUB_STARTERS = [['prov-o', 'PROV-O'], ['foaf', 'FOAF'], ['skos', 'SKOS'], ['sosa', 'SOSA']] as const;
 
-export default function LabAnalyzer({ locale, s, autoSample, load: loadSlug, initialTab, children }: { locale: string; s: S; autoSample?: boolean; load?: string; initialTab?: string; children?: ReactNode }) {
+// 공유 링크에 붙여 넣은 파일을 담는다: deflate로 줄여 base64url로. '#' 뒤에 두므로 서버로 가지 않는다.
+const SHARE_MAX = 12000;
+const toB64 = (u: Uint8Array) => btoa(String.fromCharCode(...u)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const fromB64 = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+async function pack(text: string) { return toB64(new Uint8Array(await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer())); }
+async function unpack(code: string) { return new Response(new Blob([fromB64(code)]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text(); }
+
+export default function LabAnalyzer({ locale, s, autoSample, load: loadSlug, url: loadUrlParam, initialTab, children }: { locale: string; s: S; autoSample?: boolean; load?: string; url?: string; initialTab?: string; children?: ReactNode }) {
   const [parsed, setParsed] = useState<{ quads: N3Quad[]; prefixes: Record<string, string> } | null>(null);
   const [tab, setTab] = useState<Tab>(initialTab === 'query' || initialTab === 'sparql' || initialTab === 'convert' ? initialTab : 'analyze');
   const [noTerms, setNoTerms] = useState<number | null>(null);
@@ -172,6 +179,10 @@ export default function LabAnalyzer({ locale, s, autoSample, load: loadSlug, ini
   const [res, setRes] = useState<Result | null>(null);
   const [hub, setHub] = useState<Hub | 'loading' | 'error' | null>(null);
   const [over, setOver] = useState(false);
+  // 공유 링크를 만들 때 쓰는 출처: URL로 불러온 파일, 허브에서 불러온 온톨로지.
+  const [fromUrl, setFromUrl] = useState<string | null>(null);
+  const [hubSlug, setHubSlug] = useState<string | null>(null);
+  const [shareMsg, setShareMsg] = useState<string | null>(null);
   const out = useRef<HTMLDivElement>(null);
 
   const run = (value: string) => {
@@ -202,15 +213,44 @@ export default function LabAnalyzer({ locale, s, autoSample, load: loadSlug, ini
       } finally { setBusy(false); }
     }, 30);
   };
-  const load = (file: File | undefined) => { if (!file) return; setLoaded(null); file.text().then((t) => { setText(t); run(t); }); };
+  const forget = () => { setLoaded(null); setFromUrl(null); setHubSlug(null); setShareMsg(null); };
+  const load = (file: File | undefined) => { if (!file) return; forget(); file.text().then((t) => { setText(t); run(t); }); };
+  // 공개된 파일을 URL로 불러온다. 다른 사이트는 브라우저에서 직접 받을 수 없는 경우가 많아 이 사이트 서버를 거친다.
+  const loadUrl = (u: string) => {
+    forget(); setError(null); setBusy(true);
+    fetch('/api/fetch', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url: u }) })
+      .then(async (r) => { const d = await r.json(); if (!r.ok) throw new Error(d.error || 'unreachable'); return d as { text: string }; })
+      .then((d) => { setBusy(false); setText(d.text); setFromUrl(u); run(d.text); })
+      .catch((e: Error) => { setBusy(false); setError(s.urlError.replace('{reason}', s[`urlWhy_${e.message}`] || s.urlWhy_unreachable)); });
+  };
+  const share = async () => {
+    const base = `${location.origin}/${locale}/lab`;
+    const q = new URLSearchParams();
+    if (tab !== 'analyze') q.set('tab', tab);
+    let link: string | null = null;
+    if (fromUrl) { q.set('url', fromUrl); link = `${base}?${q}`; }
+    else if (hubSlug) { q.set('load', hubSlug); link = `${base}?${q}`; }
+    else {
+      const code = await pack(text);
+      if (code.length <= SHARE_MAX) link = `${base}${q.size ? `?${q}` : ''}#ttl=${code}`;
+    }
+    if (!link) { setShareMsg(s.shareTooLong); return; }
+    try { await navigator.clipboard.writeText(link); setShareMsg(s.shareCopied); } catch { setShareMsg(link); }
+  };
   // 허브의 온톨로지를 불러온다: 추출해 둔 용어 정보로 Turtle을 다시 만들어 같은 흐름으로 분석한다.
   const loadHub = (slug: string) => {
     setError(null);
-    fetch(`/api/terms/${slug}`).then((r) => (r.ok ? r.json() : Promise.reject())).then(async (d) => { const ttl = await termsToTurtle(d); setLoaded(d.name); setText(ttl); run(ttl); }).catch(() => setError(s.loadError));
+    forget();
+    fetch(`/api/terms/${slug}`).then((r) => (r.ok ? r.json() : Promise.reject())).then(async (d) => { const ttl = await termsToTurtle(d); setLoaded(d.name); setHubSlug(slug); setText(ttl); run(ttl); }).catch(() => setError(s.loadError));
   };
   useEffect(() => {
+    const shared = location.hash.startsWith('#ttl=') ? location.hash.slice(5) : null;
     if (loadSlug) {
       loadHub(loadSlug);
+    } else if (loadUrlParam) {
+      loadUrl(loadUrlParam);
+    } else if (shared) {
+      unpack(shared).then((t) => { setText(t); run(t); }).catch(() => setError(s.shareBroken));
     } else if (autoSample) { setText(SAMPLE); run(SAMPLE); }
     /* eslint-disable-next-line */
   }, []);
@@ -223,14 +263,14 @@ export default function LabAnalyzer({ locale, s, autoSample, load: loadSlug, ini
     <>
       {/* 이 화면의 주인공. 붙여 넣는 칸을 제목 바로 아래에 크게 두고, 파일 고르기와 분석 버튼은 칸 안 아래쪽에 모은다. 칸 전체에 파일을 끌어다 놓을 수 있다. */}
       <form
-        className={`lab-input${over ? ' over' : ''}`} onSubmit={(e) => { e.preventDefault(); run(text); }}
+        className={`lab-input${over ? ' over' : ''}`} onSubmit={(e) => { e.preventDefault(); const v = text.trim(); if (/^https?:\/\/\S+$/.test(v)) loadUrl(v); else run(text); }}
         onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(false); }}
         onDrop={(e) => { e.preventDefault(); setOver(false); load(e.dataTransfer.files[0]); }}
       >
         <label className="sr-only" htmlFor="lab-text">{s.input}</label>
         <textarea
-          id="lab-text" lang="en" spellCheck={false} value={text} placeholder={`${s.input}\n\n${s.placeholder}`}
-          onChange={(e) => { setText(e.target.value); setLoaded(null); }}
+          id="lab-text" lang="en" spellCheck={false} value={text} placeholder={`${s.input}\n${s.urlTip}\n\n${s.placeholder}`}
+          onChange={(e) => { setText(e.target.value); forget(); }}
           onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }}
         />
         <div className="lab-input-bar">
@@ -251,8 +291,15 @@ export default function LabAnalyzer({ locale, s, autoSample, load: loadSlug, ini
       <div ref={out} aria-live="polite">
         {error && <p className="notice" style={{ marginTop: 20 }}>{error}</p>}
         {loaded && parsed && <p className="notice" style={{ marginTop: 20 }}>{s.loadedFrom.replace('{name}', loaded)}</p>}
+        {fromUrl && parsed && <p className="notice" style={{ marginTop: 20 }}>{s.loadedUrl.split('{url}')[0]}<a href={fromUrl} rel="noopener noreferrer" className="mono" style={{ wordBreak: 'break-all' }}>{fromUrl}</a>{s.loadedUrl.split('{url}')[1]}</p>}
         {parsed && (
-          <nav className="tabs" style={{ marginTop: 24 }}>
+          <div className="lab-share">
+            <button type="button" className="btn ghost sm" onClick={share}>{s.share}</button>
+            {shareMsg && <span className="small muted" aria-live="polite" style={{ wordBreak: 'break-all' }}>{shareMsg}</span>}
+          </div>
+        )}
+        {parsed && (
+          <nav className="tabs" style={{ marginTop: 12 }}>
             {([['analyze', s.tabAnalyze], ['query', s.tabQuery], ['sparql', s.tabSparql], ['convert', s.tabConvert]] as const).map(([k, label]) => (
               <a key={k} role="button" tabIndex={0} aria-current={tab === k ? 'page' : undefined} style={{ cursor: 'pointer' }} onClick={() => setTab(k)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setTab(k); } }}>{label}</a>
             ))}
