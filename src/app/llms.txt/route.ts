@@ -1,5 +1,6 @@
 import { LESSONS } from '../../../content/learn';
 import { PAGES } from '../../../content/pages';
+import { GLOSSARY } from '../../../content/glossary';
 import { getCatalog } from '@/lib/catalog';
 import { CONTACT_EMAIL, REPO_URL, SITE_NAME, SITE_URL } from '@/lib/site';
 
@@ -25,19 +26,31 @@ How to read the data:
 - [About](${u('/about')}): what this site does, where its data comes from, and what it does not do
 - [Ontology catalogue](${u('/ontologies')}): search by name, prefix, IRI or a description in English
 - [Map of ontologies](${u('/map')}): every ontology grouped by field, with keywords per field
-- [Lab](${u('/lab')}): analyse a Turtle file in the browser, query it with triple patterns, convert formats
+- [Find a term](${u('/terms')}): which ontologies define a class or property with a given name, with definitions
+- [Starter kits](${u('/kits')}): what each field's ontologies usually build on
+- [Lab](${u('/lab')}): analyse a Turtle file in the browser: check borrowed IRIs, quality checklist, alignment candidates (SSSOM), documentation export, SPARQL, format conversion
+- [Competency questions](${u('/questions')}): draft the questions an ontology must answer, turn them into SPARQL tests and SHACL shapes
+- [Persistent IRIs](${u('/persistent-iris')}): how to give an ontology lasting, versioned IRIs
 - [Examples](${u('/examples')}): public cases built with ontologies and why they mattered
 - [Papers and standards](${u('/publications')})
 - [Repositories](${u('/tools')})
 
 Each ontology has a page at ${SITE_URL}/en/ontologies/{slug}, for example [PROV-O](${u('/ontologies/prov-o')}), [Gene Ontology](${u('/ontologies/go')}) and [DCAT](${u('/ontologies/dcat')}).
 
+## API and MCP for agents
+Read-only, no key, CORS open, 60 requests per minute per address. Check IRIs here before writing RDF: names are often misspelt or invented.
+- GET ${SITE_URL}/api/v1/ontologies?q={query}: search ontologies
+- GET ${SITE_URL}/api/v1/ontologies/{slug}: one ontology with sample classes and properties
+- GET ${SITE_URL}/api/v1/terms?q={name}: ontologies that define a term with that name
+- GET ${SITE_URL}/api/v1/check?iri={iri}&iri={iri} or POST {"iris": [...]}: do these IRIs exist? Unknown or deprecated ones come with the closest real name
+- MCP server (Streamable HTTP, stateless): ${SITE_URL}/api/mcp with tools search_ontologies, get_ontology, search_terms, check_iris
+
 ## Why ontology, in short
 Full page with figures and sources: ${u('/why')}
 ${PAGES.why.en.blocks.flatMap((b) => ('qa' in b ? b.qa.items : [])).map((x) => `- Q: ${x.q}\n  A: ${x.a}`).join('\n')}
 
 ## Course: ontology concepts
-- [Glossary of ${65} terms](${u('/learn/glossary')})
+- [Glossary of ${GLOSSARY.en.reduce((n, g) => n + g.entries.length, 0)} terms](${u('/learn/glossary')})
 ${LESSONS.en.map((l, i) => `- [${i + 1}. ${l.title}](${u(`/learn/${l.slug}`)}): ${l.summary}`).join('\n')}
 
 ## About

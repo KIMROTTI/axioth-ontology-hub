@@ -7,6 +7,8 @@ const nextConfig = {
     '/api/terms/[slug]': ['./data/terms/**/*'],
     '/[locale]/terms': ['./data/terms/**/*', './data/term-index.json'],
     '/api/align': ['./data/terms/**/*', './data/term-index.json'],
+    '/api/v1/**': ['./data/terms/**/*', './data/term-index.json'],
+    '/api/mcp': ['./data/terms/**/*', './data/term-index.json'],
     '/api/lab': ['./data/terms/**/*', './data/similarity-index.json'],
     '/api/cq': ['./data/terms/**/*', './data/label-df.json'],
   },

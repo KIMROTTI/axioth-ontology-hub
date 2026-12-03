@@ -114,6 +114,19 @@ npm run ingest -- --skip-obo-files --skip-lov-files --skip-bioregistry-files --s
 
 Upstash가 없으면 요청 수를 각 서버 인스턴스의 메모리에서 세므로, 인스턴스가 여럿 뜨면 한도도 그만큼 늘어납니다. OpenRouter 키에 사용 한도를 걸고, Vercel에서는 방화벽에 `/api/cq` 요청 제한 규칙을 걸어 두세요. 실제로 지켜지는 한도는 그것입니다.
 
+### API와 MCP
+
+읽기 전용이고 키가 필요 없으며, CORS가 열려 있고 주소마다 1분에 60번까지 받습니다. 화면과 같은 규칙을 씁니다.
+
+| 주소 | 돌려주는 것 |
+| --- | --- |
+| `GET /api/v1/ontologies?q=provenance` | 이름·접두어·주제로 찾은 온톨로지와 네임스페이스, 라이선스, 규모, 재사용 수 |
+| `GET /api/v1/ontologies/{slug}` | 온톨로지 하나와 가져오는 것, 클래스·속성 일부 |
+| `GET /api/v1/terms?q=Patient` | 그 이름의 클래스·속성을 정의한 온톨로지와 IRI, 정의 |
+| `GET /api/v1/check?iri=…` 또는 `POST /api/v1/check` `{"iris": [...]}` | IRI가 그 온톨로지에 실제로 있는지. 없거나 폐기된 것은 가장 가까운 실제 이름과 함께 |
+
+`/api/mcp` 의 MCP 서버(Streamable HTTP, 상태 없음)는 같은 기능을 도구로 제공합니다: `search_ontologies`, `get_ontology`, `search_terms`, `check_iris`. MCP 클라이언트에 원격 HTTP 서버로 추가하면(예: `claude mcp add --transport http axioth https://www.axioth.com/api/mcp`) 코딩 에이전트가 RDF를 쓰기 전에 용어를 확인할 수 있습니다.
+
 ### 배포에 쓰는 데이터
 
 배포된 사이트는 빌드하면서 수집하지 않습니다. 수집한 `data/` 폴더를 묶음 하나로 Vercel Blob 저장소에 올려 두고, 빌드가 그것을 내려받습니다.

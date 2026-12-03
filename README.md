@@ -114,6 +114,19 @@ One draft takes three model calls, so the API (`src/lib/cqguard.ts`) limits what
 
 Without Upstash the counts are kept in each server instance's memory, so they multiply when several instances run. Set a spending limit on the OpenRouter key and, on Vercel, a rate-limit rule for `/api/cq` in the firewall; those are the limits that hold.
 
+### API and MCP
+
+Read-only, no key, CORS open, 60 requests per minute per address. The same rules as the pages.
+
+| Endpoint | What it returns |
+| --- | --- |
+| `GET /api/v1/ontologies?q=provenance` | Ontologies matching a name, prefix or topic, with namespace, licence, size and reuse count |
+| `GET /api/v1/ontologies/{slug}` | One ontology with imports and sample classes and properties |
+| `GET /api/v1/terms?q=Patient` | Ontologies that define a class or property with that name, with IRIs and definitions |
+| `GET /api/v1/check?iri=…` or `POST /api/v1/check` `{"iris": [...]}` | Whether each IRI exists in its ontology; unknown or deprecated ones come with the closest real name |
+
+An MCP server (Streamable HTTP, stateless) at `/api/mcp` offers the same as tools: `search_ontologies`, `get_ontology`, `search_terms` and `check_iris`. Add it to an MCP client as a remote HTTP server, for example `claude mcp add --transport http axioth https://www.axioth.com/api/mcp`, so that a coding agent can check terms before writing RDF.
+
 ### Deployed data
 
 The deployed site does not collect anything while it builds. The collected `data/` folder is kept as one archive in a Vercel Blob store, and the build downloads it:
