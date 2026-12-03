@@ -1,17 +1,24 @@
 // 블로그 글. 한국어와 영어로 쓰고, 중국어·일본어 화면에서는 영어 글을 보여 준다.
 // 글 블록 형식은 content/pages.ts와 같다. 검색과 AI 답변에 인용되기 좋게, 글머리에 짧은 답(key, qa)을 두고 근거 문헌을 refs에 싣는다.
+import type { Locale } from '../src/lib/locales';
 import type { Page } from './pages';
+import { IRI_PAGES } from './pages-iri';
+import { PATTERN_PAGES } from './pages-patterns';
 
 export type Post = {
   slug: string;
   published: string;
   updated: string;
   tags: string[];
-  minutes: { ko: number; en: number };
+  // 검색엔진과 AI가 글의 주제를 알 수 있게 구조화 데이터의 about에 싣는다.
+  about: { name: string; sameAs: string }[];
   // 대표 이미지(1200×630 PNG). 원본 SVG는 같은 폴더에 둔다(scripts/build/blog-covers.mjs).
   cover: { ko: string; en: string; alt: { ko: string; en: string } };
   ko: Page;
   en: Page;
+  // 중국어·일본어로도 쓴 글만 채운다. 없으면 그 언어 화면에서 영어 글을 보여 주고 색인에서 뺀다.
+  'zh-Hans'?: Page;
+  ja?: Page;
 };
 
 const R2RML_REFS = [
@@ -55,7 +62,7 @@ export const POSTS: Post[] = [
     published: '2026-12-03',
     updated: '2026-12-03',
     tags: ['R2RML', 'CDC', 'SPARQL', 'OBDA', 'knowledge graph'],
-    minutes: { ko: 8, en: 8 },
+    about: [{ name: 'R2RML', sameAs: 'https://www.w3.org/TR/r2rml/' }, { name: 'Change data capture', sameAs: 'https://en.wikipedia.org/wiki/Change_data_capture' }, { name: 'Knowledge graph', sameAs: 'https://en.wikipedia.org/wiki/Knowledge_graph' }],
     cover: {
       ko: '/blog/r2rml-real-time/cover-ko.png', en: '/blog/r2rml-real-time/cover-en.png',
       alt: { ko: 'RDB에서 트리플 저장소로 가는 세 갈래: 가상화(지연 0), 일괄 구체화(갱신 주기), CDC(수 초)', en: 'Three paths from a relational database to RDF: virtualisation (zero lag), batch materialisation (refresh interval), CDC (seconds)' },
@@ -203,4 +210,43 @@ export const POSTS: Post[] = [
   },
 ];
 
+// 예전에 따로 있던 화면(/patterns, /persistent-iris)을 옮겨 온 글. 옛 주소는 next.config.mjs에서 이 글로 영구 이동한다.
+POSTS.push(
+  {
+    slug: 'ontology-design-patterns',
+    published: '2026-12-03',
+    updated: '2026-12-03',
+    tags: ['ontology design pattern', 'n-ary relation', 'part-whole', 'QUDT', 'SKOS'],
+    about: [{ name: 'Ontology design pattern', sameAs: 'https://en.wikipedia.org/wiki/Ontology_engineering' }, { name: 'Web Ontology Language', sameAs: 'https://www.w3.org/OWL/' }],
+    cover: {
+      ko: '/blog/ontology-design-patterns/cover-ko.png', en: '/blog/ontology-design-patterns/cover-en.png',
+      alt: { ko: '관계를 노드로 만드는 n항 관계 패턴: 고용 노드가 사람, 조직, 역할, 기간을 잇는다', en: 'The n-ary relation pattern: an Employment node links a person, an organisation, a role and a period' },
+    },
+    ko: PATTERN_PAGES.ko, en: PATTERN_PAGES.en, 'zh-Hans': PATTERN_PAGES['zh-Hans'], ja: PATTERN_PAGES.ja,
+  },
+  {
+    slug: 'persistent-iris',
+    published: '2026-12-03',
+    updated: '2026-12-03',
+    tags: ['persistent identifier', 'w3id', 'PURL', 'content negotiation', 'versioning'],
+    about: [{ name: 'Persistent identifier', sameAs: 'https://en.wikipedia.org/wiki/Persistent_identifier' }, { name: 'Internationalized Resource Identifier', sameAs: 'https://en.wikipedia.org/wiki/Internationalized_Resource_Identifier' }],
+    cover: {
+      ko: '/blog/persistent-iris/cover-ko.png', en: '/blog/persistent-iris/cover-en.png',
+      alt: { ko: '영구 IRI는 그대로 두고, 리디렉션이 가리키는 호스트만 바뀐다', en: 'The persistent IRI stays the same; only the host it redirects to changes' },
+    },
+    ko: IRI_PAGES.ko, en: IRI_PAGES.en, 'zh-Hans': IRI_PAGES['zh-Hans'], ja: IRI_PAGES.ja,
+  },
+);
+
 export const postBySlug = (slug: string) => POSTS.find((p) => p.slug === slug);
+// 화면 언어로 쓴 글이 있으면 그것을, 없으면 한국어(ko 화면)나 영어를 쓴다.
+export const postLang = (post: Post, locale: Locale): Locale => (post[locale] ? locale : locale === 'ko' ? 'ko' : 'en');
+export const postPage = (post: Post, locale: Locale): Page => post[postLang(post, locale)]!;
+export const postLocales = (post: Post): Locale[] => (['en', 'ko', 'zh-Hans', 'ja'] as Locale[]).filter((l) => post[l]);
+export const postCover = (post: Post, locale: Locale) => { const l = locale === 'ko' ? 'ko' : 'en'; return { url: post.cover[l], alt: post.cover.alt[l] }; };
+// 읽는 시간: 영어는 분당 220단어, 한·중·일은 분당 500자로 어림한다.
+export function postMinutes(post: Post, locale: Locale) {
+  const text = postPage(post, locale).blocks.map((b) => ('p' in b ? b.p : 'ul' in b ? b.ul.join(' ') : 'key' in b ? b.key : 'qa' in b ? b.qa.items.map((x) => x.q + x.a).join(' ') : 'table' in b ? b.table.rows.flat().join(' ') : 'h' in b ? b.h : '')).join(' ');
+  const l = postLang(post, locale);
+  return Math.max(2, Math.round(l === 'en' ? text.split(/\s+/).length / 220 : text.replace(/\s/g, '').length / 500) + 1);
+}

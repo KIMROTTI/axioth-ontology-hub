@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next';
-import { POSTS } from '../../content/blog';
+import { POSTS, postLocales } from '../../content/blog';
 import { LESSONS } from '../../content/learn';
 import { getCatalog } from '@/lib/catalog';
 import { LOCALES, type Locale } from '@/lib/locales';
@@ -16,9 +16,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }));
   return [
     ...entry('', LOCALES, 1),
-    ...['/ontologies', '/terms', '/kits', '/map', '/lab', '/questions', '/publications', '/tools', '/why', '/about', '/persistent-iris', '/patterns', '/lab/medication-safety', '/lab/plant-monitor'].flatMap((p) => entry(p, LOCALES, 0.8)),
+    ...['/ontologies', '/terms', '/kits', '/map', '/lab', '/questions', '/publications', '/tools', '/why', '/about', '/lab/medication-safety', '/lab/plant-monitor'].flatMap((p) => entry(p, LOCALES, 0.8)),
     ...['/examples', '/learn', '/learn/glossary', '/blog'].flatMap((p) => entry(p, WRITTEN_LOCALES, 0.8, 'monthly')),
-    ...POSTS.flatMap((p) => entry(`/blog/${p.slug}`, WRITTEN_LOCALES, 0.7, 'monthly').map((e) => ({ ...e, lastModified: new Date(p.updated) }))),
+    ...POSTS.flatMap((p) => entry(`/blog/${p.slug}`, postLocales(p), 0.7, 'monthly').map((e) => ({ ...e, lastModified: new Date(p.updated) }))),
     ...LESSONS.en.flatMap((l) => entry(`/learn/${l.slug}`, WRITTEN_LOCALES, 0.7, 'monthly')),
     ...cat.resources.flatMap((r) => entry(`/ontologies/${r.slug}`, LOCALES, r.check.status === 'parsed' ? 0.6 : 0.4)),
     ...cat.publications.flatMap((p) => entry(`/publications/${p.slug}`, LOCALES, 0.3, 'monthly')),
