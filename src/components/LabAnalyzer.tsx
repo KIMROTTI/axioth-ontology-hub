@@ -10,6 +10,7 @@ import { analyzeTerms, ClassTree, termLabel, type TermViews } from '@/lib/termvi
 
 import type { IriCheck } from '@/lib/iricheck';
 import { checkQuality, type QualityCheck } from '@/lib/quality';
+import { buildDoc } from '@/lib/docgen';
 type S = Record<string, string>;
 type Hub = { reuse: { ns: string; count: number; slug: string; name: string; prefix: string }[]; check?: IriCheck[]; ontologies: { slug: string; name: string; prefix: string; score: number; shared: string[]; reused: boolean }[]; publications: { slug: string; title: string; year: number | null; score: number; shared: string[] }[] };
 type Result = {
@@ -19,6 +20,8 @@ type Result = {
   // 외부 용어 확인용: 네임스페이스마다 파일이 가져다 쓴 용어의 지역 이름 (파일이 직접 정의한 것은 뺀다).
   external: Record<string, string[]>;
   quality: QualityCheck[];
+  // 문서 내보내기에 쓰는 원래 추출 결과.
+  extracted: { classes: Term[]; properties: Term[]; header: Parameters<typeof buildDoc>[2] };
 };
 const CORE = ['http://www.w3.org/1999/02/22-rdf-syntax-ns#', 'http://www.w3.org/2000/01/rdf-schema#', 'http://www.w3.org/2002/07/owl#', 'http://www.w3.org/2001/XMLSchema#'];
 // OBO 용어는 접두어까지를 네임스페이스로 본다 (…/obo/BFO_0000001 → …/obo/BFO_).
@@ -95,6 +98,7 @@ function analyze(quads: N3Quad[], locale: string): Result | { triples: number } 
   return {
     triples: quads.length, ownNs, header: ex.header, namespaces, external,
     quality: checkQuality(ex.classes, ex.properties, ex.header, quads, ownNs),
+    extracted: { classes: ex.classes, properties: ex.properties, header: ex.header },
     classes: ex.classes.filter((c) => c.own && !c.deprecated).length, properties: ex.properties.filter((p) => p.own && !p.deprecated).length,
     views: analyzeTerms(ex, locale),
     text: [ex.header?.title, (ex.header as { description?: string } | null)?.description, ...own.slice(0, 400).map((t) => `${t.label} ${t.label} ${(t.comment || '').slice(0, 200)}`)].filter(Boolean).join(' '),
@@ -320,6 +324,13 @@ export default function LabAnalyzer({ locale, s, autoSample, load: loadSlug, url
                 <div><dt>{s.reuse}</dt><dd>{hub && typeof hub === 'object' ? hub.reuse.length : '…'}</dd></div>
               </dl>
               <p className="small muted" style={{ marginTop: 8 }}>{s.figNote}</p>
+              <p className="lab-doc">
+                <button type="button" className="btn ghost sm" onClick={() => {
+                  const html = buildDoc(res.extracted.classes, res.extracted.properties, res.extracted.header, res.ownNs, parsed?.prefixes ?? {}, new Date().toISOString().slice(0, 10));
+                  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' })); a.download = 'ontology-documentation.html'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+                }}>{s.docExport}</button>
+                <span className="small muted">{s.docNote}</span>
+              </p>
               <dl className="titleblock">
                 <div className="wide"><dt>{s.ownNs}</dt><dd className="mono">{res.ownNs}</dd></div>
                 <div><dt>{s.titleField}</dt><dd lang="en">{h?.title || <span className="muted">{s.unregistered}</span>}</dd></div>

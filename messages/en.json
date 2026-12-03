@@ -461,6 +461,8 @@
   "lab.comparing": "Comparing with the hub…",
   "lab.contact": "Where it meets the hub",
   "lab.contactNote": "The table below is an exact match on namespaces. The similarity lists further down are computed from shared words and are only candidates.",
+  "lab.docExport": "Download documentation (HTML)",
+  "lab.docNote": "One self-contained page listing every class and property with its definition, hierarchy, domain and range. Each term has an anchor named after it, so a persistent IRI can redirect term addresses to it.",
   "lab.drop": "or drop a .ttl file onto the box",
   "lab.errorEmpty": "Paste some Turtle or choose a file first.",
   "lab.errorLarge": "The file is larger than 8 MB. The lab handles smaller files.",

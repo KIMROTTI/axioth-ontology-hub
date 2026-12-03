@@ -422,6 +422,8 @@
   "lab.comparing": "正在与本站对照…",
   "lab.contact": "与本站的交汇之处",
   "lab.contactNote": "下表为命名空间的精确匹配。更下方的相似列表按共同词语计算，仅为候选项。",
+  "lab.docExport": "下载文档（HTML）",
+  "lab.docNote": "一个独立的页面，列出每个类和属性及其定义、层级、定义域和值域。每个术语都有以其名称命名的锚点，持久 IRI 可将术语地址重定向到这里。",
   "lab.drop": "或将 .ttl 文件拖到输入框",
   "lab.errorEmpty": "请先粘贴 Turtle 或选择文件。",
   "lab.errorLarge": "文件超过 8 MB。实验室只能处理较小的文件。",
