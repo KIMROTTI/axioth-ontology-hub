@@ -951,3 +951,35 @@ table.triples thead th { position: sticky; top: 0; }
   .ms-act { grid-column: 1 / -1; text-align: left; }
   .ms-act .btn.sm { margin: 4px 6px 0 0; }
 }
+
+/* 공장 설비 모니터 */
+.ms-led { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--fg-3); }
+.ms-led.on { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); }
+.ms-led.off { background: var(--warn); box-shadow: 0 0 0 3px var(--warn-soft); }
+.ms-state { font-size: 0.7rem; border-radius: 999px; padding: 1px 8px; margin-left: auto; }
+.ms-state.on { color: var(--ok); background: var(--ok-soft); }
+.ms-state.off { color: var(--warn); background: var(--warn-soft); }
+.ms-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; padding: 12px; }
+.ms-tile { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; background: var(--bg); }
+.ms-tile.sel { border-color: var(--accent); }
+.ms-tile header { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+.ms-detail .ms-tile { border: 0; padding: 0; }
+.ms-prop { padding: 8px 0; border-top: 1px solid var(--border); }
+.ms-prop-head, .ms-prop-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ms-prop-foot > .small { white-space: nowrap; }
+.ms-prop-val { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin: 2px 0; }
+.ms-big { font-size: 1.15rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+.ms-big.over { color: var(--danger); }
+.ms-spark { position: relative; display: inline-block; line-height: 0; }
+.ms-spark svg { display: block; overflow: visible; }
+.ms-tip { position: absolute; left: 0; top: -18px; font-size: 0.68rem; line-height: 1.2; background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px; white-space: nowrap; color: var(--fg); pointer-events: none; }
+.ms-logsum { margin: 10px 16px 0; }
+.ms-note { margin: 8px 0 0; }
+.ms-src-table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; }
+.ms-src-table th { text-align: left; font-weight: 500; color: var(--fg-2); padding: 6px 8px; border-bottom: 1px solid var(--border); font-size: 0.75rem; }
+.ms-src-table td { padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.ms-src-table td:first-child { word-break: break-all; }
+.ms-src-table td.mono { white-space: nowrap; }
+.ms-sources h3 { font-size: 0.875rem; margin: 18px 0 4px; }
+.ms-sources ul.mono { font-size: 0.75rem; padding-left: 18px; }
+button.linklike { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: var(--border-2); text-underline-offset: 3px; }

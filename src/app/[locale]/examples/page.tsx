@@ -44,7 +44,7 @@ export default async function Examples({ params, searchParams }: Props) {
       }} />
       <JsonLd data={breadcrumb([['Axioth Ontology Hub', `/${locale}`], [t('examples.title'), `/${locale}/examples`]])} />
       <div className="page-head"><h1>{t('examples.title')}</h1><p>{t('examples.lede')}</p></div>
-      <p className="notice"><Link href={`/${locale}/lab/medication-safety`}>{t('sim.labLink')} →</Link> <span className="muted">{t('sim.title')}: HPO · MONDO · ChEBI</span></p>
+      <p className="notice"><Link href={`/${locale}/lab/medication-safety`}>{t('sim.labLink')} →</Link> <span className="muted">HPO · MONDO · ChEBI</span><br /><Link href={`/${locale}/lab/plant-monitor`}>{t('fac.labLink')} →</Link> <span className="muted">SAREF · SAREF4INMA · QUDT</span></p>
       {locale !== lang && <p className="notice">{t('translation.fallback', { language: LOCALE_NAMES[lang] })}</p>}
       <p className="notice">{t('examples.note')} {t('examples.artNote')}</p>
       <nav className="tags" aria-label={t('examples.title')} lang={lang}>{cases.map((c) => <a key={c.slug} className="tag" href={`#${c.slug}`}>{c.name}</a>)}</nav>
