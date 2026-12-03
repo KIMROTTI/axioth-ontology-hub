@@ -5,7 +5,8 @@ import { getCatalog, getSimilarityIndex, isFlagged, matches, ONTO_RELATIONS, PUB
 import { rank, vectorize } from '../../../../scripts/ingest/similarity.mjs';
 import { getT, isLocale } from '@/lib/i18n';
 import { abs, breadcrumb, JsonLd, pageMeta } from '@/lib/site';
-import { CatalogueTabs, Description, domainLabel, Pager, pageContext, qs, ResourceTags } from '@/lib/view';
+import { CatalogueTabs, Description, domainLabel, KitChips, Pager, pageContext, qs, ResourceTags } from '@/lib/view';
+import { getKits } from '@/lib/kits';
 
 type SP = { q?: string; domain?: string; source?: string; def?: string; status?: string; sort?: string; page?: string };
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<SP> };
@@ -51,6 +52,7 @@ export default async function Ontologies({ params, searchParams }: Props) {
   }
   const pages = Math.max(1, Math.ceil(list.length / PER));
   const page = Math.min(pages, Math.max(1, Number(sp.page) || 1));
+  const kit = sp.domain && !q && page === 1 ? (await getKits()).byDomain.get(sp.domain) : undefined;
   const domains = [...new Set(cat.resources.map((r) => r.domain))].map((d) => [d, domainLabel(t, d)] as const).sort((a, b) => collator.compare(a[1], b[1]));
   return (
     <div className="wrap">
@@ -80,6 +82,13 @@ export default async function Ontologies({ params, searchParams }: Props) {
         </label>
         <button className="btn" type="submit">{t('search.submit')}</button>
       </form>
+      {kit && (
+        <section className="kit-panel">
+          <h2>{t('kits.panelTitle')}</h2>
+          <KitChips items={kit.items.slice(0, 6)} locale={locale} t={t} />
+          <p className="small muted" style={{ margin: '8px 0 0' }}>{t('kits.panelNote')} <Link href={`/${locale}/kits`}>{t('kits.all')}</Link></p>
+        </section>
+      )}
       <p className="small muted" aria-live="polite">{t('search.count', { count: list.length })}</p>
       {list.length === 0 && similar.length > 0 ? (
         <p className="notice" style={{ marginTop: 12 }}>{t('search.noNameMatch')}</p>

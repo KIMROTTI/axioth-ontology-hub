@@ -507,6 +507,16 @@ a.chip:hover { border-color: var(--fg); }
 .lab-input-bar { display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; padding: 10px 12px 12px 20px; border-top: 1px solid var(--border); }
 .lab-input-bar .btn:last-child { margin-left: auto; height: 40px; border-radius: 10px; padding: 0 18px; }
 .lab-intro { margin-top: 64px; }
+.kit-chips { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 6px 20px; }
+.kit-chips li { display: flex; flex-direction: column; padding: 6px 0; border-bottom: 1px solid var(--border); min-width: 0; }
+.kit-chips a { text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kit-chips a:hover [lang] { text-decoration: underline; }
+.kit-panel { margin: 18px 0 14px; padding: 14px 18px; border: 1px solid var(--border); border-radius: var(--r); background: var(--bg-2); }
+.kit-panel h2 { margin: 0; font-size: 1rem; }
+.kit-common { margin-top: 28px; }
+.kit-common h2, .kit-list h2 { font-size: 1.05rem; margin: 0 0 4px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.kit-list { list-style: none; margin: 32px 0 0; padding: 0; display: grid; gap: 28px; }
+.kit-list .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
 .lab-share { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
 .ready { margin-top: 24px; }
 .ready h2 { font-size: 1rem; margin: 0 0 8px; display: flex; align-items: baseline; gap: 8px; }

@@ -86,3 +86,16 @@ export async function CatalogueTabs({ locale, t, current }: { locale: Locale; t:
     </nav>
   );
 }
+
+// 분야별 기본 세트의 칩. 분야 안에서 몇 개의 온톨로지가 그것을 기반으로 삼는지 함께 적는다.
+export async function KitChips({ items, locale, t }: { items: { slug: string; users: number }[]; locale: Locale; t: T }) {
+  const cat = await getCatalog();
+  return (
+    <ul className="kit-chips">
+      {items.map((x) => {
+        const r = cat.bySlug.get(x.slug);
+        return r ? <li key={x.slug}><Link href={`/${locale}/ontologies/${x.slug}`}><span className="mono">{r.prefix}</span> <span lang="en">{r.name}</span></Link><span className="small muted">{t('kits.users', { count: x.users })}</span></li> : null;
+      })}
+    </ul>
+  );
+}

@@ -15,7 +15,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }));
   return [
     ...entry('', LOCALES, 1),
-    ...['/ontologies', '/terms', '/map', '/lab', '/questions', '/publications', '/tools', '/why', '/about', '/persistent-iris'].flatMap((p) => entry(p, LOCALES, 0.8)),
+    ...['/ontologies', '/terms', '/kits', '/map', '/lab', '/questions', '/publications', '/tools', '/why', '/about', '/persistent-iris'].flatMap((p) => entry(p, LOCALES, 0.8)),
     ...['/examples', '/learn', '/learn/glossary'].flatMap((p) => entry(p, WRITTEN_LOCALES, 0.8, 'monthly')),
     ...LESSONS.en.flatMap((l) => entry(`/learn/${l.slug}`, WRITTEN_LOCALES, 0.7, 'monthly')),
     ...cat.resources.flatMap((r) => entry(`/ontologies/${r.slug}`, LOCALES, r.check.status === 'parsed' ? 0.6 : 0.4)),
