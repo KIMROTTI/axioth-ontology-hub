@@ -678,6 +678,7 @@
   "reading.statementsNote": "按“主体—属性→对象”读取的属性，取自定义域、值域和类约束。",
   "ready.count": "{total} 项中 {ok} 项",
   "ready.definitions": "有定义的术语",
+  "ready.guide": "如何获得持久 IRI",
   "ready.labels": "有标签的术语",
   "ready.license": "声明了许可证",
   "ready.no": "否",

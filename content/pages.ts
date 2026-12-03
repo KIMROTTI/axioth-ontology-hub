@@ -2,6 +2,7 @@
 // 인라인 표기: `코드`, [링크 글](/경로). '/'로 시작하는 경로에는 화면에서 언어 경로가 붙는다.
 // 수치를 인용할 때는 refs에 원문을 함께 싣고, 측정 조건(모델, 분야, 비교 대상)을 본문에 적는다.
 import type { Locale } from '../src/lib/locales';
+import { IRI_PAGES } from './pages-iri';
 
 export type PageBlock =
   | { h: string; id?: string }
@@ -15,7 +16,8 @@ export type PageBlock =
   | { figures: true }
   | { sources: true }
   | { art: ArtName }
-  | { qa: { title: string; items: { q: string; a: string }[] } };
+  | { qa: { title: string; items: { q: string; a: string }[] } }
+  | { code: string };
 
 export type ArtName = 'meaning' | 'mapping' | 'subclass' | 'vector' | 'bench' | 'pipeline' | 'quadrant';
 
@@ -495,9 +497,10 @@ const ABOUT_ZH: Page = {
   ],
 };
 
-export const PAGES: Record<'why' | 'about', Record<Locale, Page>> = {
+export const PAGES: Record<'why' | 'about' | 'persistent-iris', Record<Locale, Page>> = {
   why: { en: WHY_EN, 'zh-Hans': WHY_ZH, ja: WHY_JA, ko: WHY_KO },
   about: { en: ABOUT_EN, 'zh-Hans': ABOUT_ZH, ja: ABOUT_JA, ko: ABOUT_KO },
+  'persistent-iris': IRI_PAGES,
 };
 
 // ───────────────────────── 그림 속 글 ─────────────────────────

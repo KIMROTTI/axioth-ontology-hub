@@ -507,6 +507,7 @@ M.update({
  "ready.labels": ["Terms with labels", "有标签的术语", "ラベルのある用語", "라벨 있는 용어"],
  "ready.definitions": ["Terms with definitions", "有定义的术语", "定義のある用語", "정의 있는 용어"],
  "ready.repository": ["Source repository", "源代码仓库", "ソースリポジトリ", "소스 저장소"],
+ "ready.guide": ["How to get a persistent IRI", "如何获得持久 IRI", "永続的な IRI の付け方", "영구 IRI 붙이는 법"],
  "ready.yes": ["yes", "是", "あり", "있음"],
  "ready.no": ["no", "否", "なし", "없음"],
  "ready.unknown": ["not checked", "未检查", "未確認", "확인 못 함"],

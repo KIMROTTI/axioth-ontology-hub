@@ -29,7 +29,7 @@ export async function textPageMeta(name: Name, params: Params): Promise<Metadata
   const { locale } = await params;
   if (!isLocale(locale)) return {};
   const p = PAGES[name][locale];
-  return pageMeta({ locale, path: `/${name}`, title: p.seoTitle || p.title, description: p.description, type: name === 'why' ? 'article' : 'website' });
+  return pageMeta({ locale, path: `/${name}`, title: p.seoTitle || p.title, description: p.description, type: name === 'about' ? 'website' : 'article' });
 }
 
 export async function TextPage({ name, params }: { name: Name; params: Params }) {
@@ -57,6 +57,7 @@ export async function TextPage({ name, params }: { name: Name; params: Params })
     if ('p' in b) return <p key={i}>{inline(b.p.replace('{date}', date), locale)}</p>;
     if ('key' in b) return <p key={i} className="key">{inline(b.key, locale)}</p>;
     if ('note' in b) return <p key={i} className="notice">{inline(b.note, locale)}</p>;
+    if ('code' in b) return <pre key={i} className="lab-code" lang="en"><code>{b.code}</code></pre>;
     if ('ul' in b) return <ul key={i}>{b.ul.map((x, j) => <li key={j}>{inline(x, locale)}</li>)}</ul>;
     if ('table' in b) return (
       <div key={i} className="table-scroll" style={{ margin: '16px 0' }}>
@@ -94,7 +95,7 @@ export async function TextPage({ name, params }: { name: Name; params: Params })
     { '@type': 'Thing', name: 'Ontology (information science)', sameAs: 'https://en.wikipedia.org/wiki/Ontology_(information_science)' },
     { '@type': 'Thing', name: 'Knowledge graph', sameAs: 'https://en.wikipedia.org/wiki/Knowledge_graph' },
   ];
-  const ld = name === 'why'
+  const ld = name !== 'about'
     ? [{
         '@context': 'https://schema.org', '@type': 'Article', '@id': `${url}#article`, headline: page.seoTitle || page.title, name: page.title, alternativeHeadline: page.title,
         description: page.description, inLanguage: locale, url, mainEntityOfPage: url, image: abs(`/${locale}/opengraph-image`),

@@ -735,6 +735,7 @@
   "reading.statementsNote": "Properties read as subject, property, object, taken from domain and range and from class restrictions.",
   "ready.count": "{ok} of {total}",
   "ready.definitions": "Terms with definitions",
+  "ready.guide": "How to get a persistent IRI",
   "ready.labels": "Terms with labels",
   "ready.license": "Licence stated",
   "ready.no": "no",

@@ -141,7 +141,7 @@ export default async function OntologyDetail({ params }: Props) {
             </li>
           ))}
         </ul>
-        <p className="small muted">{t('ready.note')}</p>
+        <p className="small muted">{t('ready.note')} <Link href={`/${locale}/persistent-iris`}>{t('ready.guide')}</Link></p>
       </section>
       <nav className="subnav" aria-label={t('detail.sections')}>
         {reading && <a href="#reading">{t('detail.reading')}</a>}

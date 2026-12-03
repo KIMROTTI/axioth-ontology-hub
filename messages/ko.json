@@ -678,6 +678,7 @@
   "reading.statementsNote": "정의역·치역과 클래스 제약에서 얻은 관계를 '주체 — 속성 → 대상'으로 읽은 것.",
   "ready.count": "{total}개 중 {ok}개",
   "ready.definitions": "정의 있는 용어",
+  "ready.guide": "영구 IRI 붙이는 법",
   "ready.labels": "라벨 있는 용어",
   "ready.license": "라이선스 표기",
   "ready.no": "없음",

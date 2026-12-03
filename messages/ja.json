@@ -678,6 +678,7 @@
   "reading.statementsNote": "定義域・値域とクラス制約から得た関係を「主体 — プロパティ → 対象」として読んだもの。",
   "ready.count": "{total} 項目中 {ok} 項目",
   "ready.definitions": "定義のある用語",
+  "ready.guide": "永続的な IRI の付け方",
   "ready.labels": "ラベルのある用語",
   "ready.license": "ライセンスの記載",
   "ready.no": "なし",
