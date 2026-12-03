@@ -13,6 +13,8 @@
   --ok-soft: #e6f6ee;
   --warn: #a35200;
   --warn-soft: #fff4e0;
+  --danger: #c4202b;
+  --danger-soft: #fdecec;
   --graph-line: rgba(0, 0, 0, 0.16);
   --graph-line-weak: rgba(0, 0, 0, 0.07);
   --graph-label-bg: rgba(255, 255, 255, 0.9);
@@ -39,6 +41,8 @@
     --ok-soft: #0c2a1d;
     --warn: #f5a623;
     --warn-soft: #2e2005;
+    --danger: #ff6b6b;
+    --danger-soft: #3a1214;
     --graph-line: rgba(255, 255, 255, 0.2);
     --graph-line-weak: rgba(255, 255, 255, 0.08);
     --graph-label-bg: rgba(10, 10, 10, 0.88);
@@ -825,3 +829,125 @@ table.triples thead th { position: sticky; top: 0; }
 .cq-stage-meta { font-size: 0.875rem; font-weight: 400; color: var(--fg-3); }
 .cq-verify > textarea { margin-top: 14px; }
 .cq-results + .cq-how, .cq > .cq-how { margin-top: 56px; }
+
+/* 투약 안전 모니터(시뮬레이션) */
+.ms { border: 1px solid var(--border); border-radius: 10px; background: var(--bg); overflow: hidden; }
+.ms-bar { position: relative; display: flex; align-items: center; gap: 12px 24px; flex-wrap: wrap; padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--bg-2); }
+.ms-ward { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ms-sim { font-size: 0.75rem; color: var(--warn); background: var(--warn-soft); border-radius: 999px; padding: 2px 10px; }
+.ms-clock { display: flex; align-items: baseline; gap: 8px; margin-left: auto; }
+.ms-clock .mono { font-size: 1.5rem; font-weight: 500; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
+.ms-ctl { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.ms-ctl .btn.sm { height: 32px; padding: 0 12px; font-size: 0.8125rem; }
+.ms-ctl .btn:disabled { opacity: 0.4; cursor: default; }
+.ms-ctl .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.ms-ctl .seg button { border: 0; background: var(--bg); color: var(--fg); padding: 0 10px; height: 30px; font-size: 0.8125rem; cursor: pointer; font-variant-numeric: tabular-nums; }
+.ms-ctl .seg button + button { border-left: 1px solid var(--border); }
+.ms-ctl .seg button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.ms-progress { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; }
+.ms-progress span { display: block; height: 100%; background: var(--accent); transition: width 0.2s linear; }
+.ms-kpi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; border-bottom: 1px solid var(--border); }
+.ms-kpi > div { padding: 12px 16px; border-right: 1px solid var(--border); }
+.ms-kpi > div:last-child { border-right: 0; }
+.ms-kpi dt { font-size: 0.75rem; color: var(--fg-2); }
+.ms-kpi dd { margin: 2px 0 0; font-size: 1.375rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ms-kpi dd small { font-size: 0.75rem; font-weight: 400; color: var(--fg-2); }
+.ms-kpi .hot dd, .ms-kpi .hot dd small { color: var(--danger); }
+.ms-grid { display: grid; grid-template-columns: 190px minmax(0, 1fr) 340px; min-height: 520px; }
+.ms-patients { border-right: 1px solid var(--border); padding: 12px 0; background: var(--bg-2); }
+.ms-patients h2, .ms-main h2 { font-size: 0.75rem; font-weight: 500; color: var(--fg-2); margin: 0 16px 8px; }
+.ms-patients > p { margin: 0 16px; }
+.ms-patients ul { list-style: none; margin: 0; padding: 0; }
+.ms-patients button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 16px; border: 0; background: none; text-align: left; color: var(--fg); cursor: pointer; font: inherit; font-size: 0.875rem; }
+.ms-patients button:hover { background: var(--bg-3); }
+.ms-patients button[aria-pressed="true"] { background: var(--bg); box-shadow: inset 2px 0 0 var(--accent); }
+.ms-bed { font-size: 0.75rem; color: var(--fg-2); border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px; background: var(--bg); }
+.ms-pid { display: flex; flex-direction: column; line-height: 1.3; flex: 1; font-weight: 500; }
+.ms-pid .small { font-weight: 400; }
+.ms-dot { min-width: 20px; height: 20px; border-radius: 999px; background: var(--warn-soft); color: var(--warn); font-size: 0.75rem; font-weight: 600; display: grid; place-items: center; padding: 0 5px; }
+.ms-dot.high { background: var(--danger); color: #fff; }
+.ms-main { min-width: 0; }
+.ms-tabs { display: flex; gap: 2px; padding: 0 12px; border-bottom: 1px solid var(--border); overflow-x: auto; }
+.ms-tabs button { border: 0; background: none; padding: 12px 10px; font: inherit; font-size: 0.875rem; color: var(--fg-2); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+.ms-tabs button[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--fg); font-weight: 500; }
+.ms-count { font-size: 0.7rem; background: var(--danger); color: #fff; border-radius: 999px; padding: 0 6px; line-height: 16px; font-variant-numeric: tabular-nums; }
+.ms-count.dim { background: var(--bg-3); color: var(--fg-2); }
+.ms-empty { padding: 56px 24px; text-align: center; color: var(--fg-2); }
+.ms-empty p { margin: 0 auto 16px; max-width: 46ch; }
+.ms-table { width: 100%; border-collapse: collapse; font-size: 0.8125rem; }
+.ms-table th { text-align: left; font-weight: 500; color: var(--fg-2); padding: 8px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; font-size: 0.75rem; }
+.ms-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.ms-table td:nth-child(3) { white-space: nowrap; }
+.ms-what strong { display: block; font-weight: 500; }
+.ms-what .small { display: block; margin-top: 2px; }
+.ms-table tr.closed .ms-what strong { font-weight: 400; }
+.ms-table tbody tr { cursor: pointer; }
+.ms-table tbody tr:hover { background: var(--bg-2); }
+.ms-table tr.sel { background: var(--accent-soft) !important; }
+.ms-table tr.fresh td:first-child { box-shadow: inset 3px 0 0 var(--danger); }
+.ms-table tr.closed { color: var(--fg-3); }
+.ms-table tr.closed .ms-sev { opacity: 0.5; }
+.ms-act { white-space: nowrap; text-align: right; }
+.ms-act .btn.sm { height: 26px; padding: 0 8px; font-size: 0.75rem; margin-left: 4px; }
+.ms-sev { display: inline-block; font-size: 0.7rem; font-weight: 600; border-radius: 4px; padding: 2px 7px; white-space: nowrap; }
+.ms-sev.high { background: var(--danger); color: #fff; }
+.ms-sev.medium { background: var(--warn-soft); color: var(--warn); }
+.ms-st { font-size: 0.75rem; white-space: nowrap; }
+.ms-st.new { color: var(--danger); font-weight: 600; }
+.ms-st.ack { color: var(--fg); }
+.ms-st.resolved { color: var(--ok); }
+.ms-log { list-style: none; margin: 0; padding: 4px 0; font-size: 0.8125rem; }
+.ms-log li { display: grid; grid-template-columns: 52px 56px 1fr; gap: 8px; padding: 6px 16px; border-bottom: 1px solid var(--border); }
+.ms-kind.order { color: var(--accent); } .ms-kind.stop { color: var(--fg-2); text-decoration: line-through; text-decoration-color: var(--fg-3); }
+.ms-rules { list-style: none; margin: 0; padding: 8px 16px; }
+.ms-rules > li { padding: 12px 0; border-bottom: 1px solid var(--border); }
+.ms-rules > li:last-child { border-bottom: 0; }
+.ms-rule-head { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+.ms-switch { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; cursor: pointer; }
+.ms-rules p { margin: 6px 0; max-width: none; }
+.ms-rules pre, .ms-ttl pre { font-size: 0.72rem; background: var(--bg-2); border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; overflow-x: auto; margin: 6px 0 0; }
+.ms-sources { padding: 12px 16px; }
+.ms-sources p { max-width: 80ch; }
+.ms-detail { border-left: 1px solid var(--border); padding: 16px; font-size: 0.875rem; overflow-y: auto; max-height: 760px; background: var(--bg); }
+.ms-detail h3 { font-size: 1.05rem; margin: 6px 0 2px; }
+.ms-detail h4 { font-size: 0.75rem; font-weight: 500; color: var(--fg-2); margin: 16px 0 6px; }
+.ms-detail hr { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
+.ms-detail ul { list-style: none; margin: 0; padding: 0; }
+.ms-detail ul li { padding: 3px 0; }
+.ms-detail li.stopped { color: var(--fg-3); text-decoration: line-through; }
+.ms-evidence ol { list-style: none; margin: 0; padding: 0; position: relative; }
+.ms-evidence ol::before { content: ""; position: absolute; left: 5px; top: 10px; bottom: 10px; border-left: 1px solid var(--border-2); }
+.ms-evidence li { position: relative; padding: 4px 0 8px 20px; line-height: 1.55; }
+.ms-evidence li::before { content: ""; position: absolute; left: 1px; top: 10px; width: 9px; height: 9px; border-radius: 50%; background: var(--bg); border: 1.5px solid var(--fg-3); }
+.ms-evidence li.ms-hit::before { background: var(--danger); border-color: var(--danger); }
+.ms-evidence li.ms-hit { font-weight: 600; }
+.ms-src { display: block; font-size: 0.68rem; color: var(--fg-2); letter-spacing: 0.02em; }
+.ms-chain { display: inline; }
+.ms-op { color: var(--fg-3); margin: 0 5px; font-size: 0.8rem; }
+.ms-term { color: var(--fg); text-decoration: underline; text-decoration-color: var(--border-2); text-underline-offset: 3px; }
+.ms-term:hover { text-decoration-color: var(--accent); }
+.ms-term .mono { font-size: 0.7rem; color: var(--fg-2); }
+.ms-ttl { margin-top: 8px; }
+.ms-ttl summary { font-size: 0.8125rem; cursor: pointer; color: var(--fg-2); }
+.ms-chart h3 { font-size: 1rem; }
+.ms-disclaimer { margin: 0; padding: 10px 16px; border-top: 1px solid var(--border); background: var(--bg-2); color: var(--fg-2); max-width: none; }
+@media (max-width: 1100px) {
+  .ms-grid { grid-template-columns: 200px minmax(0, 1fr); }
+  .ms-detail { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--border); max-height: none; }
+}
+@media (max-width: 720px) {
+  .ms-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ms-kpi > div:nth-child(2) { border-right: 0; }
+  .ms-kpi > div:nth-child(-n+2) { border-bottom: 1px solid var(--border); }
+  .ms-grid { grid-template-columns: minmax(0, 1fr); }
+  .ms-patients { border-right: 0; border-bottom: 1px solid var(--border); }
+  .ms-patients ul { display: flex; overflow-x: auto; }
+  .ms-patients button { width: auto; white-space: nowrap; }
+  .ms-clock { margin-left: 0; }
+  .ms-table thead { display: none; }
+  .ms-table tr { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  .ms-table td { padding: 0; border: 0; }
+  .ms-table td:nth-child(3) { grid-column: 2; }
+  .ms-act { grid-column: 1 / -1; text-align: left; }
+  .ms-act .btn.sm { margin: 4px 6px 0 0; }
+}

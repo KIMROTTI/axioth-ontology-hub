@@ -1,0 +1,1797 @@
+{
+ "source": "EBI Ontology Lookup Service (OLS4), https://www.ebi.ac.uk/ols4",
+ "retrieved": "2026-12-03",
+ "versions": {
+  "hp": "2026-09-01",
+  "mondo": "2026-12-01",
+  "chebi": "257"
+ },
+ "terms": {
+  "http://purl.obolibrary.org/obo/HP_0001919": {
+   "label": "Acute kidney injury",
+   "definition": "Acute renal failure is usually classified into prerenal (response to severe volume depletion), intrinsic (response to acute cytotoxic, ischemic, or inflammatory insults) and postrenal (response to obstruction of the passage of urine) etiologies.",
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0000083"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0000083": {
+   "label": "Renal insufficiency",
+   "definition": "A reduction in the level of performance of the kidneys in areas of function comprising the concentration of urine, removal of wastes, the maintenance of electrolyte balance, homeostasis of blood pressure, and calcium metabolism.",
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0012211"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0012211": {
+   "label": "Abnormal renal physiology",
+   "definition": "An abnormal functionality of the kidney.",
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0000077",
+    "http://purl.obolibrary.org/obo/HP_0011277"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0000077": {
+   "label": "Abnormality of the kidney",
+   "definition": "The kidney is a paired organ whose primary function is the production of urine.",
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0010935"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0010935": {
+   "label": "Abnormality of the upper urinary tract",
+   "definition": "The upper urinary tract is a subdivision of urinary system which consists of the kidney and the ureters.",
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0000079"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0000079": {
+   "label": "Abnormality of the urinary system",
+   "definition": "An abnormality of the urinary system.",
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0000119"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0000119": {
+   "label": "Abnormality of the genitourinary system",
+   "definition": "The presence of any abnormality of the genitourinary system.",
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0000118"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0000118": {
+   "label": "Phenotypic abnormality",
+   "definition": "This is the root of the phenotypic abnormality subontology of the HPO.",
+   "ontology": "hp",
+   "parents": []
+  },
+  "http://purl.obolibrary.org/obo/HP_0011277": {
+   "label": "Abnormality of the urinary system physiology",
+   "definition": null,
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0000079"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0012622": {
+   "label": "Chronic kidney disease",
+   "definition": "Functional anomaly of the kidney persisting for at least three months.",
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0000083"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0002239": {
+   "label": "Gastrointestinal hemorrhage",
+   "definition": "Hemorrhage affecting the gastrointestinal tract.",
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0011029",
+    "http://purl.obolibrary.org/obo/HP_0012719"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0011029": {
+   "label": "Internal hemorrhage",
+   "definition": "The presence of hemorrhage within the body.",
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0001892",
+    "http://purl.obolibrary.org/obo/HP_0011028"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0001892": {
+   "label": "Abnormal bleeding",
+   "definition": "This term is kept for historical reasons. If possible, a more exact description of the phenotype (i.e., whether there is a vascular, platelet and coagulation defect) should be attempted.",
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0001871"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0001871": {
+   "label": "Abnormality of blood and blood-forming tissues",
+   "definition": "The hematopoietic system comprises the organs that are involved in the production of blood, primarily the bone marrow, spleen, tonsils, and lymph nodes.",
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0000118"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0011028": {
+   "label": "Abnormality of blood circulation",
+   "definition": "An abnormality of blood circulation.",
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0011025"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0011025": {
+   "label": "Abnormal cardiovascular system physiology",
+   "definition": "Abnormal functionality of the cardiovascular system.",
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0001626"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0001626": {
+   "label": "Abnormality of the cardiovascular system",
+   "definition": "The cardiovascular system consists of the heart, vasculature, and the lymphatic system.",
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0000118"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0012719": {
+   "label": "Functional abnormality of the gastrointestinal tract",
+   "definition": "Abnormal functionality of the gastrointestinal tract.",
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0011024",
+    "http://purl.obolibrary.org/obo/HP_0025032"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0011024": {
+   "label": "Abnormality of the gastrointestinal tract",
+   "definition": "An abnormality of the gastrointestinal tract.",
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0025031"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0025031": {
+   "label": "Abnormality of the digestive system",
+   "definition": "Any anomaly of the digestive system, a collection of organs that is made up of the gastrointestinal tract and the liver, pancreas, and gallbladder. The gastrointestinal tract is a series of hollow organs joined in a long, twisting tube from the mouth to the anus, including the mouth, esophagus, stomach, small intestine, large intestine and anus.",
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0000118"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0025032": {
+   "label": "Abnormality of digestive system physiology",
+   "definition": "A functional anomaly of the digestive system.",
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0025031"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0000407": {
+   "label": "Sensorineural hearing impairment",
+   "definition": "Hearing loss caused by damage or dysfunction of the auditory nerve (cranial nerve VIII, also known as the cochlear nerve).",
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0000365",
+    "http://purl.obolibrary.org/obo/HP_0011389"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0000365": {
+   "label": "Hearing impairment",
+   "definition": "Hearing loss can be categorized by which part of the auditory system is damaged, as conductive hearing loss, sensorineural hearing loss, and mixed hearing loss. Another axis of classification uses the degree of hearing impairment. The degree of hearing loss is computed by using a three frequency average taken at 500 Hz, 1,000 Hz and 2,000 Hz. The average of these three frequencies is called the Pure Tone Average (PTA). 0-20 dB is considered normal, 21-40 dB mild loss, 41-60 dB moderate loss, 61-70 dB moderately severe loss,71-90 dB severe loss, and greater than 90 dB profound loss. Note that the word deafness is occasionally used to describe partial hearing loss. The World Health Organization uses the word deafness to refer to complete loss of the ability to hear, and hearing impairment to refer to any degree of reduced hearing.",
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0000364"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0000364": {
+   "label": "Hearing abnormality",
+   "definition": "According to the World Health Organization, deafness refers to the complete loss of hearing ability in one or two ears. Hearing impairment refers to both complete and partial loss of the ability to hear.",
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0031704"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0031704": {
+   "label": "Abnormal ear physiology",
+   "definition": "Any functional anomaly of the ear.",
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0000598"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0000598": {
+   "label": "Abnormality of the ear",
+   "definition": "Either a morphological abnormality or hearing deficit. This should be split more cleanly in the future.",
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0000118"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0011389": {
+   "label": "Functional abnormality of the inner ear",
+   "definition": "The inner ear comprises the cochlea, three semicircular canals and the vestibule (labyrinth), and is directly responsible for hearing. Additionally, the vestibule and semicircular canals function to maintain balance or equilibrium.",
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0031704"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0001945": {
+   "label": "Fever",
+   "definition": "Fever has been defined as a state of elevated core temperature, which is often, but not necessarily, part of the defensive responses of multicellular organisms (host) to the invasion of live (microorganisms) or inanimate matter recognized as pathogenic or alien by the host. The febrile response (of which fever is a component) is a complex physiologic reaction to disease, involving a cytokine-mediated rise in core temperature, generation of acute phase reactants, and activation of numerous physiologic, endocrinologic, and immunologic systems. The rise in temperature during fever is to be distinguished from that occurring during episodes of hyperthermia. Unlike fever, hyperthermia involves an unregulated rise in body temperature in which pyrogenic cytokines are not directly involved and against which standard antipyretics are ineffective. It represents a failure of thermoregulatory homeostasis, in which there is uncontrolled heat production, inadequate heat dissipation, or defective hypothalamic thermoregulation.",
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0004370"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0004370": {
+   "label": "Abnormality of temperature regulation",
+   "definition": "An abnormality of temperature homeostasis.",
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0012337"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0012337": {
+   "label": "Abnormal homeostasis",
+   "definition": "An anomaly in the processes involved in the maintenance of an internal equilibrium.",
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0001939"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0001939": {
+   "label": "Abnormality of metabolism/homeostasis",
+   "definition": null,
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0000118"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0002094": {
+   "label": "Dyspnea",
+   "definition": "Difficult or labored breathing. Dyspnea is a subjective feeling only the patient can rate, e.g., on a Borg scale.",
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0002793"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0002793": {
+   "label": "Abnormal pattern of respiration",
+   "definition": "An anomaly of the rhythm or depth of breathing.",
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0002795"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0002795": {
+   "label": "Abnormal respiratory system physiology",
+   "definition": "Abnormal function of the respiratory system.",
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0002086"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0002086": {
+   "label": "Abnormality of the respiratory system",
+   "definition": "An abnormality of the respiratory system, which include the airways, lungs, and the respiratory muscles.",
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0000118"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0002315": {
+   "label": "Headache",
+   "definition": "Headache is one of the most common types of recurrent pain as well as one of the most frequent symptoms in neurology. In addition to occasional headaches, there are well-defined headache disorders that vary in incidence, prevalence and duration and can be divided into two broad categories. In secondary headache disorders, headaches are attributed to another condition, such as brain tumor or head injury; for the primary disorders the headache is not due to another condition.",
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0012638"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0012638": {
+   "label": "Abnormal nervous system physiology",
+   "definition": "A functional anomaly of the nervous system.",
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0000707"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0000707": {
+   "label": "Abnormality of the nervous system",
+   "definition": "The nervous system comprises the neuraxis (brain, spinal cord, and ventricles), the autonomic nervous system, the enteric nervous system, and the peripheral nervous system.",
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0000118"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0001903": {
+   "label": "Anemia",
+   "definition": "Anemia is not a specific entity but can result from many underlying pathologic processes. The three main causes of anemia are blood loss, decreased or faulty red blood cell production, and increased destruction of red blood cells. Various classifications are in clinical use including a classification according to the mean corpuscular volume (MCV) of the erythrocytes: microcytic, macrocytic, or normocytic. Anemias can also be classified according to variations in cell size and shape, as reflected by the red-cell distribution width (RDW). Additionally, anemias can be classified into those of inadequate production and hemolytic anemias.",
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0001877"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0001877": {
+   "label": "Abnormal erythrocyte morphology",
+   "definition": "Any structural abnormality of erythrocytes (red-blood cells).",
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0001871"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0002013": {
+   "label": "Vomiting",
+   "definition": "Forceful ejection of the contents of the stomach through the mouth by means of a series of involuntary spasmic contractions.",
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0002017"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0002017": {
+   "label": "Nausea and vomiting",
+   "definition": "Nausea is a commonly encountered symptom that has been defined as an unpleasant painless subjective feeling that one will imminently vomit. Vomiting has been defined as the forceful expulsion of the contents of the stomach, duodenum, or jejunum through the oral cavity. While nausea and vomiting are often thought to exist on a temporal continuum, this is not always the case. There are situations when severe nausea may be present without emesis and less frequently, when emesis may be present without preceding nausea.",
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0011458"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0011458": {
+   "label": "Abdominal symptom",
+   "definition": "A subjective manifestation of disease localized to the abdomen.",
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0025032"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0002910": {
+   "label": "Elevated circulating hepatic transaminase concentration",
+   "definition": "Elevations of the levels of SGOT and SGPT in the serum. SGOT (serum glutamic oxaloacetic transaminase) and SGPT (serum glutamic pyruvic transaminase) are transaminases primarily found in the liver and heart and are released into the bloodstream as the result of liver or heart damage. SGOT and SGPT are used clinically mainly as markers of liver damage.",
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0430135"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0430135": {
+   "label": "Abnormal circulating hepatic transaminase concentration",
+   "definition": "Any deviation from the normal concentration in the blood circulation of alanine aminotransferase or aspartate aminotransferase.",
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0012379"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0012379": {
+   "label": "Abnormal circulating enzyme concentration or activity",
+   "definition": "Concentration or activity of an enzyme is above or below the limits of normal in the blood circulation.",
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0034684"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0034684": {
+   "label": "Abnormal enzyme concentration or activity",
+   "definition": "Concentration or activity of an enzyme is above or below the limits of normal.",
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0001939"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0001410": {
+   "label": "Decreased liver function",
+   "definition": "Reduced ability of the liver to perform its functions.",
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0025155"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0025155": {
+   "label": "Abnormal hepatobiliary system physiology",
+   "definition": "A functional anomaly of the hepatobiliary system",
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0025032"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0006554": {
+   "label": "Acute hepatic failure",
+   "definition": "Hepatic failure refers to the inability of the liver to perform its normal synthetic and metabolic functions, which can result in coagulopathy and alteration in the mental status of a previously healthy individual. Hepatic failure is defined as acute if there is onset of encephalopathy within 8 weeks of the onset of symptoms in a patient with a previously healthy liver.",
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0001399"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/HP_0001399": {
+   "label": "Hepatic failure",
+   "definition": null,
+   "ontology": "hp",
+   "parents": [
+    "http://purl.obolibrary.org/obo/HP_0001410"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/MONDO_0005300": {
+   "label": "chronic kidney disease",
+   "definition": "Impairment of the renal function secondary to chronic kidney damage persisting for three or more months.",
+   "ontology": "mondo",
+   "parents": [
+    "http://purl.obolibrary.org/obo/MONDO_0005240"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/MONDO_0005240": {
+   "label": "kidney disorder",
+   "definition": "A disease involving the kidney.",
+   "ontology": "mondo",
+   "parents": []
+  },
+  "http://purl.obolibrary.org/obo/MONDO_0005015": {
+   "label": "diabetes mellitus",
+   "definition": "A metabolic disorder characterized by abnormally high blood sugar levels due to diminished production of insulin or insulin resistance/desensitization.",
+   "ontology": "mondo",
+   "parents": []
+  },
+  "http://purl.obolibrary.org/obo/MONDO_0005044": {
+   "label": "hypertensive disorder",
+   "definition": "Persistently high systemic arterial blood pressure. Based on multiple readings (blood pressure determination), hypertension is currently defined as when systolic pressure is consistently greater than 140 mm Hg or when diastolic pressure is consistently 90 mm Hg or more.",
+   "ontology": "mondo",
+   "parents": []
+  },
+  "http://purl.obolibrary.org/obo/MONDO_0005249": {
+   "label": "pneumonia",
+   "definition": "An acute, acute and chronic, or chronic inflammation focally or diffusely affecting the lung parenchyma, caused by an infection in one or both of the lungs (by bacteria, viruses, fungi, or mycoplasma.). Symptoms include cough, shortness of breath, fevers, chills, chest pain, headache, sweating, and weakness.",
+   "ontology": "mondo",
+   "parents": [
+    "http://purl.obolibrary.org/obo/MONDO_0024355"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/MONDO_0024355": {
+   "label": "respiratory tract infectious disorder",
+   "definition": "Invasion of the host RESPIRATORY SYSTEM by microorganisms, usually leading to pathological processes or diseases.",
+   "ontology": "mondo",
+   "parents": [
+    "http://purl.obolibrary.org/obo/MONDO_0005087",
+    "http://purl.obolibrary.org/obo/MONDO_0005550"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/MONDO_0005087": {
+   "label": "respiratory system disorder",
+   "definition": "A non-neoplastic or neoplastic disorder that affects the respiratory system. Representative examples include pneumonia, chronic obstructive pulmonary disease, pulmonary failure, lung adenoma, lung carcinoma, and tracheal carcinoma.",
+   "ontology": "mondo",
+   "parents": [
+    "http://purl.obolibrary.org/obo/MONDO_7770006"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/MONDO_7770006": {
+   "label": "disease by body system or component",
+   "definition": "This term is intended solely for classification purposes and should not be used for direct data annotation.",
+   "ontology": "mondo",
+   "parents": [
+    "http://purl.obolibrary.org/obo/MONDO_0700096"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/MONDO_0700096": {
+   "label": "human disease",
+   "definition": null,
+   "ontology": "mondo",
+   "parents": []
+  },
+  "http://purl.obolibrary.org/obo/MONDO_0005550": {
+   "label": "infectious disease",
+   "definition": "A disorder directly resulting from the presence and activity of a microbial, viral, or parasitic agent in humans. It can be transmitted by direct or indirect contact.",
+   "ontology": "mondo",
+   "parents": [
+    "http://purl.obolibrary.org/obo/MONDO_7770010"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/MONDO_7770010": {
+   "label": "disease of primarily extrinsic mechanism",
+   "definition": "This term is intended solely for classification purposes and should not be used for direct data annotation.",
+   "ontology": "mondo",
+   "parents": [
+    "http://purl.obolibrary.org/obo/MONDO_7770008"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/MONDO_7770008": {
+   "label": "disease by etiologic mechanism",
+   "definition": "This term is intended solely for classification purposes and should not be used for direct data annotation.",
+   "ontology": "mondo",
+   "parents": [
+    "http://purl.obolibrary.org/obo/MONDO_0700096"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/MONDO_0004992": {
+   "label": "cancer",
+   "definition": "A tumor composed of atypical neoplastic, often pleomorphic cells that invade other tissues. Malignant neoplasms often metastasize to distant anatomic sites and may recur after excision. The most common malignant neoplasms are carcinomas (adenocarcinomas or squamous cell carcinomas), Hodgkin and non-Hodgkin lymphomas, leukemias, melanomas, and sarcomas.",
+   "ontology": "mondo",
+   "parents": []
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_5855": {
+   "label": "ibuprofen",
+   "definition": "A monocarboxylic acid that is propionic acid in which one of the hydrogens at position 2 is substituted by a 4-(2-methylpropyl)phenyl group.",
+   "ontology": "chebi",
+   "parents": [],
+   "roles": [
+    "http://purl.obolibrary.org/obo/CHEBI_176497",
+    "http://purl.obolibrary.org/obo/CHEBI_22587",
+    "http://purl.obolibrary.org/obo/CHEBI_231911",
+    "http://purl.obolibrary.org/obo/CHEBI_33231",
+    "http://purl.obolibrary.org/obo/CHEBI_33282",
+    "http://purl.obolibrary.org/obo/CHEBI_35441",
+    "http://purl.obolibrary.org/obo/CHEBI_35469",
+    "http://purl.obolibrary.org/obo/CHEBI_35475",
+    "http://purl.obolibrary.org/obo/CHEBI_35476",
+    "http://purl.obolibrary.org/obo/CHEBI_35480",
+    "http://purl.obolibrary.org/obo/CHEBI_35481",
+    "http://purl.obolibrary.org/obo/CHEBI_35493",
+    "http://purl.obolibrary.org/obo/CHEBI_35526",
+    "http://purl.obolibrary.org/obo/CHEBI_35554",
+    "http://purl.obolibrary.org/obo/CHEBI_35610",
+    "http://purl.obolibrary.org/obo/CHEBI_35623",
+    "http://purl.obolibrary.org/obo/CHEBI_35674",
+    "http://purl.obolibrary.org/obo/CHEBI_35703",
+    "http://purl.obolibrary.org/obo/CHEBI_35705",
+    "http://purl.obolibrary.org/obo/CHEBI_35842",
+    "http://purl.obolibrary.org/obo/CHEBI_38068",
+    "http://purl.obolibrary.org/obo/CHEBI_48578",
+    "http://purl.obolibrary.org/obo/CHEBI_49201",
+    "http://purl.obolibrary.org/obo/CHEBI_50514",
+    "http://purl.obolibrary.org/obo/CHEBI_50629",
+    "http://purl.obolibrary.org/obo/CHEBI_50630",
+    "http://purl.obolibrary.org/obo/CHEBI_64946",
+    "http://purl.obolibrary.org/obo/CHEBI_67079",
+    "http://purl.obolibrary.org/obo/CHEBI_73336",
+    "http://purl.obolibrary.org/obo/CHEBI_78298",
+    "http://purl.obolibrary.org/obo/CHEBI_88188"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_176497": {
+   "label": "geroprotector",
+   "definition": "Any compound that supports healthy aging, slows the biological aging process, or extends lifespan.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_50267"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_50267": {
+   "label": "protective agent",
+   "definition": "Synthetic or natural substance which is given to prevent a disease or disorder or are used in the process of treating a disease or injury due to a poisonous agent.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_23888"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_23888": {
+   "label": "drug",
+   "definition": "Any substance which when absorbed into a living organism may modify one or more of its functions. The term is generally accepted for a substance taken for a therapeutic purpose, but is also commonly used for abused substances.",
+   "ontology": "chebi",
+   "parents": []
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_22587": {
+   "label": "antiviral agent",
+   "definition": "A substance that destroys or inhibits replication of viruses.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_33281"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_33281": {
+   "label": "antimicrobial agent",
+   "definition": "A substance that kills or slows the growth of microorganisms, including bacteria, viruses, fungi and protozoans.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_24432"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_24432": {
+   "label": "biological role",
+   "definition": "A role played by the molecular entity or part thereof within a biological context.",
+   "ontology": "chebi",
+   "parents": []
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_231911": {
+   "label": "renoprotective agent",
+   "definition": "Any compound that is able to prevent damage to the kidneys.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_50267"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_33231": {
+   "label": "antitubercular agent",
+   "definition": "A substance that kills or slows the growth of <em>Mycobacterium tuberculosis</em> and is used in the treatment of tuberculosis.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_64912"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_64912": {
+   "label": "antimycobacterial drug",
+   "definition": "A drug used to treat or prevent infections caused by <em>Mycobacteria</em>, a genus of actinobacteria. Aerobic and nonmotile, members of the genus include the pathogens responsible for causing tuberculosis and leprosy.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_36047"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_36047": {
+   "label": "antibacterial drug",
+   "definition": "A drug used to treat or prevent bacterial infections.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_33282",
+    "http://purl.obolibrary.org/obo/CHEBI_36043"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_33282": {
+   "label": "antibacterial agent",
+   "definition": "A substance (or active part thereof) that kills or slows the growth of bacteria.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_33281"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_36043": {
+   "label": "antimicrobial drug",
+   "definition": "A drug used to treat or prevent microbial infections.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_33281",
+    "http://purl.obolibrary.org/obo/CHEBI_35441"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_35441": {
+   "label": "antiinfective agent",
+   "definition": "A substance used in the prophylaxis or therapy of infectious diseases.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_23888"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_35469": {
+   "label": "antidepressant",
+   "definition": "Antidepressants are mood-stimulating drugs used primarily in the treatment of affective disorders and related conditions.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_35471"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_35471": {
+   "label": "psychotropic drug",
+   "definition": "A loosely defined grouping of drugs that have effects on psychological function.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_35470"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_35470": {
+   "label": "central nervous system drug",
+   "definition": "A class of drugs producing both physiological and psychological effects through a variety of mechanisms involving the central nervous system.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_23888"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_35475": {
+   "label": "non-steroidal anti-inflammatory drug",
+   "definition": "An anti-inflammatory drug that is not a steroid. In addition to anti-inflammatory actions, non-steroidal anti-inflammatory drugs have analgesic, antipyretic, and platelet-inhibitory actions. They act by blocking the synthesis of prostaglandins by inhibiting cyclooxygenase, which converts arachidonic acid to cyclic endoperoxides, precursors of prostaglandins.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_35472",
+    "http://purl.obolibrary.org/obo/CHEBI_35842"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_35472": {
+   "label": "anti-inflammatory drug",
+   "definition": "A substance that reduces or suppresses inflammation.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_23888",
+    "http://purl.obolibrary.org/obo/CHEBI_67079"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_67079": {
+   "label": "anti-inflammatory agent",
+   "definition": "Any compound that has anti-inflammatory effects.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_33232"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_33232": {
+   "label": "application",
+   "definition": "Intended use of the molecular entity or part thereof by humans.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_50906"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_50906": {
+   "label": "role",
+   "definition": "A role is particular behaviour which a material entity may exhibit.",
+   "ontology": "chebi",
+   "parents": []
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_35842": {
+   "label": "antirheumatic drug",
+   "definition": "A drug used to treat rheumatoid arthritis.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_23888"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_35476": {
+   "label": "antipsychotic agent",
+   "definition": "Antipsychotic drugs are agents that control agitated psychotic behaviour, alleviate acute psychotic states, reduce psychotic symptoms, and exert a quieting effect.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_35473"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_35473": {
+   "label": "tranquilizing drug",
+   "definition": "A traditional grouping of drugs said to have a soothing or calming effect on mood, thought or behaviour.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_35471",
+    "http://purl.obolibrary.org/obo/CHEBI_35488"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_35488": {
+   "label": "central nervous system depressant",
+   "definition": "A loosely defined group of drugs that tend to reduce the activity of the central nervous system.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_35470"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_35480": {
+   "label": "analgesic",
+   "definition": "An agent capable of relieving pain without the loss of consciousness or without producing anaesthesia. In addition, analgesic is a role played by a compound which is exhibited by a capability to cause a reduction of pain symptoms.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_23888",
+    "http://purl.obolibrary.org/obo/CHEBI_52210"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_52210": {
+   "label": "pharmacological role",
+   "definition": "A biological role which describes how a drug interacts within a biological system and how the interactions affect its medicinal properties.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_24432"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_35481": {
+   "label": "non-narcotic analgesic",
+   "definition": "A drug that has principally analgesic, antipyretic and anti-inflammatory actions. Non-narcotic analgesics do not bind to opioid receptors.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_35480"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_35493": {
+   "label": "antipyretic",
+   "definition": "A drug that prevents or reduces fever by lowering the body temperature from a raised state. An antipyretic will not affect the normal body temperature if one does not have fever. Antipyretics cause the hypothalamus to override an interleukin-induced increase in temperature. The body will then work to lower the temperature and the result is a reduction in fever.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_23888"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_35526": {
+   "label": "hypoglycemic agent",
+   "definition": "A drug which lowers the blood glucose level.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_23888"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_35554": {
+   "label": "cardiovascular drug",
+   "definition": "A drug that affects the rate or intensity of cardiac contraction, blood vessel diameter or blood volume.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_23888"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_35610": {
+   "label": "antineoplastic agent",
+   "definition": "A substance that inhibits or prevents the proliferation of neoplasms.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_23888"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_35623": {
+   "label": "anticonvulsant",
+   "definition": "A drug used to prevent seizures or reduce their severity.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_35488"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_35674": {
+   "label": "antihypertensive agent",
+   "definition": "Any drug used in the treatment of acute or chronic vascular hypertension regardless of pharmacological mechanism.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_35554"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_35703": {
+   "label": "xenobiotic",
+   "definition": "A xenobiotic (Greek, <em>xenos</em> \"foreign\"; <em>bios</em> \"life\") is a compound that is foreign to a living organism. Principal xenobiotics include: drugs, carcinogens and various compounds that have been introduced into the environment by artificial means.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_24432"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_35705": {
+   "label": "immunosuppressive agent",
+   "definition": "An agent that suppresses immune function by one of several mechanisms of action. Classical cytotoxic immunosuppressants act by inhibiting DNA synthesis. Others may act through activation of T-cells or by inhibiting the activation of helper cells. In addition, an immunosuppressive agent is a role played by a compound which is exhibited by a capability to diminish the extent and/or voracity of an immune response.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_50846"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_50846": {
+   "label": "immunomodulator",
+   "definition": "Biologically active substance whose activity affects or plays a role in the functioning of the immune system.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_23888",
+    "http://purl.obolibrary.org/obo/CHEBI_24432"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_38068": {
+   "label": "antimalarial",
+   "definition": "A drug used in the treatment of malaria. Antimalarials are usually classified on the basis of their action against <em>Plasmodia</em> at different stages in their life cycle in the human.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_64915"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_64915": {
+   "label": "antiplasmodial drug",
+   "definition": "An antiparasitic drug which is effective against Apicomplexan parasites in the genus <em>Plasmodium</em>. The genus contains over 200 species and includes those responsible for malaria.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_35442",
+    "http://purl.obolibrary.org/obo/CHEBI_35820"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_35442": {
+   "label": "antiparasitic agent",
+   "definition": "A substance used to treat or prevent parasitic infections.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_35441"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_35820": {
+   "label": "antiprotozoal drug",
+   "definition": "Any antimicrobial drug which is used to treat or prevent protozoal infections.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_35442",
+    "http://purl.obolibrary.org/obo/CHEBI_36043"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_48578": {
+   "label": "radical scavenger",
+   "definition": "A role played by a substance that can react readily with, and thereby eliminate, radicals.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_22586"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_22586": {
+   "label": "antioxidant",
+   "definition": "A substance that opposes oxidation or inhibits reactions brought about by dioxygen or peroxides.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_51086"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_51086": {
+   "label": "chemical role",
+   "definition": "A role played by the molecular entity or part thereof within a chemical context.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_50906"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_49201": {
+   "label": "anti-ulcer drug",
+   "definition": "One of various classes of drugs with different action mechanisms used to treat or ameliorate peptic ulcer or irritation of the gastrointestinal tract.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_23888"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_50514": {
+   "label": "vasoconstrictor agent",
+   "definition": "Drug used to cause constriction of the blood vessels.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_35554"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_50629": {
+   "label": "cyclooxygenase 2 inhibitor",
+   "definition": "A cyclooxygenase inhibitor that interferes with the action of cyclooxygenase 2.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_35544"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_35544": {
+   "label": "EC 1.14.99.1 (prostaglandin-endoperoxide synthase) inhibitor",
+   "definition": "A compound or agent that combines with cyclooxygenases (EC 1.14.99.1) and thereby prevents its substrate-enzyme combination with arachidonic acid and the formation of icosanoids, prostaglandins, and thromboxanes.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_76840"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_76840": {
+   "label": "EC 1.14.99.* (miscellaneous oxidoreductase acting on paired donors, with incorporation or reduction of molecular oxygen) inhibitor",
+   "definition": "An EC 1.14.* (oxidoreductase acting on paired donors, with incorporation or reduction of molecular oxygen) inhibitor that interferes with the action of any enzyme in the EC 1.14.99.* (miscellaneous) category.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_76741"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_76741": {
+   "label": "EC 1.14.* (oxidoreductase acting on paired donors, with incorporation or reduction of molecular oxygen) inhibitor",
+   "definition": "An oxidoreductase inhibitor which interferes with the action of an oxidoreductase acting on hydrogen as donors (EC 1.14.*.*).",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_76725"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_76725": {
+   "label": "EC 1.* (oxidoreductase) inhibitor",
+   "definition": "An enzyme inhibitor which interferes with the action of an oxidoreductase (EC 1.*.*.*).",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_23924"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_23924": {
+   "label": "enzyme inhibitor",
+   "definition": "A compound or agent that combines with an enzyme in such a manner as to prevent the normal substrate-enzyme combination and the catalytic reaction.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_35222",
+    "http://purl.obolibrary.org/obo/CHEBI_52206"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_35222": {
+   "label": "inhibitor",
+   "definition": "A substance that diminishes the rate of a chemical reaction.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_24432"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_52206": {
+   "label": "biochemical role",
+   "definition": "A biological role played by the molecular entity or part thereof within a biochemical context.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_24432"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_50630": {
+   "label": "cyclooxygenase 1 inhibitor",
+   "definition": "A cyclooxygenase inhibitor that interferes with the action of cyclooxygenase 1.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_35544"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_64946": {
+   "label": "anti-HIV agent",
+   "definition": "An antiviral agent that destroys or inhibits the replication of the human immunodeficiency virus.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_22587"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_73336": {
+   "label": "vulnerary",
+   "definition": "A drug used in treating and healing of wounds.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_23888"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_78298": {
+   "label": "environmental contaminant",
+   "definition": "Any minor or unwanted substance introduced into the environment that can have undesired effects.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_51086"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_88188": {
+   "label": "drug allergen",
+   "definition": "Any drug which causes the onset of an allergic reaction.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_23888",
+    "http://purl.obolibrary.org/obo/CHEBI_50904"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_50904": {
+   "label": "allergen",
+   "definition": "A chemical compound, or part thereof, which causes the onset of an allergic reaction by interacting with any of the molecular pathways involved in an allergy.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_52209"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_52209": {
+   "label": "aetiopathogenetic role",
+   "definition": "A role played by the molecular entity or part thereof which causes the development of a pathological process.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_24432"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_7476": {
+   "label": "naproxen",
+   "definition": "A methoxynaphthalene that is 2-methoxynaphthalene substituted by a carboxy ethyl group at position 6. Naproxen is a non-steroidal anti-inflammatory drug commonly used for the reduction of pain, fever, inflammation  and stiffness caused by conditions such as osteoarthritis, kidney stones, rheumatoid arthritis, psoriatic arthritis, gout, ankylosing spondylitis, menstrual cramps, tendinitis, bursitis, and for the treatment of primary dysmenorrhea. It works by inhibiting both the COX-1 and COX-2 enzymes.",
+   "ontology": "chebi",
+   "parents": [],
+   "roles": [
+    "http://purl.obolibrary.org/obo/CHEBI_22587",
+    "http://purl.obolibrary.org/obo/CHEBI_35475",
+    "http://purl.obolibrary.org/obo/CHEBI_35480",
+    "http://purl.obolibrary.org/obo/CHEBI_35481",
+    "http://purl.obolibrary.org/obo/CHEBI_35493",
+    "http://purl.obolibrary.org/obo/CHEBI_35610",
+    "http://purl.obolibrary.org/obo/CHEBI_35703",
+    "http://purl.obolibrary.org/obo/CHEBI_35705",
+    "http://purl.obolibrary.org/obo/CHEBI_35842",
+    "http://purl.obolibrary.org/obo/CHEBI_35845",
+    "http://purl.obolibrary.org/obo/CHEBI_49201",
+    "http://purl.obolibrary.org/obo/CHEBI_50629",
+    "http://purl.obolibrary.org/obo/CHEBI_50630",
+    "http://purl.obolibrary.org/obo/CHEBI_67079",
+    "http://purl.obolibrary.org/obo/CHEBI_73336",
+    "http://purl.obolibrary.org/obo/CHEBI_78298",
+    "http://purl.obolibrary.org/obo/CHEBI_88188"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_35845": {
+   "label": "gout suppressant",
+   "definition": "A drug that increases uric acid excretion by the kidney (uricosuric drug), decreases uric acid production (antihyperuricemic), or alleviates the pain and inflammation of acute attacks of gout.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_35842"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_10033": {
+   "label": "warfarin",
+   "definition": "A racemate comprising equal amounts of (<i>R</i>)- and (<i>S</i>)-warfarin. Extensively used as both an anticoagulant drug and as a pesticide against rats and mice.",
+   "ontology": "chebi",
+   "parents": [],
+   "roles": [
+    "http://purl.obolibrary.org/obo/CHEBI_145947",
+    "http://purl.obolibrary.org/obo/CHEBI_233423",
+    "http://purl.obolibrary.org/obo/CHEBI_33288",
+    "http://purl.obolibrary.org/obo/CHEBI_35469",
+    "http://purl.obolibrary.org/obo/CHEBI_35526",
+    "http://purl.obolibrary.org/obo/CHEBI_35554",
+    "http://purl.obolibrary.org/obo/CHEBI_35610",
+    "http://purl.obolibrary.org/obo/CHEBI_35623",
+    "http://purl.obolibrary.org/obo/CHEBI_35674",
+    "http://purl.obolibrary.org/obo/CHEBI_35705",
+    "http://purl.obolibrary.org/obo/CHEBI_35842",
+    "http://purl.obolibrary.org/obo/CHEBI_38070",
+    "http://purl.obolibrary.org/obo/CHEBI_48407",
+    "http://purl.obolibrary.org/obo/CHEBI_50177",
+    "http://purl.obolibrary.org/obo/CHEBI_50249",
+    "http://purl.obolibrary.org/obo/CHEBI_50390",
+    "http://purl.obolibrary.org/obo/CHEBI_50748",
+    "http://purl.obolibrary.org/obo/CHEBI_50919",
+    "http://purl.obolibrary.org/obo/CHEBI_55347",
+    "http://purl.obolibrary.org/obo/CHEBI_62868",
+    "http://purl.obolibrary.org/obo/CHEBI_67079",
+    "http://purl.obolibrary.org/obo/CHEBI_74518"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_145947": {
+   "label": "antiatherosclerotic agent",
+   "definition": "A cardiovascular drug that prevents atherosclerosis (a disease in which the inside of an artery narrows due to the build up of plaque). Compare with <a href=\"https://www.ebi.ac.uk/chebi/searchId.do?chebiId=CHEBI:50855\" target=\"_blank\">antiatherogenic agent</a>.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_35554"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_233423": {
+   "label": "antifibrotic agent",
+   "definition": "Any agent which acts to reduce fibrosis.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_23888"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_33288": {
+   "label": "rodenticide",
+   "definition": "A substance used to destroy rodent pests.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_25944"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_25944": {
+   "label": "pesticide",
+   "definition": "Strictly, a substance intended to kill pests. In common usage, any substance used for controlling, preventing, or destroying animal, microbiological or plant pests.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_33232"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_38070": {
+   "label": "anti-arrhythmia drug",
+   "definition": "A drug used for the treatment or prevention of cardiac arrhythmias. Anti-arrhythmia drugs may affect the polarisation-repolarisation phase of the action potential, its excitability or refractoriness, or impulse conduction or membrane responsiveness within cardiac fibres.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_35554"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_48407": {
+   "label": "antiparkinson drug",
+   "definition": "A drug used in the treatment of Parkinson's disease.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_66956"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_66956": {
+   "label": "antidyskinesia agent",
+   "definition": "Any compound which can be used to treat or alleviate the symptoms of dyskinesia.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_23888"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_50177": {
+   "label": "dermatologic drug",
+   "definition": "A drug used to treat or prevent skin disorders or for the routine care of skin.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_23888"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_50249": {
+   "label": "anticoagulant",
+   "definition": "An agent that prevents blood clotting.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_50248"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_50248": {
+   "label": "hematologic agent",
+   "definition": "Drug that acts on blood and blood-forming organs and those that affect the hemostatic system.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_23888"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_50390": {
+   "label": "EC 1.6.5.2 [NAD(P)H dehydrogenase (quinone)] inhibitor",
+   "definition": "An EC 1.6.5.* (oxidoreductase acting on NADH or NADPH with a quinone or similar as acceptor) inhibitor that interferes with the action of NAD(P)H dehydrogenase (quinone), EC 1.6.5.2.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_76866"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_76866": {
+   "label": "EC 1.6.5.* (oxidoreductase acting on NADH or NADPH with a quinone or similar as acceptor) inhibitor",
+   "definition": "An EC 1.6.* (oxidoreductase acting on NADH or NADPH) inhibitor that interferes with the action of any such enzyme using a quinone or similar as acceptor (EC 1.6.5.*).",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_76733"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_76733": {
+   "label": "EC 1.6.* (oxidoreductase acting on NADH or NADPH) inhibitor",
+   "definition": "An oxidoreductase inhibitor which interferes with the action of an oxidoreductase acting on  NADH or NADPH (EC 1.6.*.*).",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_76725"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_50748": {
+   "label": "antipsoriatic",
+   "definition": "A drug used to treat psoriasis.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_50177"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_50919": {
+   "label": "antiemetic",
+   "definition": "A drug used to prevent nausea or vomiting. An antiemetic may act by a wide range of mechanisms: it might affect the medullary control centres (the vomiting centre and the chemoreceptive trigger zone) or affect the peripheral receptors.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_23888"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_55347": {
+   "label": "vitamin K antagonist",
+   "definition": "A class of anticoagulants which act by inhibiting the action of vitamin K.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_48706"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_48706": {
+   "label": "antagonist",
+   "definition": "Substance that attaches to and blocks cell receptors that normally bind naturally occurring substances.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_52210"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_62868": {
+   "label": "hepatoprotective agent",
+   "definition": "Any compound that is able to prevent damage to the liver.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_50267"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_74518": {
+   "label": "anti-obesity agent",
+   "definition": "Any substance which is used to reduce or control weight.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_52210"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_15365": {
+   "label": "acetylsalicylic acid",
+   "definition": "A member of the class of benzoic acids that is salicylic acid in which the hydrogen that is attached to the phenolic hydroxy group has been replaced by an acetoxy group. A non-steroidal anti-inflammatory drug with cyclooxygenase inhibitor activity.",
+   "ontology": "chebi",
+   "parents": [],
+   "roles": [
+    "http://purl.obolibrary.org/obo/CHEBI_145947",
+    "http://purl.obolibrary.org/obo/CHEBI_176497",
+    "http://purl.obolibrary.org/obo/CHEBI_22587",
+    "http://purl.obolibrary.org/obo/CHEBI_33231",
+    "http://purl.obolibrary.org/obo/CHEBI_33281",
+    "http://purl.obolibrary.org/obo/CHEBI_33282",
+    "http://purl.obolibrary.org/obo/CHEBI_35469",
+    "http://purl.obolibrary.org/obo/CHEBI_35475",
+    "http://purl.obolibrary.org/obo/CHEBI_35476",
+    "http://purl.obolibrary.org/obo/CHEBI_35480",
+    "http://purl.obolibrary.org/obo/CHEBI_35481",
+    "http://purl.obolibrary.org/obo/CHEBI_35493",
+    "http://purl.obolibrary.org/obo/CHEBI_35526",
+    "http://purl.obolibrary.org/obo/CHEBI_35554",
+    "http://purl.obolibrary.org/obo/CHEBI_35610",
+    "http://purl.obolibrary.org/obo/CHEBI_35674",
+    "http://purl.obolibrary.org/obo/CHEBI_35705",
+    "http://purl.obolibrary.org/obo/CHEBI_38070",
+    "http://purl.obolibrary.org/obo/CHEBI_49023",
+    "http://purl.obolibrary.org/obo/CHEBI_49201",
+    "http://purl.obolibrary.org/obo/CHEBI_50249",
+    "http://purl.obolibrary.org/obo/CHEBI_50427",
+    "http://purl.obolibrary.org/obo/CHEBI_50629",
+    "http://purl.obolibrary.org/obo/CHEBI_50630",
+    "http://purl.obolibrary.org/obo/CHEBI_50905",
+    "http://purl.obolibrary.org/obo/CHEBI_53784",
+    "http://purl.obolibrary.org/obo/CHEBI_64946",
+    "http://purl.obolibrary.org/obo/CHEBI_65023",
+    "http://purl.obolibrary.org/obo/CHEBI_66981",
+    "http://purl.obolibrary.org/obo/CHEBI_67079",
+    "http://purl.obolibrary.org/obo/CHEBI_73182",
+    "http://purl.obolibrary.org/obo/CHEBI_73336",
+    "http://purl.obolibrary.org/obo/CHEBI_75835",
+    "http://purl.obolibrary.org/obo/CHEBI_77425",
+    "http://purl.obolibrary.org/obo/CHEBI_88188"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_49023": {
+   "label": "prostaglandin antagonist",
+   "definition": "A compound that inhibits the action of prostaglandins.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_49020"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_49020": {
+   "label": "hormone antagonist",
+   "definition": "A chemical substance which inhibits the function of the endocrine glands, the biosynthesis of their secreted hormones, or the action of hormones upon their specific sites.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_48706",
+    "http://purl.obolibrary.org/obo/CHEBI_51061"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_51061": {
+   "label": "hormone receptor modulator",
+   "definition": "A drug that modulates the function of the endocrine glands, the biosynthesis of their secreted hormones, or the action of hormones upon their specific sites.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_23888",
+    "http://purl.obolibrary.org/obo/CHEBI_90710"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_90710": {
+   "label": "receptor modulator",
+   "definition": "A drug that acts as an antagonist, agonist, reverse agonist, or in some other fashion when interacting with cellular receptors.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_23888"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_50427": {
+   "label": "platelet aggregation inhibitor",
+   "definition": "A drug or agent which antagonizes or impairs any mechanism leading to blood platelet aggregation, whether during the phases of activation and shape change or following the dense-granule release reaction and stimulation of the prostaglandin-thromboxane system.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_50248"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_50905": {
+   "label": "teratogenic agent",
+   "definition": "A role played by a chemical compound  in biological systems with adverse consequences in embryo developments, leading to birth defects, embryo death or altered development, growth retardation and functional defect.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_52209"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_53784": {
+   "label": "antispasmodic drug",
+   "definition": "A drug that suppresses spasms. These are usually caused by smooth muscle contraction, especially in tubular organs. The effect is to prevent spasms of the stomach, intestine or urinary bladder.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_51371"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_51371": {
+   "label": "muscle relaxant",
+   "definition": "A drug used to produce muscle relaxation (excepting neuromuscular blocking agents). Its primary clinical and therapeutic use is the treatment of muscle spasm and immobility associated with strains, sprains, and injuries of the back and, to a lesser degree, injuries to the neck. Also used for the treatment of a variety of clinical conditions that have in common only the presence of skeletal muscle hyperactivity, for example, the muscle spasms that can occur in multiple sclerosis.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_51372"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_51372": {
+   "label": "neuromuscular agent",
+   "definition": "A drug used for its actions on skeletal muscle.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_23888"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_65023": {
+   "label": "anti-asthmatic agent",
+   "definition": "Any compound that has anti-asthmatic effects.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_33232"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_66981": {
+   "label": "ophthalmology drug",
+   "definition": "Any compound used for the treatment of eye conditions or eye diseases.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_23888"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_73182": {
+   "label": "plant activator",
+   "definition": "Any compound that protects plants by activating their defence mechanisms.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_33286"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_33286": {
+   "label": "agrochemical",
+   "definition": "An agrochemical is a substance that is used in agriculture or horticulture.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_33232"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_75835": {
+   "label": "anti-anaemic agent",
+   "definition": "A compound which increases either the number of red cells or the amount of haemoglobin in the blood.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_33232"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_77425": {
+   "label": "EC 1.1.1.188 (prostaglandin-F synthase) inhibitor",
+   "definition": "An EC 1.1.1.* (oxidoreductase acting on donor CH-OH group, NAD<small><sup>+</small></sup> or NADP<small><sup>+</small></sup> acceptor) inhibitor that interferes with the action of prostaglandin-F synthase (EC 1.1.1.188).",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_76835"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_76835": {
+   "label": "EC 1.1.1.* (oxidoreductase acting on donor CH-OH group, NAD(+) or NADP(+) acceptor) inhibitor",
+   "definition": "An EC 1.1.* (oxidoreductase acting on donor CH-OH group) inhibitor that uses NAD<small><sup>+</small></sup> or NADP<small><sup>+</small></sup> as acceptor (EC 1.1.1.*).",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_76726"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_76726": {
+   "label": "EC 1.1.* (oxidoreductase acting on donor CH-OH group) inhibitor",
+   "definition": "An oxidoreductase inhibitor which interferes with the action of an oxidoreductase acting on the CH-OH group of donors (EC 1.1.*.*).",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_76725"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_46195": {
+   "label": "paracetamol",
+   "definition": "A member of the class of phenols that is 4-aminophenol in which one of the hydrogens attached to the amino group has been replaced by an acetyl group.",
+   "ontology": "chebi",
+   "parents": [],
+   "roles": [
+    "http://purl.obolibrary.org/obo/CHEBI_173085",
+    "http://purl.obolibrary.org/obo/CHEBI_176497",
+    "http://purl.obolibrary.org/obo/CHEBI_22587",
+    "http://purl.obolibrary.org/obo/CHEBI_231911",
+    "http://purl.obolibrary.org/obo/CHEBI_33282",
+    "http://purl.obolibrary.org/obo/CHEBI_35441",
+    "http://purl.obolibrary.org/obo/CHEBI_35474",
+    "http://purl.obolibrary.org/obo/CHEBI_35475",
+    "http://purl.obolibrary.org/obo/CHEBI_35480",
+    "http://purl.obolibrary.org/obo/CHEBI_35481",
+    "http://purl.obolibrary.org/obo/CHEBI_35493",
+    "http://purl.obolibrary.org/obo/CHEBI_35526",
+    "http://purl.obolibrary.org/obo/CHEBI_35610",
+    "http://purl.obolibrary.org/obo/CHEBI_35674",
+    "http://purl.obolibrary.org/obo/CHEBI_35703",
+    "http://purl.obolibrary.org/obo/CHEBI_35705",
+    "http://purl.obolibrary.org/obo/CHEBI_35842",
+    "http://purl.obolibrary.org/obo/CHEBI_38068",
+    "http://purl.obolibrary.org/obo/CHEBI_38070",
+    "http://purl.obolibrary.org/obo/CHEBI_39456",
+    "http://purl.obolibrary.org/obo/CHEBI_48407",
+    "http://purl.obolibrary.org/obo/CHEBI_50629",
+    "http://purl.obolibrary.org/obo/CHEBI_50630",
+    "http://purl.obolibrary.org/obo/CHEBI_50908",
+    "http://purl.obolibrary.org/obo/CHEBI_50919",
+    "http://purl.obolibrary.org/obo/CHEBI_63726",
+    "http://purl.obolibrary.org/obo/CHEBI_64946",
+    "http://purl.obolibrary.org/obo/CHEBI_64951",
+    "http://purl.obolibrary.org/obo/CHEBI_66981",
+    "http://purl.obolibrary.org/obo/CHEBI_67079",
+    "http://purl.obolibrary.org/obo/CHEBI_73263",
+    "http://purl.obolibrary.org/obo/CHEBI_73336",
+    "http://purl.obolibrary.org/obo/CHEBI_74518",
+    "http://purl.obolibrary.org/obo/CHEBI_78298",
+    "http://purl.obolibrary.org/obo/CHEBI_85234"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_173085": {
+   "label": "ferroptosis inducer",
+   "definition": "Any substance that induces or promotes ferroptosis (a type of programmed cell death dependent on iron and characterized by the accumulation of lipid peroxides) in organisms.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_52206"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_35474": {
+   "label": "anxiolytic drug",
+   "definition": "Anxiolytic drugs are agents that alleviate anxiety, tension, and anxiety disorders, promote sedation, and have a calming effect without affecting clarity of consciousness or neurologic conditions.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_35473"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_39456": {
+   "label": "antiglaucoma drug",
+   "definition": "Any drug which can be used to prevent or alleviate glaucoma, a disease in which the optic nerve is damaged, resulting in progressive, irreversible loss of vision. It is often, though not always, associated with increased pressure of the fluid in the eye.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_66981"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_50908": {
+   "label": "hepatotoxic agent",
+   "definition": "A role played by a chemical compound exhibiting itself through the ability to induce damage to the liver in animals.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_52209"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_63726": {
+   "label": "neuroprotective agent",
+   "definition": "Any compound that can be used for the treatment of neurodegenerative disorders.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_50267"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_64951": {
+   "label": "anti-HBV agent",
+   "definition": "An antiviral agent that destroys or inhibits the replication of the hepatitis B virus.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_22587"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_73263": {
+   "label": "cyclooxygenase 3 inhibitor",
+   "definition": "A cyclooxygenase inhibitor that interferes with the action of cyclooxygenase 3.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_35544"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_85234": {
+   "label": "human blood serum metabolite",
+   "definition": "Any metabolite (endogenous or exogenous) found in human blood serum samples.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_77746"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_77746": {
+   "label": "human metabolite",
+   "definition": "Any mammalian metabolite  produced during a metabolic reaction in humans (<em>Homo sapiens</em>).",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_75768"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_75768": {
+   "label": "mammalian metabolite",
+   "definition": "Any animal metabolite produced during a metabolic reaction in mammals.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_75767"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_75767": {
+   "label": "animal metabolite",
+   "definition": "Any eukaryotic metabolite produced during a metabolic reaction in animals that include diverse creatures from sponges, insects to mammals.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_75763"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_75763": {
+   "label": "eukaryotic metabolite",
+   "definition": "Any  metabolite produced during a metabolic reaction in eukaryotes, the taxon that include members of the fungi, plantae and animalia kingdoms.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_25212"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_25212": {
+   "label": "metabolite",
+   "definition": "Any intermediate or product resulting from metabolism. The term 'metabolite' subsumes the classes commonly known as primary and secondary metabolites.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_52206"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_7772": {
+   "label": "omeprazole",
+   "definition": "A racemate comprising equimolar amounts of (<i>R</i>)- and (<i>S</i>)-omeprazole.",
+   "ontology": "chebi",
+   "parents": [],
+   "roles": [
+    "http://purl.obolibrary.org/obo/CHEBI_22587",
+    "http://purl.obolibrary.org/obo/CHEBI_233423",
+    "http://purl.obolibrary.org/obo/CHEBI_33282",
+    "http://purl.obolibrary.org/obo/CHEBI_35441",
+    "http://purl.obolibrary.org/obo/CHEBI_35480",
+    "http://purl.obolibrary.org/obo/CHEBI_35526",
+    "http://purl.obolibrary.org/obo/CHEBI_35610",
+    "http://purl.obolibrary.org/obo/CHEBI_35620",
+    "http://purl.obolibrary.org/obo/CHEBI_35623",
+    "http://purl.obolibrary.org/obo/CHEBI_35705",
+    "http://purl.obolibrary.org/obo/CHEBI_35842",
+    "http://purl.obolibrary.org/obo/CHEBI_39456",
+    "http://purl.obolibrary.org/obo/CHEBI_49200",
+    "http://purl.obolibrary.org/obo/CHEBI_49201",
+    "http://purl.obolibrary.org/obo/CHEBI_50177",
+    "http://purl.obolibrary.org/obo/CHEBI_50183",
+    "http://purl.obolibrary.org/obo/CHEBI_50748",
+    "http://purl.obolibrary.org/obo/CHEBI_51177",
+    "http://purl.obolibrary.org/obo/CHEBI_64946",
+    "http://purl.obolibrary.org/obo/CHEBI_64951",
+    "http://purl.obolibrary.org/obo/CHEBI_67079",
+    "http://purl.obolibrary.org/obo/CHEBI_73336",
+    "http://purl.obolibrary.org/obo/CHEBI_75835",
+    "http://purl.obolibrary.org/obo/CHEBI_77746"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_35620": {
+   "label": "vasodilator agent",
+   "definition": "A drug used to cause dilation of the blood vessels.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_35554"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_49200": {
+   "label": "EC 3.6.3.10 (H(+)/K(+)-exchanging ATPase) inhibitor",
+   "definition": "An EC 3.6.3.* (acid anhydride hydrolase catalysing transmembrane movement of substances) inhibitor that inhibits H<small><sup>+</small></sup>/K<small><sup>+</small></sup>-exchanging ATPase, EC 3.6.3.10. Such compounds are also known as proton pump inhibitors.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_76895"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_76895": {
+   "label": "EC 3.6.3.* (acid anhydride hydrolase catalysing transmembrane movement of substances) inhibitor",
+   "definition": "An EC 3.6.* (hydrolases acting on acid anhydrides) inhibitor that interferes with the action of any such enzyme that catalyses transmembrane movement of substances (EC 3.6.3.*).",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_73216"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_73216": {
+   "label": "EC 3.6.* (hydrolases acting on acid anhydrides) inhibitor",
+   "definition": "Any hydrolase inhibitor that interferes with the action of a hydrolase which acts on acid anhydrides (EC 3.6.*.*).",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_76759"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_76759": {
+   "label": "EC 3.* (hydrolase) inhibitor",
+   "definition": "Any enzyme inhibitor that interferes with the action of a hydrolase (EC 3.*.*.*).",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_23924"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_50183": {
+   "label": "P450 inhibitor",
+   "definition": "An enzyme inhibitor that interferes with the activity of cytochrome P450 involved in catalysis of organic substances.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_76898"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_76898": {
+   "label": "EC 1.14.14.1 (unspecific monooxygenase) inhibitor",
+   "definition": "An EC 1.14.14.* (oxidoreductase acting on paired donors, incorporating of 1 atom of oxygen, with reduced flavin or flavoprotein as one donor) inhibitor that interferes with the action of an unspecified monooxygenase (EC 1.14.14.1).",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_76838"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_76838": {
+   "label": "EC 1.14.14.* (oxidoreductase acting on paired donors, incorporating of 1 atom of oxygen, with reduced flavin or flavoprotein as one donor) inhibitor",
+   "definition": "An EC 1.14.* (oxidoreductase acting on paired donors, with incorporation or reduction of molecular oxygen) inhibitor that interferes with the action of any such enzyme incorporating one atom of oxygen and using reduced flavin or flavoprotein as donor (EC 1.14.14.*).",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_76741"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_51177": {
+   "label": "antitussive",
+   "definition": "An agent that suppresses cough. Antitussives have a central or a peripheral action on the cough reflex, or a combination of both. Compare with  <em>expectorants</em>, which are considered to increase the volume of secretions in the respiratory tract, so facilitating their removal by ciliary action and coughing, and <em>mucolytics</em>, which decrease the viscosity of mucus, facilitating its removal by ciliary action and expectoration.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_23888"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_2676": {
+   "label": "amoxicillin",
+   "definition": "A penicillin in which the substituent at position 6 of the penam ring is a 2-amino-2-(4-hydroxyphenyl)acetamido group.",
+   "ontology": "chebi",
+   "parents": [],
+   "roles": [
+    "http://purl.obolibrary.org/obo/CHEBI_22587",
+    "http://purl.obolibrary.org/obo/CHEBI_33231",
+    "http://purl.obolibrary.org/obo/CHEBI_33281",
+    "http://purl.obolibrary.org/obo/CHEBI_33282",
+    "http://purl.obolibrary.org/obo/CHEBI_35441",
+    "http://purl.obolibrary.org/obo/CHEBI_35480",
+    "http://purl.obolibrary.org/obo/CHEBI_35610",
+    "http://purl.obolibrary.org/obo/CHEBI_36047",
+    "http://purl.obolibrary.org/obo/CHEBI_38068",
+    "http://purl.obolibrary.org/obo/CHEBI_49201",
+    "http://purl.obolibrary.org/obo/CHEBI_65023",
+    "http://purl.obolibrary.org/obo/CHEBI_67079",
+    "http://purl.obolibrary.org/obo/CHEBI_74518"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_6801": {
+   "label": "metformin",
+   "definition": "A member of the class of guanidines that is biguanide the carrying two methyl substituents at position 1.",
+   "ontology": "chebi",
+   "parents": [],
+   "roles": [
+    "http://purl.obolibrary.org/obo/CHEBI_145947",
+    "http://purl.obolibrary.org/obo/CHEBI_149553",
+    "http://purl.obolibrary.org/obo/CHEBI_176497",
+    "http://purl.obolibrary.org/obo/CHEBI_22587",
+    "http://purl.obolibrary.org/obo/CHEBI_33231",
+    "http://purl.obolibrary.org/obo/CHEBI_33282",
+    "http://purl.obolibrary.org/obo/CHEBI_35469",
+    "http://purl.obolibrary.org/obo/CHEBI_35474",
+    "http://purl.obolibrary.org/obo/CHEBI_35476",
+    "http://purl.obolibrary.org/obo/CHEBI_35480",
+    "http://purl.obolibrary.org/obo/CHEBI_35526",
+    "http://purl.obolibrary.org/obo/CHEBI_35554",
+    "http://purl.obolibrary.org/obo/CHEBI_35610",
+    "http://purl.obolibrary.org/obo/CHEBI_35623",
+    "http://purl.obolibrary.org/obo/CHEBI_35674",
+    "http://purl.obolibrary.org/obo/CHEBI_35703",
+    "http://purl.obolibrary.org/obo/CHEBI_35705",
+    "http://purl.obolibrary.org/obo/CHEBI_35816",
+    "http://purl.obolibrary.org/obo/CHEBI_35842",
+    "http://purl.obolibrary.org/obo/CHEBI_38068",
+    "http://purl.obolibrary.org/obo/CHEBI_38070",
+    "http://purl.obolibrary.org/obo/CHEBI_39456",
+    "http://purl.obolibrary.org/obo/CHEBI_48407",
+    "http://purl.obolibrary.org/obo/CHEBI_50748",
+    "http://purl.obolibrary.org/obo/CHEBI_50864",
+    "http://purl.obolibrary.org/obo/CHEBI_64946",
+    "http://purl.obolibrary.org/obo/CHEBI_67079",
+    "http://purl.obolibrary.org/obo/CHEBI_74518",
+    "http://purl.obolibrary.org/obo/CHEBI_75835",
+    "http://purl.obolibrary.org/obo/CHEBI_78298"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_149553": {
+   "label": "anticoronaviral agent",
+   "definition": "Any antiviral agent which inhibits the activity of coronaviruses.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_22587"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_35816": {
+   "label": "leprostatic drug",
+   "definition": "A substance that suppresses <em>Mycobacterium leprae</em>, ameliorates the clinical manifestations of leprosy, and/or reduces the incidence and severity of leprous reactions.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_64912"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_50864": {
+   "label": "insulin-sensitizing drug",
+   "definition": "An agent which overcomes insulin resistance by activation of the peroxisome proliferator activated receptor gamma (PPAR-gamma).",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_35526",
+    "http://purl.obolibrary.org/obo/CHEBI_48705",
+    "http://purl.obolibrary.org/obo/CHEBI_70781"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_48705": {
+   "label": "agonist",
+   "definition": "Substance which binds to cell receptors normally responding to naturally occurring substances and which produces a response of its own.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_52210"
+   ]
+  },
+  "http://purl.obolibrary.org/obo/CHEBI_70781": {
+   "label": "PPAR modulator",
+   "definition": "Any compound which acts on the peroxisome proliferator-activated receptor.",
+   "ontology": "chebi",
+   "parents": [
+    "http://purl.obolibrary.org/obo/CHEBI_52210"
+   ]
+  }
+ }
+}
