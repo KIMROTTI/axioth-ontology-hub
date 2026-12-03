@@ -794,7 +794,6 @@
   "meta.tools": "공개 온톨로지가 관리되는 소스 저장소 {count}곳. 저장소마다 배포하는 온톨로지와 연결해 보여 줍니다.",
   "nav.allOntologies": "온톨로지 전체",
   "nav.allOntologies.note": "이름·접두어·분야로 찾기",
-  "nav.blog": "블로그",
   "nav.examples": "활용 사례",
   "nav.lab": "실험실",
   "nav.label": "주 메뉴",

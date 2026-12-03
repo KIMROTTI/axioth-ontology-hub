@@ -851,7 +851,6 @@
   "meta.tools": "{count} source repositories where public ontologies are maintained, each linked to the ontologies it publishes.",
   "nav.allOntologies": "All ontologies",
   "nav.allOntologies.note": "Search by name, prefix or field",
-  "nav.blog": "Blog",
   "nav.examples": "Examples",
   "nav.lab": "Lab",
   "nav.label": "Main",

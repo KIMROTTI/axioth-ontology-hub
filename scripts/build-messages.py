@@ -960,7 +960,6 @@ M.update({
  "cq.err_purpose_too_short": ["Describe the purpose in at least a sentence.", "请至少用一句话说明目的。", "目的を一文以上で書いてください。", "목적을 한 문장 이상으로 적어 주세요."],
 })
 M.update({
- "nav.blog": ["Blog", "博客", "ブログ", "블로그"],
  "blog.title": ["Blog", "博客", "ブログ", "블로그"],
  "blog.lede": ["Notes on building and running ontologies and knowledge graphs in practice: integration, data pipelines, reasoning and design decisions.", "关于在实践中构建和运行本体与知识图谱的笔记：集成、数据管道、推理和设计决策。", "オントロジーとナレッジグラフを実際に作り、運用するためのノート。連携、データパイプライン、推論、設計の判断について書きます。", "온톨로지와 지식 그래프를 실제로 만들고 운영하는 이야기. 연동, 데이터 파이프라인, 추론, 설계 판단을 다룹니다."],
  "blog.minutes": ["{count} min read", "约 {count} 分钟", "約{count}分", "{count}분 분량"],

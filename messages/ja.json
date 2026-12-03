@@ -794,7 +794,6 @@
   "meta.tools": "公開オントロジーが管理されているソースリポジトリ {count} 件。それぞれが公開するオントロジーにリンクしています。",
   "nav.allOntologies": "すべてのオントロジー",
   "nav.allOntologies.note": "名称・接頭辞・分野で探す",
-  "nav.blog": "ブログ",
   "nav.examples": "活用事例",
   "nav.lab": "ラボ",
   "nav.label": "メインナビゲーション",
