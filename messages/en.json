@@ -420,6 +420,10 @@
     "other": "{count} publications"
   },
   "has.repository": "Repository",
+  "history.counts": "{added} terms added, {removed} removed",
+  "history.none": "No change recorded yet. Each collection compares the full list of terms with the previous one when the definition file changed; removed terms are what can break ontologies built on this one.",
+  "history.show": "Show terms",
+  "history.title": "Changes between collections",
   "home.badge": "{count} ontologies collected from public registries",
   "home.domains": "Browse by field",
   "home.frame": "Live map: every dot is one ontology",

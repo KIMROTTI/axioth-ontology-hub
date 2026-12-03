@@ -261,8 +261,50 @@ async function pubmedWorks(pmids, log) {
 const normNs = (u) => String(u).toLowerCase().replace(/^https?:\/\/(www\.)?/, '').replace(/[#/]+$/, '');
 const normName = (n) => String(n).toLowerCase().replace(/\b(the|ontology|vocabulary|of|for|and)\b/g, '').replace(/[^a-z0-9]+/g, '');
 
+// ---------- 변경 이력 ----------
+// 온톨로지마다 정의된 용어 IRI 전체(all)를 지난 수집과 견준다. 두 번 모두 전체 목록이 있을 때만 적는다.
+async function snapshotTerms() {
+  const out = { date: null, versions: new Map(), all: new Map() };
+  try {
+    const prev = JSON.parse(await readFile(path.join(DATA, 'catalog.json'), 'utf8'));
+    out.date = prev.generatedAt;
+    for (const r of prev.resources) out.versions.set(r.slug, { sha: r.check?.sha256 || null, version: r.version?.info || r.version?.iri || null });
+  } catch { return out; }
+  const { readdir } = await import('node:fs/promises');
+  let files = [];
+  try { files = await readdir(path.join(DATA, 'terms')); } catch { return out; }
+  for (const f of files) {
+    try { const t = JSON.parse(await readFile(path.join(DATA, 'terms', f), 'utf8')); if (Array.isArray(t.all)) out.all.set(t.slug, t.all); } catch { /* 읽을 수 없는 파일은 건너뛴다 */ }
+  }
+  return out;
+}
+async function recordHistory(previous, catalog) {
+  const file = path.join(DATA, 'history.json');
+  let history = {};
+  try { history = JSON.parse(await readFile(file, 'utf8')); } catch { /* 처음 수집 */ }
+  let changed = 0, compared = 0;
+  for (const r of catalog.resources) {
+    const before = previous.all.get(r.slug);
+    if (!before || !r.check?.sha256 || previous.versions.get(r.slug)?.sha === r.check.sha256) continue;
+    let now;
+    try { now = JSON.parse(await readFile(path.join(DATA, 'terms', `${r.slug}.json`), 'utf8')).all; } catch { continue; }
+    if (!Array.isArray(now)) continue;
+    compared++;
+    const a = new Set(before), b = new Set(now);
+    const added = now.filter((x) => !a.has(x)), removed = before.filter((x) => !b.has(x));
+    if (!added.length && !removed.length) continue;
+    changed++;
+    const entry = { from: previous.date, to: catalog.generatedAt, versionBefore: previous.versions.get(r.slug)?.version || null, versionAfter: r.version?.info || r.version?.iri || null, added: added.length, removed: removed.length, addedSample: added.slice(0, 20), removedSample: removed.slice(0, 20) };
+    history[r.slug] = [entry, ...(history[r.slug] || [])].slice(0, 10);
+  }
+  await writeFile(file, JSON.stringify(history));
+  return { compared, changed };
+}
+
 async function main() {
   const seed = JSON.parse(await readFile(path.join(ROOT, 'content/seeds/curated.json'), 'utf8'));
+  // 지난 수집의 용어 목록을 지우기 전에 남겨 둔다. 수집이 끝나면 새 목록과 견주어 변경 이력(data/history.json)에 적는다.
+  const previous = await snapshotTerms();
   await rm(path.join(DATA, 'terms'), { recursive: true, force: true });
   await mkdir(path.join(DATA, 'terms'), { recursive: true });
 
@@ -976,6 +1018,7 @@ async function main() {
     resources, publications: [...publications.values()], relations, collections: seed.collections, repos,
   };
   await writeFile(path.join(DATA, 'catalog.json'), JSON.stringify(catalog));
+  try { log.push(`history: ${JSON.stringify(await recordHistory(previous, catalog))}`); } catch (e) { log.push(`history failed: ${e.message}`); }
   await writeFile(path.join(DATA, 'similar.json'), JSON.stringify(similar));
   await writeFile(path.join(DATA, 'similarity-index.json'), JSON.stringify(index.serialize()));
   // 지도용 좌표와 선을 미리 계산해 정적 파일로 남긴다.

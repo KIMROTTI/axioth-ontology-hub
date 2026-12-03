@@ -137,7 +137,7 @@ npm run data:push   # pack data/ and upload it to the Blob store
 npm run data:pull   # download and unpack it (this is what the Vercel build runs)
 ```
 
-On Vercel the build authenticates through the Blob store connected to the project. Locally, put `BLOB_READ_WRITE_TOKEN` in `.env.local`. The site shows whatever was last pushed, so a new collection reaches the site only after `data:push` and a redeploy.
+On Vercel the build authenticates through the Blob store connected to the project. Locally, put `BLOB_READ_WRITE_TOKEN` in `.env.local`. The site shows whatever was last pushed, so a new collection reaches the site only after `data:push` and a redeploy. Each collection also compares every ontology's full term list with the previous run when its definition file changed, and keeps the added and removed terms in `data/history.json` (shown on the ontology page as changes between collections); keep `data/` from the previous run, or `data:pull` it first, for this to work.
 
 ## Data sources
 

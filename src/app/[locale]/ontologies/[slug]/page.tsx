@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { CompareToggle } from '@/components/Compare';
 import EgoGraph, { type EgoItem } from '@/components/EgoGraph';
 import TermGraph from '@/components/TermGraph';
-import { getCatalog, getSimilar, getTerms, isFlagged, ONTO_RELATIONS, PUB_RELATIONS, repoName, termLabel, upkeep } from '@/lib/catalog';
+import { getCatalog, getSimilar, getTerms, isFlagged, ONTO_RELATIONS, PUB_RELATIONS, repoName, termLabel, upkeep, getHistory } from '@/lib/catalog';
 import { formatDate, getT, isLocale } from '@/lib/i18n';
 import { abs, breadcrumb, JsonLd, pageMeta } from '@/lib/site';
 import { analyzeTerms, ClassTree } from '@/lib/termviews';
@@ -69,6 +69,7 @@ export default async function OntologyDetail({ params }: Props) {
   const up = upkeep(r, cat);
   const lin = await lineage(slug);
   const signals = readiness(r, terms);
+  const history = (await getHistory())[slug] || [];
   const LinTree = ({ nodes }: { nodes: LineageNode[] }) => (
     <ul className="lineage">
       {nodes.map((n) => (
@@ -334,6 +335,23 @@ export default async function OntologyDetail({ params }: Props) {
             </tbody>
           </table>
         </div>
+        <h3 style={{ marginTop: 24 }}>{t('history.title')}</h3>
+        {history.length ? (
+          <ul className="history">
+            {history.map((h) => (
+              <li key={h.to}>
+                <strong>{formatDate(h.from, locale)} → {formatDate(h.to, locale)}</strong>{' '}
+                <span className="small muted">{[h.versionBefore !== h.versionAfter && h.versionAfter ? `${h.versionBefore ?? '?'} → ${h.versionAfter}` : null, t('history.counts', { added: h.added, removed: h.removed })].filter(Boolean).join(' · ')}</span>
+                {(h.addedSample.length > 0 || h.removedSample.length > 0) && (
+                  <details><summary className="small">{t('history.show')}</summary>
+                    {h.addedSample.length > 0 && <p className="mono small" lang="en">+ {h.addedSample.map((i) => i.replace(/^.*[#/]/, '')).join(', ')}{h.added > h.addedSample.length ? ', …' : ''}</p>}
+                    {h.removedSample.length > 0 && <p className="mono small" lang="en">− {h.removedSample.map((i) => i.replace(/^.*[#/]/, '')).join(', ')}{h.removed > h.removedSample.length ? ', …' : ''}</p>}
+                  </details>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : <p className="small muted">{t('history.none')}</p>}
         <h3 style={{ marginTop: 24 }}>{t('files.checkRecord')}</h3>
         <ol className="pipe">{steps.map((s) => <li key={s.k} className={s.state}>{t(`pipe.${s.k}`)}<span>{t(`pipe.${s.state}`)}</span></li>)}</ol>
         <p className="small muted" style={{ marginTop: 10 }}>{t('files.checkNote')}</p>
