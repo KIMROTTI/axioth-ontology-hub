@@ -2,8 +2,8 @@
 
 | 항목 | 내용 |
 | --- | --- |
-| 작성일 | 2026-11-30 (2026-12-02 수정) |
-| 기준 | 수집 결과 수치는 2026-12-02 수집 실행, 접속 확인은 2026-11-30 결과 |
+| 작성일 | 2026-11-30 (2026-12-03 수정) |
+| 기준 | 수집 결과 수치는 2026-12-03 수집 실행, 접속 확인은 2026-11-30 결과 |
 | 관련 코드 | `scripts/ingest/run.mjs` (수집), `scripts/ingest/extract.mjs` (RDF 추출), `scripts/ingest/domains.mjs` (분야 규칙) |
 | 관련 시드 | `content/seeds/curated.json`, `content/seeds/domain-overrides.json` |
 
@@ -37,15 +37,15 @@
 
 | 수집원 | 카탈로그 항목 | 정의 파일 파싱 성공 |
 | --- | --- | --- |
-| LOV | 862 | 830 |
-| Bioregistry | 714 | 571 |
+| LOV | 862 | 829 |
+| Bioregistry | 714 | 573 |
 | AberOWL | 644 | 409 |
 | OBO Foundry | 269 | 142 |
 | TIB Terminology Service | 90 | 62 |
 | 시드 (직접 고른 것) | 50 | 48 |
-| 합계 | 2,629 | 2,062 |
+| 합계 | 2,629 | 2,063 |
 
-전체 상태는 파싱 성공 2,062, 실패 200, 미확인 121, 크기 초과로 차단 109, 지원하지 않는 형식 137이다. 파싱하지 못한 것 중 383개는 레지스트리가 알려 준 클래스 수를 "보고값"으로 보여 준다. 그 밖에 문헌 506건(연결된 항목 299개), 온톨로지 사이의 근거 있는 관계 17,861건, 라이선스 표기가 있는 항목 1,478개, 저장소가 연결된 항목 949개(저장소 550곳), 둘 이상의 수집원에 등재된 항목 633개다.
+전체 상태는 파싱 성공 2,063, 실패 199, 미확인 121, 크기 초과로 차단 109, 지원하지 않는 형식 137이다. 파싱하지 못한 것 중 382개는 레지스트리가 알려 준 클래스 수를 "보고값"으로 보여 준다. 그 밖에 문헌 506건(연결된 항목 299개), 온톨로지 사이의 근거 있는 관계 18,408건, 라이선스 표기가 있는 항목 1,477개, 저장소가 연결된 항목 949개(저장소 550곳), 둘 이상의 수집원에 등재된 항목 633개다.
 
 ## 2. API 키가 필요 없는 수집원
 
@@ -54,8 +54,8 @@
 | 수집원 | 접속 주소 | 수집 결과 | 건너뛰는 옵션 |
 | --- | --- | --- | --- |
 | OBO Foundry 레지스트리 | `https://obofoundry.org/registry/ontologies.jsonld` | 269개 등록. 활성 온톨로지의 OWL 파일을 받아 142개 파싱 | `--skip-obo-files` |
-| LOV 덤프 | `https://lov.linkeddata.es/lov.n3.gz` | 916개 중 862개 추가, 54개는 기존 항목과 합침. 보관 파일 830개 파싱 | `--skip-lov`, `--skip-lov-files` |
-| Bioregistry | `https://raw.githubusercontent.com/biopragmatics/bioregistry/main/exports/registry/registry.json` | 714개 추가, 413개 보강, 논문 302건 추가. 정의 파일 571개 파싱 | `--skip-bioregistry`, `--skip-bioregistry-files` |
+| LOV 덤프 | `https://lov.linkeddata.es/lov.n3.gz` | 916개 중 862개 추가, 54개는 기존 항목과 합침. 보관 파일 829개 파싱 | `--skip-lov`, `--skip-lov-files` |
+| Bioregistry | `https://raw.githubusercontent.com/biopragmatics/bioregistry/main/exports/registry/registry.json` | 714개 추가, 413개 보강, 논문 302건 추가. 정의 파일 573개 파싱 | `--skip-bioregistry`, `--skip-bioregistry-files` |
 | TIB Terminology Service | `https://api.terminology.tib.eu/api/ontologies?size=500` | 289개 중 90개 추가, 199개는 기존 항목과 합침. 정의 파일 62개 파싱 | `--skip-tib`, `--skip-tib-files` |
 | AberOWL | `https://aber-owl.net/api/ontology/?format=json` | 971개 중 646개 추가, 325개는 기존 항목과 합침. 미러 파일 411개 파싱 | `--skip-aberowl`, `--skip-aberowl-files` |
 | Crossref | `https://api.crossref.org/works/{DOI}`, 묶음은 `https://api.crossref.org/works?filter=doi:…` | 시드·레지스트리·정의 파일에서 얻은 DOI를 조회. 정의 파일에서 얻은 DOI는 확인되지 않으면 등록하지 않음 | 없음 |
