@@ -15,6 +15,7 @@ const nextConfig = {
   // 따로 있던 글 화면을 블로그로 옮겼다. 옛 주소는 영구 이동(308)으로 넘겨 링크와 검색 색인을 잇는다.
   async redirects() {
     return [
+      { source: '/:locale(en|ko|ja|zh-Hans)/why', destination: '/:locale/blog/why-ontology', permanent: true },
       { source: '/:locale(en|ko|ja|zh-Hans)/patterns', destination: '/:locale/blog/ontology-design-patterns', permanent: true },
       { source: '/:locale(en|ko|ja|zh-Hans)/persistent-iris', destination: '/:locale/blog/persistent-iris', permanent: true },
     ];

@@ -102,7 +102,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
           <Link className="pill" href={`/${locale}/ontologies`}><span className="dot" style={{ background: 'var(--ok)', margin: 0 }} /><b>{t('home.badge', { count: cat.resources.length })}</b></Link>
           <h1>{t('home.title')}</h1>
           <p className="lede">{t('site.description')}</p>
-          <p className="small" style={{ marginTop: 10 }}><Link href={`/${locale}/why`}>{PAGE_NAV[locale].why} →</Link></p>
+          <p className="small" style={{ marginTop: 10 }}><Link href={`/${locale}/blog/why-ontology`}>{PAGE_NAV[locale].why} →</Link></p>
           <form className="search" action={`/${locale}/ontologies`} role="search">
             <label className="sr" htmlFor="q">{t('search.label')}</label>
             <input id="q" type="search" name="q" placeholder={t('search.placeholder')} />

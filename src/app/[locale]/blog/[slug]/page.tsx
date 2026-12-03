@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { POSTS, postBySlug, postCover, postLang, postLocales, postMinutes, postPage } from '../../../../../content/blog';
+import { POSTS, postBySlug, postCover, postLang, postLocales, postMinutes, postPage, postDate } from '../../../../../content/blog';
 import { blockRenderer } from '@/components/TextPage';
-import { formatDate, isLocale } from '@/lib/i18n';
+import { isLocale } from '@/lib/i18n';
 import { LOCALES } from '@/lib/locales';
 import { abs, breadcrumb, JsonLd, pageMeta, PUBLISHER, SITE_NAME } from '@/lib/site';
 import { pageContext } from '@/lib/view';
@@ -57,8 +57,8 @@ export default async function BlogPost({ params }: Props) {
         <h1 lang={l}>{page.title}</h1>
         <p lang={l}>{page.lede}</p>
         <p className="small muted">
-          <time dateTime={post.published}>{t('blog.published', { date: formatDate(post.published, locale) })}</time>
-          {post.updated !== post.published && <> · <time dateTime={post.updated}>{t('blog.updated', { date: formatDate(post.updated, locale) })}</time></>}
+          <time dateTime={post.published}>{t('blog.published', { date: postDate(post.published, locale) })}</time>
+          {post.updated !== post.published && <> · <time dateTime={post.updated}>{t('blog.updated', { date: postDate(post.updated, locale) })}</time></>}
           {' · '}{t('blog.minutes', { count: postMinutes(post, locale) })} · axioth
         </p>
       </div>

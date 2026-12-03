@@ -1,6 +1,6 @@
 import { POSTS } from '../../../content/blog';
 import { LESSONS } from '../../../content/learn';
-import { PAGES } from '../../../content/pages';
+import { WHY_PAGES } from '../../../content/pages';
 import { GLOSSARY } from '../../../content/glossary';
 import { getCatalog } from '@/lib/catalog';
 import { CONTACT_EMAIL, REPO_URL, SITE_NAME, SITE_URL } from '@/lib/site';
@@ -23,7 +23,7 @@ How to read the data:
 - Names, definitions and descriptions belong to their publishers. Site-written summaries and lessons are marked as such.
 
 ## Main pages
-- [Why ontology](${u('/why')}): when an ontology is worth it compared with relational joins, vector search and larger models, and when it is not
+- [Why ontology](${u('/blog/why-ontology')}): when an ontology is worth it compared with relational joins, vector search and larger models, and when it is not
 - [About](${u('/about')}): what this site does, where its data comes from, and what it does not do
 - [Ontology catalogue](${u('/ontologies')}): search by name, prefix, IRI or a description in English
 - [Map of ontologies](${u('/map')}): every ontology grouped by field, with keywords per field
@@ -51,8 +51,8 @@ Read-only, no key, CORS open, 60 requests per minute per address. Check IRIs her
 - MCP server (Streamable HTTP, stateless): ${SITE_URL}/api/mcp with tools search_ontologies, get_ontology, search_terms, check_iris
 
 ## Why ontology, in short
-Full page with figures and sources: ${u('/why')}
-${PAGES.why.en.blocks.flatMap((b) => ('qa' in b ? b.qa.items : [])).map((x) => `- Q: ${x.q}\n  A: ${x.a}`).join('\n')}
+Full post with figures and sources: ${u('/blog/why-ontology')}
+${WHY_PAGES.en.blocks.flatMap((b) => ('qa' in b ? b.qa.items : [])).map((x) => `- Q: ${x.q}\n  A: ${x.a}`).join('\n')}
 
 ## Blog
 ${POSTS.map((p) => `- [${p.en.title}](${u(`/blog/${p.slug}`)}) (${p.updated}): ${p.en.description}\n${p.en.blocks.flatMap((b) => ('qa' in b ? b.qa.items : [])).map((x) => `  - Q: ${x.q}\n    A: ${x.a}`).join('\n')}`).join('\n')}

@@ -44,11 +44,11 @@ const REFS = [
 
 const WHY_KO: Page = {
   title: '왜 온톨로지인가',
-  lede: '"RDB로 조인하면 되지 않나?" "벡터 DB나 더 좋은 모델이면 되지 않나?" 둘 다 맞을 때가 많습니다. 이 페이지는 언제 맞고 언제 모자라는지 나눠서 설명합니다.',
+  lede: '"RDB로 조인하면 되지 않나?" "벡터 DB나 더 좋은 모델이면 되지 않나?" 둘 다 맞을 때가 많습니다. 이 글은 언제 맞고 언제 모자라는지 나눠서 설명합니다.',
   seoTitle: '왜 온톨로지인가: RDB 조인, 벡터 DB, LLM과 무엇이 다른가',
   description: 'RDB 조인이나 벡터 검색, 더 큰 LLM이면 충분하지 않을까? 온톨로지가 필요한 경우와 필요 없는 경우를 그림과 벤치마크(GPT-4 정답률 16.7% → 54.2%)로 설명합니다.',
   published: '2026-12-01',
-  updated: '2026-12-01',
+  updated: '2026-12-03',
   keywords: ['온톨로지', '지식 그래프', 'RDB', '벡터 DB', 'RAG', 'GraphRAG', 'LLM 정확도', '시맨틱 레이어'],
   blocks: [
     { key: '한 줄로: 온톨로지는 데이터의 뜻을 데이터 옆에 기계가 읽을 수 있게 적어 두는 방법입니다. 데이터를 만든 사람과 쓰는 사람이 다를 때, 그리고 답이 맞는지 확인해야 할 때 값을 합니다.' },
@@ -118,11 +118,11 @@ const WHY_KO: Page = {
 
 const WHY_EN: Page = {
   title: 'Why ontology',
-  lede: '"Why not just join tables in a relational database?" "Why not a vector database, or a better model?" Both are often right. This page sets out when they are, and when they fall short.',
+  lede: '"Why not just join tables in a relational database?" "Why not a vector database, or a better model?" Both are often right. This post sets out when they are, and when they fall short.',
   seoTitle: 'Why ontology? Joins vs vector databases vs LLMs',
   description: 'Why not just join tables, use a vector database or a bigger LLM? When an ontology is worth it and when it is not, with figures and a benchmark (GPT-4 accuracy 16.7% → 54.2%).',
   published: '2026-12-01',
-  updated: '2026-12-01',
+  updated: '2026-12-03',
   keywords: ['ontology', 'knowledge graph', 'relational database', 'vector database', 'RAG', 'GraphRAG', 'LLM accuracy', 'semantic layer'],
   blocks: [
     { key: 'In one line: an ontology writes down what the data means, next to the data, in a form machines can read. It pays off when the people who use the data are not the people who made it, and when answers have to be checked.' },
@@ -192,11 +192,11 @@ const WHY_EN: Page = {
 
 const WHY_JA: Page = {
   title: 'なぜオントロジーか',
-  lede: '「RDB で JOIN すればいいのでは？」「ベクトル DB や、もっと良いモデルを使えばいいのでは？」どちらも正しいことが多いです。このページでは、どんなときに正しく、どんなときに足りないのかを分けて説明します。',
+  lede: '「RDB で JOIN すればいいのでは？」「ベクトル DB や、もっと良いモデルを使えばいいのでは？」どちらも正しいことが多いです。この記事では、どんなときに正しく、どんなときに足りないのかを分けて説明します。',
   seoTitle: 'なぜオントロジーか：RDB の JOIN、ベクトル DB、LLM と何が違うのか',
   description: 'RDB の JOIN やベクトル検索、より大きな LLM で十分では？オントロジーが必要な場合と不要な場合を、図とベンチマーク（GPT-4 の正答率 16.7% → 54.2%）で説明します。',
   published: '2026-12-01',
-  updated: '2026-12-01',
+  updated: '2026-12-03',
   keywords: ['オントロジー', 'ナレッジグラフ', 'RDB', 'ベクトル DB', 'RAG', 'GraphRAG', 'LLM の精度'],
   blocks: [
     { key: 'ひとことで言えば、オントロジーはデータの意味を、データのそばに、機械が読める形で書いておく方法です。データを作った人と使う人が違うとき、そして答えが正しいか確かめる必要があるときに効きます。' },
@@ -266,11 +266,11 @@ const WHY_JA: Page = {
 
 const WHY_ZH: Page = {
   title: '为什么用本体',
-  lede: '“用关系数据库做连接（JOIN）不就行了？”“用向量数据库或更好的模型不就行了？”这两种说法往往都对。本页分开说明它们什么时候对、什么时候不够。',
+  lede: '“用关系数据库做连接（JOIN）不就行了？”“用向量数据库或更好的模型不就行了？”这两种说法往往都对。本文分开说明它们什么时候对、什么时候不够。',
   seoTitle: '为什么用本体：与关系数据库连接、向量数据库和 LLM 有何不同',
   description: '用关系数据库连接、向量检索或更大的 LLM 还不够吗？用图示和基准测试（GPT-4 正确率 16.7% → 54.2%）说明什么时候需要本体、什么时候不需要。',
   published: '2026-12-01',
-  updated: '2026-12-01',
+  updated: '2026-12-03',
   keywords: ['本体', '知识图谱', '关系数据库', '向量数据库', 'RAG', 'GraphRAG', 'LLM 准确率'],
   blocks: [
     { key: '一句话：本体是把数据的含义，以机器可读的形式写在数据旁边的方法。当使用数据的人不是制作数据的人，并且答案需要核实时，它才显出价值。' },
@@ -500,9 +500,9 @@ const ABOUT_ZH: Page = {
   ],
 };
 
-// 설계 패턴과 영구 IRI 글은 블로그(content/blog.ts)로 옮겼다.
-export const PAGES: Record<'why' | 'about', Record<Locale, Page>> = {
-  why: { en: WHY_EN, 'zh-Hans': WHY_ZH, ja: WHY_JA, ko: WHY_KO },
+// "왜 온톨로지인가", 설계 패턴, 영구 IRI 글은 블로그(content/blog.ts)로 옮겼다.
+export const WHY_PAGES: Record<Locale, Page> = { en: WHY_EN, 'zh-Hans': WHY_ZH, ja: WHY_JA, ko: WHY_KO };
+export const PAGES: Record<'about', Record<Locale, Page>> = {
   about: { en: ABOUT_EN, 'zh-Hans': ABOUT_ZH, ja: ABOUT_JA, ko: ABOUT_KO },
 };
 

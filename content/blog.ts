@@ -1,7 +1,7 @@
 // 블로그 글. 한국어와 영어로 쓰고, 중국어·일본어 화면에서는 영어 글을 보여 준다.
 // 글 블록 형식은 content/pages.ts와 같다. 검색과 AI 답변에 인용되기 좋게, 글머리에 짧은 답(key, qa)을 두고 근거 문헌을 refs에 싣는다.
 import type { Locale } from '../src/lib/locales';
-import type { Page } from './pages';
+import { WHY_PAGES, type Page } from './pages';
 import { IRI_PAGES } from './pages-iri';
 import { PATTERN_PAGES } from './pages-patterns';
 
@@ -13,7 +13,9 @@ export type Post = {
   // 검색엔진과 AI가 글의 주제를 알 수 있게 구조화 데이터의 about에 싣는다.
   about: { name: string; sameAs: string }[];
   // 대표 이미지(1200×630 PNG). 원본 SVG는 같은 폴더에 둔다(scripts/build/blog-covers.mjs).
-  cover: { ko: string; en: string; alt: { ko: string; en: string } };
+  cover: { ko: string; en: string; ja?: string; 'zh-Hans'?: string; alt: { ko: string; en: string; ja?: string; 'zh-Hans'?: string } };
+  // 목록 맨 위에 크게 싣는 대표 글
+  featured?: boolean;
   ko: Page;
   en: Page;
   // 중국어·일본어로도 쓴 글만 채운다. 없으면 그 언어 화면에서 영어 글을 보여 주고 색인에서 뺀다.
@@ -210,6 +212,30 @@ export const POSTS: Post[] = [
   },
 ];
 
+// 대표 글: 예전의 "왜 온톨로지인가" 화면(/why)을 옮겨 온 글. 목록 맨 앞에 고정한다.
+POSTS.unshift({
+  slug: 'why-ontology',
+  featured: true,
+  published: '2026-12-01',
+  updated: '2026-12-03',
+  tags: ['ontology', 'knowledge graph', 'RAG', 'GraphRAG', 'semantic layer'],
+  about: [
+    { name: 'Ontology (information science)', sameAs: 'https://en.wikipedia.org/wiki/Ontology_(information_science)' },
+    { name: 'Knowledge graph', sameAs: 'https://en.wikipedia.org/wiki/Knowledge_graph' },
+    { name: 'Retrieval-augmented generation', sameAs: 'https://en.wikipedia.org/wiki/Retrieval-augmented_generation' },
+  ],
+  cover: {
+    ko: '/blog/why-ontology/cover-ko.png', en: '/blog/why-ontology/cover-en.png', ja: '/blog/why-ontology/cover-ja.png', 'zh-Hans': '/blog/why-ontology/cover-zh-Hans.png',
+    alt: {
+      ko: '세 시스템이 cust_id, client_no, user_ref로 따로 적은 고객이 정의가 붙은 하나의 개념 :Customer로 모인다',
+      en: 'Three systems name the customer cust_id, client_no and user_ref; all three point to one defined concept, :Customer',
+      ja: '三つのシステムが cust_id、client_no、user_ref と別々に書いた顧客が、定義付きの一つの概念 :Customer にまとまる',
+      'zh-Hans': '三个系统分别用 cust_id、client_no、user_ref 记录的客户，汇合到带定义的同一个概念 :Customer',
+    },
+  },
+  ko: WHY_PAGES.ko, en: WHY_PAGES.en, 'zh-Hans': WHY_PAGES['zh-Hans'], ja: WHY_PAGES.ja,
+});
+
 // 예전에 따로 있던 화면(/patterns, /persistent-iris)을 옮겨 온 글. 옛 주소는 next.config.mjs에서 이 글로 영구 이동한다.
 POSTS.push(
   {
@@ -243,10 +269,14 @@ export const postBySlug = (slug: string) => POSTS.find((p) => p.slug === slug);
 export const postLang = (post: Post, locale: Locale): Locale => (post[locale] ? locale : locale === 'ko' ? 'ko' : 'en');
 export const postPage = (post: Post, locale: Locale): Page => post[postLang(post, locale)]!;
 export const postLocales = (post: Post): Locale[] => (['en', 'ko', 'zh-Hans', 'ja'] as Locale[]).filter((l) => post[l]);
-export const postCover = (post: Post, locale: Locale) => { const l = locale === 'ko' ? 'ko' : 'en'; return { url: post.cover[l], alt: post.cover.alt[l] }; };
+export const postCover = (post: Post, locale: Locale) => { const l = post.cover[locale] ? locale : locale === 'ko' ? 'ko' : 'en'; return { url: post.cover[l]!, alt: post.cover.alt[l] ?? post.cover.alt.en }; };
+// 목록 순서: 대표 글을 맨 앞에, 나머지는 새 글부터.
+export const orderedPosts = () => [...POSTS].sort((a, b) => Number(!!b.featured) - Number(!!a.featured) || b.published.localeCompare(a.published));
 // 읽는 시간: 영어는 분당 220단어, 한·중·일은 분당 500자로 어림한다.
 export function postMinutes(post: Post, locale: Locale) {
   const text = postPage(post, locale).blocks.map((b) => ('p' in b ? b.p : 'ul' in b ? b.ul.join(' ') : 'key' in b ? b.key : 'qa' in b ? b.qa.items.map((x) => x.q + x.a).join(' ') : 'table' in b ? b.table.rows.flat().join(' ') : 'h' in b ? b.h : '')).join(' ');
   const l = postLang(post, locale);
   return Math.max(2, Math.round(l === 'en' ? text.split(/\s+/).length / 220 : text.replace(/\s/g, '').length / 500) + 1);
 }
+// 글의 날짜는 하루 단위이므로 시각대 표기 없이 그 언어의 긴 날짜 형식으로 쓴다.
+export const postDate = (d: string, locale: Locale) => new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`));

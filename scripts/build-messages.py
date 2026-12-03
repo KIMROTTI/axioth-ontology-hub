@@ -966,6 +966,8 @@ M.update({
  "blog.published": ["Published {date}", "发布于 {date}", "{date} 公開", "{date} 작성"],
  "blog.updated": ["updated {date}", "更新于 {date}", "{date} 更新", "{date} 수정"],
  "blog.onThisPage": ["On this page", "本页内容", "このページの内容", "이 글의 차례"],
+ "blog.featured": ["Start here", "从这里开始", "まずはこの記事から", "먼저 읽을 글"],
+ "blog.read": ["Read the post", "阅读全文", "記事を読む", "글 읽기"],
  "blog.all": ["All posts", "全部文章", "すべての記事", "글 전체"],
  "blog.rss": ["RSS feed", "RSS 订阅", "RSS フィード", "RSS 구독"],
  "sim.title": ["Medication safety monitor", "用药安全监测", "投薬安全モニター", "투약 안전 모니터"],

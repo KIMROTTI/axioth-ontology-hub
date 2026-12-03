@@ -985,6 +985,15 @@ table.triples thead th { position: sticky; top: 0; }
 button.linklike { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: var(--border-2); text-underline-offset: 3px; }
 
 /* 블로그 */
+.blog-lead { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 32px; align-items: center; text-decoration: none; color: inherit; border: 1px solid var(--border); border-radius: 14px; padding: 20px; margin: 8px 0 28px; background: var(--bg); transition: border-color 0.15s; }
+.blog-lead:hover { border-color: var(--fg); }
+.blog-lead img { width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--border); display: block; }
+.blog-lead h2 { font-size: clamp(1.6rem, 2.6vw, 2.2rem); line-height: 1.2; margin: 6px 0 10px; letter-spacing: -0.02em; }
+.blog-lead p { margin: 0 0 12px; max-width: 56ch; }
+.blog-flag { font-size: 0.8125rem; font-weight: 600; color: var(--accent); margin: 0 !important; }
+.blog-key { border-left: 3px solid var(--accent); padding-left: 12px; color: var(--fg); font-size: 0.9375rem; line-height: 1.6; }
+.blog-lead .btn { margin-top: 4px; }
+@media (max-width: 900px) { .blog-lead { grid-template-columns: minmax(0, 1fr); gap: 16px; } }
 .blog-list { list-style: none; margin: 8px 0 32px; padding: 0; display: grid; gap: 20px; }
 .blog-card { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 24px; align-items: center; text-decoration: none; color: inherit; border: 1px solid var(--border); border-radius: 12px; padding: 16px; background: var(--bg); transition: border-color 0.15s; }
 .blog-card:hover { border-color: var(--border-2); }
