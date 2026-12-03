@@ -11,6 +11,8 @@ import { analyzeTerms, ClassTree } from '@/lib/termviews';
 import UseOntology from '@/components/UseOntology';
 import { buildSnippets } from '@/lib/snippets';
 import { lineage, type LineageNode } from '@/lib/lineage';
+import { readiness } from '@/lib/readiness';
+import { SITE_URL } from '@/lib/site';
 import { Description, domainLabel, Ext, or, pageContext } from '@/lib/view';
 
 type Props = { params: Promise<{ locale: string; slug: string }> };
@@ -66,6 +68,7 @@ export default async function OntologyDetail({ params }: Props) {
   const repo = r.repository ? cat.repos?.[r.repository.replace(/\/$/, '').replace(/\.git$/, '')] : undefined;
   const up = upkeep(r, cat);
   const lin = await lineage(slug);
+  const signals = readiness(r, terms);
   const LinTree = ({ nodes }: { nodes: LineageNode[] }) => (
     <ul className="lineage">
       {nodes.map((n) => (
@@ -123,10 +126,23 @@ export default async function OntologyDetail({ params }: Props) {
       </div>
       {r.namespace && (
         <UseOntology
-          snippets={buildSnippets(r, reading?.hubs[0]?.iri ?? null, terms?.properties ?? [])}
-          s={{ title: t('use.title'), note: t('use.note'), copy: t('lab.cCopy'), copied: t('lab.cCopied') }}
+          snippets={{ ...buildSnippets(r, reading?.hubs[0]?.iri ?? null, terms?.properties ?? []), badge: `[![Listed on Axioth Ontology Hub](${SITE_URL}/badge/${r.slug}.svg)](${SITE_URL}/en/ontologies/${r.slug})` }}
+          s={{ title: t('use.title'), note: t('use.note'), copy: t('lab.cCopy'), copied: t('lab.cCopied'), badge: t('use.badge') }}
         />
       )}
+      <section className="ready" aria-labelledby="ready-h">
+        <h2 id="ready-h">{t('ready.title')} <span className="small muted">{t('ready.count', { ok: signals.filter((x) => x.ok).length, total: signals.length })}</span></h2>
+        <ul>
+          {signals.map((x) => (
+            <li key={x.id} className={x.ok ? 'ok' : x.ok === null ? 'na' : 'no'}>
+              <span aria-hidden="true">{x.ok ? '✓' : x.ok === null ? '–' : '✕'}</span>
+              {t(`ready.${x.id}`)}{x.value && <span className="mono small muted"> {x.value}</span>}
+              <span className="sr-only"> {x.ok ? t('ready.yes') : x.ok === null ? t('ready.unknown') : t('ready.no')}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="small muted">{t('ready.note')}</p>
+      </section>
       <nav className="subnav" aria-label={t('detail.sections')}>
         {reading && <a href="#reading">{t('detail.reading')}</a>}
         {tree.length > 0 && <a href="#tree">{t('tree.title')}</a>}

@@ -508,6 +508,15 @@ a.chip:hover { border-color: var(--fg); }
 .lab-input-bar .btn:last-child { margin-left: auto; height: 40px; border-radius: 10px; padding: 0 18px; }
 .lab-intro { margin-top: 64px; }
 .lab-share { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
+.ready { margin-top: 24px; }
+.ready h2 { font-size: 1rem; margin: 0 0 8px; display: flex; align-items: baseline; gap: 8px; }
+.ready ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.ready li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); font-size: 0.8125rem; color: var(--fg-2); }
+.ready li > span:first-child { font-weight: 700; font-size: 0.75rem; }
+.ready li.ok > span:first-child { color: var(--ok); }
+.ready li.no > span:first-child { color: var(--warn); }
+.ready li.na { color: var(--fg-3); }
+.ready > p { margin: 8px 0 0; max-width: 80ch; }
 .use-panel { margin-top: 14px; border: 1px solid var(--border); border-radius: var(--r); background: var(--bg); }
 .use-panel > summary { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; cursor: pointer; font-weight: 500; font-size: 0.9rem; list-style: none; }
 .use-panel > summary::-webkit-details-marker { display: none; }

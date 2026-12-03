@@ -4,8 +4,8 @@ import { useState } from 'react';
 import type { Snippets } from '@/lib/snippets';
 
 // "이 온톨로지 쓰기": 평소에는 접혀 있고, 펼치면 Turtle·SPARQL·Python 시작 코드를 탭으로 보여 준다.
-export default function UseOntology({ snippets, s }: { snippets: Snippets; s: { title: string; note: string; copy: string; copied: string } }) {
-  const tabs = [['turtle', 'Turtle'], ['sparql', 'SPARQL'], ['python', 'Python (rdflib)']] as const;
+export default function UseOntology({ snippets, s }: { snippets: Snippets & { badge: string }; s: { title: string; note: string; copy: string; copied: string; badge: string } }) {
+  const tabs = [['turtle', 'Turtle'], ['sparql', 'SPARQL'], ['python', 'Python (rdflib)'], ['badge', s.badge]] as const;
   const [on, setOn] = useState<(typeof tabs)[number][0]>('turtle');
   const [done, setDone] = useState(false);
   const copy = () => navigator.clipboard?.writeText(snippets[on]).then(() => { setDone(true); setTimeout(() => setDone(false), 1500); }, () => {});
