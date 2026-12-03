@@ -81,7 +81,8 @@ export function extract(quads, namespace) {
   };
   const iris = (s, ...preds) => [...new Set(objs(s, ...preds).flatMap((o) => expand(o)))];
   // 제약(owl:Restriction)으로 적힌 클래스 사이의 관계를 모은다.
-  // 예: C rdfs:subClassOf [ owl:onProperty P ; owl:someValuesFrom D ]  →  C —P→ D
+  // 예: C rdfs:subClassOf [ owl:onProperty P ; owl:someValuesFrom D ]  →  [P, D, '∃']
+  // 세 번째 값은 제약의 종류: ∃(someValuesFrom), ∀(allValuesFrom), ≥n·≤n·=n(개수 제약이 걸린 onClass).
   // 값의 종류(문자열·숫자)를 가리키는 제약은 클래스 사이의 관계가 아니므로 뺀다.
   const notClass = (iri) => iri.startsWith('http://www.w3.org/2001/XMLSchema#') || iri === NS.rdfs + 'Literal';
   const restrictionsOf = (s) => {
@@ -90,8 +91,10 @@ export function extract(quads, namespace) {
       if (depth > 4) return;
       for (const p of objs(b, NS.owl + 'onProperty')) {
         if (p.termType !== 'NamedNode') continue;
-        for (const k of ['someValuesFrom', 'allValuesFrom', 'onClass'])
-          for (const t of objs(b, NS.owl + k)) for (const iri of expand(t)) if (!notClass(iri) && out.size < 40) out.set(`${p.value}|${iri}`, [p.value, iri]);
+        const num = (k) => objs(b, NS.owl + k)[0]?.value;
+        const card = num('qualifiedCardinality') != null ? `=${num('qualifiedCardinality')}` : num('minQualifiedCardinality') != null ? `≥${num('minQualifiedCardinality')}` : num('maxQualifiedCardinality') != null ? `≤${num('maxQualifiedCardinality')}` : '';
+        for (const [k, q] of [['someValuesFrom', '∃'], ['allValuesFrom', '∀'], ['onClass', card]])
+          for (const t of objs(b, NS.owl + k)) for (const iri of expand(t)) if (!notClass(iri) && out.size < 40) out.set(`${p.value}|${iri}|${q}`, q ? [p.value, iri, q] : [p.value, iri]);
       }
       for (const k of ['intersectionOf', 'unionOf'])
         for (const l of objs(b, NS.owl + k)) {
@@ -132,6 +135,8 @@ export function extract(quads, namespace) {
         ...base,
         kind: propKind,
         domain: iris(s, NS.rdfs + 'domain', NS.schema + 'domainIncludes', NS.schemaHttp + 'domainIncludes'),
+        // rdfs:domain을 이름 있는 클래스로 둘 이상 적으면 교집합(모두에 속함)이다. 그 밖에 여럿이면 unionOf나 domainIncludes에서 온 합집합이다.
+        ...(objs(s, NS.rdfs + 'domain').filter((o) => o.termType === 'NamedNode').length > 1 ? { domainAnd: true } : {}),
         range: iris(s, NS.rdfs + 'range', NS.schema + 'rangeIncludes', NS.schemaHttp + 'rangeIncludes'),
         parents: iris(s, NS.rdfs + 'subPropertyOf'),
       });

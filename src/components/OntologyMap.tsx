@@ -260,6 +260,16 @@ export default function OntologyMap({ locale, mode, strings, labels }: { locale:
 
   const selNode = model && sel !== null ? model.all[sel] : null;
   const hoverNode = model && hover !== null ? model.all[hover] : null;
+  // 지도 위에서 굴리면 페이지가 아니라 지도만 확대·축소되게 한다. React의 onWheel은 수동(passive)이라 기본 동작을 막을 수 없어 직접 붙인다.
+  const zoomRef = useRef(zoom);
+  zoomRef.current = zoom;
+  useEffect(() => {
+    const el = canvas.current;
+    if (!el || mode !== 'full') return;
+    const h = (e: WheelEvent) => { e.preventDefault(); zoomRef.current(e.deltaY < 0 ? 1.12 : 1 / 1.12); };
+    el.addEventListener('wheel', h, { passive: false });
+    return () => el.removeEventListener('wheel', h);
+  }, [mode]);
   const canvasEl = (
     <div className="canvas gridbg" ref={box} style={mode === 'hero' ? { position: 'absolute', inset: 0 } : undefined}>
       {mode === 'full' && (
@@ -292,7 +302,6 @@ export default function OntologyMap({ locale, mode, strings, labels }: { locale:
           if (mode === 'hero') { if (id !== null && model) router.push(`/${locale}/ontologies/${model.all[id].id}`); } else setSel(id);
         }}
         onPointerLeave={() => { drag.current = null; setHover(null); }}
-        onWheel={mode === 'full' ? (e) => zoom(e.deltaY < 0 ? 1.12 : 1 / 1.12) : undefined}
       />
       {!model && <p className="map-status" aria-live="polite">{failed ? strings.loadError : strings.loading}</p>}
       {hoverNode && model && <div className="hero-tip">{hoverNode.name} <span style={{ opacity: 0.6 }}>{model.areas[hoverNode.area].label}</span></div>}

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import LabAnalyzer from '@/components/LabAnalyzer';
 import { getT, isLocale } from '@/lib/i18n';
 import { abs, JsonLd, pageMeta, PUBLISHER } from '@/lib/site';
-import { pageContext } from '@/lib/view';
+import { graphStrings, pageContext } from '@/lib/view';
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ sample?: string; load?: string; url?: string; tab?: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -28,7 +28,7 @@ export default async function Lab({ params, searchParams }: Props) {
     reading: t('detail.reading'), hubs: t('reading.hubs'), hubsNote: t('reading.hubsNote'), roots: t('reading.roots'), rootsNote: t('reading.rootsNote'), statements: t('reading.statements'), statementsNote: t('reading.statementsNote'),
     tree: t('tree.title'), treeNote: t('tree.note'), treeMore: t('tree.more', { count: '{count}' }),
     graph: t('detail.graph'), graphNote: t('graph.note'), legendSub: t('graph.legendSub'), legendProp: t('graph.legendProp'),
-    gPick: t('graph.pick'), gParents: t('graph.parents'), gChildren: t('graph.children'), gOutgoing: t('graph.outgoing'), gIncoming: t('graph.incoming'), gNoDefinition: t('graph.noDefinition'), gOriginal: t('graph.original'), gZoomIn: t('graph.zoomIn'), gZoomOut: t('graph.zoomOut'), gReset: t('graph.reset'), gSave: t('graph.save', { format: '{format}' }),
+    ...Object.fromEntries(Object.entries(graphStrings(t)).map(([k, v]) => [`graph_${k}`, v])),
     colOntology: t('relations.resource'), caution: t('similar.caution'), simOntologies: t('similar.ontologies'), simPublications: t('similar.publications'), shared: t('similar.shared'),
   };
   return (

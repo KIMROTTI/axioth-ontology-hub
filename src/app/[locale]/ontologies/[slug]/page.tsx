@@ -13,7 +13,7 @@ import { buildSnippets } from '@/lib/snippets';
 import { lineage, type LineageNode } from '@/lib/lineage';
 import { readiness } from '@/lib/readiness';
 import { SITE_URL } from '@/lib/site';
-import { Description, domainLabel, Ext, or, pageContext } from '@/lib/view';
+import { Description, domainLabel, Ext, or, pageContext, graphStrings } from '@/lib/view';
 
 type Props = { params: Promise<{ locale: string; slug: string }> };
 const MAX_NODES = 110;
@@ -194,8 +194,7 @@ export default async function OntologyDetail({ params }: Props) {
         <section className="section" id="graph">
           <h2>{t('detail.graph')}</h2>
           <p className="section-note">{t('graph.note')}{graph.total > MAX_NODES && ` ${t('graph.truncated', { shown: MAX_NODES, total: graph.total })}`}</p>
-          <TermGraph nodes={graph.nodes} links={graph.links} strings={{ pick: t('graph.pick'), parents: t('graph.parents'), children: t('graph.children'), outgoing: t('graph.outgoing'), incoming: t('graph.incoming'), noDefinition: t('graph.noDefinition'), original: t('graph.original'), zoomIn: t('graph.zoomIn'), zoomOut: t('graph.zoomOut'), reset: t('graph.reset'), none: t('common.none'), save: t('graph.save', { format: '{format}' }) }} />
-          <p className="legend"><span><i className="ln" />{t('graph.legendSub')}</span><span><i className="ln dash" />{t('graph.legendProp')}</span></p>
+          <TermGraph nodes={graph.nodes} links={graph.links} unions={graph.unions} free={graph.free} strings={graphStrings(t)} />
           {(['classes', 'properties'] as const).map((k) => {
             const list = terms![k].filter((x) => x.own && !x.deprecated);
             if (!list.length) return null;

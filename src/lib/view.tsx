@@ -99,3 +99,9 @@ export async function KitChips({ items, locale, t }: { items: { slug: string; us
     </ul>
   );
 }
+
+// 클래스 그래프(TermGraph)에 넘기는 문구. 온톨로지 상세와 실험실이 함께 쓴다.
+export function graphStrings(t: T): Record<string, string> {
+  const keys = ['pick', 'parents', 'children', 'outgoing', 'incoming', 'noDefinition', 'original', 'zoomIn', 'zoomOut', 'reset', 'structure', 'network', 'focus', 'showAll', 'attributes', 'collapse', 'laying', 'legendGen', 'legendProp', 'legendGroup', 'legendSub', 'legendExt', 'close', 'full', 'exitFull', 'freeProps', 'legendRows', 'legendUnion', 'legendQ'];
+  return { ...Object.fromEntries(keys.map((k) => [k, t(`graph.${k}`)])), none: t('common.none'), save: t('graph.save', { format: '{format}' }), expand: t('graph.expand', { count: '{count}' }) };
+}

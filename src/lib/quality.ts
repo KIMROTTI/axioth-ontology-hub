@@ -2,7 +2,7 @@
 // 추론은 하지 않는다. 각 항목은 걸린 용어의 수와 예시를 돌려준다.
 
 type Q = { subject: { termType: string; value: string }; predicate: { value: string }; object: { termType: string; value: string } };
-type T = { iri: string; own?: boolean; label: string; labels: Record<string, string>; comment: string | null; deprecated?: boolean; parents: string[]; kind?: string; domain?: string[]; range?: string[]; rel?: [string, string][] };
+type T = { iri: string; own?: boolean; label: string; labels: Record<string, string>; comment: string | null; deprecated?: boolean; parents: string[]; kind?: string; domain?: string[]; range?: string[]; rel?: ([string, string] | [string, string, string])[] };
 type H = { ontologyIri?: string | null; title?: string | null; versionInfo?: string | null; versionIri?: string | null; license?: string | null } | null;
 
 export type QualityId = 'labels' | 'definitions' | 'domainRange' | 'undeclared' | 'isolated' | 'cycles' | 'naming' | 'header';
@@ -32,7 +32,7 @@ export function checkQuality(classes: T[], properties: T[], header: H, quads: Q[
   // 자기 네임스페이스에서 쓰였는데 선언되지 않은 용어: 상위 클래스·정의역·치역·제약·타입·술어 자리에 나온 것만 본다(개체는 빼고).
   const declared = new Set([...classes, ...properties].map((x) => x.iri));
   const usedAsTerm = new Set<string>();
-  for (const x of [...classes, ...properties]) for (const v of [...x.parents, ...(x.domain || []), ...(x.range || []), ...(x.rel || []).flat()]) usedAsTerm.add(v);
+  for (const x of [...classes, ...properties]) for (const v of [...x.parents, ...(x.domain || []), ...(x.range || []), ...(x.rel || []).flatMap(([p, o]) => [p, o])]) usedAsTerm.add(v);
   for (const q of quads) {
     usedAsTerm.add(q.predicate.value);
     if (q.predicate.value === RDF_TYPE && q.object.termType === 'NamedNode') usedAsTerm.add(q.object.value);
