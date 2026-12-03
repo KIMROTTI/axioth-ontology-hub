@@ -80,7 +80,7 @@ The page at `/questions` helps when there is no domain expert to ask what an ont
 
 From the concepts of the questions you keep, the page also generates design decision questions from templates, without a model: the upper category of each class (BFO continuant or occurrent), whether it is rigid, whether two classes can overlap, and for each property whether it points to a thing or a value, its domain and range, symmetry, transitivity, functionality and arity. Each answer becomes an axiom. The question types follow Keet and Khan, [Discerning and Characterising Types of Competency Questions for Ontologies](https://arxiv.org/abs/2412.13688).
 
-You can change which ontologies are used, edit or drop questions, set priorities, and draft more without repeats.
+You can change which ontologies are used, edit or drop questions, set priorities, and draft more without repeats. A table ranks the evidence ontologies by how many kept questions each covers fully or partly, and suggests the smallest combination that covers the most concepts.
 
 To check a draft, paste your ontology with some example data in Turtle. The page shows which concepts of each question the draft already names, and then:
 

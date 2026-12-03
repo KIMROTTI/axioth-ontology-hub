@@ -33,6 +33,29 @@ const post = (body: object) => fetch('/api/cq', { method: 'POST', headers: { 'co
 const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const specific = (q: Question) => q.concepts.filter((c) => !c.generic);
 
+// 남긴 질문을 어느 근거 온톨로지가 얼마나 덮는지. 흔한 이름(generic)은 빼고 센다.
+// 조합은 욕심쟁이 방식으로 고른다: 아직 덮이지 않은 개념을 가장 많이 덮는 온톨로지를 차례로 더한다.
+type Coverage = { slug: string; full: number; some: number; concepts: number };
+function coverage(qs: Question[]): { rows: Coverage[]; total: number; combo: { slug: string; gain: number }[]; comboCovered: number } {
+  const all = new Map<string, Set<string>>();
+  for (const q of qs) for (const c of specific(q)) for (const t of c.terms) { if (!all.has(t.slug)) all.set(t.slug, new Set()); all.get(t.slug)!.add(c.id); }
+  const ids = new Set(qs.flatMap((q) => specific(q).map((c) => c.id)));
+  const rows = [...all].map(([slug, has]) => {
+    let full = 0, some = 0;
+    for (const q of qs) { const cs = specific(q); if (!cs.length) continue; const n = cs.filter((c) => has.has(c.id)).length; if (n === cs.length) full++; else if (n) some++; }
+    return { slug, full, some, concepts: has.size };
+  }).sort((a, b) => b.full - a.full || b.some - a.some || b.concepts - a.concepts);
+  const covered = new Set<string>(), combo: { slug: string; gain: number }[] = [];
+  while (combo.length < 4) {
+    let best: [string, number] | null = null;
+    for (const [slug, has] of all) { if (combo.some((x) => x.slug === slug)) continue; const gain = [...has].filter((i) => !covered.has(i)).length; if (gain > (best?.[1] ?? 0)) best = [slug, gain]; }
+    if (!best) break;
+    combo.push({ slug: best[0], gain: best[1] });
+    for (const i of all.get(best[0])!) covered.add(i);
+  }
+  return { rows, total: ids.size, combo, comboCovered: covered.size };
+}
+
 // 붙여 넣은 Turtle에서 클래스와 속성의 이름을 모은다. 질문이 기대는 개념이 내 온톨로지에 이미 있는지 보는 데만 쓴다.
 // 테스트 질의를 만들 때는 정의된 클래스와 속성의 IRI도 함께 쓴다.
 function vocabIn(turtle: string): { names: Set<string>; terms: { iri: string; kind: 'class' | 'property'; label: string }[] } {
@@ -519,6 +542,35 @@ ${designQs.length ? `<h2>${esc(out.s.designTitle)}</h2><p class="small">${esc(ou
               <button type="button" className="btn ghost" disabled={!!busy || !plan || !picked.length} onClick={() => generate(true)}>{busy === 'generate' ? s.generating : s.more}</button>
               <span className="small muted">{s.moreNote}</span>
             </div>
+
+            {(() => {
+              const cov = coverage(kept);
+              if (!cov.rows.length) return null;
+              const nameOf = (slug: string) => last.sources.find((o) => o.slug === slug)?.name ?? plan?.ontologies.find((o) => o.slug === slug)?.name ?? slug;
+              return (
+                <section className="cq-stage cq-rank">
+                  <h2>{s.rankTitle} <span className="cq-stage-meta">{fill(s.rankMeta, { count: kept.length })}</span></h2>
+                  <p className="small muted">{s.rankNote}</p>
+                  <p className="cq-rank-combo">{fill(s.rankCombo, { have: cov.comboCovered, total: cov.total })}{' '}
+                    {cov.combo.map((x, i) => <span key={x.slug}>{i > 0 && ' + '}<a href={`/${locale}/ontologies/${x.slug}`} target="_blank" rel="noopener" lang="en">{nameOf(x.slug)}</a> <span className="small muted">(+{x.gain})</span></span>)}
+                  </p>
+                  <div className="table-scroll">
+                    <table>
+                      <thead><tr><th>{s.rankOntology}</th><th>{s.rankFull}</th><th>{s.rankSome}</th><th>{s.rankConcepts}</th></tr></thead>
+                      <tbody>
+                        {cov.rows.slice(0, 12).map((r) => (
+                          <tr key={r.slug}>
+                            <td><a href={`/${locale}/ontologies/${r.slug}`} target="_blank" rel="noopener" lang="en">{nameOf(r.slug)}</a></td>
+                            <td className="mono">{r.full}</td><td className="mono">{r.some}</td>
+                            <td><span className="bar" style={{ width: 80 }}><i style={{ width: `${(r.concepts / Math.max(1, cov.total)) * 100}%` }} /></span> <span className="mono">{r.concepts}/{cov.total}</span></td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+              );
+            })()}
 
             {designQs.length > 0 && (
               <section className="cq-stage cq-design">
