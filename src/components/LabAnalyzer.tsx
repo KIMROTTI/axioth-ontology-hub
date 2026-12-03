@@ -130,6 +130,73 @@ function QualityReport({ checks, locale, s }: { checks: QualityCheck[]; locale: 
   );
 }
 
+// 정렬 후보: 내 용어와 이름이 같은 허브 온톨로지의 용어. 사람이 고른 것만 SSSOM(매핑 표준 형식)으로 내보낸다.
+type AlignCand = { slug: string; prefix: string; name: string; namespace: string; iri: string; label: string; comment: string | null };
+type AlignMatch = { iri: string; label: string; kind: 'class' | 'property'; candidates: AlignCand[] };
+const PREDICATES = ['skos:closeMatch', 'skos:exactMatch', 'skos:broadMatch', 'skos:narrowMatch'] as const;
+function AlignPanel({ res, s }: { res: Result; s: S }) {
+  const [state, setState] = useState<'idle' | 'loading' | 'error' | AlignMatch[]>('idle');
+  const [pick, setPick] = useState<Record<string, string>>({});
+  const own = [...res.extracted.classes.map((x) => ({ x, kind: 'class' as const })), ...res.extracted.properties.map((x) => ({ x, kind: 'property' as const }))]
+    .filter(({ x }) => x.iri.startsWith(res.ownNs) && !x.deprecated);
+  const find = () => {
+    setState('loading');
+    fetch('/api/align', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ns: res.ownNs, terms: own.slice(0, 300).map(({ x, kind }) => ({ iri: x.iri, label: x.label, kind })) }) })
+      .then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => setState(d.matches)).catch(() => setState('error'));
+  };
+  const chosen = Array.isArray(state) ? state.flatMap((m) => m.candidates.filter((c) => pick[`${m.iri} ${c.iri}`]).map((c) => ({ m, c, p: pick[`${m.iri} ${c.iri}`] }))) : [];
+  const exportSssom = () => {
+    const clean = (p: string) => p.replace(/[^A-Za-z0-9_]/g, '_') || 'ns';
+    const prefixes = new Map<string, string>([['skos', 'http://www.w3.org/2004/02/skos/core#'], ['semapv', 'https://w3id.org/semapv/vocab/'], ['me', res.ownNs]]);
+    const curie = (iri: string, prefix: string, ns: string) => { if (ns && iri.startsWith(ns)) { prefixes.set(prefix, ns); return `${prefix}:${iri.slice(ns.length)}`; } return iri; };
+    const rows = chosen.map(({ m, c, p }) => [curie(m.iri, 'me', res.ownNs), m.label, p, curie(c.iri, clean(c.prefix), c.namespace), c.label, 'semapv:LexicalMatching', `same name; reviewed by hand in the Axioth Ontology Hub lab; ${c.name}`]);
+    const date = new Date().toISOString().slice(0, 10);
+    const tsv = [
+      '# curie_map:', ...[...prefixes].map(([k, v]) => `#   ${k}: ${v}`),
+      `# mapping_set_id: https://example.org/mappings/${date}`,
+      '# license: https://w3id.org/sssom/license/unspecified',
+      `# mapping_date: ${date}`,
+      ['subject_id', 'subject_label', 'predicate_id', 'object_id', 'object_label', 'mapping_justification', 'comment'].join('\t'),
+      ...rows.map((r) => r.map((v) => String(v).replace(/[\t\n]+/g, ' ')).join('\t')), '',
+    ].join('\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([tsv], { type: 'text/tab-separated-values;charset=utf-8' })); a.download = 'mappings.sssom.tsv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  if (!own.length) return null;
+  return (
+    <section className="section" style={{ paddingTop: 48 }} id="align">
+      <h2>{s.alTitle}</h2>
+      <p className="section-note">{s.alNote}</p>
+      {state === 'idle' && <button type="button" className="btn ghost" onClick={find}>{s.alFind.replace('{count}', String(Math.min(own.length, 300)))}</button>}
+      {state === 'loading' && <p className="muted">{s.alLoading}</p>}
+      {state === 'error' && <p className="notice">{s.hubError}</p>}
+      {Array.isArray(state) && (state.length === 0 ? <p className="empty">{s.alNone}</p> : (
+        <>
+          <div className="table-scroll" style={{ marginTop: 12 }}>
+            <table className="align-table">
+              <thead><tr><th>{s.alMine}</th><th>{s.alCandidate}</th><th>{s.alRelation}</th></tr></thead>
+              <tbody>
+                {state.flatMap((m) => m.candidates.map((c, i) => (
+                  <tr key={m.iri + c.iri}>
+                    {i === 0 && <td rowSpan={m.candidates.length} lang="en"><strong>{m.label}</strong><br /><span className="mono small muted">{m.iri.slice(res.ownNs.length)}</span></td>}
+                    <td lang="en"><a href={c.iri} rel="noopener noreferrer" className="mono">{c.prefix}:{c.iri.startsWith(c.namespace) ? c.iri.slice(c.namespace.length) : c.label}</a> <span className="small muted">{c.name}</span>{c.comment && <><br /><span className="small">{c.comment}</span></>}</td>
+                    <td>
+                      <select value={pick[`${m.iri} ${c.iri}`] || ''} onChange={(e) => setPick((p) => ({ ...p, [`${m.iri} ${c.iri}`]: e.target.value }))} aria-label={s.alRelation}>
+                        <option value="">{s.alSkip}</option>
+                        {PREDICATES.map((p) => <option key={p} value={p}>{p}</option>)}
+                      </select>
+                    </td>
+                  </tr>
+                )))}
+              </tbody>
+            </table>
+          </div>
+          <p className="lab-doc"><button type="button" className="btn" disabled={!chosen.length} onClick={exportSssom}>{s.alExport.replace('{count}', String(chosen.length))}</button><span className="small muted">{s.alExportNote}</span></p>
+        </>
+      ))}
+    </section>
+  );
+}
+
 // 외부 용어 확인 결과. 없다고 확실히 말할 수 있는 것(전체 목록이 있는 온톨로지)과, 허브가 가진 일부 목록에서 못 찾은 것을 나눠 보여 준다.
 function IriReport({ check, locale, s }: { check: IriCheck[]; locale: string; s: S }) {
   const checked = check.reduce((n, c) => n + c.checked, 0);
@@ -341,6 +408,7 @@ export default function LabAnalyzer({ locale, s, autoSample, load: loadSlug, url
             </section>
 
             {!loaded && <QualityReport checks={res.quality} locale={locale} s={s} />}
+            {!loaded && <AlignPanel key={res.triples + res.ownNs} res={res} s={s} />}
 
             <section className="section" style={{ paddingTop: 48 }}>
               <h2>{s.reading}</h2>
