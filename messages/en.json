@@ -403,6 +403,7 @@
   "graph.parents": "Subclass of",
   "graph.pick": "Select a class in the graph.",
   "graph.reset": "Reset view",
+  "graph.save": "Save the graph as {format}",
   "graph.truncated": "Showing the {shown} most connected of {total} classes; the full list is below.",
   "graph.zoomIn": "Zoom in",
   "graph.zoomOut": "Zoom out",

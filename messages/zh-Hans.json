@@ -367,6 +367,7 @@
   "graph.parents": "父类",
   "graph.pick": "请在图中选择一个类。",
   "graph.reset": "重置视图",
+  "graph.save": "将图保存为 {format}",
   "graph.truncated": "共 {total} 个类，此处显示连接最多的 {shown} 个；完整列表见下方。",
   "graph.zoomIn": "放大",
   "graph.zoomOut": "缩小",

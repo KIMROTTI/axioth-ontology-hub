@@ -367,6 +367,7 @@
   "graph.parents": "上位クラス",
   "graph.pick": "グラフでクラスを選択してください。",
   "graph.reset": "表示をリセット",
+  "graph.save": "グラフを {format} で保存",
   "graph.truncated": "{total} クラスのうち接続の多い {shown} 件を表示。全件は下の一覧にあります。",
   "graph.zoomIn": "拡大",
   "graph.zoomOut": "縮小",

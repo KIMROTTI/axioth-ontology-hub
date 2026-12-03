@@ -4,7 +4,7 @@ import { bounds, staticLayout } from './layout';
 
 export type TNode = { id: string; label: string; lang: string; comment: string | null };
 export type TLink = { s: string; t: string; kind: 'sub' | 'prop'; label: string };
-type Strings = { pick: string; parents: string; children: string; outgoing: string; incoming: string; noDefinition: string; original: string; zoomIn: string; zoomOut: string; reset: string; none: string };
+type Strings = { pick: string; parents: string; children: string; outgoing: string; incoming: string; noDefinition: string; original: string; zoomIn: string; zoomOut: string; reset: string; none: string; save?: string };
 
 export default function TermGraph({ nodes, links, strings }: { nodes: TNode[]; links: TLink[]; strings: Strings }) {
   const [ready, setReady] = useState(false);
@@ -33,6 +33,36 @@ export default function TermGraph({ nodes, links, strings }: { nodes: TNode[]; l
   const rel = (kind: 'sub' | 'prop', dir: 'out' | 'in') => links.filter((l) => l.kind === kind && (dir === 'out' ? l.s === sel : l.t === sel));
   const name = (id: string) => laid.byId.get(id)?.label ?? id;
   const zoom = (f: number) => setView((v) => ({ ...v, k: Math.min(6, Math.max(0.4, v.k * f)) }));
+  // 지금 보이는 그래프를 그림 파일로 저장한다. CSS 변수로 칠한 색을 실제 색으로 바꿔 넣어야 파일만으로 보인다.
+  const exportAs = async (format: 'svg' | 'png') => {
+    const el = svg.current;
+    if (!el) return;
+    const css = getComputedStyle(document.documentElement);
+    const clone = el.cloneNode(true) as SVGSVGElement;
+    const [, , w, h] = vb.split(' ').map(Number);
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    clone.setAttribute('width', String(Math.round(w)));
+    clone.setAttribute('height', String(Math.round(h)));
+    clone.setAttribute('font-family', getComputedStyle(el).fontFamily);
+    clone.removeAttribute('style');
+    const bgRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    const [x0, y0] = vb.split(' ').map(Number);
+    Object.entries({ x: x0, y: y0, width: w, height: h, fill: 'var(--bg)' }).forEach(([k, v]) => bgRect.setAttribute(k, String(v)));
+    clone.insertBefore(bgRect, clone.firstChild);
+    const text = new XMLSerializer().serializeToString(clone).replace(/var\((--[\w-]+)\)/g, (_, v) => css.getPropertyValue(v).trim() || '#000');
+    const done = (blob: Blob, ext: string) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `class-graph.${ext}`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+    const blob = new Blob([text], { type: 'image/svg+xml;charset=utf-8' });
+    if (format === 'svg') return done(blob, 'svg');
+    const img = new Image();
+    img.src = URL.createObjectURL(blob);
+    await img.decode();
+    const k = Math.max(1, 2400 / Math.max(w, h));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(w * k); canvas.height = Math.round(h * k);
+    canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height);
+    URL.revokeObjectURL(img.src);
+    canvas.toBlob((b2) => b2 && done(b2, 'png'), 'image/png');
+  };
   const scale = () => { const r = svg.current!.getBoundingClientRect(); return Math.max((b.w + pad * 2) / r.width, (b.h + pad * 2) / r.height); };
 
   return (
@@ -42,6 +72,7 @@ export default function TermGraph({ nodes, links, strings }: { nodes: TNode[]; l
           <button type="button" onClick={() => zoom(1.3)} aria-label={strings.zoomIn}>+</button>
           <button type="button" onClick={() => zoom(1 / 1.3)} aria-label={strings.zoomOut}>−</button>
           <button type="button" onClick={() => setView({ x: 0, y: 0, k: 1 })}>{strings.reset}</button>
+          {(['svg', 'png'] as const).map((f) => <button key={f} type="button" onClick={() => exportAs(f)} aria-label={strings.save?.replace('{format}', f.toUpperCase())} title={strings.save?.replace('{format}', f.toUpperCase())}>{f.toUpperCase()}</button>)}
         </div>
         {ready && (
           <svg

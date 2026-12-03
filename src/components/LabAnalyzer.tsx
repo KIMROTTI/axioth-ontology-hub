@@ -313,7 +313,7 @@ export default function LabAnalyzer({ locale, s, autoSample, load: loadSlug, ini
               <section className="section" style={{ paddingTop: 48 }}>
                 <h2>{s.graph}</h2>
                 <p className="section-note">{s.graphNote}</p>
-                <TermGraph key={res.triples + res.ownNs} nodes={res.views.graph.nodes} links={res.views.graph.links} strings={{ pick: s.gPick, parents: s.gParents, children: s.gChildren, outgoing: s.gOutgoing, incoming: s.gIncoming, noDefinition: s.gNoDefinition, original: s.gOriginal, zoomIn: s.gZoomIn, zoomOut: s.gZoomOut, reset: s.gReset, none: s.none }} />
+                <TermGraph key={res.triples + res.ownNs} nodes={res.views.graph.nodes} links={res.views.graph.links} strings={{ pick: s.gPick, parents: s.gParents, children: s.gChildren, outgoing: s.gOutgoing, incoming: s.gIncoming, noDefinition: s.gNoDefinition, original: s.gOriginal, zoomIn: s.gZoomIn, zoomOut: s.gZoomOut, reset: s.gReset, none: s.none, save: s.gSave }} />
                 <p className="legend"><span><i className="ln" />{s.legendSub}</span><span><i className="ln dash" />{s.legendProp}</span></p>
               </section>
             )}

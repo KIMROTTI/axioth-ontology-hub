@@ -367,6 +367,7 @@
   "graph.parents": "상위 클래스",
   "graph.pick": "그래프에서 클래스를 선택하세요.",
   "graph.reset": "처음 보기로",
+  "graph.save": "그래프를 {format}로 저장",
   "graph.truncated": "클래스 {total}개 중 연결이 많은 {shown}개만 표시합니다. 전체 목록은 아래에 있습니다.",
   "graph.zoomIn": "확대",
   "graph.zoomOut": "축소",

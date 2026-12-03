@@ -484,6 +484,7 @@ M.update({
  "lineage.sub": ["and {count} more built on it", "另有 {count} 个以它为基础", "さらに {count} 個がこれを土台に", "이것을 기반으로 한 것 {count}개 더"],
  "lineage.repeat": ["(shown above)", "（见上）", "（上に表示）", "(위에 나옴)"],
  "lineage.note": ["Follows imports and declared dependencies, up to three levels. Term reuse is listed below but not followed here. Changing an ontology can affect everything that is built on it, directly or not.", "沿着导入和声明的依赖关系追溯，最多三层。术语复用列在下方，这里不追溯。修改一个本体可能影响直接或间接以它为基础的所有本体。", "インポートと宣言された依存関係を三段階までたどります。用語の再利用は下に一覧しますが、ここではたどりません。オントロジーを変えると、直接・間接にそれを土台にするすべてに影響しえます。", "가져오기와 선언된 의존 관계를 세 단계까지 따라갑니다. 용어 재사용은 아래에 따로 있고 여기서는 따라가지 않습니다. 온톨로지를 바꾸면 직접이든 간접이든 그것을 기반으로 한 모든 것에 영향이 갈 수 있습니다."],
+ "graph.save": ["Save the graph as {format}", "将图保存为 {format}", "グラフを {format} で保存", "그래프를 {format}로 저장"],
  "lab.starters": ["Or try one:", "或者试试：", "こちらで試す：", "이걸로 해 보기:"],
  "lab.sampleChip": ["Small sample", "小示例", "小さな例", "작은 예시"],
  "lab.drop": ["or drop a .ttl file onto the box", "或将 .ttl 文件拖到输入框", "または .ttl ファイルを入力欄にドロップ", "또는 .ttl 파일을 입력 칸에 끌어다 놓기"],

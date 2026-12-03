@@ -28,7 +28,7 @@ export default async function Lab({ params, searchParams }: Props) {
     reading: t('detail.reading'), hubs: t('reading.hubs'), hubsNote: t('reading.hubsNote'), roots: t('reading.roots'), rootsNote: t('reading.rootsNote'), statements: t('reading.statements'), statementsNote: t('reading.statementsNote'),
     tree: t('tree.title'), treeNote: t('tree.note'), treeMore: t('tree.more', { count: '{count}' }),
     graph: t('detail.graph'), graphNote: t('graph.note'), legendSub: t('graph.legendSub'), legendProp: t('graph.legendProp'),
-    gPick: t('graph.pick'), gParents: t('graph.parents'), gChildren: t('graph.children'), gOutgoing: t('graph.outgoing'), gIncoming: t('graph.incoming'), gNoDefinition: t('graph.noDefinition'), gOriginal: t('graph.original'), gZoomIn: t('graph.zoomIn'), gZoomOut: t('graph.zoomOut'), gReset: t('graph.reset'),
+    gPick: t('graph.pick'), gParents: t('graph.parents'), gChildren: t('graph.children'), gOutgoing: t('graph.outgoing'), gIncoming: t('graph.incoming'), gNoDefinition: t('graph.noDefinition'), gOriginal: t('graph.original'), gZoomIn: t('graph.zoomIn'), gZoomOut: t('graph.zoomOut'), gReset: t('graph.reset'), gSave: t('graph.save', { format: '{format}' }),
     colOntology: t('relations.resource'), caution: t('similar.caution'), simOntologies: t('similar.ontologies'), simPublications: t('similar.publications'), shared: t('similar.shared'),
   };
   return (
