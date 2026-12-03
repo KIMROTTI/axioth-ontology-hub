@@ -21,6 +21,7 @@ It collects ontologies and vocabularies from public registries, links them to th
 - **Search by description.** Type a sentence instead of a name and the list adds ontologies whose descriptions are close.
 - **See what others built.** Fourteen public cases (Schema.org in web search, Wikidata, Gene Ontology, CELLxGENE, Europeana, the BBC and more) with what was built and why it mattered, plus uses reported to the OBO registry.
 - **Start with why.** A page answers the usual objections (why not just join tables, why not a vector database or a bigger model) with figures, a benchmark and its caveats, and says when an ontology is not needed. An about page says what the site does, where its data comes from and what it does not do.
+- **Model with patterns.** Six design patterns (n-ary relations, relations that change over time, roles, part-whole, quantities with units, code lists) with Turtle you can open in the lab, the questions each answers and the mistakes it avoids, plus a guide to persistent, versioned IRIs.
 - **Learn the concepts** in a 24-lesson course in five parts (foundations, representing data, querying, design and quality, putting it to use) with a code-along panel, suggested starting routes for different readers, an 85-term glossary, and 40 papers, books and specifications for further reading.
 
 The interface is available in English, Korean, Japanese and Simplified Chinese.

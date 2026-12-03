@@ -31,6 +31,7 @@ How to read the data:
 - [Lab](${u('/lab')}): analyse a Turtle file in the browser: check borrowed IRIs, quality checklist, alignment candidates (SSSOM), documentation export, SPARQL, format conversion
 - [Competency questions](${u('/questions')}): draft the questions an ontology must answer, turn them into SPARQL tests and SHACL shapes
 - [Persistent IRIs](${u('/persistent-iris')}): how to give an ontology lasting, versioned IRIs
+- [Design patterns](${u('/patterns')}): n-ary relations, relations over time, roles, part-whole, quantities with units and code lists, each with Turtle
 - [Examples](${u('/examples')}): public cases built with ontologies and why they mattered
 - [Papers and standards](${u('/publications')})
 - [Repositories](${u('/tools')})

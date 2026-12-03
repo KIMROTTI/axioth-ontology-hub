@@ -507,6 +507,8 @@ a.chip:hover { border-color: var(--fg); }
 .lab-input-bar { display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; padding: 10px 12px 12px 20px; border-top: 1px solid var(--border); }
 .lab-input-bar .btn:last-child { margin-left: auto; height: 40px; border-radius: 10px; padding: 0 18px; }
 .lab-intro { margin-top: 64px; }
+.code-block { margin: 12px 0 16px; }
+.code-block .lab-code { margin: 0; }
 .history { list-style: none; margin: 8px 0 0; padding: 0; }
 .history li { padding: 8px 0; border-bottom: 1px solid var(--border); }
 .history details p { margin: 4px 0 0; word-break: break-word; }

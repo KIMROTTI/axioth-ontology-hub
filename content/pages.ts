@@ -3,6 +3,7 @@
 // 수치를 인용할 때는 refs에 원문을 함께 싣고, 측정 조건(모델, 분야, 비교 대상)을 본문에 적는다.
 import type { Locale } from '../src/lib/locales';
 import { IRI_PAGES } from './pages-iri';
+import { PATTERN_PAGES } from './pages-patterns';
 
 export type PageBlock =
   | { h: string; id?: string }
@@ -17,18 +18,18 @@ export type PageBlock =
   | { sources: true }
   | { art: ArtName }
   | { qa: { title: string; items: { q: string; a: string }[] } }
-  | { code: string };
+  | { code: string; lab?: string };
 
 export type ArtName = 'meaning' | 'mapping' | 'subclass' | 'vector' | 'bench' | 'pipeline' | 'quadrant';
 
 // seoTitle: 검색 결과와 공유 카드에 쓰는 제목(h1은 title). published/updated: 구조화 데이터의 작성·수정일.
 export type Page = { title: string; seoTitle?: string; lede: string; description: string; published?: string; updated?: string; keywords?: string[]; blocks: PageBlock[] };
 
-export const PAGE_NAV: Record<Locale, { why: string; about: string }> = {
-  en: { why: 'Why ontology', about: 'About' },
-  'zh-Hans': { why: '为什么用本体', about: '关于' },
-  ja: { why: 'なぜオントロジーか', about: 'このサイトについて' },
-  ko: { why: '왜 온톨로지인가', about: '소개' },
+export const PAGE_NAV: Record<Locale, { why: string; about: string; patterns: string; iris: string }> = {
+  en: { why: 'Why ontology', about: 'About', patterns: 'Design patterns', iris: 'Persistent IRIs' },
+  'zh-Hans': { why: '为什么用本体', about: '关于', patterns: '设计模式', iris: '持久 IRI' },
+  ja: { why: 'なぜオントロジーか', about: 'このサイトについて', patterns: '設計パターン', iris: '永続的な IRI' },
+  ko: { why: '왜 온톨로지인가', about: '소개', patterns: '설계 패턴', iris: '영구 IRI' },
 };
 
 const REFS = [
@@ -497,10 +498,11 @@ const ABOUT_ZH: Page = {
   ],
 };
 
-export const PAGES: Record<'why' | 'about' | 'persistent-iris', Record<Locale, Page>> = {
+export const PAGES: Record<'why' | 'about' | 'persistent-iris' | 'patterns', Record<Locale, Page>> = {
   why: { en: WHY_EN, 'zh-Hans': WHY_ZH, ja: WHY_JA, ko: WHY_KO },
   about: { en: ABOUT_EN, 'zh-Hans': ABOUT_ZH, ja: ABOUT_JA, ko: ABOUT_KO },
   'persistent-iris': IRI_PAGES,
+  patterns: PATTERN_PAGES,
 };
 
 // ───────────────────────── 그림 속 글 ─────────────────────────

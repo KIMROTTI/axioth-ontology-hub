@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Fragment, type ReactNode } from 'react';
+import { deflateRawSync } from 'node:zlib';
 import { ART_TEXT, PAGES, type PageBlock } from '../../content/pages';
 import WhyArt from '@/components/WhyArt';
 import { ONTO_RELATIONS } from '@/lib/catalog';
@@ -57,7 +58,13 @@ export async function TextPage({ name, params }: { name: Name; params: Params })
     if ('p' in b) return <p key={i}>{inline(b.p.replace('{date}', date), locale)}</p>;
     if ('key' in b) return <p key={i} className="key">{inline(b.key, locale)}</p>;
     if ('note' in b) return <p key={i} className="notice">{inline(b.note, locale)}</p>;
-    if ('code' in b) return <pre key={i} className="lab-code" lang="en"><code>{b.code}</code></pre>;
+    // 예시 Turtle은 실험실 공유 링크와 같은 방식(#ttl=, deflate + base64url)으로 실험실에서 바로 열 수 있게 한다.
+    if ('code' in b) return (
+      <div key={i} className="code-block">
+        <pre className="lab-code" lang="en"><code>{b.code}</code></pre>
+        {b.lab && <p className="small" style={{ margin: '6px 0 0' }}><Link href={`/${locale}/lab#ttl=${deflateRawSync(Buffer.from(b.code)).toString('base64url')}`}>{b.lab} →</Link></p>}
+      </div>
+    );
     if ('ul' in b) return <ul key={i}>{b.ul.map((x, j) => <li key={j}>{inline(x, locale)}</li>)}</ul>;
     if ('table' in b) return (
       <div key={i} className="table-scroll" style={{ margin: '16px 0' }}>
