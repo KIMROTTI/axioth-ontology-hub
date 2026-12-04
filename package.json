@@ -19,6 +19,7 @@
     "collect": "bash scripts/collect.sh"
   },
   "dependencies": {
+    "@vercel/analytics": "^2.0.1",
     "@vercel/blob": "^2.9.0",
     "d3-force": "^3.0.1",
     "elkjs": "^0.11.0",

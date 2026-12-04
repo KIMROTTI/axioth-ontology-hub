@@ -1,3 +1,4 @@
+import SiteAnalytics from '@/components/SiteAnalytics';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -84,6 +85,7 @@ export default async function LocaleLayout({ children, params }: Props) {
           </div>
         </footer>
         <CompareTray locale={locale} text={t('compare.tray', { count: '{count}' })} go={t('compare.go')} clear={t('compare.clear')} needTwo={t('compare.needTwo')} />
+        <SiteAnalytics />
       </body>
     </html>
   );
