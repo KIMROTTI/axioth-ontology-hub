@@ -108,6 +108,14 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
             <input id="q" type="search" name="q" placeholder={t('search.placeholder')} />
             <button className="btn" type="submit">{t('search.submit')}</button>
           </form>
+          {/* 시작점: 찾는 것에서 만드는 것으로. 가장 많은 일을 대신해 주는 도구를 첫 화면에 둔다. */}
+          <Link className="home-start" href={`/${locale}/lab/from-data`}>
+            <span className="home-start-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><ellipse cx="7" cy="5" rx="5" ry="2" /><path d="M2 5v6c0 1.1 2.2 2 5 2s5-.9 5-2V5" /><path d="M13 12h3" /><circle cx="19" cy="7" r="2.2" /><circle cx="19" cy="17" r="2.2" /><path d="M16 12h1.2M19 9.2v5.6" /></svg>
+            </span>
+            <span className="home-start-text"><b>{t('home.start.title')}</b><span>{t('home.start.note')}</span></span>
+            <span className="home-start-go">{t('home.start.go')} →</span>
+          </Link>
           <div className="frame">
             <div className="frame-bar">
               <span style={{ color: 'var(--fg)', fontWeight: 500 }}>{t('home.frame')}</span>

@@ -87,6 +87,16 @@ export async function CatalogueTabs({ locale, t, current }: { locale: Locale; t:
   );
 }
 
+// 실험실 화면들(내 온톨로지 분석, 투약 안전 모니터, 공장 설비 모니터)을 오가는 탭.
+export function LabTabs({ locale, t, current }: { locale: Locale; t: T; current: 'analyze' | 'med' | 'plant' }) {
+  const tabs = [['analyze', '/lab', t('lab.title')], ['med', '/lab/medication-safety', t('sim.title')], ['plant', '/lab/plant-monitor', t('fac.title')]] as const;
+  return (
+    <nav className="tabs" aria-label={t('nav.lab')} style={{ marginTop: 28 }}>
+      {tabs.map(([k, path, label]) => <Link key={k} href={`/${locale}${path}`} aria-current={k === current ? 'page' : undefined}>{label}</Link>)}
+    </nav>
+  );
+}
+
 // 분야별 기본 세트의 칩. 분야 안에서 몇 개의 온톨로지가 그것을 기반으로 삼는지 함께 적는다.
 export async function KitChips({ items, locale, t }: { items: { slug: string; users: number }[]; locale: Locale; t: T }) {
   const cat = await getCatalog();

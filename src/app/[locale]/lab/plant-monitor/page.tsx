@@ -1,9 +1,8 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import FactoryMonitor from '@/components/FactoryMonitor';
 import { getT, isLocale } from '@/lib/i18n';
 import { abs, breadcrumb, JsonLd, pageMeta, PUBLISHER } from '@/lib/site';
-import { pageContext } from '@/lib/view';
+import { LabTabs, pageContext } from '@/lib/view';
 import en from '../../../../../messages/en.json';
 
 type Props = { params: Promise<{ locale: string }> };
@@ -25,8 +24,8 @@ export default async function PlantMonitor({ params }: Props) {
     <div className="wrap">
       <JsonLd data={{ '@context': 'https://schema.org', '@type': 'WebApplication', name: t('fac.title'), description: t('fac.lede'), url: abs(`/${locale}/lab/plant-monitor`), applicationCategory: 'BusinessApplication', operatingSystem: 'Any', isAccessibleForFree: true, publisher: PUBLISHER }} />
       <JsonLd data={breadcrumb([['Axioth Ontology Hub', `/${locale}`], [t('lab.title'), `/${locale}/lab`], [t('fac.title'), `/${locale}/lab/plant-monitor`]])} />
+      <LabTabs locale={locale} t={t} current="plant" />
       <div className="page-head">
-        <p className="small"><Link href={`/${locale}/lab`}>{t('lab.title')}</Link></p>
         <h1>{t('fac.title')}</h1>
         <p>{t('fac.lede')}</p>
       </div>

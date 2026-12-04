@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import DataToOntology from '@/components/DataToOntology';
 import { getT, isLocale } from '@/lib/i18n';
 import { abs, breadcrumb, JsonLd, pageMeta, PUBLISHER } from '@/lib/site';
@@ -29,7 +28,6 @@ export default async function FromData({ params }: Props) {
       <JsonLd data={{ '@context': 'https://schema.org', '@type': 'WebApplication', name: t('dt.title'), description: t('dt.lede'), url: abs(`/${locale}/lab/from-data`), applicationCategory: 'DeveloperApplication', operatingSystem: 'Any', isAccessibleForFree: true, publisher: PUBLISHER }} />
       <JsonLd data={breadcrumb([['Axioth Ontology Hub', `/${locale}`], [t('lab.title'), `/${locale}/lab`], [t('dt.title'), `/${locale}/lab/from-data`]])} />
       <div className="page-head">
-        <p className="small"><Link href={`/${locale}/lab`}>{t('lab.title')}</Link></p>
         <h1>{t('dt.title')}</h1>
         <p>{t('dt.lede')}</p>
       </div>

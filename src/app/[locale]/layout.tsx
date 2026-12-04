@@ -41,7 +41,23 @@ export default async function LocaleLayout({ children, params }: Props) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const [t, cat] = await Promise.all([getT(locale), getCatalog()]);
-  const nav = [['map', 'nav.map'], ['lab', 'nav.lab'], ['questions', 'nav.questions'], ['examples', 'nav.examples'], ['learn', 'nav.learn']];
+  // 메뉴는 하는 일의 순서(찾기 → 만들기 → 검사하기 → 배우기)로 묶는다. 주소는 바꾸지 않는다.
+  const L = (path: string) => `/${locale}${path}`;
+  const make = [
+    { href: L('/lab/from-data'), label: t('dt.title'), note: t('nav.make.fromData') },
+    { href: L('/questions'), label: t('nav.make.questions'), note: t('nav.make.questionsNote') },
+    { href: L('/blog/ontology-design-patterns'), label: t('nav.make.patterns'), note: t('nav.make.patternsNote') },
+  ];
+  const lab = [
+    { href: L('/lab'), label: t('lab.title'), note: t('nav.lab.analyze'), exact: true },
+    { href: L('/lab/medication-safety'), label: t('sim.title'), note: t('nav.lab.medNote') },
+    { href: L('/lab/plant-monitor'), label: t('fac.title'), note: t('nav.lab.plantNote') },
+  ];
+  const learn = [
+    { href: L('/learn'), label: t('nav.learn'), note: t('nav.learn.note') },
+    { href: L('/examples'), label: t('nav.examples'), note: t('nav.examples.note') },
+    { href: L('/blog'), label: t('blog.title'), note: t('nav.blog.note') },
+  ];
   const catalogue = [
     { href: `/${locale}/ontologies`, label: t('nav.allOntologies'), note: t('nav.allOntologies.note') },
     { href: `/${locale}/publications`, label: t('nav.publications'), note: t('nav.publications.note') },
@@ -65,7 +81,10 @@ export default async function LocaleLayout({ children, params }: Props) {
             </Link>
             <nav className="nav" aria-label={t('nav.label')}>
               <NavMenu label={t('nav.ontologies')} items={catalogue} />
-              {nav.map(([path, key]) => <Link key={path} href={`/${locale}/${path}`}>{t(key)}</Link>)}
+              <NavMenu label={t('nav.make')} items={make} />
+              <NavMenu label={t('nav.lab')} items={lab} />
+              <Link href={L('/map')}>{t('nav.map')}</Link>
+              <NavMenu label={t('nav.learnMenu')} items={learn} />
             </nav>
             <Suspense><LangSwitch locale={locale} label={t('nav.language')} /></Suspense>
           </div>

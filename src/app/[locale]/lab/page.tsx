@@ -3,7 +3,7 @@ import Link from 'next/link';
 import LabAnalyzer from '@/components/LabAnalyzer';
 import { getT, isLocale } from '@/lib/i18n';
 import { abs, JsonLd, pageMeta, PUBLISHER } from '@/lib/site';
-import { graphStrings, pageContext } from '@/lib/view';
+import { graphStrings, LabTabs, pageContext } from '@/lib/view';
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ sample?: string; load?: string; url?: string; tab?: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -41,6 +41,7 @@ export default async function Lab({ params, searchParams }: Props) {
         '@context': 'https://schema.org', '@type': 'FAQPage',
         mainEntity: ['formats', 'none', 'count', 'match', 'limits'].map((k) => ({ '@type': 'Question', name: t(`lab.faq.${k}.q`), acceptedAnswer: { '@type': 'Answer', text: t(`lab.faq.${k}.a`) } })),
       }} />
+      <LabTabs locale={locale} t={t} current="analyze" />
       <div className="page-head"><h1>{t('lab.title')}</h1><p>{t('lab.lede')}</p></div>
       <LabAnalyzer locale={locale} s={s} autoSample={sp.sample === '1'} load={sp.load && /^[a-z0-9-]+$/.test(sp.load) ? sp.load : undefined} url={sp.url && /^https?:\/\//.test(sp.url) ? sp.url.slice(0, 2000) : undefined} initialTab={sp.tab}>
       <section className="lab-intro" aria-label={t('lab.howTitle')}>
@@ -54,7 +55,7 @@ export default async function Lab({ params, searchParams }: Props) {
             {['formats', 'none', 'count', 'match', 'limits'].map((k) => <div key={k}><dt>{t(`lab.faq.${k}.q`)}</dt><dd>{t(`lab.faq.${k}.a`)}</dd></div>)}
           </dl>
         </details>
-        <p style={{ margin: '20px 0 0', display: 'flex', gap: '8px 24px', flexWrap: 'wrap' }}><Link href={`/${locale}/questions`}>{t('cq.link')} →</Link><Link href={`/${locale}/lab/medication-safety`}>{t('sim.labLink')} →</Link><Link href={`/${locale}/lab/plant-monitor`}>{t('fac.labLink')} →</Link><Link href={`/${locale}/lab/from-data`}>{t('dt.labLink')} →</Link></p>
+        <p style={{ margin: '20px 0 0', display: 'flex', gap: '8px 24px', flexWrap: 'wrap' }}><Link href={`/${locale}/questions`}>{t('cq.link')} →</Link><Link href={`/${locale}/lab/from-data`}>{t('dt.labLink')} →</Link></p>
       </section>
       </LabAnalyzer>
     </div>

@@ -1,9 +1,8 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import MedSafety from '@/components/MedSafety';
 import { getT, isLocale } from '@/lib/i18n';
 import { abs, breadcrumb, JsonLd, pageMeta, PUBLISHER } from '@/lib/site';
-import { pageContext } from '@/lib/view';
+import { LabTabs, pageContext } from '@/lib/view';
 import en from '../../../../../messages/en.json';
 
 type Props = { params: Promise<{ locale: string }> };
@@ -25,8 +24,8 @@ export default async function MedicationSafety({ params }: Props) {
     <div className="wrap">
       <JsonLd data={{ '@context': 'https://schema.org', '@type': 'WebApplication', name: t('sim.title'), description: t('sim.lede'), url: abs(`/${locale}/lab/medication-safety`), applicationCategory: 'HealthApplication', operatingSystem: 'Any', isAccessibleForFree: true, publisher: PUBLISHER }} />
       <JsonLd data={breadcrumb([['Axioth Ontology Hub', `/${locale}`], [t('lab.title'), `/${locale}/lab`], [t('sim.title'), `/${locale}/lab/medication-safety`]])} />
+      <LabTabs locale={locale} t={t} current="med" />
       <div className="page-head">
-        <p className="small"><Link href={`/${locale}/lab`}>{t('lab.title')}</Link></p>
         <h1>{t('sim.title')}</h1>
         <p>{t('sim.lede')}</p>
       </div>
