@@ -144,7 +144,7 @@ On Vercel the build authenticates through the Blob store connected to the projec
 
 `npm run collect` (= `bash scripts/collect.sh`) runs one collection end to end. It keeps ROBOT and a Java 21 runtime in `~/.local/share/axioth-tools` (downloaded once), then collects (with ROBOT, OLS4 and Wikidata, 64 MB file limit) → checks the archive → `data:push` → redeploys. It redeploys through `VERCEL_DEPLOY_HOOK` in `.env.local` when set, otherwise, with `--redeploy-commit`, by pushing an empty commit to `main`. The run's output goes to `data-collect.log`.
 
-A local Orca automation, "axioth 데이터 수집", runs this script and reports the result. Its schedule is off; start it from Orca's automations view or with `orca automations run --id f846b820-701e-4142-ba76-52b07f3c9d41`. It does not run on Vercel: a collection takes 30–90 minutes, up to 12 GB of memory and Java (for ROBOT), while a Vercel function runs for at most about 13 minutes with 4 GB and no Java.
+A local Orca bot, "axioth 수집 봇", runs this script and reports the result in its chat, through its automation "axioth 데이터 수집". Its schedule is off; start it from Orca's automations view or with `orca automations run --id 31862b93-8c96-460d-a7ed-68b106fb4b5a`. It does not run on Vercel: a collection takes 30–90 minutes, up to 12 GB of memory and Java (for ROBOT), while a Vercel function runs for at most about 13 minutes with 4 GB and no Java.
 
 Putting `BIOPORTAL_API_KEY`, `AGROPORTAL_API_KEY`, `ECOPORTAL_API_KEY` or `MATPORTAL_API_KEY` (free accounts) in `.env.local` also collects those portals.
 
