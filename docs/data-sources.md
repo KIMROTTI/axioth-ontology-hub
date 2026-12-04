@@ -4,7 +4,7 @@
 | --- | --- |
 | 작성일 | 2026-11-30 (2026-12-04 수정) |
 | 기준 | 수집 결과 수치는 2026-12-04 수집 실행, 접속 확인은 2026-12-03 결과 |
-| 관련 코드 | `.github/workflows/collect.yml` (주간 자동 수집), `scripts/ingest/run.mjs` (수집), `scripts/ingest/extract.mjs` (RDF 추출), `scripts/ingest/domains.mjs` (분야 규칙) |
+| 관련 코드 | `scripts/collect.sh` (수집 한 번 전체: `npm run collect`), `scripts/ingest/run.mjs` (수집), `scripts/ingest/extract.mjs` (RDF 추출), `scripts/ingest/domains.mjs` (분야 규칙) |
 | 관련 시드 | `content/seeds/curated.json`, `content/seeds/domain-overrides.json` |
 
 이 문서는 온톨로지·어휘·문헌·저장소 데이터를 어디서 가져올 수 있는지, 그리고 각 수집원에 API 키가 필요한지를 정리한다. "확인"이라고 적은 것은 2026-11-30에 실제로 접속하거나 수집해 본 결과이고, "미확인"은 접속해 보지 않았거나 기억에 의존한 내용이다.
@@ -72,7 +72,7 @@
 수집할 때 지키는 것:
 
 - HTTP(S)로만 받고 내부 주소는 거부한다.
-- 파일 하나는 기본 12MB까지만 받는다(`INGEST_MAX_MB`로 바꾸며 GitHub Actions에서는 64MB). 넘으면 "차단됨"으로 기록한다.
+- 파일 하나는 기본 12MB까지만 받는다(`INGEST_MAX_MB`로 바꾸며 `npm run collect`는 64MB). 넘으면 "차단됨"으로 기록한다.
 - Turtle, N-Triples, RDF/XML을 직접 파싱하고 gzip으로 압축된 파일은 풀어서 읽는다. OWL/XML·함수형·맨체스터·OBO 형식은 ROBOT이 있으면 Turtle로 바꿔 읽고, 없으면 "지원하지 않는 형식"으로 기록한다. ROBOT으로 바꿀 때 가져오기(imports)는 모두 빈 온톨로지로 돌려 다른 서버에 접속하지 않는다.
 - 클래스도 속성도 없고 `skos:Concept`이 있는 파일(SKOS 개념 체계)은 개념을 용어로, `skos:broader`를 상위로 읽는다.
 - 레지스트리에 적힌 네임스페이스가 파일과 맞지 않아 자체 용어가 하나도 없으면, 파일에서 가장 많이 쓰인 네임스페이스 중 다른 항목의 것이 아닌 것으로 바로잡는다.
@@ -148,7 +148,7 @@ AGROPORTAL_API_KEY=...
 - **중복 합치기**: 지금 규칙으로 잡히지 않는 중복이 있다. AberOWL에 DCAT(일본어 제목으로 등록), DCMI Terms, Schema.org, QUDT, OM, SWEET 등의 사본이 다른 이름이나 약칭으로 들어 있어 기존 항목과 합쳐지지 않았다. AberOWL 항목은 네임스페이스가 없어서, 파싱한 파일의 온톨로지 IRI나 가장 많이 쓰인 네임스페이스로 기존 항목과 대조하는 단계가 필요하다.
 - **모듈로 나뉜 온톨로지**: SWEET가 약 225개 모듈로 따로 등재되어 환경 분야가 부풀어 있다. 하나로 묶어 보여 줄지 정해야 한다.
 - **지원하지 않는 OWL 문법**: 2026-12-04부터 ROBOT으로 바꿔 읽는다. 137개였던 "지원하지 않는 형식"이 4개(압축 묶음 등)로 줄었다.
-- **파일 크기 한도**: 한도를 64MB로 올리고(GitHub Actions) 그래도 읽지 못한 큰 온톨로지는 OLS4에서 요약을 받아, 109개였던 차단이 11개로 줄었다.
+- **파일 크기 한도**: 한도를 64MB로 올리고(`npm run collect`) 그래도 읽지 못한 큰 온톨로지는 OLS4에서 요약을 받아, 109개였던 차단이 11개로 줄었다.
 - **수집 시간**: 처음 수집은 26–35분 걸린다. 증분 캐시(`data-cache/`)로 바뀌지 않은 파일은 다시 파싱하지 않지만, ETag를 주지 않는 서버의 파일은 여전히 다시 받는다. 2026-12-04 실행은 90분이었고 그중 73분이 AberOWL 미러 단계였다(그날 미러가 느렸다). 단계별 경과 시간은 `data/ingest-log.txt`의 각 줄 끝에 적힌다.
 - **저장 방식**: 지금은 JSON 파일(약 126MB)이다. 화면용 용어 파일은 온톨로지마다 클래스 500개까지만 담아 크기를 줄였다. 5,000개를 넘기면 기획 문서대로 PostgreSQL로 옮기는 편이 낫다.
-- **배포**: 빌드 중에는 수집하지 않는다. 로컬에서 `npm run ingest` 후 `npm run data:push` 로 `data/` 압축본을 Vercel Blob에 올리고, Vercel 빌드는 `npm run data:pull` 로 그것을 받아 쓴다. 새 수집 결과는 다시 배포해야 사이트에 반영된다. 수집은 `.github/workflows/collect.yml`이 매주 월요일 GitHub Actions에서 돌린다(저장소 시크릿 `BLOB_READ_WRITE_TOKEN`, `VERCEL_DEPLOY_HOOK` 필요). Vercel Cron은 함수 실행 시간 한도(Pro 약 13분)보다 수집이 길어 쓰지 않는다. 데이터 파일이 서버 함수에 함께 묶이므로 함수 크기 한도(250MB)도 살펴야 한다.
+- **배포**: 빌드 중에는 수집하지 않는다. 로컬에서 `npm run ingest` 후 `npm run data:push` 로 `data/` 압축본을 Vercel Blob에 올리고, Vercel 빌드는 `npm run data:pull` 로 그것을 받아 쓴다. 새 수집 결과는 다시 배포해야 사이트에 반영된다. 수집은 로컬에서 `npm run collect`로 돌린다. 로컬 Orca의 자동화 "axioth 데이터 수집"이 이 명령을 실행하고 결과를 보고하며, 지금은 일정 없이 수동으로 실행한다. Vercel Cron은 함수 실행 시간(Pro 약 13분)·메모리(4GB) 한도를 넘고 Java(ROBOT)를 쓸 수 없어 쓰지 않는다. 데이터 파일이 서버 함수에 함께 묶이므로 함수 크기 한도(250MB)도 살펴야 한다.

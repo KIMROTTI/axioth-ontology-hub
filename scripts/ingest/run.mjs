@@ -25,7 +25,7 @@ net.setDefaultAutoSelectFamilyAttemptTimeout(8000); // 느린 호스트에서 IP
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const DATA = path.join(ROOT, 'data');
 const UA = 'ontology-hub-ingest/0.1';
-// 정의 파일 크기 상한. 통째로 메모리에 올려 읽으므로 로컬 기본값은 12MB, 메모리가 넉넉한 곳(GitHub Actions)에서는 INGEST_MAX_MB로 늘린다.
+// 정의 파일 크기 상한. 통째로 메모리에 올려 읽으므로 로컬 기본값은 12MB, npm run collect(scripts/collect.sh)는 INGEST_MAX_MB=64로 늘린다.
 const MAX_BYTES = Math.max(1, Number(process.env.INGEST_MAX_MB) || 12) * 1024 * 1024;
 // ROBOT(OBO 표준 변환 도구)이 있으면 OWL/XML·함수형·맨체스터·OBO 형식을 Turtle로 바꿔 읽는다. ROBOT_JAR에 robot.jar 경로, JAVA에 java 경로(없으면 PATH의 java).
 const ROBOT_JAR = process.env.ROBOT_JAR && existsSync(process.env.ROBOT_JAR) ? process.env.ROBOT_JAR : null;

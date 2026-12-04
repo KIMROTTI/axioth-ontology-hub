@@ -11,3 +11,5 @@ data-cache/
 public/map/
 # 빌드할 때 node_modules 에서 복사하는 파일 (scripts/build/copy-wasm.mjs)
 public/vendor/
+# scripts/collect.sh 의 수집 기록
+data-collect.log

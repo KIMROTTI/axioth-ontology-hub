@@ -140,22 +140,19 @@ npm run data:pull   # download and unpack it (this is what the Vercel build runs
 
 On Vercel the build authenticates through the Blob store connected to the project. Locally, put `BLOB_READ_WRITE_TOKEN` in `.env.local`. The site shows whatever was last pushed, so a new collection reaches the site only after `data:push` and a redeploy. Each collection also compares every ontology's full term list with the previous run when its definition file changed, and keeps the added and removed terms in `data/history.json` (shown on the ontology page as changes between collections); keep `data/` from the previous run, or `data:pull` it first, for this to work.
 
-### Automatic collection (GitHub Actions)
+### Running a collection (`npm run collect`)
 
-`.github/workflows/collect.yml` runs `data:pull` → collect → `data:push` → redeploy every Monday at 03:17 UTC, and can be started by hand from the Actions tab (`full` ignores the cache). It costs nothing on a public repository. It needs two repository secrets:
+`npm run collect` (= `bash scripts/collect.sh`) runs one collection end to end. It keeps ROBOT and a Java 21 runtime in `~/.local/share/axioth-tools` (downloaded once), then collects (with ROBOT, OLS4 and Wikidata, 64 MB file limit) → checks the archive → `data:push` → redeploys. It redeploys through `VERCEL_DEPLOY_HOOK` in `.env.local` when set, otherwise, with `--redeploy-commit`, by pushing an empty commit to `main`. The run's output goes to `data-collect.log`.
 
-| Secret | Value |
-| --- | --- |
-| `BLOB_READ_WRITE_TOKEN` | the read-write token of the Blob store connected to the Vercel project |
-| `VERCEL_DEPLOY_HOOK` | a deploy hook for the `main` branch (Vercel project → Settings → Git → Deploy Hooks) |
+A local Orca automation, "axioth 데이터 수집", runs this script and reports the result. Its schedule is off; start it from Orca's automations view or with `orca automations run --id f846b820-701e-4142-ba76-52b07f3c9d41`. It does not run on Vercel: a collection takes 30–90 minutes, up to 12 GB of memory and Java (for ROBOT), while a Vercel function runs for at most about 13 minutes with 4 GB and no Java.
 
-Adding `BIOPORTAL_API_KEY`, `AGROPORTAL_API_KEY`, `ECOPORTAL_API_KEY` or `MATPORTAL_API_KEY` (free accounts) also collects those portals.
+Putting `BIOPORTAL_API_KEY`, `AGROPORTAL_API_KEY`, `ECOPORTAL_API_KEY` or `MATPORTAL_API_KEY` (free accounts) in `.env.local` also collects those portals.
 
 ### How the collector works
 
 - **Incremental**: ETag, Last-Modified and SHA-256 per address, and the extraction result per file, are kept in `data-cache/`. When a server answers "not modified" or the file is unchanged, it is not parsed again. `--no-cache` turns this off.
 - **Other OWL syntaxes**: with `ROBOT_JAR` (path to robot.jar) and Java, OWL/XML, functional, Manchester and OBO files are converted to Turtle with ROBOT. Imports are not followed.
-- **File size limit**: 12 MB by default, raised with `INGEST_MAX_MB` (64 MB in Actions).
+- **File size limit**: 12 MB by default, raised with `INGEST_MAX_MB` (64 MB in `npm run collect`).
 - **EBI OLS4**: entries whose definition file could not be read but which OLS4 serves get their size and the top of their hierarchy (up to 500 classes) from the OLS4 API. `--skip-ols`.
 - **Wikidata**: entries whose official website or LOV id matches a Wikidata item get its Korean, Japanese and Chinese names and a Wikidata link. `--skip-wikidata`.
 
@@ -226,7 +223,7 @@ Lessons and the glossary currently exist in Korean and English; other locales fa
 
 - Ontology descriptions are shown in their original language, mostly English.
 - Similarity (search by description, similarity candidates) works on English words only and is a weak signal.
-- Of 2,628 entries, 2,354 are parsed: 2,140 directly from the definition file (Turtle, N-Triples, RDF/XML, or SKOS concept schemes), 142 after ROBOT converted OWL/XML, functional, Manchester or OBO syntax, and 72 from the EBI OLS4 API, which gives only counts and the top of the hierarchy (up to 500 classes). Files over the size limit (64 MB on the weekly run, 11 entries) are not parsed; for 142 of the unparsed entries only a size reported by a registry is shown.
+- Of 2,628 entries, 2,354 are parsed: 2,140 directly from the definition file (Turtle, N-Triples, RDF/XML, or SKOS concept schemes), 142 after ROBOT converted OWL/XML, functional, Manchester or OBO syntax, and 72 from the EBI OLS4 API, which gives only counts and the top of the hierarchy (up to 500 classes). Files over the size limit (64 MB in `npm run collect`, 11 entries) are not parsed; for 142 of the unparsed entries only a size reported by a registry is shown.
 - Some ontologies are listed twice. AberOWL registers copies of well-known vocabularies (DCAT, DCMI Terms, Schema.org, QUDT, OM, SWEET) under names or acronyms that do not match the existing entries, so they were not merged.
 - One ontology published as many modules inflates its field: SWEET appears as about 225 entries in Environment.
 - The lab reads Turtle, TriG, N-Triples and N-Quads, not RDF/XML or JSON-LD.

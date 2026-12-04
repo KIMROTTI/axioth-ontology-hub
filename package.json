@@ -15,7 +15,8 @@
     "data:pull": "node scripts/store/blob.mjs pull",
     "validate:messages": "node scripts/validate/messages.mjs",
     "map": "node scripts/ingest/map.mjs",
-    "labels": "node scripts/ingest/labels.mjs"
+    "labels": "node scripts/ingest/labels.mjs",
+    "collect": "bash scripts/collect.sh"
   },
   "dependencies": {
     "@vercel/blob": "^2.9.0",

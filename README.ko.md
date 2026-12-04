@@ -142,22 +142,19 @@ npm run data:pull   # 내려받아 풂 (Vercel 빌드가 실행하는 명령)
 
 Vercel 빌드는 프로젝트에 연결된 Blob 저장소로 인증합니다. 로컬에서는 `BLOB_READ_WRITE_TOKEN`을 `.env.local`에 적습니다. 사이트는 마지막으로 올린 데이터를 보여 주므로, 새로 수집한 내용은 `data:push` 후 다시 배포해야 반영됩니다.
 
-### 자동 수집 (GitHub Actions)
+### 수집 실행 (`npm run collect`)
 
-`.github/workflows/collect.yml` 이 매주 월요일 03:17(UTC)에 `data:pull` → 수집 → `data:push` → 재배포를 돌립니다. Actions 탭에서 직접 실행할 수도 있습니다(`full` 을 켜면 캐시 없이 모두 다시 받습니다). 공개 저장소라 실행 비용은 없습니다. 저장소 시크릿 두 개가 필요합니다.
+`npm run collect`(= `bash scripts/collect.sh`)가 수집 한 번을 처음부터 끝까지 돌립니다. ROBOT과 Java 21을 `~/.local/share/axioth-tools`에 받아 두고(처음 한 번), 수집(ROBOT·OLS4·Wikidata 포함, 파일 상한 64MB) → 묶음 검사 → `data:push` → 재배포 순서로 진행합니다. 재배포는 `.env.local`에 `VERCEL_DEPLOY_HOOK`이 있으면 그 훅으로, 없고 `--redeploy-commit`을 주면 `main`에 빈 커밋을 푸시해서 합니다. 수집 기록은 `data-collect.log`에 남습니다.
 
-| 시크릿 | 넣을 값 |
-| --- | --- |
-| `BLOB_READ_WRITE_TOKEN` | Vercel 프로젝트 → Storage → 연결된 Blob 저장소의 읽기·쓰기 토큰 |
-| `VERCEL_DEPLOY_HOOK` | Vercel 프로젝트 → Settings → Git → Deploy Hooks 에서 `main` 브랜치로 만든 주소 |
+로컬 Orca에 이 스크립트를 실행하고 결과를 보고하는 자동화 "axioth 데이터 수집"이 등록되어 있습니다. 일정은 꺼 두었으므로 Orca의 자동화 화면에서 실행하거나 `orca automations run --id f846b820-701e-4142-ba76-52b07f3c9d41`로 실행합니다. 배포된 사이트(Vercel)에서 돌리지 않는 이유는, 수집이 30–90분과 메모리 최대 12GB, Java(ROBOT)를 쓰는데 Vercel 함수는 한 번에 최대 약 13분, 메모리 4GB이고 Java를 쓸 수 없기 때문입니다.
 
-`BIOPORTAL_API_KEY`, `AGROPORTAL_API_KEY`, `ECOPORTAL_API_KEY`, `MATPORTAL_API_KEY` 를 시크릿으로 넣으면 그 포털도 수집합니다(모두 무료 계정에서 발급).
+`BIOPORTAL_API_KEY`, `AGROPORTAL_API_KEY`, `ECOPORTAL_API_KEY`, `MATPORTAL_API_KEY`를 `.env.local`에 넣으면 그 포털도 수집합니다(모두 무료 계정에서 발급).
 
 ### 수집기의 동작과 옵션
 
 - **증분 수집**: 주소마다 ETag·Last-Modified·SHA-256을, 파일마다 추출 결과를 `data-cache/` 에 남깁니다. 서버가 "바뀌지 않음"이라 하거나 받은 파일이 같으면 다시 파싱하지 않습니다. `--no-cache` 로 끕니다.
 - **다른 OWL 문법**: `ROBOT_JAR`(robot.jar 경로)와 Java가 있으면 OWL/XML, 함수형, 맨체스터, OBO 형식을 ROBOT으로 Turtle로 바꿔 읽습니다. 가져오기(imports)는 따라가지 않습니다.
-- **파일 크기 상한**: 기본 12MB, `INGEST_MAX_MB` 로 늘립니다(Actions에서는 64MB).
+- **파일 크기 상한**: 기본 12MB, `INGEST_MAX_MB` 로 늘립니다(`npm run collect`는 64MB).
 - **EBI OLS4 보충**: 정의 파일을 읽지 못한 항목 중 OLS4에 있는 것은 규모와 상위 구조(클래스 최대 500개)를 OLS4 API에서 받습니다. `--skip-ols`.
 - **Wikidata**: 공식 사이트 주소나 LOV 식별자가 같은 항목에서 한국어·일본어·중국어 이름과 Wikidata 링크를 붙입니다. `--skip-wikidata`.
 
@@ -228,7 +225,7 @@ Next.js(App Router), React, d3-force, N3.js로 만들었습니다. 데이터는 
 
 - 온톨로지 설명은 원문 언어(대부분 영어)로 표시합니다.
 - 유사도(설명으로 검색, 유사도 후보)는 영어 단어 기준이며 약한 신호입니다.
-- 2,628개 중 2,354개를 파싱했습니다. 2,140개는 정의 파일을 직접 읽었고(Turtle, N-Triples, RDF/XML, SKOS 개념 체계), 142개는 ROBOT으로 OWL/XML·함수형·맨체스터·OBO 문법을 바꿔 읽었으며, 72개는 EBI OLS4 API에서 규모와 상위 구조(클래스 최대 500개)만 받았습니다. 크기 상한(주간 수집 64MB)을 넘는 11개는 파싱하지 않으며, 파싱하지 못한 것 중 142개는 레지스트리가 알려 준 규모만 보여 줍니다.
+- 2,628개 중 2,354개를 파싱했습니다. 2,140개는 정의 파일을 직접 읽었고(Turtle, N-Triples, RDF/XML, SKOS 개념 체계), 142개는 ROBOT으로 OWL/XML·함수형·맨체스터·OBO 문법을 바꿔 읽었으며, 72개는 EBI OLS4 API에서 규모와 상위 구조(클래스 최대 500개)만 받았습니다. 크기 상한(`npm run collect` 64MB)을 넘는 11개는 파싱하지 않으며, 파싱하지 못한 것 중 142개는 레지스트리가 알려 준 규모만 보여 줍니다.
 - 같은 온톨로지가 두 번 들어 있는 경우가 있습니다. AberOWL에 잘 알려진 어휘(DCAT, DCMI Terms, Schema.org, QUDT, OM, SWEET)의 사본이 다른 이름이나 약칭으로 등록되어 있어 기존 항목과 합쳐지지 않았습니다.
 - 여러 모듈로 나뉘어 배포되는 온톨로지 하나가 분야를 부풀립니다. SWEET가 환경 분야에 약 225개로 들어 있습니다.
 - 실험실은 Turtle, TriG, N-Triples, N-Quads만 읽고 RDF/XML과 JSON-LD는 읽지 못합니다.
