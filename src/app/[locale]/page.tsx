@@ -109,7 +109,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
             <button className="btn" type="submit">{t('search.submit')}</button>
           </form>
           {/* 시작점: 찾는 것에서 만드는 것으로. 가장 많은 일을 대신해 주는 도구를 첫 화면에 둔다. */}
-          <Link className="home-start" href={`/${locale}/lab/from-data`}>
+          <Link className="home-start" href={`/${locale}/make/from-data`}>
             <span className="home-start-icon" aria-hidden="true">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><ellipse cx="7" cy="5" rx="5" ry="2" /><path d="M2 5v6c0 1.1 2.2 2 5 2s5-.9 5-2V5" /><path d="M13 12h3" /><circle cx="19" cy="7" r="2.2" /><circle cx="19" cy="17" r="2.2" /><path d="M16 12h1.2M19 9.2v5.6" /></svg>
             </span>
@@ -199,14 +199,14 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
               {examples.slice(0, 4).map((c) => (
                 <li key={c.slug}>
                   <div>
-                    <h3><Link href={`/${locale}/examples#${c.slug}`}>{c.name}</Link></h3>
+                    <h3><Link href={`/${locale}/learn/examples#${c.slug}`}>{c.name}</Link></h3>
                     <p className="desc">{c.meaning}</p>
                     <div className="tags"><span className="tag">{c.kind}</span><span className="tag">{c.who}</span></div>
                   </div>
                 </li>
               ))}
             </ul>
-            <p style={{ marginTop: 14 }}><Link href={`/${locale}/examples`}>{t('examples.more', { count: examples.length })}</Link></p>
+            <p style={{ marginTop: 14 }}><Link href={`/${locale}/learn/examples`}>{t('examples.more', { count: examples.length })}</Link></p>
           </div>
         </div>
       </section>

@@ -15,7 +15,8 @@ export const LIMITS = {
   avoidItems: 40,
   avoidItemChars: 300,
   avoidTotalChars: 6000,
-  bodyBytes: 24_000,
+  /** 전문가 패널의 초안(최대 40개)을 돌려보낼 때 한글이면 글자당 3바이트라 넉넉히 둔다. 모델에 넘기는 양은 항목별 한도로 따로 자른다. */
+  bodyBytes: 64_000,
   /** 주소 하나가 10분 동안 할 수 있는 검색(검색어 추출)과 생성 횟수. */
   planPer10Min: num(process.env.CQ_PLAN_PER_10MIN, 10),
   draftPer10Min: num(process.env.CQ_DRAFT_PER_10MIN, 5),

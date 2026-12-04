@@ -18,6 +18,12 @@ const nextConfig = {
       { source: '/:locale(en|ko|ja|zh-Hans)/why', destination: '/:locale/blog/why-ontology', permanent: true },
       { source: '/:locale(en|ko|ja|zh-Hans)/patterns', destination: '/:locale/blog/ontology-design-patterns', permanent: true },
       { source: '/:locale(en|ko|ja|zh-Hans)/persistent-iris', destination: '/:locale/blog/persistent-iris', permanent: true },
+      // 메뉴 묶음(만들기·배우기)에 맞춰 주소를 옮겼다.
+      { source: '/:locale(en|ko|ja|zh-Hans)/questions', destination: '/:locale/make/questions', permanent: true },
+      { source: '/:locale(en|ko|ja|zh-Hans)/lab/from-data', destination: '/:locale/make/from-data', permanent: true },
+      { source: '/:locale(en|ko|ja|zh-Hans)/examples', destination: '/:locale/learn/examples', permanent: true },
+      // /make 자체에는 화면이 없으므로 묶음의 첫 화면으로 보낸다. 빵부스러기 목록이 이 주소를 가리킨다.
+      { source: '/:locale(en|ko|ja|zh-Hans)/make', destination: '/:locale/make/from-data', permanent: false },
     ];
   },
 };

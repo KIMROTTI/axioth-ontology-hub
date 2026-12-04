@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
-// exact: 그 주소일 때만 켜진다(예: /lab 은 /lab/from-data 에서 켜지지 않는다).
+// exact: 그 주소일 때만 켜진다(예: /lab 은 /lab/medication-safety 에서 켜지지 않는다).
 type Item = { href: string; label: string; note: string; exact?: boolean };
 
 // 헤더의 묶음 메뉴(온톨로지, 만들기, 실험실, 배우기). 버튼으로 열고, 바깥 클릭·Esc·페이지 이동 시 닫힌다.

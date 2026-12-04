@@ -28,7 +28,8 @@ export function parseJson(raw: string): unknown {
   }
 }
 
-type Opts = { model: string; system: string; user: string; name: string; schema: object; maxTokens: number; temperature: number; timeoutMs?: number };
+// reasoning: OpenRouter의 추론 설정. 추론하는 모델은 출력 한도를 추론에 다 써서 답이 잘릴 수 있으므로, 긴 답을 받는 호출은 끈다.
+type Opts = { model: string; system: string; user: string; name: string; schema: object; maxTokens: number; temperature: number; timeoutMs?: number; reasoning?: object };
 
 // JSON 스키마로 답을 받는다. 모델이 json_schema 형식을 받지 않으면(400) 스키마를 지시문에 적어 한 번 더 묻는다.
 export async function askJson(llm: Llm, o: Opts): Promise<AskResult> {
@@ -36,7 +37,7 @@ export async function askJson(llm: Llm, o: Opts): Promise<AskResult> {
     method: 'POST',
     headers: { authorization: `Bearer ${llm.key}`, 'content-type': 'application/json', 'x-title': 'Ontology Hub' },
     body: JSON.stringify({
-      model: o.model, max_tokens: o.maxTokens, temperature: o.temperature,
+      model: o.model, max_tokens: o.maxTokens, temperature: o.temperature, ...(o.reasoning ? { reasoning: o.reasoning } : {}),
       messages: [
         { role: 'system', content: strict ? o.system : `${o.system}\nAnswer with one JSON object only, no other text, matching this JSON Schema:\n${JSON.stringify(o.schema)}` },
         { role: 'user', content: o.user },

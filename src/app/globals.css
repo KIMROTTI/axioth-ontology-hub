@@ -766,6 +766,34 @@ table.triples thead th { position: sticky; top: 0; }
 .cq-ask .small { margin: 0; }
 .cq-ask ol { margin: 10px 0 0; padding-left: 1.3em; display: grid; gap: 6px; }
 
+/* 전문가 패널 */
+.cq-panel-toggle { cursor: pointer; user-select: none; }
+.cq-panel-toggle input { margin: 0; accent-color: var(--fg); }
+.cq-panel summary strong { font-weight: 600; }
+.cq-personas { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; }
+.cq-personas li { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 6px 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r); background: var(--bg); }
+.cq-personas input, .cq-personas textarea { width: 100%; border: 1px solid transparent; border-radius: 6px; background: transparent; padding: 4px 6px; font-family: var(--sans); color: var(--fg); }
+.cq-personas input { font-weight: 600; font-size: 0.9375rem; }
+.cq-personas li > button { grid-column: 3; grid-row: 1; }
+.cq-personas textarea { grid-column: 2 / 4; resize: vertical; font-size: 0.875rem; line-height: 1.5; color: var(--fg-2); }
+.cq-personas input:hover, .cq-personas textarea:hover { border-color: var(--border); }
+.cq-personas input:focus, .cq-personas textarea:focus { outline: none; border-color: var(--fg-3); background: var(--bg-2); }
+.cq-persona-id { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--fg); font: 600 0.75rem/1 var(--mono); color: var(--fg); flex: none; }
+.cq-personas li.working .cq-persona-id { border-color: var(--accent); color: var(--accent); animation: cq-pulse 1.2s ease-in-out infinite; }
+@keyframes cq-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .cq-personas li.working .cq-persona-id { animation: none; } }
+.cq-voices { color: var(--fg-2); }
+.cq-voices .tag.cq-who { border-color: var(--fg-3); color: var(--fg); }
+.cq-objection { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cq-notes { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 12px; max-width: 72ch; }
+.cq-notes li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; align-items: start; }
+.cq-notes strong { font-size: 0.8125rem; font-weight: 600; }
+.cq-notes p { margin: 2px 0 0; line-height: 1.55; }
+.cq-issues ol > li > strong { font-weight: 600; }
+.cq-issues ul { margin: 4px 0 2px; padding-left: 1.1em; display: grid; gap: 2px; }
+.cq-issues .cq-who { font-weight: 600; margin-right: 4px; }
+.cq-draft h4 { margin: 14px 0 6px; }
+.cq-draft ol { margin: 0; padding-left: 1.4em; display: grid; gap: 4px; font-size: 0.875rem; line-height: 1.5; }
 @media (max-width: 860px) {
   .cq-sources li { grid-template-columns: minmax(0, 1fr) auto; }
   .cq-dlist li { grid-template-columns: 1fr; }

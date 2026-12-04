@@ -10,7 +10,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) return {};
   const t = await getT(locale);
-  return pageMeta({ locale, path: '/lab/from-data', title: t('dt.title'), description: t('dt.lede') });
+  return pageMeta({ locale, path: '/make/from-data', title: t('dt.title'), description: t('dt.lede') });
 }
 
 // 화면 문구. 브라우저에서 값을 끼워 넣으므로 자리표시자를 그대로 남겨 전달한다.
@@ -25,8 +25,8 @@ export default async function FromData({ params }: Props) {
   };
   return (
     <div className="wrap">
-      <JsonLd data={{ '@context': 'https://schema.org', '@type': 'WebApplication', name: t('dt.title'), description: t('dt.lede'), url: abs(`/${locale}/lab/from-data`), applicationCategory: 'DeveloperApplication', operatingSystem: 'Any', isAccessibleForFree: true, publisher: PUBLISHER }} />
-      <JsonLd data={breadcrumb([['Axioth Ontology Hub', `/${locale}`], [t('lab.title'), `/${locale}/lab`], [t('dt.title'), `/${locale}/lab/from-data`]])} />
+      <JsonLd data={{ '@context': 'https://schema.org', '@type': 'WebApplication', name: t('dt.title'), description: t('dt.lede'), url: abs(`/${locale}/make/from-data`), applicationCategory: 'DeveloperApplication', operatingSystem: 'Any', isAccessibleForFree: true, publisher: PUBLISHER }} />
+      <JsonLd data={breadcrumb([['Axioth Ontology Hub', `/${locale}`], [t('nav.make'), `/${locale}/make`], [t('dt.title'), `/${locale}/make/from-data`]])} />
       <div className="page-head">
         <h1>{t('dt.title')}</h1>
         <p>{t('dt.lede')}</p>

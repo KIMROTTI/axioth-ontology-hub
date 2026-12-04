@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { EXAMPLES, FLOWS } from '../../../../content/examples';
+import { EXAMPLES, FLOWS } from '../../../../../content/examples';
 import CaseFlow from '@/components/CaseFlow';
 import { norm } from '@/lib/catalog';
 import { getT, isLocale } from '@/lib/i18n';
@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) return {};
   const t = await getT(locale);
-  return pageMeta({ locale, path: '/examples', title: t('examples.title'), description: t('examples.lede'), locales: WRITTEN_LOCALES });
+  return pageMeta({ locale, path: '/learn/examples', title: t('examples.title'), description: t('examples.lede'), locales: WRITTEN_LOCALES });
 }
 
 export default async function Examples({ params, searchParams }: Props) {
@@ -39,10 +39,10 @@ export default async function Examples({ params, searchParams }: Props) {
   return (
     <div className="wrap">
       <JsonLd data={{
-        '@context': 'https://schema.org', '@type': 'ItemList', name: t('examples.title'), description: t('examples.lede'), url: abs(`/${lang}/examples`), numberOfItems: cases.length,
-        itemListElement: cases.map((c, i) => ({ '@type': 'ListItem', position: i + 1, item: { '@type': 'CreativeWork', name: c.name, description: `${c.built} ${c.meaning}`, creator: c.who, url: abs(`/${lang}/examples#${c.slug}`), sameAs: c.links[0]?.url, inLanguage: lang } })),
+        '@context': 'https://schema.org', '@type': 'ItemList', name: t('examples.title'), description: t('examples.lede'), url: abs(`/${lang}/learn/examples`), numberOfItems: cases.length,
+        itemListElement: cases.map((c, i) => ({ '@type': 'ListItem', position: i + 1, item: { '@type': 'CreativeWork', name: c.name, description: `${c.built} ${c.meaning}`, creator: c.who, url: abs(`/${lang}/learn/examples#${c.slug}`), sameAs: c.links[0]?.url, inLanguage: lang } })),
       }} />
-      <JsonLd data={breadcrumb([['Axioth Ontology Hub', `/${locale}`], [t('examples.title'), `/${locale}/examples`]])} />
+      <JsonLd data={breadcrumb([['Axioth Ontology Hub', `/${locale}`], [t('examples.title'), `/${locale}/learn/examples`]])} />
       <div className="page-head"><h1>{t('examples.title')}</h1><p>{t('examples.lede')}</p></div>
       <p className="notice"><Link href={`/${locale}/lab/medication-safety`}>{t('sim.labLink')} →</Link> <span className="muted">HPO · MONDO · ChEBI</span><br /><Link href={`/${locale}/lab/plant-monitor`}>{t('fac.labLink')} →</Link> <span className="muted">SAREF · SAREF4INMA · QUDT</span></p>
       {locale !== lang && <p className="notice">{t('translation.fallback', { language: LOCALE_NAMES[lang] })}</p>}
@@ -96,7 +96,7 @@ export default async function Examples({ params, searchParams }: Props) {
             ))}
           </ul>
         )}
-        <Pager page={page} pages={pages} t={t} href={(n) => `/${locale}/examples${qs({ ...sp, page: n })}#reported`} />
+        <Pager page={page} pages={pages} t={t} href={(n) => `/${locale}/learn/examples${qs({ ...sp, page: n })}#reported`} />
       </section>
     </div>
   );

@@ -13,17 +13,28 @@ type Question = {
   question: string; orig: string; type: string; role: 'scoping' | 'validating' | null; layer: 'abox' | 'tbox' | 'axiom' | null; tier: Tier; concepts: ConceptRef[]; together: { slug: string; name: string }[]; togetherCount: number;
   standards: { slug: string; name: string; standard: string }[]; mostReused: { slug: string; name: string; reusedBy: number } | null;
   keep: boolean; priority: '' | 'must' | 'should' | 'could'; n: number; run: number;
+  /** 전문가 패널로 만든 질문이면 누가 제안·동의·반대했는지. */
+  voices?: Voices;
 };
+// 전문가 패널. 언어 모델이 흉내 내는 관점이며 실제 사람이 아니다.
+type Persona = { id: string; role: string; concerns: string };
+type Draft = { persona: string; questions: { question: string; why: string }[] };
+type Voices = { from: string[]; support: string[]; objections: { persona: string; reason: string }[] };
+type Discussion = { personas: Persona[]; drafts: Draft[]; issues: { topic: string; positions: { persona: string; view: string }[] }[]; notes: { persona: string; says: string }[] };
+type Panel = { purpose: string; personas: Persona[] };
 type Source = { slug: string; name: string; prefix: string; version: string | null; iri: string | null; sha256: string | null; standard: string | null; reusedBy: number };
 type Candidate = { slug: string; name: string; prefix: string; score?: number; shared?: string[]; picked: boolean };
 type Plan = { purpose: string; keywords: string[]; ticket: string; ontologies: Candidate[] };
-type Run = { at: string; language: string; count: number; promptVersion: string; model: string; keywordModel: string; temperature: number; catalogue: string; focus: string | null; avoided: number; wide: number; sources: Source[] };
+type Run = { at: string; method?: 'single' | 'panel'; language: string; count: number; promptVersion: string; model: string; keywordModel: string; temperature: number; catalogue: string; focus: string | null; avoided: number; wide: number; sources: Source[] };
 type Sheet = { name: string; s: Record<string, string>; types: Record<string, string> };
 type Props = { locale: string; s: Record<string, string>; types: Record<string, string>; sheets: Record<string, Sheet>; starters?: { label: string; title: string; items: { title: string; purpose: string }[] }; children?: ReactNode };
 type Test = { form: string; query: string; note: string; vocab: 'draft' | 'skeleton' };
-type Saved = { v: 2; lang: string; purpose: string; count: number; plan: Plan | null; questions: Question[]; runs: Run[]; design?: Record<string, string>; tests?: Record<number, Test>; mineText?: string };
+type Saved = { v: 2; lang: string; purpose: string; count: number; plan: Plan | null; questions: Question[]; runs: Run[]; design?: Record<string, string>; tests?: Record<number, Test>; mineText?: string; usePanel?: boolean; panel?: Panel | null; discussion?: Discussion | null };
 const NS = 'https://example.org/my-ontology#';
 const GROUPS: DesignGroup[] = ['foundational', 'metaproperty', 'relationship', 'constraint'];
+const PANEL_IDS = 'ABCDE';
+const PANEL_MIN = 2, PANEL_MAX = 5;
+const withIds = (ps: Omit<Persona, 'id'>[]): Persona[] => ps.map((p, i) => ({ role: p.role, concerns: p.concerns, id: PANEL_IDS[i] }));
 
 const STORE = 'axioth:cq';
 const TIER_RANK = { common: 0, some: 1, none: 2 };
@@ -97,7 +108,10 @@ export default function CqBuilder({ locale, s, types, sheets, starters, children
   const [questions, setQuestions] = useState<Question[]>([]);
   const [design, setDesign] = useState<Record<string, string>>({});
   const [runs, setRuns] = useState<Run[]>([]);
-  const [busy, setBusy] = useState<'' | 'plan' | 'generate'>('');
+  const [busy, setBusy] = useState<'' | 'plan' | 'generate' | 'panel' | 'drafts' | 'review'>('');
+  const [usePanel, setUsePanel] = useState(false);
+  const [panel, setPanel] = useState<Panel | null>(null);
+  const [discussion, setDiscussion] = useState<Discussion | null>(null);
   const [error, setError] = useState('');
   const [byEvidence, setByEvidence] = useState(false);
   const [focus, setFocus] = useState('');
@@ -157,14 +171,14 @@ export default function CqBuilder({ locale, s, types, sheets, starters, children
   useEffect(() => {
     try {
       const d = JSON.parse(localStorage.getItem(STORE) || 'null') as Saved | null;
-      if (d?.v === 2) { setLang(d.lang in sheets ? d.lang : locale); setPurpose(d.purpose); setCount(d.count); setPlan(d.plan); setQuestions(d.questions); setRuns(d.runs); setDesign(d.design || {}); setTests(d.tests || {}); if (d.mineText) { setMineText(d.mineText); readMine(d.mineText); } }
+      if (d?.v === 2) { setLang(d.lang in sheets ? d.lang : locale); setPurpose(d.purpose); setCount(d.count); setPlan(d.plan); setQuestions(d.questions); setRuns(d.runs); setDesign(d.design || {}); setTests(d.tests || {}); setUsePanel(!!d.usePanel); setPanel(d.panel || null); setDiscussion(d.discussion || null); if (d.mineText) { setMineText(d.mineText); readMine(d.mineText); } }
     } catch { /* 저장된 것이 없거나 읽을 수 없으면 빈 화면에서 시작한다. */ }
     setLoaded(true);
   }, [locale, sheets]);
   useEffect(() => {
     if (!loaded) return;
-    try { localStorage.setItem(STORE, JSON.stringify({ v: 2, lang, purpose, count, plan, questions, runs, design, tests, mineText: mineText.length <= 200_000 ? mineText : '' } satisfies Saved)); } catch { /* 저장 공간이 없어도 화면은 그대로 쓴다. */ }
-  }, [loaded, lang, purpose, count, plan, questions, runs, design, tests, mineText]);
+    try { localStorage.setItem(STORE, JSON.stringify({ v: 2, lang, purpose, count, plan, questions, runs, design, tests, mineText: mineText.length <= 200_000 ? mineText : '', usePanel, panel, discussion } satisfies Saved)); } catch { /* 저장 공간이 없어도 화면은 그대로 쓴다. */ }
+  }, [loaded, lang, purpose, count, plan, questions, runs, design, tests, mineText, usePanel, panel, discussion]);
 
   // 고른 온톨로지가 바뀌면 그 온톨로지들이 정의한 개념을 다시 받는다. 모델은 부르지 않는다.
   const pickedKey = picked.join(',');
@@ -196,16 +210,58 @@ export default function CqBuilder({ locale, s, types, sheets, starters, children
       setFound([]);
       setFind('');
     }
-    await generate(false, p);
+    if (!usePanel) { await generate(false, p); return; }
+    // 패널로 만들 때: 이 목적의 패널이 아직 없으면 먼저 제안받아 고칠 수 있게 보여 주고, 있으면 그 패널로 토론한다.
+    if (panel?.purpose === p.purpose) await runPanel(p);
+    else await proposePanel(p);
   };
-  const generate = async (more: boolean, given?: Plan | null) => {
+  // 표가 오래되었으면 새로 받아 한 번 더 보낸다. 같은 목적이면 서버가 검색어를 다시 쓰므로 모델을 부르지 않는다.
+  const withTicket = async (p: Plan, send: (ticket: string) => Promise<Response>): Promise<{ ok: boolean; d: Record<string, unknown> & { error?: string }; plan: Plan }> => {
+    let res = await send(p.ticket);
+    let d = await res.json().catch(() => ({}));
+    if (res.status === 403 && d.error === 'expired') {
+      const r = await post({ mode: 'plan', purpose: p.purpose });
+      const f = await r.json().catch(() => ({}));
+      if (!r.ok) return { ok: false, d: f, plan: p };
+      p = { ...p, ticket: f.ticket };
+      setPlan(p);
+      res = await send(p.ticket);
+      d = await res.json().catch(() => ({}));
+    }
+    return { ok: res.ok, d, plan: p };
+  };
+  const proposePanel = async (p: Plan) => {
+    setBusy('panel');
+    setError('');
+    try {
+      const r = await withTicket(p, (ticket) => post({ mode: 'panel', purpose: p.purpose, lang, ticket }));
+      if (!r.ok) { fail(r.d.error); return; }
+      setPanel({ purpose: p.purpose, personas: r.d.panel as Persona[] });
+    } catch { fail(); } finally { setBusy(''); }
+  };
+  // 1라운드(전문가마다 따로 쓰기)와 2라운드(검토와 정리)를 차례로 부른다. 한 요청이 60초를 넘지 않도록 나누었다.
+  const runPanel = async (given?: Plan | null) => {
+    let p = given ?? plan;
+    if (!p || !panel) return;
+    const personas = withIds(panel.personas.filter((x) => x.role.trim()));
+    if (personas.length < PANEL_MIN) { fail('panel_invalid'); return; }
+    setBusy('drafts');
+    setError('');
+    try {
+      const r = await withTicket(p, (ticket) => post({ mode: 'drafts', purpose, lang, count, panel: personas, ticket }));
+      if (!r.ok) { fail(r.d.error); setBusy(''); return; }
+      p = r.plan;
+      await generate(false, p, { personas: r.d.panel as Persona[], drafts: r.d.drafts as Draft[] });
+    } catch { fail(); setBusy(''); }
+  };
+  const generate = async (more: boolean, given?: Plan | null, fromPanel?: { personas: Persona[]; drafts: Draft[] }) => {
     const p = given ?? plan;
     if (!p) return;
-    setBusy('generate');
+    setBusy(fromPanel ? 'review' : 'generate');
     setError('');
     try {
       const slugs = p.ontologies.filter((o) => o.picked).map((o) => o.slug);
-      const body = { mode: 'generate', purpose, lang, count: more ? Math.min(count, 10) : count, slugs, avoid: more ? questions.map((q) => q.question) : [], focus: more ? focus : '' };
+      const body = { mode: 'generate', purpose, lang, count: more ? Math.min(count, 10) : count, slugs, avoid: more ? questions.map((q) => q.question) : [], focus: more ? focus : '', ...(fromPanel ? { panel: fromPanel.personas, drafts: fromPanel.drafts } : {}) };
       let res = await post({ ...body, ticket: p.ticket });
       let d = await res.json().catch(() => ({}));
       // 표가 오래되었으면 새로 받아 한 번 더 시도한다. 고른 온톨로지는 그대로 둔다.
@@ -223,10 +279,12 @@ export default function CqBuilder({ locale, s, types, sheets, starters, children
       const entry: Run = { at: new Date().toISOString(), language: lang, count: fresh.length, ...d.record, wide: d.wide, sources: d.basis.sources };
       setQuestions(more ? [...questions, ...fresh] : fresh);
       setRuns(more ? [...runs, entry] : [entry]);
+      if (d.panel && fromPanel) setDiscussion({ ...d.panel, drafts: fromPanel.drafts });
+      else if (!more) setDiscussion(null);
       if (!more) requestAnimationFrame(() => results.current?.scrollIntoView({ block: 'start' }));
     } catch { fail(); } finally { setBusy(''); }
   };
-  const reset = () => { setTests({}); setTestRuns({}); setShacl(null); setMineText(''); setDesign({}); setPlan(null); setQuestions([]); setRuns([]); setConcepts([]); setPurpose(''); setMine(null); setError(''); };
+  const reset = () => { setPanel(null); setDiscussion(null); setTests({}); setTestRuns({}); setShacl(null); setMineText(''); setDesign({}); setPlan(null); setQuestions([]); setRuns([]); setConcepts([]); setPurpose(''); setMine(null); setError(''); };
 
   const toggle = (slug: string) => setPlan((p) => p && { ...p, ontologies: p.ontologies.map((o) => (o.slug === slug ? { ...o, picked: !o.picked } : o)) });
   const lookFor = async () => {
@@ -306,6 +364,16 @@ export default function CqBuilder({ locale, s, types, sheets, starters, children
   const roles = { scoping: kept.filter((q) => q.role === 'scoping').length, validating: kept.filter((q) => q.role === 'validating').length };
   const dq = (o: Sheet, d: (typeof designQs)[number]) => fill(o.s[`dq_${d.kind}`], { a: d.a, b: d.b ?? '', d: d.d ?? '', r: d.r ?? '' });
   const patch = (n: number, p: Partial<Question>) => setQuestions((qs) => qs.map((q) => (q.n === n ? { ...q, ...p } : q)));
+  // 패널: 지금 목적에 맞는 패널만 편집기에 보여 준다. 결과에 나오는 이름은 서버가 돌려준 패널을 따른다.
+  const panelHere = usePanel && panel?.purpose === purpose.trim() ? panel : null;
+  const editPersona = (i: number, p: Partial<Persona> | null) => setPanel((x) => x && { ...x, personas: p ? x.personas.map((y, k) => (k === i ? { ...y, ...p } : y)) : x.personas.filter((_, k) => k !== i) });
+  const roleOf = (id: string) => discussion?.personas.find((p) => p.id === id)?.role ?? id;
+  const proposers = (v: Voices) => [...new Set(v.from.map((x) => x[0]))];
+  const voiceLine = (v: Voices, o: Sheet['s']) => [
+    `${o.voiceFrom}: ${v.from.length ? proposers(v).map(roleOf).join(', ') : o.voiceModerator}`,
+    ...(v.support.length ? [`${o.voiceSupport}: ${v.support.map(roleOf).join(', ')}`] : []),
+    ...v.objections.map((x) => `${o.voiceObject}: ${roleOf(x.persona)} (${x.reason})`),
+  ].join('; ');
 
   // 내보내는 파일은 질문을 만든 언어의 문구로 쓴다.
   const out = sheets[last?.language ?? lang] ?? sheets[locale];
@@ -327,10 +395,12 @@ export default function CqBuilder({ locale, s, types, sheets, starters, children
   const markdown = () => [
     `# ${out.s.sheetTitle}`, '',
     `- ${out.s.purpose}: ${plan?.purpose ?? purpose}`,
-    `- ${basisLine()}`, '',
+    `- ${basisLine()}`,
+    ...(discussion ? [`- ${out.s.sheetPanel}: ${discussion.personas.map((p) => p.role).join(', ')}`] : []), '',
     `## ${out.s.sheetHow}`, '', out.s.sheetHowBody, '',
     `| ${head().join(' | ')} |`, `| ${head().map(() => '---').join(' | ')} |`,
-    ...kept.map((q, i) => `| ${i + 1} | ${cell(q.question)} | ${out.types[q.type] || q.type} | ${cell(evidence(q))} |  |  |  |`), '',
+    ...kept.map((q, i) => `| ${i + 1} | ${cell(q.question)}${q.voices ? `<br>${cell(voiceLine(q.voices, out.s))}` : ''} | ${out.types[q.type] || q.type} | ${cell(evidence(q))} |  |  |  |`), '',
+    ...(discussion?.issues.length ? [`## ${out.s.issuesTitle}`, '', ...discussion.issues.flatMap((x, i) => [`${i + 1}. ${x.topic}`, ...x.positions.map((p) => `   - ${roleOf(p.persona)}: ${p.view}`)]), ''] : []),
     `## ${out.s.sheetMissing}`, '', ...[1, 2, 3, 4, 5].map((i) => `${i}. ${out.s[`ask${i}`]}`), '',
     ...(designQs.length ? [`## ${out.s.designTitle}`, '', out.s.designNote, '', ...designQs.map((d) => `- ${dq(out, d)}  ${d.answers.map((a) => `${design[d.id] === a ? '[x]' : '[ ]'} ${out.s[`ans_${a}`]}`).join('  ')}`), ''] : []),
     `## ${out.s.sheetSources}`, '', ...(last?.sources ?? []).map((o) => `- ${o.name} (${o.prefix})`), '',
@@ -349,10 +419,11 @@ body{font:11pt/1.5 system-ui,sans-serif;color:#111;margin:24px;max-width:1000px}
 table{border-collapse:collapse;width:100%;margin-top:8px}th,td{border:1px solid #888;padding:6px 8px;vertical-align:top;text-align:left;font-size:10pt}th{background:#eee}
 td.w{width:13%}td.n{width:4%}.small{font-size:9pt;color:#444}@media print{body{margin:0}tr{break-inside:avoid}}
 </style></head><body><h1>${esc(out.s.sheetTitle)}</h1><p><b>${esc(out.s.purpose)}:</b> ${esc(plan?.purpose ?? purpose)}</p><p class="small">${esc(basisLine())}</p>
+${discussion ? `<p class="small"><b>${esc(out.s.sheetPanel)}:</b> ${esc(discussion.personas.map((p) => p.role).join(', '))}</p>` : ''}
 <h2>${esc(out.s.sheetHow)}</h2><p>${esc(out.s.sheetHowBody)}</p>
 <table><thead><tr>${head().map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>
-${kept.map((q, i) => `<tr><td class="n">${i + 1}</td><td>${esc(q.question)}</td><td style="white-space:nowrap">${esc(out.types[q.type] || q.type)}</td><td class="small">${esc(evidence(q))}</td><td class="w"></td><td class="w"></td><td style="width:22%"></td></tr>`).join('\n')}
-</tbody></table><h2>${esc(out.s.sheetMissing)}</h2><ol>${[1, 2, 3, 4, 5].map((i) => `<li>${esc(out.s[`ask${i}`])}<br><br><br></li>`).join('')}</ol>
+${kept.map((q, i) => `<tr><td class="n">${i + 1}</td><td>${esc(q.question)}${q.voices ? `<br><span class="small">${esc(voiceLine(q.voices, out.s))}</span>` : ''}</td><td style="white-space:nowrap">${esc(out.types[q.type] || q.type)}</td><td class="small">${esc(evidence(q))}</td><td class="w"></td><td class="w"></td><td style="width:22%"></td></tr>`).join('\n')}
+</tbody></table>${discussion?.issues.length ? `<h2>${esc(out.s.issuesTitle)}</h2><ol>${discussion.issues.map((x) => `<li>${esc(x.topic)}<ul>${x.positions.map((p) => `<li class="small">${esc(roleOf(p.persona))}: ${esc(p.view)}</li>`).join('')}</ul></li>`).join('')}</ol>` : ''}<h2>${esc(out.s.sheetMissing)}</h2><ol>${[1, 2, 3, 4, 5].map((i) => `<li>${esc(out.s[`ask${i}`])}<br><br><br></li>`).join('')}</ol>
 ${designQs.length ? `<h2>${esc(out.s.designTitle)}</h2><p class="small">${esc(out.s.designNote)}</p><table><tbody>${designQs.map((d) => `<tr><td>${esc(dq(out, d))}</td><td style="white-space:nowrap">${d.answers.map((a) => `${design[d.id] === a ? '&#9746;' : '&#9744;'} ${esc(out.s[`ans_${a}`])}`).join('&nbsp;&nbsp; ')}</td></tr>`).join('')}</tbody></table>` : ''}<h2>${esc(out.s.sheetSources)}</h2><p class="small">${(last?.sources ?? []).map((o) => esc(`${o.name} (${o.prefix})`)).join('; ')}</p><p class="small">${esc(out.s.caution)}</p>
 <script>addEventListener('load',()=>setTimeout(()=>print(),200))</script></body></html>`;
   // 남긴 질문에 필요한 클래스와 속성의 뼈대. 기존 온톨로지의 같은 이름 용어를 재사용 후보로 적어 둔다.
@@ -405,7 +476,13 @@ ${designQs.length ? `<h2>${esc(out.s.designTitle)}</h2><p class="small">${esc(ou
     questions: questions.map((q, i) => ({
       no: i + 1, run: q.run + 1, generated: q.orig, edited: q.question !== q.orig ? q.question : null, kept: q.keep, priority: q.priority || null, type: q.type, role: q.role, checkedAgainst: q.layer, coverage: q.tier,
       concepts: q.concepts.map((c) => ({ label: c.label, kind: c.kind, definedBy: c.count, generic: c.generic, terms: c.terms })), ontologiesDefiningAll: q.togetherCount,
+      panel: q.voices ? { mergedDrafts: q.voices.from, proposedBy: proposers(q.voices).map(roleOf), supportedBy: q.voices.support.map(roleOf), objections: q.voices.objections.map((x) => ({ by: roleOf(x.persona), reason: x.reason })) } : null,
     })),
+    expertPanel: discussion ? {
+      note: 'The experts are points of view simulated by a language model, not real people. Each wrote drafts separately; one further model call simulated their review and merged the drafts.',
+      experts: discussion.personas, drafts: discussion.drafts.map((d) => ({ by: roleOf(d.persona), questions: d.questions })), notes: discussion.notes.map((n) => ({ by: roleOf(n.persona), says: n.says })),
+      openIssues: discussion.issues.map((x) => ({ topic: x.topic, positions: x.positions.map((p) => ({ by: roleOf(p.persona), view: p.view })) })),
+    } : null,
     sparqlTests: Object.entries(tests).map(([n, t]) => ({ question: Number(n), ...t, result: testRuns[Number(n)] ? (testRuns[Number(n)].kind === 'error' ? 'error' : passed(testRuns[Number(n)]) ? 'pass' : 'fail') : null })),
     designDecisions: designQs.map((d) => ({ group: d.group, kind: d.kind, about: [d.a, d.b].filter(Boolean), question: dq(sheets.en ?? out, d), answer: design[d.id] ?? null, becomes: design[d.id] ? consequence(d.kind, design[d.id]) : null })),
     typology: 'Keet & Khan, Discerning and Characterising Types of Competency Questions for Ontologies, arXiv:2412.13688',
@@ -426,8 +503,11 @@ ${designQs.length ? `<h2>${esc(out.s.designTitle)}</h2><p class="small">${esc(ou
           <label className="cq-opt">{s.count}
             <select value={count} onChange={(e) => setCount(Number(e.target.value))}>{[10, 15, 20, 25].map((n) => <option key={n} value={n}>{n}</option>)}</select>
           </label>
+          <label className="cq-opt cq-panel-toggle" title={s.panelToggleNote}>
+            <input type="checkbox" checked={usePanel} onChange={(e) => setUsePanel(e.target.checked)} disabled={!!busy} />{s.panelToggle}
+          </label>
           <span className={`cq-chars${purpose.length > 450 ? ' near' : ''}`} aria-live="polite">{purpose.length}/500</span>
-          <button className="btn" type="submit" disabled={!!busy || purpose.trim().length < 10}>{busy === 'plan' ? s.finding : busy === 'generate' ? s.generating : questions.length && same ? s.regenerate : s.generate}</button>
+          <button className="btn" type="submit" disabled={!!busy || purpose.trim().length < 10}>{busy ? s[{ plan: 'finding', generate: 'generating', panel: 'panelProposing', drafts: 'panelDrafting', review: 'panelDiscussing' }[busy]] : usePanel && !panelHere ? s.panelPropose : usePanel ? s.panelStart : questions.length && same ? s.regenerate : s.generate}</button>
         </div>
       </form>
       {starters && !questions.length && (
@@ -440,6 +520,29 @@ ${designQs.length ? `<h2>${esc(out.s.designTitle)}</h2><p class="small">${esc(ou
       )}
       <p className="small muted cq-privacy">{s.privacy}{(plan || questions.length > 0) && <> <button type="button" className="cq-link" onClick={reset}>{s.reset}</button></>}</p>
       {error && <p className="cq-note" role="alert">{error}</p>}
+
+      {panelHere && (
+        <details className="cq-ground cq-panel" open={!discussion || busy === 'drafts' || busy === 'review'}>
+          <summary><strong>{s.panelTitle}</strong> <span className="small muted">{panelHere.personas.map((p) => p.role).filter(Boolean).join(' · ')}</span></summary>
+          <p className="small muted">{s.panelNote}</p>
+          <ol className="cq-personas">
+            {panelHere.personas.map((p, i) => (
+              <li key={i} className={busy === 'drafts' ? 'working' : undefined}>
+                <span className="cq-persona-id" aria-hidden="true">{PANEL_IDS[i]}</span>
+                <input value={p.role} maxLength={80} onChange={(e) => editPersona(i, { role: e.target.value })} aria-label={s.panelRole} placeholder={s.panelRole} disabled={!!busy} />
+                <textarea value={p.concerns} maxLength={300} rows={2} onChange={(e) => editPersona(i, { concerns: e.target.value })} aria-label={s.panelConcerns} placeholder={s.panelConcerns} disabled={!!busy} />
+                <button type="button" className="cq-link small" onClick={() => editPersona(i, null)} disabled={!!busy || panelHere.personas.length <= PANEL_MIN}>{s.panelRemove}</button>
+              </li>
+            ))}
+          </ol>
+          <p className="cq-go">
+            <button type="button" className="btn" disabled={!!busy || !picked.length || panelHere.personas.filter((p) => p.role.trim()).length < PANEL_MIN} onClick={() => runPanel()}>{busy === 'drafts' ? s.panelDrafting : busy === 'review' ? s.panelDiscussing : s.panelStart}</button>
+            <button type="button" className="btn ghost sm" disabled={!!busy || panelHere.personas.length >= PANEL_MAX} onClick={() => setPanel((x) => x && { ...x, personas: [...x.personas, { id: '', role: '', concerns: '' }] })}>{s.panelAdd}</button>
+            <button type="button" className="btn ghost sm" disabled={!!busy || !plan} onClick={() => plan && proposePanel(plan)}>{s.panelRepropose}</button>
+            <span className="small muted">{s.panelCost}</span>
+          </p>
+        </details>
+      )}
 
       {plan && (
         <details className="cq-ground cq-plan">
@@ -512,6 +615,17 @@ ${designQs.length ? `<h2>${esc(out.s.designTitle)}</h2><p class="small">${esc(ou
                       </select>
                     </div>
                     <div className="cq-evs">
+                      {q.voices && discussion && (
+                        <p className="small cq-ev cq-voices">
+                          <span className="cq-ev-label">{s.voiceFrom}</span>
+                          {q.voices.from.length ? proposers(q.voices).map((id) => <span key={id} className="tag cq-who">{roleOf(id)}</span>) : <span className="tag cand">{s.voiceModerator}</span>}
+                          {q.voices.support.filter((id) => !proposers(q.voices!).includes(id)).length > 0 && <>
+                            <span className="cq-ev-label">{s.voiceSupport}</span>
+                            {q.voices.support.filter((id) => !proposers(q.voices!).includes(id)).map((id) => <span key={id} className="tag">{roleOf(id)}</span>)}
+                          </>}
+                          {q.voices.objections.map((o) => <span key={o.persona} className="cq-objection"><span className="cq-ev-label">{s.voiceObject}</span><span className="tag cand">{roleOf(o.persona)}</span> {o.reason}</span>)}
+                        </p>
+                      )}
                       {q.concepts.length > 0 && (
                         <p className="small muted cq-ev">
                           <span className="cq-ev-label">{s.conceptsLabel}</span>
@@ -546,6 +660,36 @@ ${designQs.length ? `<h2>${esc(out.s.designTitle)}</h2><p class="small">${esc(ou
               <button type="button" className="btn ghost" disabled={!!busy || !plan || !picked.length} onClick={() => generate(true)}>{busy === 'generate' ? s.generating : s.more}</button>
               <span className="small muted">{s.moreNote}</span>
             </div>
+
+            {discussion && (
+              <section className="cq-stage cq-discussion">
+                <h2>{s.discussionTitle} <span className="cq-stage-meta">{discussion.personas.map((p) => p.role).join(' · ')}</span></h2>
+                <p className="small muted">{s.discussionNote}</p>
+                {discussion.notes.length > 0 && (
+                  <ul className="cq-notes" lang={last.language}>
+                    {discussion.notes.map((x, i) => <li key={i}><span className="cq-persona-id" aria-hidden="true">{x.persona}</span><div><strong>{roleOf(x.persona)}</strong><p>{x.says}</p></div></li>)}
+                  </ul>
+                )}
+                {discussion.issues.length > 0 && (
+                  <div className="cq-ask cq-issues">
+                    <h3>{out.s.issuesTitle}</h3>
+                    <p className="small muted">{s.issuesNote}</p>
+                    <ol lang={last.language}>
+                      {discussion.issues.map((x, i) => <li key={i}><strong>{x.topic}</strong><ul>{x.positions.map((p, k) => <li key={k} className="small"><span className="cq-who">{roleOf(p.persona)}</span> {p.view}</li>)}</ul></li>)}
+                    </ol>
+                  </div>
+                )}
+                <details className="cq-ground">
+                  <summary>{fill(s.draftsTitle, { count: discussion.drafts.reduce((n, d) => n + d.questions.length, 0) })}</summary>
+                  {discussion.drafts.map((d) => (
+                    <div key={d.persona} className="cq-draft">
+                      <h4>{roleOf(d.persona)}</h4>
+                      <ol lang={last.language}>{d.questions.map((q, i) => <li key={i}>{q.question}{q.why && <span className="small muted"> — {q.why}</span>}</li>)}</ol>
+                    </div>
+                  ))}
+                </details>
+              </section>
+            )}
 
             {(() => {
               const cov = coverage(kept);
