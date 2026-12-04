@@ -1,5 +1,6 @@
 import 'server-only';
 import { readFile } from 'node:fs/promises';
+import { gunzipSync } from 'node:zlib';
 import path from 'node:path';
 // 데이터 파일은 실행 중 바뀌지 않으므로 프로세스에서 한 번만 읽어 둔다 (요청마다 다시 파싱하지 않는다).
 const memo = <T,>(fn: () => Promise<T>) => { let p: Promise<T> | null = null; return () => (p ??= fn()); };
@@ -64,10 +65,11 @@ export const getTermIndex = memo(async (): Promise<TermIndex> => {
 });
 export const getTerms = async (slug: string): Promise<Terms | null> => {
   if (!/^[a-z0-9-]+$/.test(slug)) return null;
+  // Vercel 빌드는 용어 파일을 gzip으로 바꿔 둔다(scripts/build/term-index.mjs). 압축본이 있으면 그것을, 없으면 JSON을 읽는다.
   try {
-    return await readJson<Terms>(`terms/${slug}.json`);
+    return JSON.parse(gunzipSync(await readFile(path.join(process.cwd(), 'data', `terms/${slug}.json.gz`))).toString('utf8')) as Terms;
   } catch {
-    return null;
+    try { return await readJson<Terms>(`terms/${slug}.json`); } catch { return null; }
   }
 };
 

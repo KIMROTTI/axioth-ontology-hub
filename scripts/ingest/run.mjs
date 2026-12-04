@@ -406,6 +406,16 @@ async function recordHistory(previous, catalog) {
   return { compared, changed };
 }
 
+// 네임스페이스를 모르거나 레지스트리에 적힌 것이 파일과 맞지 않아 자체 용어가 하나도 없으면,
+// 파일에서 가장 많이 쓰인 네임스페이스 중 다른 자원의 것이 아닌 것을 쓴다(예: LOV는 …/dpv/pd#, 파일은 …/dpv/dpv-pd#).
+function fixNamespace(r, ex, byNs) {
+  if (ex.classes.some((c) => c.own) || ex.properties.some((p) => p.own)) return;
+  const count = new Map();
+  for (const t of [...ex.classes, ...ex.properties]) { const n = t.iri.match(/^http:\/\/purl\.obolibrary\.org\/obo\/[A-Za-z]+_/)?.[0] ?? t.iri.replace(/[^#/]*$/, ''); count.set(n, (count.get(n) || 0) + 1); }
+  const best = [...count].filter(([n]) => { const o = byNs.get(normNs(n)); return (!o || o === r) && !/w3\.org\/(1999|2000|2002|2004)\//.test(n); }).sort((a, b) => b[1] - a[1])[0]?.[0];
+  if (best) { r.namespace = best; byNs.set(normNs(best), r); for (const t of [...ex.classes, ...ex.properties]) t.own = t.iri.startsWith(best); }
+}
+
 // ---------- OntoPortal 계열 ----------
 const ONTOPORTALS = [
   { id: 'bioportal', name: 'BioPortal', api: 'https://data.bioontology.org', ui: 'https://bioportal.bioontology.org/ontologies/', env: 'BIOPORTAL_API_KEY', life: true },
@@ -822,12 +832,14 @@ async function main() {
       // LOV가 보관한 최신 버전 파일을 파싱한다. 발행처 원본이 아니라 LOV 보관본임을 기록한다.
       if (!process.argv.includes('--skip-lov-files')) {
         let done = 0;
+        const lovByNs = new Map(resources.map((x) => [normNs(x.namespace), x]));
         const worker = async () => {
           for (let r = queue.shift(); r; r = queue.shift()) {
             const { attempt, ex } = await fetchDefinition([r.check.requestedUrl], r.namespace, 'lov_archive');
             r.check = attempt;
             if (attempt.format) r.distributions[0].format = attempt.format;
             if (ex) {
+              fixNamespace(r, ex, lovByNs);
               r.stats = statsOf(ex);
               const h = ex.header;
               if (h) {
@@ -967,13 +979,7 @@ async function main() {
         r.check = attempt;
         if (attempt.format && r.distributions[0]) r.distributions[0].format = attempt.format;
         if (ex) {
-          // 네임스페이스를 모르거나 맞지 않으면, 파일에서 가장 많이 쓰인 네임스페이스 중 다른 자원의 것이 아닌 것을 쓴다.
-          if (!ex.classes.some((c) => c.own) && !ex.properties.some((p) => p.own)) {
-            const count = new Map();
-            for (const t of [...ex.classes, ...ex.properties]) { const n = t.iri.match(/^http:\/\/purl\.obolibrary\.org\/obo\/[A-Za-z]+_/)?.[0] ?? t.iri.replace(/[^#/]*$/, ''); count.set(n, (count.get(n) || 0) + 1); }
-            const best = [...count].filter(([n]) => { const o = byNs.get(normNs(n)); return (!o || o === r) && !/w3\.org\/(1999|2000|2002|2004)\//.test(n); }).sort((a, b) => b[1] - a[1])[0]?.[0];
-            if (best) { r.namespace = best; byNs.set(normNs(best), r); for (const t of [...ex.classes, ...ex.properties]) t.own = t.iri.startsWith(best); }
-          }
+          fixNamespace(r, ex, byNs);
           r.stats = statsOf(ex);
           const h = ex.header;
           if (h) {
