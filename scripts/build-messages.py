@@ -1238,6 +1238,38 @@ M.update({
  "dt.openLabNote": ["Check quality, draw the class graph or align it with hub ontologies there.", "可在那里检查质量、绘制类图或与本站本体对齐。", "そこで品質を確かめ、クラスグラフを描き、ハブのオントロジーと対応付けられます。", "그곳에서 품질 검사, 클래스 그래프, 허브 온톨로지와의 정렬을 할 수 있습니다."],
  "dt.sampleData": ["sample data", "示例数据", "サンプルデータ", "샘플 데이터"],
 })
+M.update({
+ "dt.adv_title": ["Modelling suggestions", "建模建议", "モデリングの提案", "모델링 제안"],
+ "dt.adv_note": ["Found from names, constraints and how the sample values are spread. Applying one changes the ontology, the mapping and the tests together.", "根据名称、约束和示例值的分布发现。应用后，本体、映射和测试会一起改变。", "名前・制約・サンプル値の分布から見つけました。適用するとオントロジー・マッピング・テストがまとめて変わります。", "이름, 제약, 샘플 값의 분포로 찾았습니다. 적용하면 온톨로지, 매핑, 테스트가 함께 바뀝니다."],
+ "dt.adv_none": ["Nothing to point out in this schema.", "此结构中没有需要指出的地方。", "このスキーマには指摘することがありません。", "이 스키마에서는 짚을 곳을 찾지 못했습니다."],
+ "dt.adv_apply": ["Apply", "应用", "適用", "적용"],
+ "dt.adv_undo": ["Undo", "撤销", "元に戻す", "되돌리기"],
+ "dt.adv_applyAll": ["Apply all that can be applied", "应用全部可应用项", "適用できるものをすべて適用", "적용할 수 있는 것 모두 적용"],
+ "dt.adv_pattern": ["See the design pattern", "查看设计模式", "設計パターンを見る", "설계 패턴 보기"],
+ "dt.adv_kind_codelist": ["Code list", "代码表", "コード表", "코드 목록"],
+ "dt.adv_kind_key": ["Identifier", "标识符", "識別子", "식별자"],
+ "dt.adv_kind_unit": ["Unit", "单位", "単位", "단위"],
+ "dt.adv_kind_event": ["Event", "事件", "出来事", "사건"],
+ "dt.adv_kind_time": ["Over time", "随时间变化", "時間で変わる", "기간"],
+ "dt.adv_kind_role": ["Role", "角色", "役割", "역할"],
+ "dt.adv_kind_selfref": ["Hierarchy", "层级", "階層", "계층"],
+ "dt.adv_codelist": ["{prop} as a code list ({count} values: {values})", "把 {prop} 作为代码表（{count} 个值：{values}）", "{prop} をコード表に（値 {count} 件：{values}）", "{prop} → 코드 목록 (값 {count}개: {values})"],
+ "dt.adv_codelist_why": ["The column takes values from a fixed set, so SKOS concepts suit it better than strings: each value gets an IRI that can carry labels, definitions and names in other languages, and can be matched to other schemes. The mapping builds the concept IRI from the value.", "该列的取值来自固定集合，用 SKOS 概念比字符串更合适：每个值都有 IRI，可附加标签、定义和多语言名称，并能与其他体系对应。映射会用值生成概念 IRI。", "決まった値の中から取る列なので、文字列より SKOS の概念が向いています。値ごとに IRI ができ、ラベル・定義・他言語の名前を付けたり、別の体系と対応付けたりできます。マッピングは値から概念の IRI を作ります。", "정해진 값 중에서 고르는 열이라 문자열보다 SKOS 개념이 맞습니다. 값마다 IRI가 생겨 라벨, 정의, 다른 언어 이름을 붙이고 다른 체계와 대응시킬 수 있습니다. 매핑은 값으로 개념 IRI를 만듭니다."],
+ "dt.adv_key": ["{cls}.{prop} identifies each {cls}", "{cls}.{prop} 可唯一标识每个 {cls}", "{cls}.{prop} が各 {cls} を識別する", "{cls}.{prop}: {cls} 식별자"],
+ "dt.adv_key_why": ["No two rows share this value. Declared with owl:hasKey, a reasoner treats two individuals with the same value as the same thing, which helps when you merge several sources.", "没有两行共享此值。用 owl:hasKey 声明后，推理机会把具有相同值的两个个体视为同一事物，便于合并多个来源。", "この値が重なる行はありません。owl:hasKey で宣言すると、同じ値を持つ二つの個体を推論器が同じものとして扱い、複数の出典を合わせるときに役立ちます。", "값이 겹치지 않는 열입니다. owl:hasKey로 적으면 같은 값을 가진 두 개체를 추론기가 같은 것으로 보아, 여러 출처를 합칠 때 쓸모가 있습니다."],
+ "dt.adv_unit": ["{prop} is measured in {unit}", "{prop} 的单位是 {unit}", "{prop} の単位は {unit}", "{prop}: 단위 {unit}"],
+ "dt.adv_unit_why": ["The unit was read from the column name. Attaching the QUDT unit to the property lets the values be converted when they meet data in other units.", "单位是从列名读出的。为属性附上 QUDT 单位后，与其他单位的数据合并时就能换算。", "単位は列名から読み取りました。プロパティに QUDT の単位を付けると、別の単位のデータと合わせるときに換算できます。", "열 이름에서 단위를 읽었습니다. 속성에 QUDT 단위를 달면 다른 단위의 데이터와 합칠 때 변환할 수 있습니다."],
+ "dt.adv_event": ["{cls} is an event ({cols})", "{cls} 是一个事件（{cols}）", "{cls} は出来事（{cols}）", "{cls}: 사건 ({cols})"],
+ "dt.adv_event_why": ["The table records an action with a time. The n-ary (event) pattern gathers who, what and when around one node. The draft already has that shape; check that the class name reads as an action.", "该表记录带时间的行为。n 元（事件）模式把“谁、什么、何时”汇集在一个节点上。草案已是这种形态，请确认类名表达的是一个行为。", "時刻付きの行為を記録するテーブルです。誰が・何を・いつを一つのノードにまとめる n 項（出来事）パターンが合います。草案はすでにその形なので、クラス名が行為を表しているかだけ確かめてください。", "시각이 있는 행위를 기록하는 테이블입니다. 누가·무엇을·언제를 한 노드에 모으는 n항 관계(사건) 패턴이 맞습니다. 초안이 이미 그 모양이니 클래스 이름이 행위를 나타내는지만 확인하세요."],
+ "dt.adv_time": ["{cls} changes over time ({cols})", "{cls} 随时间变化（{cols}）", "{cls} は時間とともに変わる（{cols}）", "{cls}: 기간이 있는 관계 ({cols})"],
+ "dt.adv_time_why": ["It has a start or end, so the relation holds only for a period. Keep the relation as a node with its period, rather than a plain link that is overwritten and loses the past.", "它有开始或结束时间，关系只在某段时间成立。应把关系作为带时间段的节点，而不是会被覆盖、丢失历史的普通链接。", "始まりや終わりがあり、関係は期間中だけ成り立ちます。上書きで過去が消える単純なリンクではなく、期間付きのノードとして持ちましょう。", "시작이나 끝이 있어 관계가 기간 동안만 성립합니다. 덮어쓰면 과거가 사라지는 단순한 링크 대신, 기간이 붙은 노드로 두세요."],
+ "dt.adv_role": ["{cls} carries a role", "{cls} 带有角色", "{cls} に役割がある", "{cls}: 역할이 있는 관계"],
+ "dt.adv_role_why": ["The same person or thing plays different parts in different relations. Use the role pattern (a role concept on the relation node) and keep the role values as a code list.", "同一个人或事物在不同关系中扮演不同角色。使用角色模式（在关系节点上附角色概念），并把角色值作为代码表。", "同じ人やものが関係ごとに違う役割を担います。役割パターン（関係ノードに役割の概念を付ける）を使い、役割の値はコード表にしましょう。", "같은 사람이나 사물이 관계마다 다른 역할을 맡습니다. 역할 패턴(관계 노드에 역할 개념을 붙임)을 쓰고, 역할 값은 코드 목록으로 두세요."],
+ "dt.adv_selfref": ["{cls} points to itself ({col})", "{cls} 指向自身（{col}）", "{cls} が自分自身を指す（{col}）", "{cls}: 자기 자신을 가리키는 외래키 ({col})"],
+ "dt.adv_selfref_why": ["This is a hierarchy or a part-whole relation. For classification or organisation trees use skos:broader or a transitive part-of; between people (a manager) keep a plain relation. The choice changes what reasoning infers.", "这是层级或部分-整体关系。分类或组织树用 skos:broader 或可传递的“部分”关系；人与人之间（经理）保持普通关系。选择不同，推理结果也不同。", "階層か部分-全体の関係です。分類や組織の木なら skos:broader か推移的な部分関係を、人どうし（上司）なら普通の関係にしましょう。選び方で推論の結果が変わります。", "계층이나 부분-전체 관계입니다. 분류나 조직 계층이면 skos:broader나 이행적인 부분 관계를, 사람 사이(관리자)면 일반 관계로 두세요. 무엇을 고르느냐에 따라 추론 결과가 달라집니다."],
+ "dt.keyTag": ["key", "键", "キー", "키"],
+ "dt.test_code": ["{title}: {n} values outside the code list", "{title}：{n} 个值不在代码表中", "{title}：コード表にない値 {n} 件", "{title}: 코드 목록에 없는 값 {n}개"],
+})
 for code, v in DOMAINS.items():
     M[f"domain.{code}"] = v
 

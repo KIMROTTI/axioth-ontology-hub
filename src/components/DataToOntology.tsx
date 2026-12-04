@@ -6,6 +6,7 @@ import TermGraph, { type TLink, type TNode } from './TermGraph';
 import { parseDdl, type Schema } from '@/lib/ddl';
 import { buildDraft, draftTests, ontologyTurtle, r2rmlTurtle, sampleTriples, SAMPLE_DDL, type DClass, type DProp, type Draft, type DTest, type Reuse } from '@/lib/draft';
 import { makeStore, runQuery, type Outcome } from '@/lib/rdfrun';
+import { adviseDraft, applyAdvice, type Advice } from '@/lib/advise';
 
 type S = Record<string, string>;
 type Cand = { iri: string; label: string; ontology: string; prefix: string; definition: string | null; reusedBy: number };
@@ -115,12 +116,15 @@ export default function DataToOntology({ s, locale }: { s: S; locale: string }) 
   const graph = useMemo(() => {
     if (!draft) return null;
     const live = draft.classes.filter((c) => c.include);
-    const nodes: TNode[] = live.map((c) => ({ id: c.id, label: c.name, lang: 'en', comment: c.comment, own: true, attrs: draft.props.filter((p) => p.include && p.kind === 'data' && p.domain === c.id).map((p) => ({ label: p.name, type: p.range })) }));
+    const nodes: TNode[] = live.map((c) => ({ id: c.id, label: c.name, lang: 'en', comment: c.comment, own: true, attrs: draft.props.filter((p) => p.include && p.kind === 'data' && p.domain === c.id).map((p) => ({ label: p.name, type: p.codeList ? `→ ${p.codeList.scheme}` : p.unit ? `${p.range} (${p.unit.label})` : p.range })) }));
     const ids = new Set(live.map((c) => c.id));
     const links: TLink[] = draft.props.filter((p) => p.include && p.kind === 'object' && ids.has(p.domain) && ids.has(p.range)).map((p) => ({ s: p.domain, t: p.range, kind: 'prop', label: p.name }));
     for (const c of live) if (c.reuse) { nodes.push({ id: c.reuse.iri, label: `${c.reuse.label}`, lang: 'en', comment: null, own: false }); links.push({ s: c.id, t: c.reuse.iri, kind: c.reuse.rel === 'sub' ? 'sub' : 'prop', label: c.reuse.rel === 'eq' ? 'equivalentClass' : 'subClassOf' }); }
     return { nodes, links };
   }, [draft]);
+  const advice = useMemo(() => (draft ? adviseDraft(draft) : []), [draft]);
+  const toggleAdvice = (a: Advice) => update((d) => applyAdvice(d, a, !a.applied));
+  const applyAll = () => update((d) => advice.filter((a) => a.applicable && !a.applied).reduce((x, a) => applyAdvice(x, a, true), d));
   const gs = useMemo(() => Object.fromEntries(Object.entries(s).filter(([k]) => k.startsWith('graph_')).map(([k, v]) => [k.slice(6), v])), [s]);
 
   const ReuseChips = ({ id, kind, current, onPick }: { id: string; kind: 'class' | 'prop'; current?: Reuse | null; onPick: (r: Reuse | null) => void }) => {
@@ -168,6 +172,23 @@ export default function DataToOntology({ s, locale }: { s: S; locale: string }) 
               <span className="small muted">{s.privacy}</span>
             </div>
             {msg && <p className="small dt-msg" aria-live="polite">{msg}</p>}
+            <div className="dt-advice">
+              <div className="dt-advice-head"><h3>{s.adv_title}</h3>{advice.some((a) => a.applicable && !a.applied) && <button type="button" className="btn ghost sm" onClick={applyAll}>{s.adv_applyAll}</button>}</div>
+              <p className="small muted">{advice.length ? s.adv_note : s.adv_none}</p>
+              <ul>
+                {advice.map((a) => (
+                  <li key={a.id} className={a.applied ? 'done' : undefined}>
+                    <span className={`dt-adv-kind ${a.kind}`}>{s[`adv_kind_${a.kind}`]}</span>
+                    <div>
+                      <strong>{f(`adv_${a.kind}`, a.params)}</strong>
+                      <p className="small muted">{s[`adv_${a.kind}_why`]}</p>
+                      {a.pattern && <a className="small" href={`/${locale}/blog/ontology-design-patterns#${a.pattern}`} target="_blank" rel="noopener noreferrer">{s.adv_pattern} →</a>}
+                    </div>
+                    {a.applicable && <button type="button" className={`btn sm ${a.applied ? 'ghost' : ''}`} onClick={() => toggleAdvice(a)}>{a.applied ? s.adv_undo : s.adv_apply}</button>}
+                  </li>
+                ))}
+              </ul>
+            </div>
             {graph && graph.nodes.length > 0 && <TermGraph key={draft.classes.map((c) => c.name + c.include).join() + Object.keys(cands).length} nodes={graph.nodes} links={graph.links} strings={gs} />}
             <div className="dt-classes">
               {draft.classes.map((c) => (
@@ -188,7 +209,7 @@ export default function DataToOntology({ s, locale }: { s: S; locale: string }) 
                           <tr key={p.id} className={p.include ? undefined : 'off'}>
                             <td><input type="checkbox" checked={p.include} onChange={(e) => setProp(p.id, { include: e.target.checked })} aria-label={s.include} /></td>
                             <td><input className="dt-name mono" value={p.name} onChange={(e) => validName(e.target.value) && setProp(p.id, { name: e.target.value })} aria-label={s.propName} /></td>
-                            <td className="small mono muted dt-nowrap">{p.kind === 'data' ? `xsd:${p.range}` : `→ ${draft.classes.find((x) => x.id === p.range)?.name}`}</td>
+                            <td className="small mono muted dt-nowrap">{p.codeList ? `→ skos:Concept` : p.kind === 'data' ? `xsd:${p.range}` : `→ ${draft.classes.find((x) => x.id === p.range)?.name}`}{p.unit ? ` · ${p.unit.label}` : ''}{c.keys?.includes(p.name) ? ` · ${s.keyTag}` : ''}</td>
                             <td className="small muted mono">{p.columns.join(', ')}{p.join ? ` · ${s.linkTag}` : ''}</td>
                             <td><ReuseChips id={p.id} kind="prop" current={p.reuse} onPick={(r) => setProp(p.id, { reuse: r })} /></td>
                           </tr>

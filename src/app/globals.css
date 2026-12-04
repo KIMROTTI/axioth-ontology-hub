@@ -1059,3 +1059,14 @@ button.linklike { background: none; border: 0; padding: 0; font: inherit; color:
 .dt-out-bar .small { flex: 1 1 240px; }
 .dt-out pre { max-height: 520px; overflow: auto; }
 @media (max-width: 720px) { .dt-step { padding: 14px; } .dt-class-body label { grid-template-columns: 1fr; } .dt-name { width: 100%; } .dt-props td:nth-child(4) { display: none; } }
+
+.dt-advice { border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; margin: 12px 0 16px; background: var(--bg-2); }
+.dt-advice-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.dt-advice h3 { font-size: 1rem; margin: 0; }
+.dt-advice ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.dt-advice li { display: grid; grid-template-columns: 6em minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); }
+.dt-advice li.done { border-color: var(--ok); }
+.dt-advice li p { margin: 2px 0 4px; max-width: none; }
+.dt-adv-kind { font-size: 0.72rem; font-weight: 600; border-radius: 4px; padding: 2px 7px; white-space: nowrap; text-align: center; background: var(--accent-soft); color: var(--accent); }
+.dt-adv-kind.event, .dt-adv-kind.time, .dt-adv-kind.role, .dt-adv-kind.selfref { background: var(--bg-3); color: var(--fg-2); }
+@media (max-width: 720px) { .dt-advice li { grid-template-columns: minmax(0, 1fr); } }
