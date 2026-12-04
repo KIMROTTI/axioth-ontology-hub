@@ -1021,3 +1021,41 @@ button.linklike { background: none; border: 0; padding: 0; font: inherit; color:
   .blog-body { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .blog-toc { position: static; border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
 }
+
+/* 데이터로 온톨로지 만들기 */
+.dt { display: grid; gap: 28px; grid-template-columns: minmax(0, 1fr); }
+.dt-step { border: 1px solid var(--border); border-radius: 12px; padding: 20px; background: var(--bg); min-width: 0; }
+.dt-class-body { overflow-x: auto; }
+.dt-out pre, .dt-tests pre { max-width: 100%; }
+.dt-step h2 { display: flex; align-items: center; gap: 10px; font-size: 1.15rem; margin: 0 0 4px; }
+.dt-n { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--fg); color: var(--bg); font-size: 0.8rem; font-weight: 600; flex: none; }
+.dt-samples { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 10px 0; }
+.dt-sql { width: 100%; min-height: 240px; font-size: 0.8125rem; line-height: 1.5; border: 1px solid var(--border); border-radius: 8px; padding: 12px; background: var(--bg-2); color: var(--fg); resize: vertical; }
+.dt-opts { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; margin-top: 12px; }
+.dt-opts label { display: grid; gap: 4px; font-size: 0.8125rem; color: var(--fg-2); flex: 1 1 220px; }
+.dt-opts input, .dt-class-body input { height: 36px; border: 1px solid var(--border); border-radius: 6px; padding: 0 10px; background: var(--bg); color: var(--fg); font: inherit; }
+.dt-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 12px 0; }
+.dt-msg { margin: 0 0 12px; }
+.dt-classes { display: grid; gap: 8px; margin-top: 16px; }
+.dt-class { border: 1px solid var(--border); border-radius: 8px; background: var(--bg); }
+.dt-class.off { opacity: 0.55; }
+.dt-class summary { display: flex; align-items: center; gap: 10px; padding: 8px 12px; cursor: pointer; flex-wrap: wrap; }
+.dt-name { height: 30px; border: 1px solid var(--border); border-radius: 6px; padding: 0 8px; background: var(--bg); color: var(--fg); font-size: 0.8125rem; min-width: 0; width: 14em; }
+.dt-class-body { padding: 4px 12px 12px; display: grid; gap: 8px; }
+.dt-class-body label { display: grid; grid-template-columns: 9em 1fr; align-items: center; gap: 8px; color: var(--fg-2); }
+.dt-props { width: 100%; border-collapse: collapse; }
+.dt-props td { padding: 4px 6px; border-top: 1px solid var(--border); vertical-align: middle; }
+.dt-props tr.off { opacity: 0.5; }
+.dt-nowrap { white-space: nowrap; }
+.dt-reuse { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 0.8125rem; }
+.dt-cand { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--border); border-radius: 999px; padding: 2px 4px 2px 10px; background: var(--bg-2); }
+.dt-cand a { text-decoration: none; color: var(--fg); }
+.dt-cand button { border: 0; background: var(--bg); border-radius: 999px; padding: 2px 8px; font: inherit; font-size: 0.75rem; cursor: pointer; color: var(--accent); }
+.dt-cand button:hover { background: var(--accent-soft); }
+.dt-chosen { color: var(--ok); }
+.dt-tests h3 { font-size: 0.95rem; margin: 20px 0 6px; }
+.dt-tests pre { background: var(--bg-2); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; overflow-x: auto; }
+.dt-out-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 10px 0; }
+.dt-out-bar .small { flex: 1 1 240px; }
+.dt-out pre { max-height: 520px; overflow: auto; }
+@media (max-width: 720px) { .dt-step { padding: 14px; } .dt-class-body label { grid-template-columns: 1fr; } .dt-name { width: 100%; } .dt-props td:nth-child(4) { display: none; } }

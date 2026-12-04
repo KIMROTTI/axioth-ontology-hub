@@ -54,7 +54,7 @@ export default async function Lab({ params, searchParams }: Props) {
             {['formats', 'none', 'count', 'match', 'limits'].map((k) => <div key={k}><dt>{t(`lab.faq.${k}.q`)}</dt><dd>{t(`lab.faq.${k}.a`)}</dd></div>)}
           </dl>
         </details>
-        <p style={{ margin: '20px 0 0', display: 'flex', gap: '8px 24px', flexWrap: 'wrap' }}><Link href={`/${locale}/questions`}>{t('cq.link')} →</Link><Link href={`/${locale}/lab/medication-safety`}>{t('sim.labLink')} →</Link><Link href={`/${locale}/lab/plant-monitor`}>{t('fac.labLink')} →</Link></p>
+        <p style={{ margin: '20px 0 0', display: 'flex', gap: '8px 24px', flexWrap: 'wrap' }}><Link href={`/${locale}/questions`}>{t('cq.link')} →</Link><Link href={`/${locale}/lab/medication-safety`}>{t('sim.labLink')} →</Link><Link href={`/${locale}/lab/plant-monitor`}>{t('fac.labLink')} →</Link><Link href={`/${locale}/lab/from-data`}>{t('dt.labLink')} →</Link></p>
       </section>
       </LabAnalyzer>
     </div>

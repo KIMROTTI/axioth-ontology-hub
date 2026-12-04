@@ -16,7 +16,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }));
   return [
     ...entry('', LOCALES, 1),
-    ...['/ontologies', '/terms', '/kits', '/map', '/lab', '/questions', '/publications', '/tools', '/about', '/lab/medication-safety', '/lab/plant-monitor'].flatMap((p) => entry(p, LOCALES, 0.8)),
+    ...['/ontologies', '/terms', '/kits', '/map', '/lab', '/questions', '/publications', '/tools', '/about', '/lab/medication-safety', '/lab/plant-monitor', '/lab/from-data'].flatMap((p) => entry(p, LOCALES, 0.8)),
     ...['/examples', '/learn', '/learn/glossary', '/blog'].flatMap((p) => entry(p, WRITTEN_LOCALES, 0.8, 'monthly')),
     ...POSTS.flatMap((p) => entry(`/blog/${p.slug}`, postLocales(p), 0.7, 'monthly').map((e) => ({ ...e, lastModified: new Date(p.updated) }))),
     ...LESSONS.en.flatMap((l) => entry(`/learn/${l.slug}`, WRITTEN_LOCALES, 0.7, 'monthly')),
