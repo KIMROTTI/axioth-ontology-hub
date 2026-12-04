@@ -84,30 +84,17 @@ function vocabIn(turtle: string): { names: Set<string>; terms: { iri: string; ki
   return { names, terms: [...kinds].map(([iri, kind]) => ({ iri, kind, label: labels.get(iri) || iri.replace(/^.*[#/]/, '') })) };
 }
 
-// 패널 전문가의 얼굴. 실제 사람이 아니라는 것이 드러나도록 단순한 그림으로, 전문가마다 머리 모양과 색을 달리한다.
-const LOOKS = [
-  // 짧은 머리
-  <path key="h" d="M10.6 13.2a5.4 5.4 0 0 1 10.8 0c-1.6-1.9-3.4-2.6-5.4-2.6s-3.8.7-5.4 2.6z" />,
-  // 긴 머리: 얼굴 뒤로 어깨까지
-  <path key="h" d="M10 14a6 6 0 0 1 12 0v6.6h-12z" />,
-  // 안경
-  <g key="h"><path d="M10.6 13.2a5.4 5.4 0 0 1 10.8 0c-1.6-1.4-3.4-1.9-5.4-1.9s-3.8.5-5.4 1.9z" /><g fill="none" stroke="var(--av)" strokeWidth="1.1"><circle cx="13.9" cy="14.4" r="1.5" /><circle cx="18.1" cy="14.4" r="1.5" /><path d="M15.4 14.4h1.2" /></g></g>,
-  // 올림머리
-  <g key="h"><circle cx="16" cy="6.9" r="2.2" /><path d="M10.6 13.2a5.4 5.4 0 0 1 10.8 0c-1.6-1.6-3.4-2.2-5.4-2.2s-3.8.6-5.4 2.2z" /></g>,
-  // 모자
-  <g key="h"><path d="M10.7 11.8a5.3 5.3 0 0 1 10.6 0z" /><rect x="9.2" y="11.2" width="10.6" height="1.5" rx=".75" /></g>,
-];
+// 패널 전문가의 얼굴. 사이트의 다른 그림처럼 얇은 선의 단색으로 그리고, 실제 사람처럼 보이지 않게 모두 같은 모양으로 둔다.
+// 전문가는 오른쪽 아래의 작은 색 점으로 구분한다. 선 굵기는 크기와 상관없이 같게 둬서 작게 그려도 뭉개지지 않는다.
 function Avatar({ id, size = 28 }: { id: string; size?: number }) {
-  const i = Math.max(0, PANEL_IDS.indexOf(id)) % LOOKS.length;
+  const i = Math.max(0, PANEL_IDS.indexOf(id)) % 5;
+  const line = { fill: 'none', stroke: 'var(--fg-2)', strokeWidth: size < 20 ? 1.1 : 1.4, strokeLinecap: 'round' as const, vectorEffect: 'non-scaling-stroke' as const };
   return (
     <svg className={`cq-av p${i}`} width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
-      <circle cx="16" cy="16" r="16" fill="var(--av-soft)" />
-      <g fill="var(--av)">
-        {i === 1 && LOOKS[1]}
-        <path d="M6.6 27.6c1.3-4.3 5-7 9.4-7s8.1 2.7 9.4 7a16 16 0 0 1-18.8 0z" />
-        <circle cx="16" cy="14.4" r="5" fill="var(--bg)" stroke="var(--av)" strokeWidth="1.5" />
-        {i !== 1 ? LOOKS[i] : <path d="M10.9 13.4c1.4-1.6 3.1-2.3 5.1-2.3s3.7.7 5.1 2.3a5.2 5.2 0 0 0-10.2 0z" />}
-      </g>
+      <circle cx="16" cy="16" r="15.25" fill="var(--bg-2)" stroke="var(--border-2)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+      <circle cx="16" cy="13" r="4.6" {...line} />
+      <path d="M8.2 25.4c1.1-4 4.2-6.4 7.8-6.4s6.7 2.4 7.8 6.4" {...line} />
+      <circle cx="26" cy="26" r="4.4" fill="var(--av)" stroke="var(--bg)" strokeWidth="2" />
     </svg>
   );
 }

@@ -784,20 +784,14 @@ table.triples thead th { position: sticky; top: 0; }
 .cq-personas textarea { grid-column: 2 / 4; resize: vertical; font-size: 0.875rem; line-height: 1.5; color: var(--fg-2); }
 .cq-personas input:hover, .cq-personas textarea:hover { border-color: var(--border); }
 .cq-personas input:focus, .cq-personas textarea:focus { outline: none; border-color: var(--fg-3); background: var(--bg-2); }
-/* 전문가 얼굴: 다섯 가지 색. 밝은·어두운 화면 모두에서 얼굴 바탕(--bg)과 구분되게 한다. */
-.cq-av { display: block; flex: none; border-radius: 50%; }
-.cq-av.p0 { --av: #0070f3; --av-soft: #e8f2ff; }
-.cq-av.p1 { --av: #0a7f4f; --av-soft: #e3f4ea; }
-.cq-av.p2 { --av: #a35200; --av-soft: #fff1dc; }
-.cq-av.p3 { --av: #7c3aed; --av-soft: #f0e9ff; }
-.cq-av.p4 { --av: #c4202b; --av-soft: #fde9ea; }
-@media (prefers-color-scheme: dark) {
-  .cq-av.p0 { --av: #3291ff; --av-soft: #0d2440; }
-  .cq-av.p1 { --av: #3ecf8e; --av-soft: #0c2a1d; }
-  .cq-av.p2 { --av: #f5a623; --av-soft: #2e2005; }
-  .cq-av.p3 { --av: #a78bfa; --av-soft: #221a3a; }
-  .cq-av.p4 { --av: #ff6b6b; --av-soft: #3a1214; }
-}
+/* 전문가 얼굴: 단색 선 그림에 전문가마다 작은 색 점. 점 색은 사이트의 상태 색과 같은 계열이다. */
+.cq-av { display: block; flex: none; overflow: visible; }
+.cq-av.p0 { --av: var(--accent); }
+.cq-av.p1 { --av: var(--ok); }
+.cq-av.p2 { --av: var(--warn); }
+.cq-av.p3 { --av: #7c3aed; }
+.cq-av.p4 { --av: var(--danger); }
+@media (prefers-color-scheme: dark) { .cq-av.p3 { --av: #a78bfa; } }
 .cq-who { display: inline-flex; align-items: center; gap: 5px; }
 .cq-personas li > .cq-av { width: 28px; height: 28px; }
 .cq-personas li.working .cq-av { animation: cq-pulse 1.2s ease-in-out infinite; }
