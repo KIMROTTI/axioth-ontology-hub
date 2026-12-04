@@ -34,6 +34,7 @@ const KEYS = ['language', 'purpose', 'purposePlaceholder', 'count', 'finding', '
   'exportTitle', 'dockExport', 'reasonToggle', 'reasonAdded', 'rankTitle', 'rankMeta', 'rankNote', 'rankCombo', 'rankOntology', 'rankFull', 'rankSome', 'rankConcepts', 'exportCi', 'exportCiNote', 'exportPrint', 'exportTurtle', 'exportRecord', 'exportNote', 'askNote',
   'err_not_configured', 'err_rate_limited', 'err_upstream_limit', 'err_upstream_error', 'err_bad_output', 'err_purpose_too_short', 'err_no_sources', 'err_forbidden', 'err_expired', 'err_too_large', 'err_purpose_too_long', 'err_purpose_invalid', 'err_paused', 'err_busy', 'err_daily_limit', 'err_site_limit', 'err_invalid_body',
   'panelToggle', 'panelToggleNote', 'panelPropose', 'panelProposing', 'panelTitle', 'panelNote', 'panelRole', 'panelConcerns', 'panelRemove', 'panelAdd', 'panelRepropose', 'panelStart', 'panelDrafting', 'panelDiscussing', 'panelCost',
+  'dg_class', 'dg_class_note', 'dc_occurrent', 'dc_occurrent_hint', 'dc_rigid', 'dc_rigid_hint',
   'voiceFrom', 'voiceSupport', 'voiceObject', 'voiceModerator', 'discussionTitle', 'discussionNote', 'issuesNote', 'draftsTitle', 'err_panel_invalid'];
 
 // 세 단계를 한눈에: 목적 문장 → 질문마다 근거 수 → 고른 질문을 검토지로. 홈 화면 그림과 같은 선과 색.

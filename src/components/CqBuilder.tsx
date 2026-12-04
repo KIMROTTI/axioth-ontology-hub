@@ -391,6 +391,21 @@ export default function CqBuilder({ locale, s, types, sheets, starters, children
   const answered = designQs.filter((d) => design[d.id]).length;
   const roles = { scoping: kept.filter((q) => q.role === 'scoping').length, validating: kept.filter((q) => q.role === 'validating').length };
   const dq = (o: Sheet, d: (typeof designQs)[number]) => fill(o.s[`dq_${d.kind}`], { a: d.a, b: d.b ?? '', d: d.d ?? '', r: d.r ?? '' });
+  // 설계 결정 하나의 답 고르기. 고른 답이 무엇이 되는지(→ OWL 등)를 함께 보여 준다.
+  const answerOf = (d: (typeof designQs)[number]) => {
+    const to = design[d.id] ? consequence(d.kind, design[d.id]) : null;
+    return (
+      <>
+        <span className="cq-dans" role="radiogroup" aria-label={dq(cur, d)}>
+          {d.answers.map((a) => (
+            <label key={a}><input type="radio" name={d.id} checked={design[d.id] === a} onChange={() => setDesign((x) => ({ ...x, [d.id]: a }))} />{cur.s[`ans_${a}`]}</label>
+          ))}
+          {design[d.id] && <button type="button" className="cq-link small" onClick={() => setDesign((x) => { const y = { ...x }; delete y[d.id]; return y; })}>{s.clear}</button>}
+        </span>
+        {to && <span className="mono small cq-to">→ {to}</span>}
+      </>
+    );
+  };
   const patch = (n: number, p: Partial<Question>) => setQuestions((qs) => qs.map((q) => (q.n === n ? { ...q, ...p } : q)));
   // 패널: 지금 목적에 맞는 패널만 편집기에 보여 준다. 결과에 나오는 이름은 서버가 돌려준 패널을 따른다.
   const panelHere = usePanel && panel?.purpose === purpose.trim() ? panel : null;
@@ -753,6 +768,39 @@ ${designQs.length ? `<h2>${esc(out.s.designTitle)}</h2><p class="small">${esc(ou
                 <h2>{s.designTitle} <span className="cq-stage-meta">{fill(s.designCount, { count: answered, total: designQs.length })}</span></h2>
                 <p className="small muted">{s.designNote}</p>
                 {GROUPS.map((g) => {
+                  // 상위 범주와 메타속성은 같은 클래스들에 대한 두 결정이므로 클래스마다 한 줄에 함께 묻는다.
+                  if (g === 'metaproperty') return null;
+                  if (g === 'foundational') {
+                    const rows = designQs.filter((d) => d.kind === 'occurrent').map((o) => ({ o, r: designQs.find((d) => d.kind === 'rigid' && d.id.slice(6) === o.id.slice(10)) }));
+                    if (!rows.length) return null;
+                    const both = rows.flatMap(({ o, r }) => (r ? [o, r] : [o]));
+                    const cell = (d: (typeof designQs)[number], head: string) => (
+                      <div className="cq-dcell" title={dq(cur, d)}>
+                        <span className="cq-dc-label">{head}</span>
+                        {answerOf(d)}
+                      </div>
+                    );
+                    return (
+                      <details key={g} className="cq-dgroup" open>
+                        <summary><strong>{s.dg_class}</strong> <span className="small muted">{fill(s.designCount, { count: both.filter((d) => design[d.id]).length, total: both.length })}</span></summary>
+                        <p className="small muted">{s.dg_class_note}</p>
+                        <ul className="cq-dlist cq-dclass">
+                          <li className="cq-dhead" aria-hidden="true">
+                            <span />
+                            <span><strong>{s.dc_occurrent}</strong><br /><span className="small muted">{s.dc_occurrent_hint}</span></span>
+                            <span><strong>{s.dc_rigid}</strong><br /><span className="small muted">{s.dc_rigid_hint}</span></span>
+                          </li>
+                          {rows.map(({ o, r }) => (
+                            <li key={o.id}>
+                              <strong className="cq-dname" lang="en">{o.a}</strong>
+                              {cell(o, s.dc_occurrent)}
+                              {r ? cell(r, s.dc_rigid) : <span />}
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                    );
+                  }
                   const list = designQs.filter((d) => d.group === g);
                   if (!list.length) return null;
                   return (
@@ -761,17 +809,10 @@ ${designQs.length ? `<h2>${esc(out.s.designTitle)}</h2><p class="small">${esc(ou
                       <p className="small muted">{s[`dg_${g}_note`]}</p>
                       <ul className="cq-dlist">
                         {list.map((d) => {
-                          const to = design[d.id] ? consequence(d.kind, design[d.id]) : null;
                           return (
                             <li key={d.id}>
                               <span className="cq-dq">{dq(cur, d)}</span>
-                              <span className="cq-dans" role="radiogroup" aria-label={dq(cur, d)}>
-                                {d.answers.map((a) => (
-                                  <label key={a}><input type="radio" name={d.id} checked={design[d.id] === a} onChange={() => setDesign((x) => ({ ...x, [d.id]: a }))} />{cur.s[`ans_${a}`]}</label>
-                                ))}
-                                {design[d.id] && <button type="button" className="cq-link small" onClick={() => setDesign((x) => { const y = { ...x }; delete y[d.id]; return y; })}>{s.clear}</button>}
-                              </span>
-                              {to && <span className="mono small cq-to">→ {to}</span>}
+                              {answerOf(d)}
                             </li>
                           );
                         })}
