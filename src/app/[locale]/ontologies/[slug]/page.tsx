@@ -97,6 +97,7 @@ export default async function OntologyDetail({ params }: Props) {
       <div className="page-head">
         <p className="crumbs"><Link href={`/${locale}/ontologies`}>{t('nav.ontologies')}</Link> / <span className="mono">{r.prefix}</span></p>
         <h1 lang="en">{r.name}</h1>
+        {locale !== 'en' && r.names?.[locale] && <p className="small muted" lang={locale} style={{ margin: '4px 0 0' }}>{r.names[locale]} <a href={`https://www.wikidata.org/wiki/${r.wikidata}`} rel="noopener noreferrer" className="muted">(Wikidata)</a></p>}
       </div>
       {isFlagged(r) && <p className="notice">{or(t, `status.${r.status}.note`, r.status)}{r.replacedBy && <> <Link href={`/${locale}/ontologies/${r.replacedBy}`}>{t('status.replacedBy', { name: name(r.replacedBy) })}</Link></>}</p>}
       <Description r={r} t={t} locale={locale} />
@@ -161,11 +162,11 @@ export default async function OntologyDetail({ params }: Props) {
           <dl className="figures">
             <div><dt>{t('stats.classes')}</dt><dd>{r.stats.classes.toLocaleString(locale)}</dd></div>
             <div><dt>{t('stats.properties')}</dt><dd>{r.stats.properties.toLocaleString(locale)}</dd></div>
-            <div><dt>{t('stats.triples')}</dt><dd>{r.stats.triples.toLocaleString(locale)}</dd></div>
+            {r.stats.triples != null && <div><dt>{t('stats.triples')}</dt><dd>{r.stats.triples.toLocaleString(locale)}</dd></div>}
             <div><dt>{t('detail.relations')}</dt><dd>{(uses.length + usedBy.length).toLocaleString(locale)}</dd></div>
             <div><dt>{t('detail.publications')}</dt><dd>{pubs.length.toLocaleString(locale)}</dd></div>
           </dl>
-          <p className="small muted" style={{ marginTop: 6 }}>{t('stats.basis', { external: r.stats.externalClasses + r.stats.externalProperties })}</p>
+          <p className="small muted" style={{ marginTop: 6 }}>{r.stats.basis === 'ols4' ? t('stats.basisOls') : t('stats.basis', { external: r.stats.externalClasses + r.stats.externalProperties })}</p>
           <div className="cols" style={{ marginTop: 20 }}>
             <div>
               {reading.hubs.length > 0 && <><h3>{t('reading.hubs')}</h3><p className="small muted">{t('reading.hubsNote')}</p><div className="chips">{reading.hubs.map((h) => <span className="chip" key={h.iri} lang={termLabel(h, locale).lang}>{termLabel(h, locale).text}</span>)}</div></>}

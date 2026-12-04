@@ -42,7 +42,7 @@ Requirements: Node.js 20.9 or later (developed on Node 24).
 git clone https://github.com/KIMROTTI/axioth-ontology-hub.git
 cd axioth-ontology-hub
 npm install
-npm run ingest     # collect the catalogue into data/ (about 25 minutes, needs network access)
+npm run ingest     # collect the catalogue into data/ (25–35 minutes the first time, needs network access)
 npm run dev        # http://localhost:3000
 ```
 
@@ -139,6 +139,25 @@ npm run data:pull   # download and unpack it (this is what the Vercel build runs
 ```
 
 On Vercel the build authenticates through the Blob store connected to the project. Locally, put `BLOB_READ_WRITE_TOKEN` in `.env.local`. The site shows whatever was last pushed, so a new collection reaches the site only after `data:push` and a redeploy. Each collection also compares every ontology's full term list with the previous run when its definition file changed, and keeps the added and removed terms in `data/history.json` (shown on the ontology page as changes between collections); keep `data/` from the previous run, or `data:pull` it first, for this to work.
+
+### Automatic collection (GitHub Actions)
+
+`.github/workflows/collect.yml` runs `data:pull` → collect → `data:push` → redeploy every Monday at 03:17 UTC, and can be started by hand from the Actions tab (`full` ignores the cache). It costs nothing on a public repository. It needs two repository secrets:
+
+| Secret | Value |
+| --- | --- |
+| `BLOB_READ_WRITE_TOKEN` | the read-write token of the Blob store connected to the Vercel project |
+| `VERCEL_DEPLOY_HOOK` | a deploy hook for the `main` branch (Vercel project → Settings → Git → Deploy Hooks) |
+
+Adding `BIOPORTAL_API_KEY`, `AGROPORTAL_API_KEY`, `ECOPORTAL_API_KEY` or `MATPORTAL_API_KEY` (free accounts) also collects those portals.
+
+### How the collector works
+
+- **Incremental**: ETag, Last-Modified and SHA-256 per address, and the extraction result per file, are kept in `data-cache/`. When a server answers "not modified" or the file is unchanged, it is not parsed again. `--no-cache` turns this off.
+- **Other OWL syntaxes**: with `ROBOT_JAR` (path to robot.jar) and Java, OWL/XML, functional, Manchester and OBO files are converted to Turtle with ROBOT. Imports are not followed.
+- **File size limit**: 12 MB by default, raised with `INGEST_MAX_MB` (64 MB in Actions).
+- **EBI OLS4**: entries whose definition file could not be read but which OLS4 serves get their size and the top of their hierarchy (up to 500 classes) from the OLS4 API. `--skip-ols`.
+- **Wikidata**: entries whose official website or LOV id matches a Wikidata item get its Korean, Japanese and Chinese names and a Wikidata link. `--skip-wikidata`.
 
 ## Data sources
 

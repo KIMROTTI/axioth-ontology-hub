@@ -1,12 +1,16 @@
 // 수집 → 파싱 → 관계 후보 → 유사도 계산 → data/*.json 기록.
 // 외부 호출은 이 배치에서만 하고, 웹 페이지 요청은 생성된 JSON만 읽는다 (기획 문서 14장).
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, writeFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { execFile } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { promisify } from 'node:util';
 import { isIP } from 'node:net';
 import { lookup } from 'node:dns/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Parser as N3Parser } from 'n3';
+import { DataFactory, Parser as N3Parser } from 'n3';
 import { RdfXmlParser } from 'rdfxml-streaming-parser';
 import { buildIndex } from './similarity.mjs';
 import { extract, findDois, NS } from './extract.mjs';
@@ -14,14 +18,20 @@ import { classifyDomain } from './domains.mjs';
 import { buildMap } from './map.mjs';
 import { buildLabelStats } from './labels.mjs';
 import net from 'node:net';
-import { gunzipSync } from 'node:zlib';
+import { gunzipSync, gzipSync } from 'node:zlib';
 
 net.setDefaultAutoSelectFamilyAttemptTimeout(8000); // 느린 호스트에서 IPv4 연결 시도가 조기 종료되지 않게 한다.
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const DATA = path.join(ROOT, 'data');
 const UA = 'ontology-hub-ingest/0.1';
-const MAX_BYTES = 12 * 1024 * 1024;
+// 정의 파일 크기 상한. 통째로 메모리에 올려 읽으므로 로컬 기본값은 12MB, 메모리가 넉넉한 곳(GitHub Actions)에서는 INGEST_MAX_MB로 늘린다.
+const MAX_BYTES = Math.max(1, Number(process.env.INGEST_MAX_MB) || 12) * 1024 * 1024;
+// ROBOT(OBO 표준 변환 도구)이 있으면 OWL/XML·함수형·맨체스터·OBO 형식을 Turtle로 바꿔 읽는다. ROBOT_JAR에 robot.jar 경로, JAVA에 java 경로(없으면 PATH의 java).
+const ROBOT_JAR = process.env.ROBOT_JAR && existsSync(process.env.ROBOT_JAR) ? process.env.ROBOT_JAR : null;
+const JAVA = process.env.JAVA || 'java';
+// 받지 않는 파일 형식(주소의 확장자로 판단): 압축 묶음과 JSON 계열. OBO는 ROBOT이 있을 때만 받는다.
+const SKIP_EXT = new RegExp(`\\.(zip|jsonld|json${ROBOT_JAR ? '' : '|obo'})(\\?|$)`, 'i');
 const now = () => new Date().toISOString();
 
 // ---------- 안전한 수집 (9.4절) ----------
@@ -40,6 +50,29 @@ async function assertPublic(u) {
   const addrs = isIP(host) ? [{ address: host }] : await lookup(host, { all: true });
   if (addrs.some((a) => isPrivateAddress(a.address))) throw new Error('blocked: internal address');
 }
+// 증분 수집용 캐시(data-cache/, 배포 묶음에는 넣지 않는다): 주소마다 ETag·Last-Modified·SHA-256을, 파일마다 추출 결과를 남긴다.
+// 다음 수집에서 서버가 "바뀌지 않음(304)"이라 하거나 받은 파일의 해시가 같으면 다시 파싱하지 않는다. --no-cache로 끈다.
+const CACHE = path.join(ROOT, 'data-cache');
+const USE_CACHE = !process.argv.includes('--no-cache');
+let fetchCache = {};
+const cacheStats = { notModified: 0, sameFile: 0, parsed: 0 };
+async function loadCache() {
+  if (!USE_CACHE) return;
+  try { fetchCache = JSON.parse(await readFile(path.join(CACHE, 'fetch.json'), 'utf8')); } catch { fetchCache = {}; }
+  await mkdir(path.join(CACHE, 'ex'), { recursive: true });
+}
+async function saveCache() { if (USE_CACHE) await writeFile(path.join(CACHE, 'fetch.json'), JSON.stringify(fetchCache)); }
+// 파싱 규칙이 바뀌면 PARSER_VERSION을 올린다. ROBOT이 있느냐에 따라 읽을 수 있는 파일이 달라지므로 그것도 키에 넣는다.
+const PARSER_VERSION = 2;
+const exKey = (sha, ns) => `${sha}-${createHash('sha1').update(`${ns || ''}|v${PARSER_VERSION}|${process.env.ROBOT_JAR ? 'robot' : ''}`).digest('hex').slice(0, 10)}`;
+async function readEx(key) {
+  if (!USE_CACHE) return null;
+  try { const x = JSON.parse(gunzipSync(await readFile(path.join(CACHE, 'ex', `${key}.json.gz`))).toString()); return { ...x, refs: new Map(x.refs) }; } catch { return null; }
+}
+async function writeEx(key, ex) {
+  if (USE_CACHE) await writeFile(path.join(CACHE, 'ex', `${key}.json.gz`), gzipSync(JSON.stringify({ ...ex, refs: [...ex.refs] })));
+}
+
 async function safeFetch(u, accept, extraHeaders = {}) {
   let url = u;
   for (let hop = 0; hop < 6; hop++) {
@@ -49,6 +82,7 @@ async function safeFetch(u, accept, extraHeaders = {}) {
       url = new URL(res.headers.get('location'), url).href;
       continue;
     }
+    if (res.status === 304) return { finalUrl: url, notModified: true };
     if (!res.ok) throw new Error(`http ${res.status}`);
     const len = Number(res.headers.get('content-length') || 0);
     if (len > MAX_BYTES) { await res.body?.cancel(); throw new Error('blocked: response too large'); }
@@ -60,7 +94,7 @@ async function safeFetch(u, accept, extraHeaders = {}) {
       chunks.push(chunk);
     }
     const buf = Buffer.concat(chunks);
-    return { finalUrl: url, buf, contentType: res.headers.get('content-type') || '' };
+    return { finalUrl: url, buf, contentType: res.headers.get('content-type') || '', etag: res.headers.get('etag'), lastModified: res.headers.get('last-modified') };
   }
   throw new Error('blocked: too many redirects');
 }
@@ -80,18 +114,56 @@ function parseRdfXml(text, baseIRI) {
     p.end();
   });
 }
-async function parseAny(buf, baseIRI) {
+const SKOS_CONCEPT = 'http://www.w3.org/2004/02/skos/core#Concept';
+function skosAsClasses(quads) {
+  const { quad, namedNode } = DataFactory;
+  const T = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type', BROADER = 'http://www.w3.org/2004/02/skos/core#broader';
+  return quads.map((q) =>
+    q.predicate.value === T && q.object.value === SKOS_CONCEPT ? quad(q.subject, q.predicate, namedNode('http://www.w3.org/2002/07/owl#Class'), q.graph)
+      : q.predicate.value === BROADER ? quad(q.subject, namedNode('http://www.w3.org/2000/01/rdf-schema#subClassOf'), q.object, q.graph) : q);
+}
+const robotStats = { converted: 0, failed: 0 };
+// ROBOT으로 Turtle로 바꾼다. 형식은 ROBOT(OWL API)이 알아서 판단하며, OBO 형식만 확장자로 알려 준다.
+async function robotConvert(buf, obo) {
+  const dir = await mkdtemp(path.join(tmpdir(), 'robot-'));
+  try {
+    const input = path.join(dir, obo ? 'in.obo' : 'in.owl'), output = path.join(dir, 'out.ttl');
+    await writeFile(input, buf);
+    // 가져오기(imports)는 모두 빈 온톨로지로 돌려, 변환 중에 다른 서버로 접속하지 않고 이 파일만 읽게 한다.
+    const text = buf.toString('utf8');
+    const imports = new Set([...text.matchAll(/<Import>([^<]+)<\/Import>|owl:imports\s+rdf:resource="([^"]+)"|Import\(\s*<([^>]+)>\s*\)|Import:\s*<([^>]+)>|^import:\s*(\S+)/gm)].map((m) => m.slice(1).find(Boolean)));
+    await writeFile(path.join(dir, 'empty.owl'), '<?xml version="1.0"?><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:owl="http://www.w3.org/2002/07/owl#"><owl:Ontology rdf:about="urn:empty"/></rdf:RDF>');
+    const attr = (v) => v.replace(/&(?!(amp|lt|gt|quot|apos);)/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    await writeFile(path.join(dir, 'catalog.xml'), `<?xml version="1.0" encoding="UTF-8"?><catalog prefer="public" xmlns="urn:oasis:names:tc:entity:xmlns:xml:catalog">${[...imports].map((i) => `<uri name="${attr(i)}" uri="empty.owl"/>`).join('')}</catalog>`);
+    await promisify(execFile)(JAVA, ['-Xmx6g', '-jar', ROBOT_JAR, 'convert', '--catalog', path.join(dir, 'catalog.xml'), '--input', input, '--format', 'ttl', '--output', output], { timeout: 300000, maxBuffer: 1 << 24 });
+    robotStats.converted++;
+    // 언어 태그 없이 rdf:langString 타입만 붙은 문자열(원본의 잘못된 표기)은 일반 문자열로 바꾼다. N3 파서가 거부한다.
+    return (await readFile(output, 'utf8')).replace(/"\^\^(rdf:langString|<http:\/\/www\.w3\.org\/1999\/02\/22-rdf-syntax-ns#langString>)/g, '"');
+  } catch (e) {
+    robotStats.failed++;
+    throw new Error(`unsupported: ROBOT could not convert (${String(e.stderr || e.message).split('\n').find((l) => l.trim()) || ''})`.slice(0, 200));
+  } finally { await rm(dir, { recursive: true, force: true }); }
+}
+async function parseAny(buf0, baseIRI) {
+  // gzip으로 압축된 파일은 풀어서 읽는다.
+  const buf = buf0[0] === 0x1f && buf0[1] === 0x8b ? gunzipSync(buf0, { maxOutputLength: MAX_BYTES * 4 }) : buf0;
   const text = buf.toString('utf8');
   // 외부 엔터티·DOCTYPE로 원격 자원을 끌어오지 않는다: 파서는 네트워크 접근을 하지 않는다.
   const head = text.slice(0, 2000).trimStart();
-  if ((/<Ontology[\s>]/.test(head) && !head.includes('<rdf:RDF')) || /^(Prefix|Ontology)\s*\(/m.test(head) || /^Prefix:\s/m.test(head)) throw new Error('unsupported: OWL syntax other than RDF (OWL/XML, functional or Manchester)');
+  const oboFormat = /^format-version:\s/m.test(head) && /^\[Term\]|^ontology:\s/m.test(text.slice(0, 200000));
+  const owlOther = (/<Ontology[\s>]/.test(head) && !head.includes('<rdf:RDF')) || /^(Prefix|Ontology)\s*\(/m.test(head) || /^Prefix:\s/m.test(head);
+  if (owlOther || oboFormat) {
+    if (!ROBOT_JAR) throw new Error(`unsupported: ${oboFormat ? 'OBO format' : 'OWL syntax other than RDF (OWL/XML, functional or Manchester)'}`);
+    const ttl = await robotConvert(buf, oboFormat);
+    return { format: oboFormat ? 'OBO (via ROBOT)' : 'OWL (via ROBOT)', parser: 'robot+n3', quads: parseTurtle(ttl, baseIRI) };
+  }
   const looksXml = head.startsWith('<?xml') || /^<(rdf:RDF|!DOCTYPE|!--)/.test(head) || head.includes('<rdf:RDF');
   const order = looksXml ? ['rdfxml', 'turtle'] : ['turtle', 'rdfxml'];
   let lastErr;
   for (const fmt of order) {
     try {
       const quads = fmt === 'turtle' ? parseTurtle(text, baseIRI) : await parseRdfXml(text, baseIRI);
-      if (quads.length) return { format: fmt === 'turtle' ? 'Turtle' : 'RDF/XML', quads };
+      if (quads.length) return { format: fmt === 'turtle' ? 'Turtle' : 'RDF/XML', parser: fmt === 'turtle' ? 'n3' : 'rdfxml-streaming-parser', quads };
     } catch (e) {
       lastErr = e;
     }
@@ -109,26 +181,59 @@ async function fetchDefinition(urls, namespace, note) {
   let ex = null;
   for (const u of urls) {
     attempt.requestedUrl = u;
+    const c = USE_CACHE ? fetchCache[u] : null;
     try {
-      const got = await safeFetch(u, 'text/turtle, application/rdf+xml;q=0.9, */*;q=0.1');
-      attempt.finalUrl = got.finalUrl;
-      attempt.size = got.buf.length;
-      attempt.sha256 = createHash('sha256').update(got.buf).digest('hex');
+      const accept = 'text/turtle, application/rdf+xml;q=0.9, */*;q=0.1';
+      const cond = c?.sha256 ? { ...(c.etag ? { 'if-none-match': c.etag } : {}), ...(c.lastModified ? { 'if-modified-since': c.lastModified } : {}) } : {};
+      let got = await safeFetch(u, accept, cond);
+      let sha, size, finalUrl;
+      if (got.notModified) {
+        sha = c.sha256; size = c.size; finalUrl = c.finalUrl || got.finalUrl;
+        cacheStats.notModified++;
+      } else {
+        sha = createHash('sha256').update(got.buf).digest('hex'); size = got.buf.length; finalUrl = got.finalUrl;
+        fetchCache[u] = { etag: got.etag || null, lastModified: got.lastModified || null, sha256: sha, size, finalUrl };
+      }
+      attempt.finalUrl = finalUrl;
+      attempt.size = size;
+      attempt.sha256 = sha;
       attempt.status = 'fetched';
-      const parsed = await parseAny(got.buf, got.finalUrl);
-      attempt.format = parsed.format;
-      attempt.parser = parsed.format === 'Turtle' ? 'n3' : 'rdfxml-streaming-parser';
-      const got2 = extract(parsed.quads, namespace);
-      if (!got2.classes.length && !got2.properties.length) throw new Error('no class or property definitions in file');
+      // 같은 파일이면 지난 결과를 그대로 쓴다(실패했던 파일은 같은 이유로 실패).
+      const key = exKey(sha, namespace);
+      const prior = c?.sha256 === sha ? c.result?.[key] : null;
+      if (prior?.error) { if (!got.notModified) cacheStats.sameFile++; throw new Error(prior.error); }
+      let cached = prior ? await readEx(key) : null;
+      if (cached) { if (!got.notModified) cacheStats.sameFile++; ex = cached; attempt.format = prior.format; attempt.parser = prior.parser; }
+      else {
+        if (got.notModified) { got = await safeFetch(u, accept); finalUrl = got.finalUrl; attempt.finalUrl = finalUrl; }
+        try {
+          const parsed = await parseAny(got.buf, finalUrl);
+          attempt.format = parsed.format;
+          attempt.parser = parsed.parser;
+          let got2 = extract(parsed.quads, namespace);
+          // 클래스도 속성도 없는 SKOS 어휘(개념 체계)는 개념을 용어로, skos:broader를 상위로 읽는다.
+          if (!got2.classes.length && !got2.properties.length && parsed.quads.some((q) => q.object.value === SKOS_CONCEPT)) {
+            got2 = extract(skosAsClasses(parsed.quads), namespace);
+            if (got2.classes.length) attempt.format = `${attempt.format}, SKOS concepts`;
+          }
+          if (!got2.classes.length && !got2.properties.length) throw new Error('no class or property definitions in file');
+          ex = got2;
+          cacheStats.parsed++;
+          if (fetchCache[u]) { fetchCache[u].result = { ...(fetchCache[u].result || {}), [key]: { format: attempt.format, parser: attempt.parser } }; await writeEx(key, ex); }
+        } catch (e) {
+          if (fetchCache[u] && !String(e.message).startsWith('blocked')) fetchCache[u].result = { ...(fetchCache[u].result || {}), [key]: { error: String(e.message).slice(0, 200) } };
+          throw e;
+        }
+      }
       attempt.status = 'parsed';
       attempt.error = null;
-      ex = got2;
       break;
     } catch (e) {
       attempt.error = String(e.message).slice(0, 200);
       attempt.status = attempt.error.startsWith('blocked') ? 'blocked' : attempt.error.includes('unsupported:') ? 'unsupported' : 'failed';
       attempt.format = null;
       attempt.parser = null;
+      ex = null;
     }
   }
   return { attempt, ex };
@@ -301,17 +406,205 @@ async function recordHistory(previous, catalog) {
   return { compared, changed };
 }
 
+// ---------- OntoPortal 계열 ----------
+const ONTOPORTALS = [
+  { id: 'bioportal', name: 'BioPortal', api: 'https://data.bioontology.org', ui: 'https://bioportal.bioontology.org/ontologies/', env: 'BIOPORTAL_API_KEY', life: true },
+  { id: 'agroportal', name: 'AgroPortal', api: 'https://data.agroportal.eu', ui: 'https://agroportal.lirmm.fr/ontologies/', env: 'AGROPORTAL_API_KEY' },
+  { id: 'ecoportal', name: 'EcoPortal', api: 'https://data.ecoportal.lifewatch.eu', ui: 'https://ecoportal.lifewatch.eu/ontologies/', env: 'ECOPORTAL_API_KEY' },
+  { id: 'matportal', name: 'MatPortal', api: 'https://rest.matportal.org', ui: 'https://matportal.org/ontologies/', env: 'MATPORTAL_API_KEY' },
+];
+const usedPortals = [];
+async function portalJson(portal, key, pathAndQuery) {
+  const { buf } = await safeFetch(`${portal.api}${pathAndQuery}`, 'application/json', { authorization: `apikey token=${key}` });
+  return JSON.parse(buf.toString('utf8'));
+}
+async function ontoportal(portal, key, resources, cited) {
+  const q = 'display_links=false&display_context=false';
+  const onts = await portalJson(portal, key, `/ontologies?${q}&display=acronym,name,viewingRestriction,summaryOnly`);
+  const subs = await portalJson(portal, key, `/submissions?${q}&display=ontology,description,version,homepage,publication,status,released,hasOntologyLanguage`).catch(() => []);
+  const metrics = await portalJson(portal, key, `/metrics?${q}`).catch(() => []);
+  const subOf = new Map(), metricOf = new Map();
+  for (const x of subs) { const acr = x.ontology?.acronym || String(x.ontology?.['@id'] || x.ontology || '').split('/').pop(); if (acr) subOf.set(acr, x); }
+  for (const m of metrics) { const acr = String(m['@id'] || '').match(/ontologies\/([^/]+)\//)?.[1]; if (acr) metricOf.set(acr, m); }
+  const byKey = new Map();
+  for (const r of resources) { byKey.set(r.slug.toLowerCase(), r); byKey.set((r.prefix || '').toLowerCase(), r); }
+  const byName = new Map(resources.map((r) => [normName(r.name), r]));
+  const taken = new Set(resources.map((r) => r.slug));
+  let added = 0, merged = 0, skipped = 0;
+  for (const o of onts) {
+    if (!o.acronym || !o.name || o.viewingRestriction === 'private') { skipped++; continue; }
+    const sub = subOf.get(o.acronym) || {};
+    const m = metricOf.get(o.acronym);
+    const reported = m?.classes ? { classes: m.classes, properties: m.properties || 0, source: portal.id } : null;
+    const url = `${portal.ui}${o.acronym}`;
+    const pubs = Array.isArray(sub.publication) ? sub.publication.join(' ') : sub.publication || '';
+    const k = byKey.get(o.acronym.toLowerCase());
+    // 약칭이 같아도 다른 온톨로지일 수 있으므로, 이름까지 같거나(생명과학 포털이면) 생명과학 수집원의 것일 때만 합친다.
+    const target = (k && (normName(k.name) === normName(o.name) || (portal.life && ['obo', 'bioregistry', 'aberowl'].includes(k.source))) ? k : null) || byName.get(normName(o.name));
+    const cite = (r) => { for (const doi of findDois(pubs)) cited.push({ doi, to: r.slug, type: 'registry_publication', basis: portal.id, evidence: url }); };
+    if (target) {
+      cite(target);
+      target.alsoIn = [...new Set([...(target.alsoIn || []), portal.id])];
+      if (!target.stats && !target.reported && reported) target.reported = reported;
+      if (!target.description && sub.description) { target.description = String(sub.description).slice(0, 1200); target.descriptionSource = portal.id; }
+      if (!target.homepage && sub.homepage) target.homepage = sub.homepage;
+      merged++;
+      continue;
+    }
+    let slug = slugify(o.acronym);
+    if (taken.has(slug)) slug = `${portal.id.slice(0, 2)}-${slug}`;
+    if (taken.has(slug)) { skipped++; continue; }
+    taken.add(slug);
+    const res = {
+      slug, source: portal.id, kind: 'ontology', name: o.name, prefix: o.acronym, namespace: url,
+      domain: classifyDomain(portal.life ? 'life sciences' : portal.name, `${o.name} ${sub.description || ''}`), tags: [], status: 'listed',
+      description: sub.description ? String(sub.description).slice(0, 1200) : null, descriptionSource: sub.description ? portal.id : null, fileTitle: null, summaryKo: null,
+      homepage: sub.homepage || null, spec: null, standard: null, repository: null, license: null,
+      version: sub.version ? { info: String(sub.version), iri: null, modified: sub.released || null } : null, ontologyIri: null,
+      distributions: [], check: { requestedUrl: null, finalUrl: null, status: 'not_checked', format: null, sha256: null, size: null, checkedAt: null, parser: null, error: null, note: `${portal.id}: metrics only` },
+      stats: null, reported, links: [], contact: null, usages: [], registryUrl: url,
+    };
+    resources.push(res);
+    cite(res);
+    byName.set(normName(o.name), res);
+    added++;
+  }
+  return { listed: onts.length, added, merged, skipped };
+}
+
+// ---------- Wikidata ----------
+async function wikidataNames(resources) {
+  const query = `SELECT ?item ?site ?lov (GROUP_CONCAT(DISTINCT CONCAT(LANG(?l), "=", STR(?l)); separator="\\u001f") AS ?ls) WHERE {
+  { ?item wdt:P31/wdt:P279* wd:Q324254 ; wdt:P856 ?site } UNION { ?item wdt:P13001 ?lov }
+  OPTIONAL { ?item rdfs:label ?l . FILTER(LANG(?l) IN ("ko", "ja", "zh-hans", "zh-cn", "zh")) }
+} GROUP BY ?item ?site ?lov`;
+  const res = await fetch(`https://query.wikidata.org/sparql?query=${encodeURIComponent(query)}`, {
+    headers: { accept: 'application/sparql-results+json', 'user-agent': 'axioth-ontology-hub-ingest/0.2 (https://github.com/KIMROTTI/axioth-ontology-hub)' }, signal: AbortSignal.timeout(120000),
+  });
+  if (!res.ok) throw new Error(`http ${res.status}`);
+  const rows = (await res.json()).results.bindings;
+  const n = (u) => (u || '').toLowerCase().replace(/^https?:\/\/(www\.)?/, '').replace(/[/#]+$/, '');
+  const byUrl = new Map(), byPrefix = new Map();
+  for (const r of resources) {
+    for (const u of [r.homepage, r.namespace, r.ontologyIri]) if (u && n(u).length > 8) byUrl.set(n(u), r);
+    if (r.source === 'lov' || r.alsoIn?.includes('lov')) byPrefix.set((r.prefix || '').toLowerCase(), r);
+  }
+  const stat = { items: rows.length, matched: 0, named: 0 };
+  const seen = new Set();
+  for (const row of rows) {
+    const r = (row.site && byUrl.get(n(row.site.value))) || (row.lov && byPrefix.get(row.lov.value.toLowerCase()));
+    if (!r || seen.has(r.slug)) continue;
+    seen.add(r.slug);
+    const qid = row.item.value.split('/').pop();
+    const labels = Object.fromEntries((row.ls?.value || '').split('\u001f').filter(Boolean).map((x) => { const i = x.indexOf('='); return [x.slice(0, i), x.slice(i + 1)]; }));
+    const zh = labels['zh-hans'] || labels['zh-cn'] || labels.zh;
+    const names = Object.fromEntries(Object.entries({ ko: labels.ko, ja: labels.ja, 'zh-Hans': zh }).filter(([, v]) => v && v.toLowerCase() !== r.name.toLowerCase() && /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(v)));  // 그 언어의 글자로 쓴 이름만
+    r.wikidata = qid;
+    if (Object.keys(names).length) { r.names = names; stat.named++; }
+    if (!r.links.some((l) => l.url.includes('wikidata.org'))) r.links.push({ title: 'Wikidata', url: `https://www.wikidata.org/wiki/${qid}` });
+    stat.matched++;
+  }
+  return stat;
+}
+
+// ---------- EBI OLS4 보충 ----------
+const OLS = 'https://www.ebi.ac.uk/ols4/api';
+const enc2 = (iri) => encodeURIComponent(encodeURIComponent(iri));
+const first = (v) => (Array.isArray(v) ? v[0] : v);
+const textOf = (v) => { const x = first(v); return typeof x === 'string' ? x : x?.value ?? null; };
+async function olsSupplement(resources) {
+  const ids = new Map();
+  for (let page = 0; page < 20; page++) {
+    const d = await fetchJson(`${OLS}/ontologies?size=100&page=${page}`);
+    for (const o of d?._embedded?.ontologies || []) ids.set(o.ontologyId.toLowerCase(), o);
+    if (!d || page >= d.page.totalPages - 1) break;
+  }
+  const todo = resources.filter((r) => r.check.status !== 'parsed' && (ids.has((r.prefix || '').toLowerCase()) || ids.has(r.slug.toLowerCase())));
+  const stat = { candidates: todo.length, filled: 0, reused: 0, failed: 0 };
+  if (USE_CACHE) await mkdir(path.join(CACHE, 'ols'), { recursive: true });
+  const worker = async () => {
+    for (let r = todo.shift(); r; r = todo.shift()) {
+      const o = ids.get((r.prefix || '').toLowerCase()) || ids.get(r.slug.toLowerCase());
+      const id = o.ontologyId;
+      try {
+        const cacheFile = path.join(CACHE, 'ols', `${id}.json.gz`);
+        let got = null;
+        if (USE_CACHE) try { const c = JSON.parse(gunzipSync(await readFile(cacheFile)).toString()); if (c.loaded === o.loaded) { got = c; stat.reused++; } } catch { /* 처음 */ }
+        if (!got) {
+          got = await olsTop(id, 500);
+          got.loaded = o.loaded;
+          if (USE_CACHE) await writeFile(cacheFile, gzipSync(JSON.stringify(got)));
+        }
+        if (!got.classes.length) throw new Error('no classes from OLS4');
+        const v2 = await fetchJson(`${OLS}/v2/ontologies/${id}`);
+        const ns = r.namespace || o.config?.baseUris?.[0] || null;
+        const own = (iri) => (ns ? iri.startsWith(ns) : true);
+        const classes = got.classes.map((c) => ({ ...c, own: own(c.iri) }));
+        if (!r.namespace && o.config?.baseUris?.[0]) r.namespace = o.config.baseUris[0];
+        r.stats = { classes: Number(v2?.numberOfClasses) || classes.length, properties: Number(v2?.numberOfProperties) || 0, externalClasses: 0, externalProperties: 0, triples: null, basis: 'ols4' };
+        r.check = { ...r.check, status: 'parsed', format: 'OLS4 API', parser: 'ols4-api', error: null, note: `ols4:${id}`, finalUrl: `https://www.ebi.ac.uk/ols4/ontologies/${id}`, checkedAt: now() };
+        if (!r.version?.info && o.config?.version) r.version = { info: o.config.version, iri: o.config.versionIri || null, modified: null };
+        await writeFile(path.join(DATA, 'terms', `${r.slug}.json`), JSON.stringify({ slug: r.slug, classes: classes.map((c) => ({ ...c, comment: c.comment ? c.comment.slice(0, 200) : null })), properties: [], source: 'ols4' }));
+        stat.filled++;
+      } catch (e) {
+        stat.failed++;
+        r.check = { ...r.check, note: `ols4 failed: ${String(e.message).slice(0, 120)}` };
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: 4 }, worker));
+  return stat;
+}
+// 자체 뿌리 클래스에서 시작해, 자손이 많은 클래스부터 자식을 펼쳐 상위 구조를 모은다.
+async function olsTop(id, limit) {
+  const byIri = new Map();
+  const add = (e, parent) => {
+    const iri = e.iri;
+    const x = byIri.get(iri) || { iri, label: textOf(e.label) || iri.replace(/^.*[#/_]/, ''), labels: {}, comment: textOf(e.definition) || textOf(e.description), parents: [], n: Number(e.numDescendants ?? e.num_descendants ?? 0) };
+    if (parent && !x.parents.includes(parent)) x.parents.push(parent);
+    byIri.set(iri, x);
+    return x;
+  };
+  const roots = await fetchJson(`${OLS}/ontologies/${id}/terms/roots?size=500`);
+  let top = (roots?._embedded?.terms || []).filter((t) => t.is_defining_ontology && !t.is_obsolete);
+  if (!top.length) top = (roots?._embedded?.terms || []).filter((t) => !t.is_obsolete).slice(0, 20);
+  for (const t of top) add({ iri: t.iri, label: t.label, definition: t.description, numDescendants: 0 }, null);
+  const queue = [...byIri.values()];
+  const expanded = new Set();
+  let requests = 0;
+  // 자손이 많은 가지 6개씩을 동시에 펼친다.
+  while (queue.length && byIri.size < limit && requests < 90) {
+    queue.sort((a, b) => b.n - a.n);
+    const batch = [];
+    while (queue.length && batch.length < 6) { const node = queue.shift(); if (!expanded.has(node.iri)) { expanded.add(node.iri); batch.push(node); } }
+    requests += batch.length;
+    const pages = await Promise.all(batch.map((node) => fetchJson(`${OLS}/v2/ontologies/${id}/classes/${enc2(node.iri)}/children?size=100`).then((d) => [node, d], () => [node, null])));
+    for (const [node, d] of pages) for (const e of d?.elements || []) {
+      if (e.isObsolete) continue;
+      if (byIri.size >= limit && !byIri.has(e.iri)) break;
+      const x = add(e, node.iri);
+      if (e.hasDirectChildren || e.hasHierarchicalChildren) queue.push(x);
+    }
+  }
+  return { classes: [...byIri.values()].map(({ n, ...c }) => c) };
+}
+
 async function main() {
   const seed = JSON.parse(await readFile(path.join(ROOT, 'content/seeds/curated.json'), 'utf8'));
   // 지난 수집의 용어 목록을 지우기 전에 남겨 둔다. 수집이 끝나면 새 목록과 견주어 변경 이력(data/history.json)에 적는다.
   const previous = await snapshotTerms();
+  await loadCache();
   await rm(path.join(DATA, 'terms'), { recursive: true, force: true });
   await mkdir(path.join(DATA, 'terms'), { recursive: true });
 
   const resources = [];
   const publications = new Map();
   const relations = [];
+  // 기록마다 수집을 시작한 뒤 지난 시간을 붙여, 어느 단계가 오래 걸리는지 보이게 한다.
+  const started = Date.now();
   const log = [];
+  const rawPush = log.push.bind(log);
+  log.push = (...xs) => rawPush(...xs.map((x) => `${x} (+${Math.round((Date.now() - started) / 1000)}s)`));
   // 레지스트리나 정의 파일이 DOI만 알려 준 문헌 후보. 서지정보가 확인된 것만 3-i 단계에서 등록한다.
   const cited = [];
   const addPub = (p) => {
@@ -591,7 +884,7 @@ async function main() {
           // 키워드로 못 정하면 이름과 설명에서 같은 규칙을 한 번 더 적용한다.
           const text = `${v.name || ''} ${v.description || ''}`.toLowerCase();
           const domain = classifyDomain(kw, text);
-          const supported = !/\.(zip|gz|nq|nt|jsonld|json|obo)(\?|$)/i.test(url);
+          const supported = !SKIP_EXT.test(url);
           target = {
             slug, source: 'bioregistry', kind: 'ontology', name: v.name || prefix, prefix: v.preferred_prefix || prefix, namespace: ns || url,
             domain, tags: (v.keywords || []).filter((k) => k !== 'ontology').slice(0, 8), status: v.deprecated ? 'obsolete' : 'listed',
@@ -751,7 +1044,7 @@ async function main() {
         cite(res);
         for (const u of uris) byNs.set(normNs(u), res);
         byName.set(normName(c.title), res);
-        if (url && !/\.(zip|gz|nq|nt|jsonld|json|obo)(\?|$)/i.test(url)) queue.push(res); else if (url) res.check.status = 'unsupported';
+        if (url && !SKIP_EXT.test(url)) queue.push(res); else if (url) res.check.status = 'unsupported';
         added++;
       }
       log.push(`tib: ${added} added, ${merged} merged, from ${finalUrl}`);
@@ -816,6 +1109,26 @@ async function main() {
     } catch (e) {
       log.push(`aberowl failed: ${e.message}`);
     }
+  }
+
+  // 3-f1) OntoPortal 계열(BioPortal, AgroPortal 등): 같은 REST API를 쓰는 포털들. 무료 계정의 API 키가 환경 변수에 있을 때만 수집한다.
+  //   온톨로지 목록, 최신 제출본의 설명·버전·홈페이지, 포털이 계산한 클래스·속성 수를 받는다. 파일은 받지 않는다(라이선스가 제각각이고 크다).
+  for (const portal of ONTOPORTALS) {
+    const key = process.env[portal.env];
+    if (!key || process.argv.includes(`--skip-${portal.id}`)) continue;
+    try { log.push(`ontoportal ${portal.id}: ${JSON.stringify(await ontoportal(portal, key, resources, cited))}`); usedPortals.push(portal); } catch (e) { log.push(`ontoportal ${portal.id} failed: ${e.message}`); }
+  }
+
+  // 3-f2) EBI OLS4: 정의 파일을 읽지 못한(너무 크거나 받을 주소가 없거나 형식이 달라) 항목 중 OLS4에 있는 것은
+  //   OLS4 API에서 규모(클래스·속성 수)와 상위 구조(자체 뿌리에서 자손이 많은 가지부터 펼친 클래스 최대 500개)를 받는다.
+  //   OLS4가 다시 적재하지 않았으면(loaded 시각이 같으면) 지난 결과를 쓴다.
+  if (!process.argv.includes('--skip-ols')) {
+    try { log.push(`ols4: ${JSON.stringify(await olsSupplement(resources))}`); } catch (e) { log.push(`ols4 failed: ${e.message}`); }
+  }
+
+  // 3-f3) Wikidata: 공식 사이트 주소(P856)나 LOV 식별자(P13001)가 같은 항목에서 한국어·일본어·중국어 이름과 Wikidata 링크를 붙인다.
+  if (!process.argv.includes('--skip-wikidata')) {
+    try { log.push(`wikidata: ${JSON.stringify(await wikidataNames(resources))}`); } catch (e) { log.push(`wikidata failed: ${e.message}`); }
   }
 
   // 3-g) GitHub: 저장소 설명·라이선스·최근 변경일. 토큰이 있을 때만 조회한다 (없으면 시간당 60회 제한에 걸린다).
@@ -1014,6 +1327,9 @@ async function main() {
       { id: 'tib', label: 'TIB Terminology Service', url: 'https://terminology.tib.eu/ts/' },
       { id: 'aberowl', label: 'AberOWL', url: 'http://aber-owl.net/' },
       { id: 'github', label: 'GitHub API', url: 'https://api.github.com' },
+      { id: 'ols4', label: 'EBI Ontology Lookup Service (OLS4)', url: 'https://www.ebi.ac.uk/ols4' },
+      { id: 'wikidata', label: 'Wikidata', url: 'https://www.wikidata.org' },
+      ...usedPortals.map((p) => ({ id: p.id, label: p.name, url: p.ui.replace(/ontologies\/$/, '') })),
     ],
     resources, publications: [...publications.values()], relations, collections: seed.collections, repos,
   };
@@ -1024,12 +1340,17 @@ async function main() {
   // 지도용 좌표와 선을 미리 계산해 정적 파일로 남긴다.
   try { log.push(`map: ${JSON.stringify(await buildMap(ROOT))}`); } catch (e) { log.push(`map failed: ${e.message}`); }
   try { log.push(`labels: ${JSON.stringify(await buildLabelStats(ROOT))}`); } catch (e) { log.push(`labels failed: ${e.message}`); }
+  await saveCache();
+  log.push(`cache: ${USE_CACHE ? JSON.stringify(cacheStats) : 'off (--no-cache)'}`);
+  log.push(`robot: ${ROBOT_JAR ? JSON.stringify(robotStats) : 'not available (set ROBOT_JAR to read OWL/XML, functional and OBO files)'}; size limit ${MAX_BYTES / 1048576} MB`);
   await writeFile(path.join(DATA, 'ingest-log.txt'), log.join('\n') + '\n');
   console.log(log.join('\n'));
   console.log(`\nresources=${resources.length} publications=${publications.size} relations=${relations.length}`);
 }
 
-main().catch((e) => {
+// 다른 스크립트(시험)에서 불러올 때는 수집을 돌리지 않는다.
+export { olsTop, parseAny, skosAsClasses, wikidataNames };
+if (process.argv[1] === fileURLToPath(import.meta.url)) main().catch((e) => {
   console.error(e);
   process.exit(1);
 });

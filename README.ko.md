@@ -42,7 +42,7 @@
 git clone https://github.com/KIMROTTI/axioth-ontology-hub.git
 cd axioth-ontology-hub
 npm install
-npm run ingest     # 카탈로그를 data/ 에 수집 (약 25분, 네트워크 필요)
+npm run ingest     # 카탈로그를 data/ 에 수집 (처음에는 25–35분, 네트워크 필요)
 npm run dev        # http://localhost:3000
 ```
 
@@ -141,6 +141,25 @@ npm run data:pull   # 내려받아 풂 (Vercel 빌드가 실행하는 명령)
 ```
 
 Vercel 빌드는 프로젝트에 연결된 Blob 저장소로 인증합니다. 로컬에서는 `BLOB_READ_WRITE_TOKEN`을 `.env.local`에 적습니다. 사이트는 마지막으로 올린 데이터를 보여 주므로, 새로 수집한 내용은 `data:push` 후 다시 배포해야 반영됩니다.
+
+### 자동 수집 (GitHub Actions)
+
+`.github/workflows/collect.yml` 이 매주 월요일 03:17(UTC)에 `data:pull` → 수집 → `data:push` → 재배포를 돌립니다. Actions 탭에서 직접 실행할 수도 있습니다(`full` 을 켜면 캐시 없이 모두 다시 받습니다). 공개 저장소라 실행 비용은 없습니다. 저장소 시크릿 두 개가 필요합니다.
+
+| 시크릿 | 넣을 값 |
+| --- | --- |
+| `BLOB_READ_WRITE_TOKEN` | Vercel 프로젝트 → Storage → 연결된 Blob 저장소의 읽기·쓰기 토큰 |
+| `VERCEL_DEPLOY_HOOK` | Vercel 프로젝트 → Settings → Git → Deploy Hooks 에서 `main` 브랜치로 만든 주소 |
+
+`BIOPORTAL_API_KEY`, `AGROPORTAL_API_KEY`, `ECOPORTAL_API_KEY`, `MATPORTAL_API_KEY` 를 시크릿으로 넣으면 그 포털도 수집합니다(모두 무료 계정에서 발급).
+
+### 수집기의 동작과 옵션
+
+- **증분 수집**: 주소마다 ETag·Last-Modified·SHA-256을, 파일마다 추출 결과를 `data-cache/` 에 남깁니다. 서버가 "바뀌지 않음"이라 하거나 받은 파일이 같으면 다시 파싱하지 않습니다. `--no-cache` 로 끕니다.
+- **다른 OWL 문법**: `ROBOT_JAR`(robot.jar 경로)와 Java가 있으면 OWL/XML, 함수형, 맨체스터, OBO 형식을 ROBOT으로 Turtle로 바꿔 읽습니다. 가져오기(imports)는 따라가지 않습니다.
+- **파일 크기 상한**: 기본 12MB, `INGEST_MAX_MB` 로 늘립니다(Actions에서는 64MB).
+- **EBI OLS4 보충**: 정의 파일을 읽지 못한 항목 중 OLS4에 있는 것은 규모와 상위 구조(클래스 최대 500개)를 OLS4 API에서 받습니다. `--skip-ols`.
+- **Wikidata**: 공식 사이트 주소나 LOV 식별자가 같은 항목에서 한국어·일본어·중국어 이름과 Wikidata 링크를 붙입니다. `--skip-wikidata`.
 
 ## 데이터 출처
 

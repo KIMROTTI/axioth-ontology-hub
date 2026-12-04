@@ -6,13 +6,15 @@ const memo = <T,>(fn: () => Promise<T>) => { let p: Promise<T> | null = null; re
 
 export type Check = { requestedUrl: string | null; finalUrl: string | null; status: 'not_checked' | 'fetched' | 'parsed' | 'failed' | 'unsupported' | 'blocked'; format: string | null; sha256: string | null; size: number | null; checkedAt: string | null; parser: string | null; error: string | null; note: string | null };
 export type Resource = {
-  slug: string; source: 'curated' | 'obo' | 'lov' | 'bioregistry' | 'tib' | 'aberowl'; reported?: { classes: number; properties: number; source: string } | null; bioregistryUrl?: string; alsoIn?: string[]; lovStats?: { reusedByVocabularies: number | null; reusedByDatasets: number | null }; lovUrl?: string; kind: string; name: string; prefix: string; namespace: string; domain: string; tags: string[];
+  slug: string; source: 'curated' | 'obo' | 'lov' | 'bioregistry' | 'tib' | 'aberowl' | 'bioportal' | 'agroportal' | 'ecoportal' | 'matportal';
+  // Wikidata에서 받은 다른 언어 이름과 항목 번호(공식 사이트 주소가 같은 항목)
+  names?: Partial<Record<'ko' | 'ja' | 'zh-Hans', string>>; wikidata?: string; reported?: { classes: number; properties: number; source: string } | null; bioregistryUrl?: string; alsoIn?: string[]; lovStats?: { reusedByVocabularies: number | null; reusedByDatasets: number | null }; lovUrl?: string; kind: string; name: string; prefix: string; namespace: string; domain: string; tags: string[];
   status: string; replacedBy?: string | null; description: string | null; descriptionSource: string | null; fileTitle: string | null; summaryKo: string | null;
   homepage: string | null; spec: string | null; standard: string | null; repository: string | null;
   license: { label: string; url: string | null; basis: string } | null;
   version: { info: string | null; iri: string | null; modified: string | null } | null; ontologyIri: string | null;
   distributions: { title: string; url: string; format: string }[]; check: Check;
-  stats: { classes: number; properties: number; externalClasses: number; externalProperties: number; triples: number; basis: string } | null;
+  stats: { classes: number; properties: number; externalClasses: number; externalProperties: number; triples: number | null; basis: string } | null;
   links: { title: string; url: string }[]; contact: string | null; usages: { user: string; description: string | null }[]; registryUrl?: string;
 };
 export type Publication = { slug: string; kind: 'paper' | 'standard'; title: string; url: string; doi: string | null; year: number | null; authors: string[]; venue: string | null; verifiedBy: string; biblio?: string; about?: string };
@@ -88,7 +90,7 @@ export function matches(r: Resource, q: string): number {
   const n = norm(q);
   if (!n) return 1;
   if (norm(r.prefix) === n || norm(r.slug) === n) return 100;
-  if (norm(r.name).includes(n)) return 60;
+  if (norm(r.name).includes(n) || Object.values(r.names || {}).some((x) => norm(x).includes(n))) return 60;
   if (norm(r.prefix).includes(n)) return 50;
   if (r.namespace.toLowerCase().includes(q.trim().toLowerCase()) || (r.ontologyIri || '').toLowerCase().includes(q.trim().toLowerCase())) return 40;
   if (norm(r.summaryKo || '').includes(n)) return 30;
