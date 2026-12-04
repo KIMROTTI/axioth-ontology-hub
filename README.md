@@ -11,9 +11,9 @@ It collects ontologies and vocabularies from public registries, links them to th
 ## What you can do with it
 
 - **Browse a catalogue** of about 2,630 ontologies and vocabularies, with search and filters by field, source, licence statement, parsing status and whether it changed in the last year. Each page says when the ontology's repository or definition file last changed.
-- **Find a term across all ontologies.** Type a concept name such as `Patient` or `hasPart` and see every ontology that defines it, with definitions and parent classes side by side, most reused first (about 220,000 names from 2,063 parsed ontologies).
+- **Find a term across all ontologies.** Type a concept name such as `Patient` or `hasPart` and see every ontology that defines it, with definitions and parent classes side by side, most reused first (about 270,000 names from 2,354 parsed ontologies).
 - **Start from a field's kit.** For each field, the ontologies its ontologies import or reuse far more often than the rest of the catalogue (for health: OGMS, BFO, OBI, RO; for sensors and buildings: SAREF, SOSA, Time), with the metadata vocabularies every field uses listed separately.
-- **See connections with evidence.** About 18,400 relations (imports, dependencies, term reuse) are taken from definition files and registries, and each one shows where it comes from. A third of the catalogue (about 950 entries) is linked to its source repository, and about 300 entries to 506 papers and standards, nearly all with authors, year and venue.
+- **See connections with evidence.** About 20,000 relations (imports, dependencies, term reuse) are taken from definition files and registries, and each one shows where it comes from. A third of the catalogue (about 950 entries) is linked to its source repository, and about 300 entries to 506 papers and standards, nearly all with authors, year and venue.
 - **Read an ontology at a glance.** For about 2,060 ontologies whose definition file could be parsed, a page shows central classes, example statements, a class hierarchy tree and an interactive class graph that can be saved as SVG or PNG. Every ontology page also shows reuse readiness signals (licence, persistent namespace, version IRI, readable file, share of terms with labels and definitions, repository) and offers starter code to copy (an import in Turtle, a SPARQL query, Python rdflib loading code and a README badge served at `/badge/<slug>.svg`). Relations between classes are read from property domains and ranges and from OWL class restrictions.
 - **Explore the map.** Every ontology is a dot, grouped into 53 fields. Select a field to list its ontologies and keywords.
 - **Analyse your own ontology in the lab.** Paste a Turtle file (or the address of a public one) and get the same reading, tree and graph, plus which catalogue ontologies it already reuses and whether every term it borrows from them actually exists (a misspelt `foaf:Name`, an invented `prov:Actvity` or a deprecated term is flagged, with the closest real name). A quality check lists common pitfalls in the file: missing labels, definitions, domains or ranges, undeclared terms in your own namespace, isolated classes, cycles in the hierarchy, naming conventions and header fields. Find alignment candidates (terms in hub ontologies with the same name as yours, with their definitions), choose a SKOS mapping relation for the real matches and export them as SSSOM. Download a self-contained documentation page (every class and property with definition, hierarchy, domain and range, and an anchor per term). Share an analysis with a link: a file loaded from an address is shared by that address, and a pasted file travels inside the link after `#`, so nothing is stored on the server. Query it with triple patterns or full SPARQL 1.1, or convert it between Turtle, N-Triples, TriG and N-Quads. Parsing happens in the browser with [N3.js](https://github.com/rdfjs/N3.js), and SPARQL runs in the browser with [Oxigraph](https://github.com/oxigraph/oxigraph).
@@ -32,7 +32,7 @@ The interface is available in English, Korean, Japanese and Simplified Chinese.
 
 ![The lab, querying PROV-O with a triple pattern](docs/images/lab.png)
 
-Figures are as of the collection run on 2026-12-03 and change with every run.
+Figures are as of the collection run on 2026-12-04 and change with every run.
 
 ## Getting started
 
@@ -172,7 +172,7 @@ Adding `BIOPORTAL_API_KEY`, `AGROPORTAL_API_KEY`, `ECOPORTAL_API_KEY` or `MATPOR
 | [Crossref](https://www.crossref.org), [DataCite](https://datacite.org), [PubMed](https://pubmed.ncbi.nlm.nih.gov) | Authors, year and venue of the papers, looked up by DOI or PubMed ID |
 | Publishers' own definition files | Classes, properties, version and licence statements, and the papers the file header cites by DOI |
 
-The catalogue holds 2,629 entries: 862 from LOV, 714 from Bioregistry, 644 from AberOWL, 269 from OBO, 90 from TIB and 50 hand-picked. Entries found in several sources are merged into one (633 entries are listed in more than one source): by namespace IRI, by matching title for TIB, and by acronym together with name for AberOWL. `docs/data-sources.md` describes every source, what it returned, and which ones need an API key. Names, definitions and descriptions belong to their publishers and remain under their own terms; this project links to them and shows extracted excerpts.
+The catalogue holds 2,628 entries: 862 from LOV, 713 from Bioregistry, 644 from AberOWL, 269 from OBO, 90 from TIB and 50 hand-picked. Entries found in several sources are merged into one (634 entries are listed in more than one source): by namespace IRI, by matching title for TIB, and by acronym together with name for AberOWL. `docs/data-sources.md` describes every source, what it returned, and which ones need an API key. Names, definitions and descriptions belong to their publishers and remain under their own terms; this project links to them and shows extracted excerpts.
 
 ### How the data is presented
 
@@ -226,7 +226,7 @@ Lessons and the glossary currently exist in Korean and English; other locales fa
 
 - Ontology descriptions are shown in their original language, mostly English.
 - Similarity (search by description, similarity candidates) works on English words only and is a weak signal.
-- Definition files larger than 12 MB (109 entries), and formats other than Turtle and RDF/XML, are not parsed. OWL files in OWL/XML, functional or Manchester syntax cannot be read. Of 2,629 entries, 2,063 are parsed; for 382 of the rest only a size reported by a registry is shown.
+- Of 2,628 entries, 2,354 are parsed: 2,140 directly from the definition file (Turtle, N-Triples, RDF/XML, or SKOS concept schemes), 142 after ROBOT converted OWL/XML, functional, Manchester or OBO syntax, and 72 from the EBI OLS4 API, which gives only counts and the top of the hierarchy (up to 500 classes). Files over the size limit (64 MB on the weekly run, 11 entries) are not parsed; for 142 of the unparsed entries only a size reported by a registry is shown.
 - Some ontologies are listed twice. AberOWL registers copies of well-known vocabularies (DCAT, DCMI Terms, Schema.org, QUDT, OM, SWEET) under names or acronyms that do not match the existing entries, so they were not merged.
 - One ontology published as many modules inflates its field: SWEET appears as about 225 entries in Environment.
 - The lab reads Turtle, TriG, N-Triples and N-Quads, not RDF/XML or JSON-LD.
