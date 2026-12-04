@@ -764,27 +764,42 @@ table.triples thead th { position: sticky; top: 0; }
 .cq-panel-toggle input { margin: 0; accent-color: var(--fg); }
 .cq-panel summary strong { font-weight: 600; }
 .cq-personas { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; }
-.cq-personas li { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 6px 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r); background: var(--bg); }
+.cq-personas li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 6px 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r); background: var(--bg); }
 .cq-personas input, .cq-personas textarea { width: 100%; border: 1px solid transparent; border-radius: 6px; background: transparent; padding: 4px 6px; font-family: var(--sans); color: var(--fg); }
 .cq-personas input { font-weight: 600; font-size: 0.9375rem; }
 .cq-personas li > button { grid-column: 3; grid-row: 1; }
 .cq-personas textarea { grid-column: 2 / 4; resize: vertical; font-size: 0.875rem; line-height: 1.5; color: var(--fg-2); }
 .cq-personas input:hover, .cq-personas textarea:hover { border-color: var(--border); }
 .cq-personas input:focus, .cq-personas textarea:focus { outline: none; border-color: var(--fg-3); background: var(--bg-2); }
-.cq-persona-id { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--fg); font: 600 0.75rem/1 var(--mono); color: var(--fg); flex: none; }
-.cq-personas li.working .cq-persona-id { border-color: var(--accent); color: var(--accent); animation: cq-pulse 1.2s ease-in-out infinite; }
+/* 전문가 얼굴: 다섯 가지 색. 밝은·어두운 화면 모두에서 얼굴 바탕(--bg)과 구분되게 한다. */
+.cq-av { display: block; flex: none; border-radius: 50%; }
+.cq-av.p0 { --av: #0070f3; --av-soft: #e8f2ff; }
+.cq-av.p1 { --av: #0a7f4f; --av-soft: #e3f4ea; }
+.cq-av.p2 { --av: #a35200; --av-soft: #fff1dc; }
+.cq-av.p3 { --av: #7c3aed; --av-soft: #f0e9ff; }
+.cq-av.p4 { --av: #c4202b; --av-soft: #fde9ea; }
+@media (prefers-color-scheme: dark) {
+  .cq-av.p0 { --av: #3291ff; --av-soft: #0d2440; }
+  .cq-av.p1 { --av: #3ecf8e; --av-soft: #0c2a1d; }
+  .cq-av.p2 { --av: #f5a623; --av-soft: #2e2005; }
+  .cq-av.p3 { --av: #a78bfa; --av-soft: #221a3a; }
+  .cq-av.p4 { --av: #ff6b6b; --av-soft: #3a1214; }
+}
+.cq-who { display: inline-flex; align-items: center; gap: 5px; }
+.cq-personas li > .cq-av { width: 28px; height: 28px; }
+.cq-personas li.working .cq-av { animation: cq-pulse 1.2s ease-in-out infinite; }
 @keyframes cq-pulse { 50% { opacity: 0.35; } }
-@media (prefers-reduced-motion: reduce) { .cq-personas li.working .cq-persona-id { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .cq-personas li.working .cq-av { animation: none; } }
 .cq-voices { color: var(--fg-2); }
 .cq-voices .tag.cq-who { border-color: var(--fg-3); color: var(--fg); }
 .cq-objection { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .cq-notes { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 12px; max-width: 72ch; }
-.cq-notes li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; align-items: start; }
+.cq-notes li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; align-items: start; }
 .cq-notes strong { font-size: 0.8125rem; font-weight: 600; }
 .cq-notes p { margin: 2px 0 0; line-height: 1.55; }
 .cq-issues ol > li > strong { font-weight: 600; }
 .cq-issues ul { margin: 4px 0 2px; padding-left: 1.1em; display: grid; gap: 2px; }
-.cq-issues .cq-who { font-weight: 600; margin-right: 4px; }
+.cq-issues .cq-who { font-weight: 600; margin-right: 4px; vertical-align: -4px; }
 .cq-draft h4 { margin: 14px 0 6px; }
 .cq-draft ol { margin: 0; padding-left: 1.4em; display: grid; gap: 4px; font-size: 0.875rem; line-height: 1.5; }
 @media (max-width: 860px) {

@@ -84,6 +84,34 @@ function vocabIn(turtle: string): { names: Set<string>; terms: { iri: string; ki
   return { names, terms: [...kinds].map(([iri, kind]) => ({ iri, kind, label: labels.get(iri) || iri.replace(/^.*[#/]/, '') })) };
 }
 
+// 패널 전문가의 얼굴. 실제 사람이 아니라는 것이 드러나도록 단순한 그림으로, 전문가마다 머리 모양과 색을 달리한다.
+const LOOKS = [
+  // 짧은 머리
+  <path key="h" d="M10.6 13.2a5.4 5.4 0 0 1 10.8 0c-1.6-1.9-3.4-2.6-5.4-2.6s-3.8.7-5.4 2.6z" />,
+  // 긴 머리: 얼굴 뒤로 어깨까지
+  <path key="h" d="M10 14a6 6 0 0 1 12 0v6.6h-12z" />,
+  // 안경
+  <g key="h"><path d="M10.6 13.2a5.4 5.4 0 0 1 10.8 0c-1.6-1.4-3.4-1.9-5.4-1.9s-3.8.5-5.4 1.9z" /><g fill="none" stroke="var(--av)" strokeWidth="1.1"><circle cx="13.9" cy="14.4" r="1.5" /><circle cx="18.1" cy="14.4" r="1.5" /><path d="M15.4 14.4h1.2" /></g></g>,
+  // 올림머리
+  <g key="h"><circle cx="16" cy="6.9" r="2.2" /><path d="M10.6 13.2a5.4 5.4 0 0 1 10.8 0c-1.6-1.6-3.4-2.2-5.4-2.2s-3.8.6-5.4 2.2z" /></g>,
+  // 모자
+  <g key="h"><path d="M10.7 11.8a5.3 5.3 0 0 1 10.6 0z" /><rect x="9.2" y="11.2" width="10.6" height="1.5" rx=".75" /></g>,
+];
+function Avatar({ id, size = 28 }: { id: string; size?: number }) {
+  const i = Math.max(0, PANEL_IDS.indexOf(id)) % LOOKS.length;
+  return (
+    <svg className={`cq-av p${i}`} width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
+      <circle cx="16" cy="16" r="16" fill="var(--av-soft)" />
+      <g fill="var(--av)">
+        {i === 1 && LOOKS[1]}
+        <path d="M6.6 27.6c1.3-4.3 5-7 9.4-7s8.1 2.7 9.4 7a16 16 0 0 1-18.8 0z" />
+        <circle cx="16" cy="14.4" r="5" fill="var(--bg)" stroke="var(--av)" strokeWidth="1.5" />
+        {i !== 1 ? LOOKS[i] : <path d="M10.9 13.4c1.4-1.6 3.1-2.3 5.1-2.3s3.7.7 5.1 2.3a5.2 5.2 0 0 0-10.2 0z" />}
+      </g>
+    </svg>
+  );
+}
+
 // 질문 문장. 평소에는 글처럼 보이고, 누르면 그 자리에서 고친다. 내용만큼 높이를 늘려 잘리지 않게 한다.
 function AutoText({ value, onChange, label, title }: { value: string; onChange: (v: string) => void; label: string; title: string }) {
   const ref = useRef<HTMLTextAreaElement>(null);
@@ -528,7 +556,7 @@ ${designQs.length ? `<h2>${esc(out.s.designTitle)}</h2><p class="small">${esc(ou
           <ol className="cq-personas">
             {panelHere.personas.map((p, i) => (
               <li key={i} className={busy === 'drafts' ? 'working' : undefined}>
-                <span className="cq-persona-id" aria-hidden="true">{PANEL_IDS[i]}</span>
+                <Avatar id={PANEL_IDS[i]} />
                 <input value={p.role} maxLength={80} onChange={(e) => editPersona(i, { role: e.target.value })} aria-label={s.panelRole} placeholder={s.panelRole} disabled={!!busy} />
                 <textarea value={p.concerns} maxLength={300} rows={2} onChange={(e) => editPersona(i, { concerns: e.target.value })} aria-label={s.panelConcerns} placeholder={s.panelConcerns} disabled={!!busy} />
                 <button type="button" className="cq-link small" onClick={() => editPersona(i, null)} disabled={!!busy || panelHere.personas.length <= PANEL_MIN}>{s.panelRemove}</button>
@@ -618,12 +646,12 @@ ${designQs.length ? `<h2>${esc(out.s.designTitle)}</h2><p class="small">${esc(ou
                       {q.voices && discussion && (
                         <p className="small cq-ev cq-voices">
                           <span className="cq-ev-label">{s.voiceFrom}</span>
-                          {q.voices.from.length ? proposers(q.voices).map((id) => <span key={id} className="tag cq-who">{roleOf(id)}</span>) : <span className="tag cand">{s.voiceModerator}</span>}
+                          {q.voices.from.length ? proposers(q.voices).map((id) => <span key={id} className="tag cq-who"><Avatar id={id} size={16} />{roleOf(id)}</span>) : <span className="tag cand">{s.voiceModerator}</span>}
                           {q.voices.support.filter((id) => !proposers(q.voices!).includes(id)).length > 0 && <>
                             <span className="cq-ev-label">{s.voiceSupport}</span>
-                            {q.voices.support.filter((id) => !proposers(q.voices!).includes(id)).map((id) => <span key={id} className="tag">{roleOf(id)}</span>)}
+                            {q.voices.support.filter((id) => !proposers(q.voices!).includes(id)).map((id) => <span key={id} className="tag cq-who"><Avatar id={id} size={16} />{roleOf(id)}</span>)}
                           </>}
-                          {q.voices.objections.map((o) => <span key={o.persona} className="cq-objection"><span className="cq-ev-label">{s.voiceObject}</span><span className="tag cand">{roleOf(o.persona)}</span> {o.reason}</span>)}
+                          {q.voices.objections.map((o) => <span key={o.persona} className="cq-objection"><span className="cq-ev-label">{s.voiceObject}</span><span className="tag cand cq-who"><Avatar id={o.persona} size={16} />{roleOf(o.persona)}</span> {o.reason}</span>)}
                         </p>
                       )}
                       {q.concepts.length > 0 && (
@@ -667,7 +695,7 @@ ${designQs.length ? `<h2>${esc(out.s.designTitle)}</h2><p class="small">${esc(ou
                 <p className="small muted">{s.discussionNote}</p>
                 {discussion.notes.length > 0 && (
                   <ul className="cq-notes" lang={last.language}>
-                    {discussion.notes.map((x, i) => <li key={i}><span className="cq-persona-id" aria-hidden="true">{x.persona}</span><div><strong>{roleOf(x.persona)}</strong><p>{x.says}</p></div></li>)}
+                    {discussion.notes.map((x, i) => <li key={i}><Avatar id={x.persona} /><div><strong>{roleOf(x.persona)}</strong><p>{x.says}</p></div></li>)}
                   </ul>
                 )}
                 {discussion.issues.length > 0 && (
@@ -675,7 +703,7 @@ ${designQs.length ? `<h2>${esc(out.s.designTitle)}</h2><p class="small">${esc(ou
                     <h3>{out.s.issuesTitle}</h3>
                     <p className="small muted">{s.issuesNote}</p>
                     <ol lang={last.language}>
-                      {discussion.issues.map((x, i) => <li key={i}><strong>{x.topic}</strong><ul>{x.positions.map((p, k) => <li key={k} className="small"><span className="cq-who">{roleOf(p.persona)}</span> {p.view}</li>)}</ul></li>)}
+                      {discussion.issues.map((x, i) => <li key={i}><strong>{x.topic}</strong><ul>{x.positions.map((p, k) => <li key={k} className="small"><span className="cq-who"><Avatar id={p.persona} size={18} />{roleOf(p.persona)}</span> {p.view}</li>)}</ul></li>)}
                     </ol>
                   </div>
                 )}
@@ -683,7 +711,7 @@ ${designQs.length ? `<h2>${esc(out.s.designTitle)}</h2><p class="small">${esc(ou
                   <summary>{fill(s.draftsTitle, { count: discussion.drafts.reduce((n, d) => n + d.questions.length, 0) })}</summary>
                   {discussion.drafts.map((d) => (
                     <div key={d.persona} className="cq-draft">
-                      <h4>{roleOf(d.persona)}</h4>
+                      <h4 className="cq-who"><Avatar id={d.persona} size={20} />{roleOf(d.persona)}</h4>
                       <ol lang={last.language}>{d.questions.map((q, i) => <li key={i}>{q.question}{q.why && <span className="small muted"> — {q.why}</span>}</li>)}</ol>
                     </div>
                   ))}
