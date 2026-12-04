@@ -63,7 +63,7 @@ const EN: Page = {
     { h: 'Check it' },
     { p: 'Ask for Turtle and follow the redirects. You should see a 303, then a 200 with `content-type: text/turtle`:' },
     { code: CHECK },
-    { p: 'Then load the address in the [lab](/lab) by pasting it on one line, and look at the reuse readiness signals on any [ontology page](/ontologies) for how others in the catalogue do it.' },
+    { p: 'Then load the address in the [analyser](/make/check) by pasting it on one line, and look at the reuse readiness signals on any [ontology page](/ontologies) for how others in the catalogue do it.' },
     REFS,
   ],
 };
@@ -95,7 +95,7 @@ const KO: Page = {
     { h: '확인하기' },
     { p: 'Turtle을 요청하고 넘겨주기를 따라가 보세요. 303 다음에 `content-type: text/turtle` 인 200이 나와야 합니다.' },
     { code: CHECK },
-    { p: '그다음 [실험실](/lab)에 그 주소를 한 줄로 넣어 불러와 보고, [온톨로지 페이지](/ontologies)의 재사용 준비도에서 다른 온톨로지들은 어떻게 하는지 살펴보세요.' },
+    { p: '그다음 [분석 도구](/make/check)에 그 주소를 한 줄로 넣어 불러와 보고, [온톨로지 페이지](/ontologies)의 재사용 준비도에서 다른 온톨로지들은 어떻게 하는지 살펴보세요.' },
     REFS,
   ],
 };
@@ -127,7 +127,7 @@ const JA: Page = {
     { h: '確かめる' },
     { p: 'Turtle を要求してリダイレクトをたどります。303 の後に `content-type: text/turtle` の 200 が返れば成功です。' },
     { code: CHECK },
-    { p: '続いて[実験室](/lab)にそのアドレスを一行で貼り付けて読み込み、[オントロジーのページ](/ontologies)の「再利用の準備」で他のオントロジーのやり方を見てください。' },
+    { p: '続いて[分析ツール](/make/check)にそのアドレスを一行で貼り付けて読み込み、[オントロジーのページ](/ontologies)の「再利用の準備」で他のオントロジーのやり方を見てください。' },
     REFS,
   ],
 };
@@ -159,7 +159,7 @@ const ZH: Page = {
     { h: '检查结果' },
     { p: '请求 Turtle 并跟随重定向。应先看到 303，然后是 `content-type: text/turtle` 的 200：' },
     { code: CHECK },
-    { p: '然后把该地址作为一行粘贴到[实验室](/lab)中载入，并在任意[本体页面](/ontologies)的“复用准备度”中看看目录里的其他本体是怎么做的。' },
+    { p: '然后把该地址作为一行粘贴到[分析工具](/make/check)中载入，并在任意[本体页面](/ontologies)的“复用准备度”中看看目录里的其他本体是怎么做的。' },
     REFS,
   ],
 };

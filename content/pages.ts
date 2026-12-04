@@ -71,7 +71,7 @@ const WHY_KO: Page = {
       ['다른 기관과 같은 뜻으로 데이터 주고받기', '문서와 합의서로 맞춘다', '공개 온톨로지의 같은 IRI를 함께 쓴다'],
     ] } },
     { art: 'subclass' },
-    { p: '차이는 저장 방식이 아니라 뜻이 어디에 있느냐입니다. 실제로 많은 시스템은 데이터를 RDB에 둔 채 그 위에 온톨로지를 얹어 씁니다. 수천 개 연구실이 각자 다른 데이터베이스를 쓰면서도 [Gene Ontology](/learn/examples#gene-ontology)의 같은 용어 덕분에 결과를 서로 합칠 수 있는 것이 대표적인 예입니다. 표를 그래프로 옮기는 방법은 [표에서 그래프로](/learn/tables-to-graphs) 수업에 있습니다.' },
+    { p: '차이는 저장 방식이 아니라 뜻이 어디에 있느냐입니다. 실제로 많은 시스템은 데이터를 RDB에 둔 채 그 위에 온톨로지를 얹어 씁니다. 수천 개 연구실이 각자 다른 데이터베이스를 쓰면서도 [Gene Ontology](/cases#gene-ontology)의 같은 용어 덕분에 결과를 서로 합칠 수 있는 것이 대표적인 예입니다. 표를 그래프로 옮기는 방법은 [표에서 그래프로](/learn/tables-to-graphs) 수업에 있습니다.' },
 
     { h: '"벡터 DB나 더 좋은 모델이면 되지 않나?"', id: 'vector' },
     { p: '이것도 상당 부분 맞습니다. 비슷한 문서를 찾아 요약하는 일은 벡터 검색이 싸고 잘합니다. 모델도 계속 좋아집니다.' },
@@ -106,7 +106,7 @@ const WHY_KO: Page = {
 
     { h: '다음으로', id: 'next' },
     { go: [
-      { href: '/learn/examples', title: '실제 사례', note: '검색, 의료, 문화유산, 미디어에서 무엇을 만들었고 무엇이 달라졌나' },
+      { href: '/cases', title: '실제 사례', note: '검색, 의료, 문화유산, 미디어에서 무엇을 만들었고 무엇이 달라졌나' },
       { href: '/learn/what-is-an-ontology', title: '온톨로지란', note: '입문 코스의 첫 수업' },
       { href: '/ontologies', title: '공개 온톨로지 찾기', note: '내 분야에 이미 있는 것부터 확인하기' },
       { href: '/make/questions', title: '역량 질문 만들기', note: '온톨로지가 답해야 할 질문부터 정하기' },
@@ -145,7 +145,7 @@ const WHY_EN: Page = {
       ['Exchange data with another organisation in the same sense', 'Agree in documents and contracts', 'Both use the same IRIs from a public ontology'],
     ] } },
     { art: 'subclass' },
-    { p: 'The difference is not how data is stored but where its meaning lives. Many systems keep their data in a relational database and lay an ontology over it. Thousands of labs run different databases and can still combine results because they use the same [Gene Ontology](/learn/examples#gene-ontology) terms. How to turn tables into a graph is covered in [From tables to graphs](/learn/tables-to-graphs).' },
+    { p: 'The difference is not how data is stored but where its meaning lives. Many systems keep their data in a relational database and lay an ontology over it. Thousands of labs run different databases and can still combine results because they use the same [Gene Ontology](/cases#gene-ontology) terms. How to turn tables into a graph is covered in [From tables to graphs](/learn/tables-to-graphs).' },
 
     { h: '"Why not a vector database, or a better model?"', id: 'vector' },
     { p: 'Also largely right. Finding and summarising similar documents is what vector search does cheaply and well. Models keep getting better too.' },
@@ -180,7 +180,7 @@ const WHY_EN: Page = {
 
     { h: 'Where to next', id: 'next' },
     { go: [
-      { href: '/learn/examples', title: 'Real cases', note: 'What was built in search, medicine, cultural heritage and media, and what changed' },
+      { href: '/cases', title: 'Real cases', note: 'What was built in search, medicine, cultural heritage and media, and what changed' },
       { href: '/learn/what-is-an-ontology', title: 'What is an ontology', note: 'The first lesson of the course' },
       { href: '/ontologies', title: 'Find public ontologies', note: 'Start with what already exists in your field' },
       { href: '/make/questions', title: 'Draft competency questions', note: 'Decide first what the ontology must answer' },
@@ -219,7 +219,7 @@ const WHY_JA: Page = {
       ['他の組織と同じ意味でデータをやり取りする', '文書や合意書で合わせる', '公開オントロジーの同じ IRI を共に使う'],
     ] } },
     { art: 'subclass' },
-    { p: '違いは保存の仕方ではなく、意味がどこにあるかです。実際、多くのシステムはデータを RDB に置いたまま、その上にオントロジーを重ねて使っています。何千もの研究室が別々のデータベースを使いながら、[Gene Ontology](/learn/examples#gene-ontology) の同じ用語のおかげで結果を合わせられるのが代表的な例です。表をグラフに移す方法は[表からグラフへ](/learn/tables-to-graphs)で扱います。' },
+    { p: '違いは保存の仕方ではなく、意味がどこにあるかです。実際、多くのシステムはデータを RDB に置いたまま、その上にオントロジーを重ねて使っています。何千もの研究室が別々のデータベースを使いながら、[Gene Ontology](/cases#gene-ontology) の同じ用語のおかげで結果を合わせられるのが代表的な例です。表をグラフに移す方法は[表からグラフへ](/learn/tables-to-graphs)で扱います。' },
 
     { h: '「ベクトル DB や、もっと良いモデルでいいのでは？」', id: 'vector' },
     { p: 'これもかなりの部分で正しいです。似た文書を探して要約するのは、ベクトル検索が安くうまくこなします。モデルも良くなり続けています。' },
@@ -254,7 +254,7 @@ const WHY_JA: Page = {
 
     { h: '次に読む', id: 'next' },
     { go: [
-      { href: '/learn/examples', title: '実際の事例', note: '検索、医療、文化遺産、メディアで何を作り、何が変わったか' },
+      { href: '/cases', title: '実際の事例', note: '検索、医療、文化遺産、メディアで何を作り、何が変わったか' },
       { href: '/learn/what-is-an-ontology', title: 'オントロジーとは', note: '入門コースの最初の授業' },
       { href: '/ontologies', title: '公開オントロジーを探す', note: 'まず自分の分野にすでにあるものを確かめる' },
       { href: '/make/questions', title: 'コンピテンシー質問を作る', note: 'オントロジーが答えるべき質問から決める' },
@@ -293,7 +293,7 @@ const WHY_ZH: Page = {
       ['与其他机构按同一含义交换数据', '靠文档和协议对齐', '共同使用公开本体中的同一 IRI'],
     ] } },
     { art: 'subclass' },
-    { p: '区别不在于怎么存储，而在于含义放在哪里。实际上，很多系统把数据留在关系数据库中，再在上面叠加本体。成千上万个实验室使用各自不同的数据库，却能借助 [Gene Ontology](/learn/examples#gene-ontology) 的同一套术语合并结果，就是典型例子。如何把表转成图，见[从表到图](/learn/tables-to-graphs)一课。' },
+    { p: '区别不在于怎么存储，而在于含义放在哪里。实际上，很多系统把数据留在关系数据库中，再在上面叠加本体。成千上万个实验室使用各自不同的数据库，却能借助 [Gene Ontology](/cases#gene-ontology) 的同一套术语合并结果，就是典型例子。如何把表转成图，见[从表到图](/learn/tables-to-graphs)一课。' },
 
     { h: '“用向量数据库或更好的模型不就行了？”', id: 'vector' },
     { p: '这在很大程度上也对。查找并总结相似文档，向量检索又便宜又好用。模型也在不断变好。' },
@@ -328,7 +328,7 @@ const WHY_ZH: Page = {
 
     { h: '接下来', id: 'next' },
     { go: [
-      { href: '/learn/examples', title: '真实案例', note: '在搜索、医疗、文化遗产、媒体领域做了什么，带来了什么变化' },
+      { href: '/cases', title: '真实案例', note: '在搜索、医疗、文化遗产、媒体领域做了什么，带来了什么变化' },
       { href: '/learn/what-is-an-ontology', title: '什么是本体', note: '入门课程的第一课' },
       { href: '/ontologies', title: '查找公开本体', note: '先看看你的领域已经有什么' },
       { href: '/make/questions', title: '起草能力问题', note: '先确定本体必须回答哪些问题' },
@@ -352,10 +352,10 @@ const ABOUT_KO: Page = {
     { go: [
       { href: '/ontologies', title: '찾기', note: '이름, 접두어, 분야로 검색하고 라이선스·저장소·파싱 상태로 좁히기' },
       { href: '/map', title: '연결 보기', note: '분야별 지도와 근거가 붙은 가져오기·재사용 관계' },
-      { href: '/lab', title: '내 온톨로지 분석', note: 'Turtle을 붙여 넣어 구조를 읽고, 이미 재사용하는 온톨로지 확인하기' },
+      { href: '/make/check', title: '내 온톨로지 분석', note: 'Turtle을 붙여 넣어 구조를 읽고, 이미 재사용하는 온톨로지 확인하기' },
       { href: '/make/questions', title: '설계 시작하기', note: '목적을 적으면 역량 질문 초안과 설계 결정 질문을 만들어 줌' },
       { href: '/learn', title: '배우기', note: '기초부터 활용까지 24개 수업과 용어집' },
-      { href: '/learn/examples', title: '사례 보기', note: '검색, 의료, 문화유산 등에서 실제로 쓰인 방식' },
+      { href: '/cases', title: '사례 보기', note: '검색, 의료, 문화유산 등에서 실제로 쓰인 방식' },
     ] },
     { h: '누구를 위한 곳인가' },
     { ul: [
@@ -370,7 +370,7 @@ const ABOUT_KO: Page = {
     { sources: true },
     { h: '하지 않는 일' },
     { ul: [
-      '실험실에 붙여 넣은 파일은 브라우저에서 파싱합니다. 카탈로그와 대조하기 위해 네임스페이스 목록과 용어 이름만 서버로 보내며, 저장하지 않습니다.',
+      '분석 도구에 붙여 넣은 파일은 브라우저에서 파싱합니다. 카탈로그와 대조하기 위해 네임스페이스 목록과 용어 이름만 서버로 보내며, 저장하지 않습니다.',
       '역량 질문 페이지에 적은 목적 문장은 질문 초안을 만들기 위해 언어 모델에 전달됩니다. 작업 내용은 브라우저에만 저장됩니다.',
       '유사도 점수는 자동 계산이며, 두 온톨로지가 같거나 호환된다는 뜻이 아닙니다.',
       '온톨로지의 품질을 인증하지 않습니다. 어떤 것을 쓸지는 원문과 관리 상태를 보고 직접 판단해야 합니다.',
@@ -392,10 +392,10 @@ const ABOUT_EN: Page = {
     { go: [
       { href: '/ontologies', title: 'Find', note: 'Search by name, prefix or field, and filter by licence, repository and parsing status' },
       { href: '/map', title: 'See connections', note: 'A map by field, and import and reuse relations with their evidence' },
-      { href: '/lab', title: 'Analyse your own', note: 'Paste Turtle to read its structure and see which ontologies it already reuses' },
+      { href: '/make/check', title: 'Analyse your own', note: 'Paste Turtle to read its structure and see which ontologies it already reuses' },
       { href: '/make/questions', title: 'Start a design', note: 'Describe the purpose and get draft competency questions and design decision questions' },
       { href: '/learn', title: 'Learn', note: '24 lessons from foundations to practice, and a glossary' },
-      { href: '/learn/examples', title: 'See cases', note: 'How ontologies are used in search, medicine, cultural heritage and more' },
+      { href: '/cases', title: 'See cases', note: 'How ontologies are used in search, medicine, cultural heritage and more' },
     ] },
     { h: 'Who it is for' },
     { ul: [
@@ -410,7 +410,7 @@ const ABOUT_EN: Page = {
     { sources: true },
     { h: 'What it does not do' },
     { ul: [
-      'Files pasted into the lab are parsed in your browser. Only the list of namespaces and term names is sent to the server, to match against the catalogue, and it is not stored.',
+      'Files pasted into the analyser are parsed in your browser. Only the list of namespaces and term names is sent to the server, to match against the catalogue, and it is not stored.',
       'The purpose you write on the competency question page is sent to a language model to draft questions. Your work is kept in the browser only.',
       'Similarity scores are computed automatically and do not mean two ontologies are equivalent or compatible.',
       'It does not certify the quality of an ontology. Decide what to use from the original source and how it is maintained.',
@@ -432,10 +432,10 @@ const ABOUT_JA: Page = {
     { go: [
       { href: '/ontologies', title: '探す', note: '名称・接頭辞・分野で検索し、ライセンス・リポジトリ・解析状況で絞り込む' },
       { href: '/map', title: 'つながりを見る', note: '分野別のマップと、根拠つきのインポート・再利用関係' },
-      { href: '/lab', title: '自分のものを分析する', note: 'Turtle を貼り付けて構造を読み、すでに再利用しているオントロジーを確認する' },
+      { href: '/make/check', title: '自分のものを分析する', note: 'Turtle を貼り付けて構造を読み、すでに再利用しているオントロジーを確認する' },
       { href: '/make/questions', title: '設計を始める', note: '目的を書くと、コンピテンシー質問の下書きと設計判断の質問を作る' },
       { href: '/learn', title: '学ぶ', note: '基礎から活用まで 24 の授業と用語集' },
-      { href: '/learn/examples', title: '事例を見る', note: '検索、医療、文化遺産などで実際にどう使われているか' },
+      { href: '/cases', title: '事例を見る', note: '検索、医療、文化遺産などで実際にどう使われているか' },
     ] },
     { h: '誰のためのサイトか' },
     { ul: [
@@ -450,7 +450,7 @@ const ABOUT_JA: Page = {
     { sources: true },
     { h: 'しないこと' },
     { ul: [
-      'ラボに貼り付けたファイルはブラウザで解析します。カタログと照合するため、名前空間の一覧と用語名だけをサーバーに送り、保存はしません。',
+      '分析ツールに貼り付けたファイルはブラウザで解析します。カタログと照合するため、名前空間の一覧と用語名だけをサーバーに送り、保存はしません。',
       'コンピテンシー質問のページに書いた目的は、質問の下書きを作るために言語モデルへ送られます。作業内容はブラウザにのみ保存されます。',
       '類似度は自動計算であり、二つのオントロジーが同等または互換であることを意味しません。',
       'オントロジーの品質を認定するものではありません。何を使うかは、原典と保守状況を見てご自身で判断してください。',
@@ -472,10 +472,10 @@ const ABOUT_ZH: Page = {
     { go: [
       { href: '/ontologies', title: '查找', note: '按名称、前缀或领域搜索，并按许可证、代码仓库和解析状态筛选' },
       { href: '/map', title: '查看联系', note: '按领域划分的关系图，以及附带依据的导入与复用关系' },
-      { href: '/lab', title: '分析自己的本体', note: '粘贴 Turtle，读懂其结构，并查看它已复用了哪些本体' },
+      { href: '/make/check', title: '分析自己的本体', note: '粘贴 Turtle，读懂其结构，并查看它已复用了哪些本体' },
       { href: '/make/questions', title: '开始设计', note: '写下用途，即可生成能力问题草稿和设计决策问题' },
       { href: '/learn', title: '学习', note: '从基础到应用的 24 节课和术语表' },
-      { href: '/learn/examples', title: '查看案例', note: '本体在搜索、医疗、文化遗产等领域的实际用法' },
+      { href: '/cases', title: '查看案例', note: '本体在搜索、医疗、文化遗产等领域的实际用法' },
     ] },
     { h: '面向谁' },
     { ul: [
@@ -490,7 +490,7 @@ const ABOUT_ZH: Page = {
     { sources: true },
     { h: '不做什么' },
     { ul: [
-      '粘贴到实验室的文件在浏览器中解析。为与目录比对，只把命名空间列表和术语名称发送到服务器，且不会保存。',
+      '粘贴到分析工具的文件在浏览器中解析。为与目录比对，只把命名空间列表和术语名称发送到服务器，且不会保存。',
       '在能力问题页面写下的用途会发送给语言模型以起草问题。你的工作内容只保存在浏览器中。',
       '相似度为自动计算结果，不代表两个本体等价或兼容。',
       '本站不认证本体的质量。使用哪一个，请查看原始来源和维护状况后自行判断。',

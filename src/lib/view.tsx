@@ -87,12 +87,22 @@ export async function CatalogueTabs({ locale, t, current }: { locale: Locale; t:
   );
 }
 
-// 실험실 화면들(내 온톨로지 분석, 투약 안전 모니터, 공장 설비 모니터)을 오가는 탭.
-export function LabTabs({ locale, t, current }: { locale: Locale; t: T; current: 'analyze' | 'med' | 'plant' }) {
-  const tabs = [['analyze', '/lab', t('lab.title')], ['med', '/lab/medication-safety', t('sim.title')], ['plant', '/lab/plant-monitor', t('fac.title')]] as const;
+// 만들기 도구 세 화면을 작업 순서대로 오가는 탭. 순서대로 써야 하는 것은 아니지만 권하는 순서라서 번호를 붙인다.
+export function MakeSteps({ locale, t, current }: { locale: Locale; t: T; current: 'questions' | 'from-data' | 'check' }) {
+  const tabs = [['questions', t('nav.make.questions')], ['from-data', t('dt.title')], ['check', t('lab.title')]] as const;
   return (
-    <nav className="tabs" aria-label={t('nav.lab')} style={{ marginTop: 28 }}>
-      {tabs.map(([k, path, label]) => <Link key={k} href={`/${locale}${path}`} aria-current={k === current ? 'page' : undefined}>{label}</Link>)}
+    <nav className="tabs section-tabs" aria-label={t('nav.make')}>
+      {tabs.map(([k, label], i) => <Link key={k} href={`/${locale}/make/${k}`} aria-current={k === current ? 'page' : undefined}><span className="mono">{i + 1}</span>{label}</Link>)}
+    </nav>
+  );
+}
+
+// 사례 화면들(실제 활용 사례, 데모 두 개)을 오가는 탭.
+export function CaseTabs({ locale, t, current }: { locale: Locale; t: T; current: 'real' | 'med' | 'plant' }) {
+  const tabs = [['real', '', t('nav.cases.real')], ['med', '/medication-safety', t('sim.title')], ['plant', '/plant-monitor', t('fac.title')]] as const;
+  return (
+    <nav className="tabs section-tabs" aria-label={t('nav.cases')}>
+      {tabs.map(([k, path, label]) => <Link key={k} href={`/${locale}/cases${path}`} aria-current={k === current ? 'page' : undefined}>{label}</Link>)}
     </nav>
   );
 }
@@ -110,7 +120,7 @@ export async function KitChips({ items, locale, t }: { items: { slug: string; us
   );
 }
 
-// 클래스 그래프(TermGraph)에 넘기는 문구. 온톨로지 상세와 실험실이 함께 쓴다.
+// 클래스 그래프(TermGraph)에 넘기는 문구. 온톨로지 상세와 분석 도구가 함께 쓴다.
 export function graphStrings(t: T): Record<string, string> {
   const keys = ['pick', 'parents', 'children', 'outgoing', 'incoming', 'noDefinition', 'original', 'zoomIn', 'zoomOut', 'reset', 'structure', 'network', 'focus', 'showAll', 'attributes', 'collapse', 'laying', 'legendGen', 'legendProp', 'legendGroup', 'legendSub', 'legendExt', 'close', 'full', 'exitFull', 'freeProps', 'legendRows', 'legendUnion', 'legendQ'];
   return { ...Object.fromEntries(keys.map((k) => [k, t(`graph.${k}`)])), none: t('common.none'), save: t('graph.save', { format: '{format}' }), expand: t('graph.expand', { count: '{count}' }) };

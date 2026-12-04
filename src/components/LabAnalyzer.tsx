@@ -295,7 +295,7 @@ export default function LabAnalyzer({ locale, s, autoSample, load: loadSlug, url
       .catch((e: Error) => { setBusy(false); setError(s.urlError.replace('{reason}', s[`urlWhy_${e.message}`] || s.urlWhy_unreachable)); });
   };
   const share = async () => {
-    const base = `${location.origin}/${locale}/lab`;
+    const base = `${location.origin}/${locale}/make/check`;
     const q = new URLSearchParams();
     if (tab !== 'analyze') q.set('tab', tab);
     let link: string | null = null;

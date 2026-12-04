@@ -199,14 +199,14 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
               {examples.slice(0, 4).map((c) => (
                 <li key={c.slug}>
                   <div>
-                    <h3><Link href={`/${locale}/learn/examples#${c.slug}`}>{c.name}</Link></h3>
+                    <h3><Link href={`/${locale}/cases#${c.slug}`}>{c.name}</Link></h3>
                     <p className="desc">{c.meaning}</p>
                     <div className="tags"><span className="tag">{c.kind}</span><span className="tag">{c.who}</span></div>
                   </div>
                 </li>
               ))}
             </ul>
-            <p style={{ marginTop: 14 }}><Link href={`/${locale}/learn/examples`}>{t('examples.more', { count: examples.length })}</Link></p>
+            <p style={{ marginTop: 14 }}><Link href={`/${locale}/cases`}>{t('examples.more', { count: examples.length })}</Link></p>
           </div>
         </div>
       </section>

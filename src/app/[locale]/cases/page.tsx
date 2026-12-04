@@ -1,12 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { EXAMPLES, FLOWS } from '../../../../../content/examples';
+import { EXAMPLES, FLOWS } from '../../../../content/examples';
 import CaseFlow from '@/components/CaseFlow';
 import { norm } from '@/lib/catalog';
 import { getT, isLocale } from '@/lib/i18n';
 import { abs, breadcrumb, JsonLd, pageMeta, PUBLISHER, WRITTEN_LOCALES } from '@/lib/site';
 import { LOCALE_NAMES } from '@/lib/locales';
-import { Pager, pageContext, qs } from '@/lib/view';
+import { CaseTabs, Pager, pageContext, qs } from '@/lib/view';
 
 type SP = { q?: string; page?: string };
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<SP> };
@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) return {};
   const t = await getT(locale);
-  return pageMeta({ locale, path: '/learn/examples', title: t('examples.title'), description: t('examples.lede'), locales: WRITTEN_LOCALES });
+  return pageMeta({ locale, path: '/cases', title: t('examples.title'), description: t('examples.lede'), locales: WRITTEN_LOCALES });
 }
 
 export default async function Examples({ params, searchParams }: Props) {
@@ -28,7 +28,8 @@ export default async function Examples({ params, searchParams }: Props) {
   for (const r of cat.resources) for (const u of r.usages || []) {
     const key = u.user.replace(/\/$/, '');
     const e = byUser.get(key) || { url: u.user, items: [] };
-    e.items.push({ slug: r.slug, prefix: r.prefix, description: u.description });
+    // 한 온톨로지가 같은 사용처를 두 번 보고하기도 한다(주소 끝의 / 차이 등). 한 번만 센다.
+    if (!e.items.some((i) => i.slug === r.slug)) e.items.push({ slug: r.slug, prefix: r.prefix, description: u.description });
     byUser.set(key, e);
   }
   const q = norm((sp.q || '').slice(0, 100));
@@ -39,12 +40,12 @@ export default async function Examples({ params, searchParams }: Props) {
   return (
     <div className="wrap">
       <JsonLd data={{
-        '@context': 'https://schema.org', '@type': 'ItemList', name: t('examples.title'), description: t('examples.lede'), url: abs(`/${lang}/learn/examples`), numberOfItems: cases.length,
-        itemListElement: cases.map((c, i) => ({ '@type': 'ListItem', position: i + 1, item: { '@type': 'CreativeWork', name: c.name, description: `${c.built} ${c.meaning}`, creator: c.who, url: abs(`/${lang}/learn/examples#${c.slug}`), sameAs: c.links[0]?.url, inLanguage: lang } })),
+        '@context': 'https://schema.org', '@type': 'ItemList', name: t('examples.title'), description: t('examples.lede'), url: abs(`/${lang}/cases`), numberOfItems: cases.length,
+        itemListElement: cases.map((c, i) => ({ '@type': 'ListItem', position: i + 1, item: { '@type': 'CreativeWork', name: c.name, description: `${c.built} ${c.meaning}`, creator: c.who, url: abs(`/${lang}/cases#${c.slug}`), sameAs: c.links[0]?.url, inLanguage: lang } })),
       }} />
-      <JsonLd data={breadcrumb([['Axioth Ontology Hub', `/${locale}`], [t('examples.title'), `/${locale}/learn/examples`]])} />
+      <JsonLd data={breadcrumb([['Axioth Ontology Hub', `/${locale}`], [t('nav.cases'), `/${locale}/cases`]])} />
+      <CaseTabs locale={locale} t={t} current="real" />
       <div className="page-head"><h1>{t('examples.title')}</h1><p>{t('examples.lede')}</p></div>
-      <p className="notice"><Link href={`/${locale}/lab/medication-safety`}>{t('sim.labLink')} →</Link> <span className="muted">HPO · MONDO · ChEBI</span><br /><Link href={`/${locale}/lab/plant-monitor`}>{t('fac.labLink')} →</Link> <span className="muted">SAREF · SAREF4INMA · QUDT</span></p>
       {locale !== lang && <p className="notice">{t('translation.fallback', { language: LOCALE_NAMES[lang] })}</p>}
       <p className="notice">{t('examples.note')} {t('examples.artNote')}</p>
       <nav className="tags" aria-label={t('examples.title')} lang={lang}>{cases.map((c) => <a key={c.slug} className="tag" href={`#${c.slug}`}>{c.name}</a>)}</nav>
@@ -96,7 +97,7 @@ export default async function Examples({ params, searchParams }: Props) {
             ))}
           </ul>
         )}
-        <Pager page={page} pages={pages} t={t} href={(n) => `/${locale}/learn/examples${qs({ ...sp, page: n })}#reported`} />
+        <Pager page={page} pages={pages} t={t} href={(n) => `/${locale}/cases${qs({ ...sp, page: n })}#reported`} />
       </section>
     </div>
   );

@@ -1,22 +1,21 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import LabAnalyzer from '@/components/LabAnalyzer';
 import { getT, isLocale } from '@/lib/i18n';
-import { abs, JsonLd, pageMeta, PUBLISHER } from '@/lib/site';
-import { graphStrings, LabTabs, pageContext } from '@/lib/view';
+import { abs, breadcrumb, JsonLd, pageMeta, PUBLISHER } from '@/lib/site';
+import { graphStrings, MakeSteps, pageContext } from '@/lib/view';
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ sample?: string; load?: string; url?: string; tab?: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) return {};
   const t = await getT(locale);
-  return pageMeta({ locale, path: '/lab', title: t('lab.title'), description: t('lab.lede') });
+  return pageMeta({ locale, path: '/make/check', title: t('lab.title'), description: t('lab.lede') });
 }
 
 export default async function Lab({ params, searchParams }: Props) {
   const { locale, t } = await pageContext(params);
   const sp = await searchParams;
-  // 실험실 문구는 브라우저에서 값을 끼워 넣으므로 자리표시자를 그대로 남겨 전달한다.
+  // 분석 화면 문구는 브라우저에서 값을 끼워 넣으므로 자리표시자를 그대로 남겨 전달한다.
   const keep = Object.fromEntries(['count', 'total', 'term', 'bad', 'pass', 'list', 'url', 'reason', 'lines', 'chars', 'ext', 'name', 'line', 'message'].map((k) => [k, `{${k}}`]));
   const lab = ['input', 'placeholder', 'analyze', 'analyzing', 'sample', 'file', 'drop', 'privacy', 'errorParse', 'errorXml', 'errorEmpty', 'errorLarge', 'noTerms', 'result', 'ontologyIri', 'ownNs', 'titleField', 'contact', 'reuse', 'reuseNote', 'reuseNone', 'usedTerms', 'unmatched', 'alreadyUsed', 'hubError', 'comparing',
     'figNote', 'contactNote', 'tabAnalyze', 'tabQuery', 'tabConvert', 'loadedFrom', 'loadError', 'qTitle', 'qNote', 'qSubject', 'qPredicate', 'qObject', 'qAny', 'qReset', 'qBad', 'qCount', 'qLimit', 'qNone', 'qFollow', 'qAllClasses', 'qAllSub', 'qSubOf', 'qAbout', 'qDomain', 'qPointing', 'cTitle', 'cNote', 'cFormat', 'cSame', 'cCopy', 'cCopied', 'cDownload', 'cUnsupported',
@@ -34,14 +33,15 @@ export default async function Lab({ params, searchParams }: Props) {
   return (
     <div className="wrap">
       <JsonLd data={{
-        '@context': 'https://schema.org', '@type': 'WebApplication', name: t('lab.title'), description: t('lab.lede'), url: abs(`/${locale}/lab`), applicationCategory: 'DeveloperApplication', operatingSystem: 'Any',
+        '@context': 'https://schema.org', '@type': 'WebApplication', name: t('lab.title'), description: t('lab.lede'), url: abs(`/${locale}/make/check`), applicationCategory: 'DeveloperApplication', operatingSystem: 'Any',
         offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' }, featureList: [t('lab.how2.body'), t('lab.how3.body'), t('lab.howMore')], publisher: PUBLISHER,
       }} />
       <JsonLd data={{
         '@context': 'https://schema.org', '@type': 'FAQPage',
         mainEntity: ['formats', 'none', 'count', 'match', 'limits'].map((k) => ({ '@type': 'Question', name: t(`lab.faq.${k}.q`), acceptedAnswer: { '@type': 'Answer', text: t(`lab.faq.${k}.a`) } })),
       }} />
-      <LabTabs locale={locale} t={t} current="analyze" />
+      <JsonLd data={breadcrumb([['Axioth Ontology Hub', `/${locale}`], [t('nav.make'), `/${locale}/make`], [t('lab.title'), `/${locale}/make/check`]])} />
+      <MakeSteps locale={locale} t={t} current="check" />
       <div className="page-head"><h1>{t('lab.title')}</h1><p>{t('lab.lede')}</p></div>
       <LabAnalyzer locale={locale} s={s} autoSample={sp.sample === '1'} load={sp.load && /^[a-z0-9-]+$/.test(sp.load) ? sp.load : undefined} url={sp.url && /^https?:\/\//.test(sp.url) ? sp.url.slice(0, 2000) : undefined} initialTab={sp.tab}>
       <section className="lab-intro" aria-label={t('lab.howTitle')}>
@@ -55,7 +55,6 @@ export default async function Lab({ params, searchParams }: Props) {
             {['formats', 'none', 'count', 'match', 'limits'].map((k) => <div key={k}><dt>{t(`lab.faq.${k}.q`)}</dt><dd>{t(`lab.faq.${k}.a`)}</dd></div>)}
           </dl>
         </details>
-        <p style={{ margin: '20px 0 0', display: 'flex', gap: '8px 24px', flexWrap: 'wrap' }}><Link href={`/${locale}/make/questions`}>{t('cq.link')} →</Link><Link href={`/${locale}/make/from-data`}>{t('dt.labLink')} →</Link></p>
       </section>
       </LabAnalyzer>
     </div>

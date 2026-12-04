@@ -41,21 +41,22 @@ export default async function LocaleLayout({ children, params }: Props) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const [t, cat] = await Promise.all([getT(locale), getCatalog()]);
-  // 메뉴는 하는 일의 순서(찾기 → 만들기 → 검사하기 → 배우기)로 묶고, 주소도 그 묶음을 따른다(/make/…, /lab/…, /learn/…).
+  // 메뉴는 목적으로 나눈다. 만들기는 내 것을 넣어 돌리는 도구로 작업 순서(질문 → 초안 → 분석)를 따르고,
+  // 사례는 남이 만든 것과 돌려 보는 데모, 배우기는 읽을거리다. 주소도 묶음을 따른다(/make/…, /cases/…, /learn/…).
   const L = (path: string) => `/${locale}${path}`;
   const make = [
-    { href: L('/make/from-data'), label: t('dt.title'), note: t('nav.make.fromData') },
     { href: L('/make/questions'), label: t('nav.make.questions'), note: t('nav.make.questionsNote') },
-    { href: L('/blog/ontology-design-patterns'), label: t('nav.make.patterns'), note: t('nav.make.patternsNote') },
+    { href: L('/make/from-data'), label: t('dt.title'), note: t('nav.make.fromData') },
+    { href: L('/make/check'), label: t('lab.title'), note: t('nav.make.checkNote') },
   ];
-  const lab = [
-    { href: L('/lab'), label: t('lab.title'), note: t('nav.lab.analyze'), exact: true },
-    { href: L('/lab/medication-safety'), label: t('sim.title'), note: t('nav.lab.medNote') },
-    { href: L('/lab/plant-monitor'), label: t('fac.title'), note: t('nav.lab.plantNote') },
+  const cases = [
+    { href: L('/cases'), label: t('nav.cases.real'), note: t('nav.cases.realNote'), exact: true },
+    { href: L('/cases/medication-safety'), label: t('sim.title'), note: t('nav.cases.medNote') },
+    { href: L('/cases/plant-monitor'), label: t('fac.title'), note: t('nav.cases.plantNote') },
   ];
   const learn = [
     { href: L('/learn'), label: t('nav.learn'), note: t('nav.learn.note') },
-    { href: L('/learn/examples'), label: t('nav.examples'), note: t('nav.examples.note') },
+    { href: L('/learn/glossary'), label: t('glossary.title'), note: t('nav.glossary.note') },
     { href: L('/blog'), label: t('blog.title'), note: t('nav.blog.note') },
   ];
   const catalogue = [
@@ -82,7 +83,7 @@ export default async function LocaleLayout({ children, params }: Props) {
             <nav className="nav" aria-label={t('nav.label')}>
               <NavMenu label={t('nav.ontologies')} items={catalogue} />
               <NavMenu label={t('nav.make')} items={make} />
-              <NavMenu label={t('nav.lab')} items={lab} />
+              <NavMenu label={t('nav.cases')} items={cases} />
               <Link href={L('/map')}>{t('nav.map')}</Link>
               <NavMenu label={t('nav.learnMenu')} items={learn} />
             </nav>

@@ -6,7 +6,7 @@ import { CQ_TYPES } from '@/lib/cq';
 import { getT, isLocale } from '@/lib/i18n';
 import { LOCALE_NAMES, LOCALES } from '@/lib/locales';
 import { breadcrumb, JsonLd, pageMeta } from '@/lib/site';
-import { pageContext } from '@/lib/view';
+import { MakeSteps, pageContext } from '@/lib/view';
 
 type Props = { params: Promise<{ locale: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -95,6 +95,7 @@ export default async function Questions({ params }: Props) {
   return (
     <div className="wrap">
       <JsonLd data={breadcrumb([['Axioth Ontology Hub', `/${locale}`], [t('nav.make'), `/${locale}/make`], [t('cq.title'), `/${locale}/make/questions`]])} />
+      <MakeSteps locale={locale} t={t} current="questions" />
       <div className="page-head">
         <h1>{t('cq.title')}</h1>
         <p>{t('cq.lede')}</p>

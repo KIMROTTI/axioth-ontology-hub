@@ -58,7 +58,7 @@ export function blockRenderer({ locale, t, cat }: { locale: Locale; t: T; cat: C
     if ('code' in b) return (
       <div key={i} className="code-block">
         <pre className="lab-code" lang="en"><code>{b.code}</code></pre>
-        {b.lab && <p className="small" style={{ margin: '6px 0 0' }}><Link href={`/${locale}/lab#ttl=${deflateRawSync(Buffer.from(b.code)).toString('base64url')}`}>{b.lab} →</Link></p>}
+        {b.lab && <p className="small" style={{ margin: '6px 0 0' }}><Link href={`/${locale}/make/check#ttl=${deflateRawSync(Buffer.from(b.code)).toString('base64url')}`}>{b.lab} →</Link></p>}
       </div>
     );
     if ('ul' in b) return <ul key={i}>{b.ul.map((x, j) => <li key={j}>{inline(x, locale)}</li>)}</ul>;

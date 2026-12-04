@@ -181,7 +181,7 @@ export const MORE_KO: Lesson[] = [
       { code: JSONLD },
       { step: 2 },
       { step: 3 },
-      { lab: { text: '실험실에서 예시 온톨로지를 Turtle, N-Triples, TriG로 바꿔 보면 글자는 달라져도 트리플 수가 그대로인 것을 확인할 수 있습니다.', href: '/lab?sample=1&tab=convert', cta: '형식 변환 직접 해 보기' } },
+      { lab: { text: '분석 도구에서 예시 온톨로지를 Turtle, N-Triples, TriG로 바꿔 보면 글자는 달라져도 트리플 수가 그대로인 것을 확인할 수 있습니다.', href: '/make/check?sample=1&tab=convert', cta: '형식 변환 직접 해 보기' } },
       { myths: [
         { wrong: "Turtle로 바꾸면 RDF/XML과 내용이 달라질 수 있다.", right: "형식은 포장입니다. 읽어 들이면 같은 트리플이 됩니다. 달라지는 것은 사람이 읽기 쉬운 정도와 파일 크기입니다." },
         { wrong: "JSON-LD는 RDF와 다른 별개의 데이터 모델이다.", right: "JSON-LD도 RDF를 적는 형식 가운데 하나입니다. `@context`가 JSON의 키를 IRI로 바꿉니다." },
@@ -529,7 +529,7 @@ export const MORE_EN: Lesson[] = [
       { code: en(JSONLD) },
       { step: 2 },
       { step: 3 },
-      { lab: { text: 'In the lab you can convert a sample ontology between Turtle, N-Triples and TriG and see that the text changes while the number of triples does not.', href: '/lab?sample=1&tab=convert', cta: 'Try converting formats' } },
+      { lab: { text: 'In the analyser you can convert a sample ontology between Turtle, N-Triples and TriG and see that the text changes while the number of triples does not.', href: '/make/check?sample=1&tab=convert', cta: 'Try converting formats' } },
       { myths: [
         { wrong: "Converting to Turtle can change what an RDF/XML file says.", right: "A format is packaging. Once read, the triples are the same. What changes is how easy it is to read and how large the file is." },
         { wrong: "JSON-LD is a data model separate from RDF.", right: "JSON-LD is one of the formats for writing RDF. The `@context` turns JSON keys into IRIs." },

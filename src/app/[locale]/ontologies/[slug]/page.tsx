@@ -123,7 +123,7 @@ export default async function OntologyDetail({ params }: Props) {
         {r.homepage && <a className="btn" href={r.homepage} rel="noopener noreferrer">{t('resource.official')}</a>}
         {r.distributions[0] && <a className="btn ghost" href={r.distributions[0].url} rel="noopener noreferrer">{t('resource.definitionFile')}</a>}
         {r.repository && <a className="btn ghost" href={r.repository} rel="noopener noreferrer">{t('resource.repository')}</a>}
-        {terms && <Link className="btn ghost" href={`/${locale}/lab?load=${r.slug}&tab=query`}>{t('lab.askThis')}</Link>}
+        {terms && <Link className="btn ghost" href={`/${locale}/make/check?load=${r.slug}&tab=query`}>{t('lab.askThis')}</Link>}
         <CompareToggle slug={r.slug} add={t('compare.add')} remove={t('compare.remove')} full={t('compare.full')} />
       </div>
       {r.namespace && (

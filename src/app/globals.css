@@ -97,6 +97,7 @@ a.brand:hover .brand-b { color: var(--fg); }
 .tabs a:hover { color: var(--fg); }
 .tabs a[aria-current='page'] { background: var(--bg); color: var(--fg); font-weight: 500; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
 .tabs .mono { font-size: 0.72rem; color: var(--fg-3); }
+.section-tabs { margin-top: 28px; }
 .lang { position: relative; }
 .lang-btn { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px 0 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--fg-2); font-size: 0.875rem; cursor: pointer; transition: color 0.15s, border-color 0.15s, background 0.15s; }
 .lang-btn:hover, .lang-btn[aria-expanded='true'] { color: var(--fg); border-color: var(--border-2); background: var(--bg-2); }

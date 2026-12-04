@@ -29,13 +29,13 @@ How to read the data:
 - [Map of ontologies](${u('/map')}): every ontology grouped by field, with keywords per field
 - [Find a term](${u('/terms')}): which ontologies define a class or property with a given name, with definitions
 - [Starter kits](${u('/kits')}): what each field's ontologies usually build on
-- [Lab](${u('/lab')}): analyse a Turtle file in the browser: check borrowed IRIs, quality checklist, alignment candidates (SSSOM), documentation export, SPARQL, format conversion
+- [Analyse your own ontology](${u('/make/check')}): analyse a Turtle file in the browser: check borrowed IRIs, quality checklist, alignment candidates (SSSOM), documentation export, SPARQL, format conversion
 - [Competency questions](${u('/make/questions')}): draft the questions an ontology must answer, turn them into SPARQL tests and SHACL shapes
 - [Persistent IRIs](${u('/blog/persistent-iris')}): how to give an ontology lasting, versioned IRIs
 - [Design patterns](${u('/blog/ontology-design-patterns')}): n-ary relations, relations over time, roles, part-whole, quantities with units and code lists, each with Turtle
-- [Examples](${u('/learn/examples')}): public cases built with ontologies and why they mattered
-- [Medication safety monitor](${u('/lab/medication-safety')}): a simulated ward where SPARQL rules over HPO, MONDO and ChEBI raise drug alerts and show the ontology path behind each
-- [Plant equipment monitor](${u('/lab/plant-monitor')}): a simulated machining hall on original SAREF, SAREF4INMA and QUDT triples, with unit conversion, unit-mismatch checks and chained quality holds
+- [Real-world uses](${u('/cases')}): public cases built with ontologies and why they mattered
+- [Medication safety monitor](${u('/cases/medication-safety')}): a simulated ward where SPARQL rules over HPO, MONDO and ChEBI raise drug alerts and show the ontology path behind each
+- [Plant equipment monitor](${u('/cases/plant-monitor')}): a simulated machining hall on original SAREF, SAREF4INMA and QUDT triples, with unit conversion, unit-mismatch checks and chained quality holds
 - [Blog](${u('/blog')}): practical notes on running ontologies and knowledge graphs
 - [Papers and standards](${u('/publications')})
 - [Repositories](${u('/tools')})

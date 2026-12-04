@@ -214,7 +214,7 @@ const ko: Lesson[] = [
       { step: 1 },
       { step: 2 },
       { step: 3 },
-      { lab: { text: '고양이 예시 대신 진짜 온톨로지에 같은 방식으로 물어볼 수 있습니다. PROV-O를 실험실에 불러와 패턴을 바꿔 보세요.', href: '/lab?load=prov-o&tab=query', cta: 'PROV-O에 직접 질문하기' } },
+      { lab: { text: '고양이 예시 대신 진짜 온톨로지에 같은 방식으로 물어볼 수 있습니다. PROV-O를 분석 도구에 불러와 패턴을 바꿔 보세요.', href: '/make/check?load=prov-o&tab=query', cta: 'PROV-O에 직접 질문하기' } },
       { h: '온톨로지끼리 이어지는 세 가지 방식' },
       { table: { head: ['방식', '뜻', '이 사이트에서 보이는 곳'], rows: [
         ['가져오기 (owl:imports)', '다른 온톨로지 전체를 포함한다고 선언', '관계 목록의 "가져오기"'],
@@ -412,7 +412,7 @@ const en: Lesson[] = [
       { step: 1 },
       { step: 2 },
       { step: 3 },
-      { lab: { text: 'You can ask a real ontology the same way. Load PROV-O into the lab and change the pattern.', href: '/lab?load=prov-o&tab=query', cta: 'Query PROV-O yourself' } },
+      { lab: { text: 'You can ask a real ontology the same way. Load PROV-O into the analyser and change the pattern.', href: '/make/check?load=prov-o&tab=query', cta: 'Query PROV-O yourself' } },
       { h: 'Three ways ontologies connect' },
       { table: { head: ['Way', 'Meaning', 'Where this site shows it'], rows: [
         ['Import (owl:imports)', 'Declares that another ontology is included in full', '"Imports" in the relation list'],

@@ -1,4 +1,4 @@
-// "설계 패턴" 화면의 글. 네 언어를 모두 쓴다. 예시 Turtle은 언어와 상관없이 같고, 화면에서 실험실로 바로 열 수 있다.
+// "설계 패턴" 화면의 글. 네 언어를 모두 쓴다. 예시 Turtle은 언어와 상관없이 같고, 화면에서 분석 도구로 바로 열 수 있다.
 import type { Page, PageBlock } from './pages';
 
 const NARY = `@prefix ex: <https://example.org/clinic#> .
@@ -134,9 +134,9 @@ const build = (x: Text): Page => ({
 
 const EN = build({
   title: 'Ontology design patterns',
-  lede: 'Six modelling problems that come up in almost every ontology, each with a pattern in Turtle you can open in the lab, the questions it lets you answer, and the mistakes it avoids.',
+  lede: 'Six modelling problems that come up in almost every ontology, each with a pattern in Turtle you can open in the analyser, the questions it lets you answer, and the mistakes it avoids.',
   description: 'Ontology design patterns with Turtle examples: n-ary relations, relations that change over time, roles, part-whole, quantities with units and code lists.',
-  open: 'Open in the lab', asks: 'Questions it lets you answer:', avoid: 'What it avoids:',
+  open: 'Open in the analyser', asks: 'Questions it lets you answer:', avoid: 'What it avoids:',
   p: {
     nary: { h: 'A relation with more than two participants', when: 'A diagnosis links a patient and a disease, but also who made it and how certain it is. A property connects only two things, so the relation becomes a class of its own, with one property per participant (W3C n-ary relations, pattern 1).', cq: ['Which diagnoses of influenza did Dr Lee make with a certainty above 0.7?', 'Which patients have more than one diagnosis?'], avoid: ['Properties such as `hasDiseaseWithCertainty80`.', 'Annotations on triples that most tools ignore.'] },
     time: { h: 'A relation that changes over time', when: 'People change employers, devices move between rooms. A plain `worksFor` cannot say when, so each period becomes an individual with a start and an end. PROV-O uses the same idea in its qualified terms.', cq: ['Who worked for Acme on 1 January 2021?', 'Where does Kim work now?'], avoid: ['Overwriting the old value and losing history.', 'Several `worksFor` values with no way to tell which is current.'] },
@@ -149,9 +149,9 @@ const EN = build({
 
 const KO = build({
   title: '온톨로지 설계 패턴',
-  lede: '거의 모든 온톨로지에서 마주치는 모델링 문제 여섯 가지입니다. 문제마다 실험실에서 바로 열 수 있는 Turtle 패턴, 그 패턴으로 답할 수 있는 질문, 피할 수 있는 실수를 정리했습니다.',
+  lede: '거의 모든 온톨로지에서 마주치는 모델링 문제 여섯 가지입니다. 문제마다 분석 도구에서 바로 열 수 있는 Turtle 패턴, 그 패턴으로 답할 수 있는 질문, 피할 수 있는 실수를 정리했습니다.',
   description: 'Turtle 예시가 있는 온톨로지 설계 패턴: n항 관계, 시간에 따라 바뀌는 관계, 역할, 부분-전체, 단위가 있는 양, 코드 목록.',
-  open: '실험실에서 열기', asks: '답할 수 있게 되는 질문:', avoid: '피할 수 있는 것:',
+  open: '분석 도구에서 열기', asks: '답할 수 있게 되는 질문:', avoid: '피할 수 있는 것:',
   p: {
     nary: { h: '참여자가 셋 이상인 관계', when: '진단은 환자와 질병을 잇지만, 누가 내렸는지와 얼마나 확실한지도 함께 적어야 합니다. 속성은 두 개만 이을 수 있으므로, 관계 자체를 클래스로 만들고 참여자마다 속성을 하나씩 둡니다(W3C n항 관계, 패턴 1).', cq: ['이 의사가 확신도 0.7 이상으로 내린 독감 진단은?', '진단이 둘 이상인 환자는?'], avoid: ['`hasDiseaseWithCertainty80` 같은 속성.', '대부분의 도구가 무시하는 트리플 주석.'] },
     time: { h: '시간에 따라 바뀌는 관계', when: '사람은 직장을 옮기고, 장비는 방을 옮깁니다. 그냥 `worksFor` 로는 언제인지 말할 수 없으므로, 기간마다 시작과 끝이 있는 개체를 만듭니다. PROV-O의 qualified 용어도 같은 방식입니다.', cq: ['2021년 1월 1일에 Acme에서 일한 사람은?', '지금 이 사람은 어디서 일하나?'], avoid: ['예전 값을 덮어써서 이력을 잃는 것.', '여러 `worksFor` 값 중 어느 것이 지금인지 모르는 것.'] },
@@ -164,9 +164,9 @@ const KO = build({
 
 const JA = build({
   title: 'オントロジー設計パターン',
-  lede: 'ほぼすべてのオントロジーで出会うモデリングの問題を六つ取り上げます。それぞれに実験室で開ける Turtle のパターン、答えられるようになる質問、避けられる誤りをまとめました。',
+  lede: 'ほぼすべてのオントロジーで出会うモデリングの問題を六つ取り上げます。それぞれに分析ツールで開ける Turtle のパターン、答えられるようになる質問、避けられる誤りをまとめました。',
   description: 'Turtle の例付きのオントロジー設計パターン：n 項関係、時間とともに変わる関係、役割、部分と全体、単位付きの量、コード一覧。',
-  open: '実験室で開く', asks: '答えられるようになる質問：', avoid: '避けられること：',
+  open: '分析ツールで開く', asks: '答えられるようになる質問：', avoid: '避けられること：',
   p: {
     nary: { h: '参加者が三つ以上の関係', when: '診断は患者と病気を結びますが、誰が下したか、どれくらい確かかも記録したいものです。プロパティは二つしか結べないので、関係そのものをクラスにし、参加者ごとにプロパティを置きます（W3C の n 項関係、パターン 1）。', cq: ['この医師が確信度 0.7 以上で下したインフルエンザの診断は？', '診断が二つ以上ある患者は？'], avoid: ['`hasDiseaseWithCertainty80` のようなプロパティ。', '多くのツールが無視するトリプルへの注釈。'] },
     time: { h: '時間とともに変わる関係', when: '人は勤め先を変え、機器は部屋を移ります。単なる `worksFor` ではいつのことか言えないので、期間ごとに開始と終了を持つ個体を作ります。PROV-O の qualified な用語も同じ考え方です。', cq: ['2021 年 1 月 1 日に Acme で働いていたのは誰？', 'この人は今どこで働いている？'], avoid: ['古い値を上書きして履歴を失うこと。', '複数の `worksFor` のどれが現在か分からないこと。'] },
@@ -179,9 +179,9 @@ const JA = build({
 
 const ZH = build({
   title: '本体设计模式',
-  lede: '几乎每个本体都会遇到的六个建模问题。每个问题都给出可以在实验室中直接打开的 Turtle 模式、借此能回答的问题，以及能避免的错误。',
+  lede: '几乎每个本体都会遇到的六个建模问题。每个问题都给出可以在分析工具中直接打开的 Turtle 模式、借此能回答的问题，以及能避免的错误。',
   description: '带 Turtle 示例的本体设计模式：n 元关系、随时间变化的关系、角色、部分与整体、带单位的量、代码列表。',
-  open: '在实验室中打开', asks: '借此能回答的问题：', avoid: '能避免的问题：',
+  open: '在分析工具中打开', asks: '借此能回答的问题：', avoid: '能避免的问题：',
   p: {
     nary: { h: '参与者多于两个的关系', when: '诊断连接患者和疾病，但还需要记录是谁做出的诊断以及确定程度。属性只能连接两个事物，因此把关系本身建成一个类，每个参与者对应一个属性（W3C n 元关系，模式 1）。', cq: ['这位医生以 0.7 以上的确定度做出的流感诊断有哪些？', '有两个以上诊断的患者有哪些？'], avoid: ['类似 `hasDiseaseWithCertainty80` 的属性。', '大多数工具会忽略的三元组注释。'] },
     time: { h: '随时间变化的关系', when: '人会换工作，设备会换房间。简单的 `worksFor` 无法说明时间，因此为每个时期建立一个有开始和结束的个体。PROV-O 的 qualified 术语也采用同样的思路。', cq: ['2021 年 1 月 1 日谁在 Acme 工作？', '这个人现在在哪里工作？'], avoid: ['覆盖旧值而丢失历史。', '多个 `worksFor` 值中无法判断哪个是当前的。'] },

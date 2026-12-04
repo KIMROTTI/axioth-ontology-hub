@@ -109,7 +109,7 @@ export default function DataToOntology({ s, locale }: { s: S; locale: string }) 
   async function openInLab() {
     if (!outputs) return;
     const code = await pack(`${outputs.onto}\n# ---- ${s.sampleData} ----\n${outputs.data}`);
-    window.open(`/${locale}/lab#ttl=${code}`, '_blank', 'noopener');
+    window.open(`/${locale}/make/check#ttl=${code}`, '_blank', 'noopener');
   }
 
   // 그림: 클래스를 상자로, 값 속성을 상자 안 줄로, 객체 속성을 선으로.

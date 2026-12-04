@@ -89,7 +89,7 @@ export const POSTS: Post[] = [
 
         { h: 'R2RML은 무엇을 정하나', id: 'r2rml' },
         { p: '[R2RML](https://www.w3.org/TR/r2rml/)은 관계형 데이터베이스의 테이블과 열을 RDF 트리플로 옮기는 규칙을 적는 W3C 표준 언어입니다. 이 표준은 "어떤 행이 어떤 트리플이 되는가"만 정하고, 그 변환을 언제 하는지는 정하지 않습니다. 그래서 같은 매핑 파일을 질의할 때 쓸 수도, 주기적으로 쓸 수도, 바뀐 행에만 쓸 수도 있고, 실시간성은 이 선택에서 나옵니다.' },
-        { code: MAPPING, lab: '이 매핑을 실험실에서 열기' },
+        { code: MAPPING, lab: '이 매핑을 분석 도구에서 열기' },
         { fig: 'r2rml-modes' },
 
         { h: '1. 가상화: 트리플을 만들지 않는다', id: 'virtualisation' },
@@ -135,7 +135,7 @@ export const POSTS: Post[] = [
           '추론이 필요한가요? 상위 클래스 정도면 가상화로도 되고, 규칙으로 새 사실을 쌓아야 하면 구체화가 필요합니다.',
           '운영 DB에 질의 부하를 줘도 되나요? 안 된다면 가상화 대신 CDC로 복제한 쪽을 봅니다.',
         ] },
-        { note: '이 허브의 [실험실](/lab)에서 R2RML 매핑 파일을 Turtle로 붙여 넣으면 구조를 읽고 SPARQL로 살펴볼 수 있습니다. 바뀐 값만 반영하고 규칙을 다시 실행하는 흐름은 [공장 설비 모니터](/lab/plant-monitor)에서 볼 수 있습니다.' },
+        { note: '이 허브의 [분석 도구](/make/check)에서 R2RML 매핑 파일을 Turtle로 붙여 넣으면 구조를 읽고 SPARQL로 살펴볼 수 있습니다. 바뀐 값만 반영하고 규칙을 다시 실행하는 흐름은 [공장 설비 모니터](/cases/plant-monitor)에서 볼 수 있습니다.' },
         { refs: R2RML_REFS },
       ],
     },
@@ -159,7 +159,7 @@ export const POSTS: Post[] = [
 
         { h: 'What R2RML decides, and what it does not', id: 'r2rml' },
         { p: '[R2RML](https://www.w3.org/TR/r2rml/) is the W3C language for writing how tables and columns of a relational database become RDF triples. It defines which row becomes which triple, not when the conversion runs. The same mapping file can be applied at query time, on a schedule, or only to changed rows, and that choice is what sets freshness.' },
-        { code: MAPPING_EN, lab: 'Open this mapping in the lab' },
+        { code: MAPPING_EN, lab: 'Open this mapping in the analyser' },
         { fig: 'r2rml-modes' },
 
         { h: '1. Virtualisation: create no triples', id: 'virtualisation' },
@@ -205,7 +205,7 @@ export const POSTS: Post[] = [
           'Is reasoning needed? Superclasses are fine with virtualisation; accumulating new facts with rules needs materialisation.',
           'May the production database take query load? If not, query a CDC replica instead of virtualising.',
         ] },
-        { note: 'Paste an R2RML mapping (it is Turtle) into the [lab](/lab) to read its structure and explore it with SPARQL. The [plant equipment monitor](/lab/plant-monitor) shows the pattern of applying only new values and re-running rules.' },
+        { note: 'Paste an R2RML mapping (it is Turtle) into the [analyser](/make/check) to read its structure and explore it with SPARQL. The [plant equipment monitor](/cases/plant-monitor) shows the pattern of applying only new values and re-running rules.' },
         { refs: R2RML_REFS },
       ],
     },

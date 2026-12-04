@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import MedSafety from '@/components/MedSafety';
 import { getT, isLocale } from '@/lib/i18n';
 import { abs, breadcrumb, JsonLd, pageMeta, PUBLISHER } from '@/lib/site';
-import { LabTabs, pageContext } from '@/lib/view';
+import { CaseTabs, pageContext } from '@/lib/view';
 import en from '../../../../../messages/en.json';
 
 type Props = { params: Promise<{ locale: string }> };
@@ -10,7 +10,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) return {};
   const t = await getT(locale);
-  return pageMeta({ locale, path: '/lab/medication-safety', title: t('sim.title'), description: t('sim.lede') });
+  return pageMeta({ locale, path: '/cases/medication-safety', title: t('sim.title'), description: t('sim.lede') });
 }
 
 // 시뮬레이션 화면의 문구. 브라우저에서 값을 끼워 넣으므로 자리표시자를 그대로 남겨 전달한다.
@@ -22,9 +22,9 @@ export default async function MedicationSafety({ params }: Props) {
   const s = Object.fromEntries(KEYS.map((k) => [k, t(`sim.${k}`, KEEP)]));
   return (
     <div className="wrap">
-      <JsonLd data={{ '@context': 'https://schema.org', '@type': 'WebApplication', name: t('sim.title'), description: t('sim.lede'), url: abs(`/${locale}/lab/medication-safety`), applicationCategory: 'HealthApplication', operatingSystem: 'Any', isAccessibleForFree: true, publisher: PUBLISHER }} />
-      <JsonLd data={breadcrumb([['Axioth Ontology Hub', `/${locale}`], [t('lab.title'), `/${locale}/lab`], [t('sim.title'), `/${locale}/lab/medication-safety`]])} />
-      <LabTabs locale={locale} t={t} current="med" />
+      <JsonLd data={{ '@context': 'https://schema.org', '@type': 'WebApplication', name: t('sim.title'), description: t('sim.lede'), url: abs(`/${locale}/cases/medication-safety`), applicationCategory: 'HealthApplication', operatingSystem: 'Any', isAccessibleForFree: true, publisher: PUBLISHER }} />
+      <JsonLd data={breadcrumb([['Axioth Ontology Hub', `/${locale}`], [t('nav.cases'), `/${locale}/cases`], [t('sim.title'), `/${locale}/cases/medication-safety`]])} />
+      <CaseTabs locale={locale} t={t} current="med" />
       <div className="page-head">
         <h1>{t('sim.title')}</h1>
         <p>{t('sim.lede')}</p>
