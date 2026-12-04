@@ -40,7 +40,11 @@ HOOK="${VERCEL_DEPLOY_HOOK:-$(grep -E '^VERCEL_DEPLOY_HOOK=' .env.local 2>/dev/n
 if [ -n "$HOOK" ]; then
   curl -fsS -X POST "$HOOK" > /dev/null && echo "재배포 요청함 (배포 훅)"
 elif [[ " $* " == *" --redeploy-commit "* ]]; then
-  git commit --allow-empty -q -m "Redeploy with the collection of $(date +%Y-%m-%d)" && git push -q origin HEAD:main && echo "재배포 요청함 (빈 커밋 $(git rev-parse --short HEAD))"
+  # 대화형 인증을 기다리며 멈추지 않도록 gh 로그인을 자격 증명으로 쓰고, 프롬프트를 끄고, 시간 제한을 둔다.
+  git commit --allow-empty -q -m "Redeploy with the collection of $(date +%Y-%m-%d)"
+  GIT_TERMINAL_PROMPT=0 timeout 120 git -c credential.helper= -c credential.helper='!gh auth git-credential' push -q origin HEAD:main \
+    && echo "재배포 요청함 (빈 커밋 $(git rev-parse --short HEAD))" \
+    || echo "빈 커밋을 푸시하지 못함: 직접 'git push origin main' 을 실행하세요 (데이터 업로드는 끝남)"
 else
   echo "재배포하지 않음: VERCEL_DEPLOY_HOOK 이 없음. 다음 배포 때 반영된다."
 fi
