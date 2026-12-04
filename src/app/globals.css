@@ -128,14 +128,6 @@ a.brand:hover .brand-b { color: var(--fg); }
 .hero h1 { font-size: clamp(2.2rem, 5.6vw, 4.1rem); letter-spacing: -0.045em; line-height: 1.08; max-width: 16em; margin: 0 auto; }
 :lang(ko) .hero h1, :lang(ja) .hero h1, :lang(zh-Hans) .hero h1 { letter-spacing: -0.03em; line-height: 1.2; }
 .hero .lede { max-width: 38em; margin: 20px auto 0; color: var(--fg-2); font-size: 1.1rem; }
-.home-start { display: flex; align-items: center; gap: 14px; max-width: 640px; margin: 18px auto 0; padding: 12px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); text-align: left; text-decoration: none; color: var(--fg); transition: border-color 0.15s; }
-.home-start:hover { border-color: var(--fg); }
-.home-start-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); flex: none; }
-.home-start-text { display: grid; gap: 2px; flex: 1; min-width: 0; }
-.home-start-text b { font-weight: 600; }
-.home-start-text span { font-size: 0.875rem; color: var(--fg-2); }
-.home-start-go { font-size: 0.875rem; font-weight: 500; color: var(--accent); white-space: nowrap; }
-@media (max-width: 560px) { .home-start-go { display: none; } }
 .pill { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--border); background: var(--bg); border-radius: 999px; padding: 4px 12px; font-size: 0.8125rem; color: var(--fg-2); margin-bottom: 24px; text-decoration: none; }
 .pill b { color: var(--fg); font-weight: 500; }
 .search { display: flex; gap: 8px; margin: 28px auto 0; max-width: 560px; }
