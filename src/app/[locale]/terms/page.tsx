@@ -2,7 +2,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { keyOf } from '../../../../scripts/ingest/names.mjs';
 import { getTermIndex, getTerms, ONTO_RELATIONS, termLabel, upkeep, type Term } from '@/lib/catalog';
+import { foundationsOf } from '@/lib/foundation';
 import { getT, isLocale } from '@/lib/i18n';
+import { METADATA } from '@/lib/kits';
 import { abs, breadcrumb, JsonLd, pageMeta } from '@/lib/site';
 import { CatalogueTabs, pageContext, ResourceTags } from '@/lib/view';
 
@@ -38,8 +40,10 @@ export default async function Terms({ params, searchParams }: Props) {
     if (!r || !terms) return [];
     const labelOf = new Map([...terms.classes, ...terms.properties].map((x) => [x.iri, x]));
     const match = (x: Term) => x.own && !x.deprecated && (keyOf(x.label || '') === key || keyOf(x.iri.replace(/^.*[#/]/, '')) === key);
+    const name = (iri: string) => labelOf.get(iri)?.label || iri.replace(/^.*[#/]/, '');
+    const foundations = await foundationsOf(slug);
     return [...terms.classes.filter(match).map((x) => ({ x, kind: 'class' as const })), ...terms.properties.filter(match).map((x) => ({ x, kind: 'property' as const }))]
-      .map(({ x, kind }) => ({ r, x, kind, parents: x.parents.slice(0, 3).map((p) => labelOf.get(p)?.label || p.replace(/^.*[#/]/, '')) }));
+      .map(({ x, kind }) => ({ r, x, kind, foundations, parents: x.parents.slice(0, 3).map(name), domain: (x.domain || []).slice(0, 3).map(name), range: (x.range || []).slice(0, 3).map(name) }));
   }))).flat();
   // 많이 가져다 쓰이는 온톨로지, 정의가 있는 용어를 먼저 둔다.
   hits.sort((a, b) => (reusedBy.get(b.r.slug) || 0) - (reusedBy.get(a.r.slug) || 0) || Number(!!b.x.comment) - Number(!!a.x.comment) || a.r.name.localeCompare(b.r.name));
@@ -86,7 +90,7 @@ export default async function Terms({ params, searchParams }: Props) {
           )}
           {shown.length > 0 && (
             <ul className="rows term-hits">
-              {shown.map(({ r, x, kind, parents }) => (
+              {shown.map(({ r, x, kind, parents, foundations, domain, range }) => (
                 <li key={r.slug + x.iri}>
                   <div>
                     <h3>
@@ -95,9 +99,22 @@ export default async function Terms({ params, searchParams }: Props) {
                     <p className="mono small" style={{ margin: '2px 0 6px', wordBreak: 'break-all' }}><a href={x.iri} rel="noopener noreferrer">{curie(r, x.iri)}</a></p>
                     {x.comment ? <p className="desc" lang="en">{x.comment}</p> : <p className="small muted">{t('terms.noDefinition')}</p>}
                     {parents.length > 0 && <p className="small muted" style={{ margin: '4px 0 0' }}>{t('terms.parents')} <span lang="en">{parents.join(', ')}</span></p>}
+                    {kind === 'property' && (
+                      <p className="small muted" style={{ margin: '4px 0 0' }}>
+                        {domain.length || range.length
+                          ? <>{domain.length > 0 && <>{t('terms.domain')} <span lang="en">{domain.join(', ')}</span></>}{domain.length > 0 && range.length > 0 && ' · '}{range.length > 0 && <>{t('terms.range')} <span lang="en">{range.join(', ')}</span></>}</>
+                          : t('terms.noDomainRange')}
+                      </p>
+                    )}
                     <p className="small" style={{ margin: '8px 0 0' }}>
                       <Link href={`/${locale}/ontologies/${r.slug}`} lang="en">{r.name}</Link><span className="prefix">{r.prefix}</span>
                     </p>
+                    {foundations.includes(r.slug) ? <p className="small" style={{ margin: '4px 0 0' }}>{t('terms.isFoundation')}</p> : foundations.length > 0 && (
+                      <p className="small" style={{ margin: '4px 0 0' }}>
+                        {t('terms.foundation')} {foundations.map((f, i) => <span key={f}>{i > 0 && ', '}<Link href={`/${locale}/ontologies/${f}`} lang="en">{cat.bySlug.get(f)?.prefix || f}</Link></span>)}
+                      </p>
+                    )}
+                    {METADATA.includes(r.slug) && <p className="small muted" style={{ margin: '4px 0 0' }}>{t('terms.metadataVocab')}</p>}
                     <ResourceTags r={r} t={t} up={upkeep(r, cat)} />
                   </div>
                   <div className="side">
