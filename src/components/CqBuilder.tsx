@@ -44,7 +44,7 @@ const post = (body: object) => fetch('/api/cq', { method: 'POST', headers: { 'co
 const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const specific = (q: Question) => q.concepts.filter((c) => !c.generic);
 
-// 남긴 질문을 어느 근거 온톨로지가 얼마나 덮는지. 흔한 이름(generic)은 빼고 센다.
+// 남긴 질문에 필요한 개념을 어느 근거 온톨로지가 얼마나 갖췄는지. 흔한 이름(generic)은 빼고 센다.
 // 조합은 욕심쟁이 방식으로 고른다: 아직 덮이지 않은 개념을 가장 많이 덮는 온톨로지를 차례로 더한다.
 type Coverage = { slug: string; full: number; some: number; concepts: number };
 function coverage(qs: Question[]): { rows: Coverage[]; total: number; combo: { slug: string; gain: number }[]; comboCovered: number } {
