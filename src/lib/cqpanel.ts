@@ -19,8 +19,9 @@ export type Note = { persona: string; says: string };
 export const PANEL = { min: 2, max: 5, roleChars: 80, concernChars: 300, questionChars: 300, whyChars: 160, perPersonaMax: 10, draftsMax: 40 };
 const IDS = 'ABCDE';
 const TEMPERATURE = 0.6;
-// 검토 호출에서 추론이 출력 한도 5000토큰 중 4600여 토큰을 써서 JSON이 잘렸다. 패널 호출은 모두 추론을 끈다(질문 25개 검토가 30초 실패 → 13초 성공).
-const NO_REASONING = { enabled: false };
+// 검토 호출에서 추론이 출력 한도 5000토큰 중 4600여 토큰을 써서 JSON이 잘렸다. 패널 호출은 추론 강도를 낮춘다(질문 25개 검토가 30초 실패 → 13초 성공).
+// 끄지(enabled:false) 않는 것은 Sonnet 5.5처럼 추론을 끌 수 없는 모델이 400으로 거절하기 때문이다. Haiku 5.5는 low에서 추론 토큰을 쓰지 않았다.
+const NO_REASONING = { effort: 'low' };
 const clean = (v: unknown, n: number) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 const TYPE_NOTE = 'Label each question with the type that fits it best: lookup = which things have a property or value; relation = how two kinds of thing are connected; condition = things meeting several criteria; count = how many; existence = yes or no; classification = what kind something is; temporal = when or in what order; comparison = differences between things.';
 
@@ -85,6 +86,7 @@ export async function writeDrafts(llm: Llm, purpose: string, lang: string, panel
       `You are ${p.role}.${p.concerns ? ` ${p.concerns}` : ''} You are helping design an ontology for your field, and you write competency questions: questions the finished ontology, populated with data, must be able to answer for you to do your work.`,
       'Ask what you would actually need to look up, check or count in your daily work, in your own terms. Each question must be specific and answerable from a graph of classes, properties and instances: no opinions, advice or explanations.',
       'Draw on what you know from experience that an outsider would miss: edge cases, exceptions, things that change over time, and records that must be traceable.',
+      'Ask exactly one thing per question. Never join two requests in one sentence with "and", a comma or "and also"; write them as separate questions.',
       'why: in one short sentence, the situation in your work where you would need the answer.',
       `Write question and why in ${lang}. Keep technical terms recognisable.`,
       avoid.length ? 'Some questions have already been written. Do not repeat them or ask the same thing in other words.' : '',
@@ -121,7 +123,8 @@ export async function reviewDrafts(llm: Llm, purpose: string, lang: string, pane
       'You chair a review panel of domain experts. Each expert wrote competency questions for an ontology on their own: questions the finished ontology, populated with data, must be able to answer. Simulate the review in which each expert reads the others\' drafts from their own point of view, then write the final list.',
       `Final list: about ${count} questions. Merge drafts that ask for the same information into one question with the clearest wording, and list every merged draft id in from. A good question is specific, answerable from a graph of classes, properties and instances, and something these experts would actually ask; rewrite vague drafts so they can be answered and drop opinions or explanations.`,
       'Prefer questions that matter from several points of view, but keep a question only one expert raised when it covers something the others missed. If something the purpose clearly needs is covered by no draft, add a question with from empty.',
-      focus ? `Keep only questions of type "${focus}".` : '',
+      'Each final question asks exactly one thing; split a draft that joins two requests.',
+      focus ? `Keep only questions of type "${focus}".` : 'Make sure the final list also has the basic questions that define the ontology\'s backbone (what kinds of thing there are, how they are classified and related, and their key attributes), not only questions about particular situations. Add them with from empty if no draft asks them.',
       'support: ids of the experts who would need the answer in their work. objections: an expert who thinks the question is out of scope, ambiguous or wrongly framed, with the reason in one short sentence. Leave objections empty when there is no real objection; never invent disagreement.',
       'issues: up to 5 points on which the experts would genuinely disagree about scope, the meaning of a term, or how something should be modelled, and which a real domain expert should settle. Give each side\'s position with the expert id.',
       'notes: up to 8 short remarks, each from one expert, that capture what the review changed: what was merged, what was missing, what was challenged.',

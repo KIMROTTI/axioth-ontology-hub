@@ -29,22 +29,31 @@ export function parseJson(raw: string): unknown {
 }
 
 // reasoning: OpenRouter의 추론 설정. 추론하는 모델은 출력 한도를 추론에 다 써서 답이 잘릴 수 있으므로, 긴 답을 받는 호출은 끈다.
-type Opts = { model: string; system: string; user: string; name: string; schema: object; maxTokens: number; temperature: number; timeoutMs?: number; reasoning?: object };
+// retryUntil: 답이 잘리거나 비면(bad_output) 이 시각(epoch ms)까지 남은 시간 안에서 한 번 더 묻는다.
+type Opts = { model: string; system: string; user: string; name: string; schema: object; maxTokens: number; temperature: number; timeoutMs?: number; reasoning?: object; retryUntil?: number };
 
 // JSON 스키마로 답을 받는다. 모델이 json_schema 형식을 받지 않으면(400) 스키마를 지시문에 적어 한 번 더 묻는다.
+// 다시 물을 때는 추론 설정도 빼고 보낸다. 모델이 그 설정을 받지 않아 생긴 400일 수도 있기 때문이다.
 export async function askJson(llm: Llm, o: Opts): Promise<AskResult> {
+  let r = await askOnce(llm, o, o.timeoutMs ?? 55_000);
+  // 추론하는 모델은 출력 한도를 추론에 다 써서 답이 잘릴 수 있다. 같은 요청을 다시 보내면 대개 끝까지 쓴다.
+  if (!r.ok && r.error === 'bad_output' && o.retryUntil && o.retryUntil - Date.now() > 8_000) r = await askOnce(llm, o, o.retryUntil - Date.now());
+  return r;
+}
+
+async function askOnce(llm: Llm, o: Opts, timeoutMs: number): Promise<AskResult> {
   const call = (strict: boolean) => fetch(API, {
     method: 'POST',
     headers: { authorization: `Bearer ${llm.key}`, 'content-type': 'application/json', 'x-title': 'Ontology Hub' },
     body: JSON.stringify({
-      model: o.model, max_tokens: o.maxTokens, temperature: o.temperature, ...(o.reasoning ? { reasoning: o.reasoning } : {}),
+      model: o.model, max_tokens: o.maxTokens, temperature: o.temperature, ...(strict && o.reasoning ? { reasoning: o.reasoning } : {}),
       messages: [
         { role: 'system', content: strict ? o.system : `${o.system}\nAnswer with one JSON object only, no other text, matching this JSON Schema:\n${JSON.stringify(o.schema)}` },
         { role: 'user', content: o.user },
       ],
       ...(strict ? { response_format: { type: 'json_schema', json_schema: { name: o.name, strict: true, schema: o.schema } } } : {}),
     }),
-    signal: AbortSignal.timeout(o.timeoutMs ?? 55_000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   try {
     let res = await call(true);
