@@ -104,26 +104,28 @@ export default async function Terms({ params, searchParams }: Props) {
                       <span lang="en">{termLabel(x, locale).text}</span> <span className="tag">{t(kind === 'class' ? 'terms.kindClass' : 'terms.kindProperty')}</span>
                     </h3>
                     <p className="mono small" style={{ margin: '2px 0 6px', wordBreak: 'break-all' }}><a href={x.iri} rel="noopener noreferrer">{curie(r, x.iri)}</a></p>
-                    {x.comment ? <p className="desc" lang="en">{x.comment}</p> : <p className="small muted">{t('terms.noDefinition')}</p>}
-                    {along.chain.length > 0 ? (
-                      <p className="small muted term-chain" style={{ margin: '4px 0 0' }}>
-                        {t(kind === 'class' ? 'terms.chain' : 'terms.chainProp')}{' '}
-                        <span lang="en">{along.chain.map((h) => h.label).join(' → ')}</span>
-                        {along.top && <> <span className="tag">{FOUNDATION_NAME[along.top]}</span></>}
-                        {along.truncated && <> {t('terms.chainCut')}</>}
-                        {parents.length > 1 && <> {t('terms.chainMore', { n: x.parents.length })}</>}
-                      </p>
-                    ) : kind === 'class' && <p className="small muted" style={{ margin: '4px 0 0' }}>{t('terms.chainNone')}</p>}
-                    {kind === 'property' && <Consequence along={along} t={t} />}
-                    <p className="small" style={{ margin: '8px 0 0' }}>
+                    {x.comment ? <p className="desc" lang="en">{x.comment}</p> : <p className="small muted" style={{ margin: '4px 0 0' }}>{t('terms.noDefinition')}</p>}
+                    {/* 이 용어를 가져오면 딸려 오는 것: 상위 사슬과, 속성이면 무엇이 추론되는지. 한 묶음으로 보여 준다. */}
+                    <div className="term-along">
+                      {along.chain.length > 0 ? (
+                        <p>
+                          {t(kind === 'class' ? 'terms.chain' : 'terms.chainProp')}{' '}
+                          <span lang="en">{along.chain.map((h) => h.label).join(' → ')}</span>
+                          {along.top && <> ({FOUNDATION_NAME[along.top]})</>}
+                          {along.truncated && <> {t('terms.chainCut')}</>}
+                          {parents.length > 1 && <> {t('terms.chainMore', { n: x.parents.length })}</>}
+                        </p>
+                      ) : kind === 'class' && <p>{t('terms.chainNone')}</p>}
+                      {kind === 'property' && <Consequence along={along} t={t} />}
+                    </div>
+                    {/* 이 용어를 정의한 온톨로지: 이름과, 기대는 상위 온톨로지를 한 줄로. */}
+                    <p className="small term-src">
                       <Link href={`/${locale}/ontologies/${r.slug}`} lang="en">{r.name}</Link><span className="prefix">{r.prefix}</span>
+                      {foundations.includes(r.slug) ? <span className="muted"> · {t('terms.isFoundation')}</span>
+                        : foundations.length > 0 ? <span className="muted"> · {t('terms.foundation')} {foundations.map((f, i) => <span key={f}>{i > 0 && ', '}<Link href={`/${locale}/ontologies/${f}`} lang="en">{FOUNDATION_NAME[f] || f}</Link></span>)}</span>
+                        : noUpper ? <span className="muted"> · {t('terms.noUpper')}</span>
+                        : METADATA.includes(r.slug) && <span className="muted"> · {t('terms.metadataVocab')}</span>}
                     </p>
-                    {foundations.includes(r.slug) ? <p className="small" style={{ margin: '4px 0 0' }}>{t('terms.isFoundation')}</p> : foundations.length > 0 && (
-                      <p className="small" style={{ margin: '4px 0 0' }}>
-                        {t('terms.foundation')} {foundations.map((f, i) => <span key={f}>{i > 0 && ', '}<Link href={`/${locale}/ontologies/${f}`} lang="en">{FOUNDATION_NAME[f] || f}</Link></span>)}
-                      </p>
-                    )}
-                    {noUpper ? <p className="small muted" style={{ margin: '4px 0 0' }}>{t('terms.noUpper')}</p> : METADATA.includes(r.slug) && <p className="small muted" style={{ margin: '4px 0 0' }}>{t('terms.metadataVocab')}</p>}
                     <ResourceTags r={r} t={t} up={upkeep(r, cat)} />
                   </div>
                   <div className="side">
@@ -146,9 +148,9 @@ type T = Awaited<ReturnType<typeof getT>>;
 function Consequence({ along, t }: { along: { domain?: Ends; range?: Ends }; t: T }) {
   const names = (e: Ends) => e.hops.map((h) => h.label).join(', ');
   const { domain, range } = along;
-  if (!domain && !range) return <p className="small muted" style={{ margin: '4px 0 0' }}>{t('terms.noDomainRange')}</p>;
+  if (!domain && !range) return <p>{t('terms.noDomainRange')}</p>;
   const datatype = range && range.hops.every((h) => isDatatype(h.iri));
-  const line = (key: string, e: Ends) => <p className="small muted" style={{ margin: '4px 0 0' }}>{t(key)} <span lang="en">{names(e)}</span></p>;
+  const line = (key: string, e: Ends) => <p>{t(key)} <span lang="en">{names(e)}</span></p>;
   return (
     <>
       {domain && line(domain.loose ? 'terms.domainLoose' : 'terms.domainInfer', domain)}
