@@ -105,7 +105,7 @@ Configuration:
 | `CQ_DRAFT_PER_10MIN`, `CQ_DRAFT_PER_DAY`, `CQ_PLAN_PER_10MIN` | Drafts per address in 10 minutes (default 5) and per day (20), and searches per address in 10 minutes (10) |
 | `CQ_DAILY_LIMIT` | Drafts per day for the whole site (default 300) |
 | `CQ_DISABLED` | Set to `1` to stop drafting without changing the code. On Vercel, environment variables take effect on the next deployment |
-| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Optional. Counts requests in Upstash Redis so that all server instances share the limits (`KV_REST_API_URL` and `KV_REST_API_TOKEN` also work) |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Optional. Counts requests in Upstash Redis so that all server instances share the limits, and keeps the usage signals (see below). `KV_REST_API_URL` and `KV_REST_API_TOKEN`, which the Vercel Marketplace integration sets, also work |
 
 One draft takes three model calls, so the API (`src/lib/cqguard.ts`) limits what can reach the model:
 
@@ -126,10 +126,19 @@ Read-only, no key, CORS open, 60 requests per minute per address. The same rules
 | --- | --- |
 | `GET /api/v1/ontologies?q=provenance` | Ontologies matching a name, prefix or topic, with namespace, licence, size and reuse count |
 | `GET /api/v1/ontologies/{slug}` | One ontology with imports and sample classes and properties |
-| `GET /api/v1/terms?q=Patient` | Ontologies that define a class or property with that name, with IRIs and definitions |
+| `GET /api/v1/terms?q=Patient` | Ontologies that define a class or property with that name, with IRIs and definitions. Each result gives the upper ontologies its ontology is built on (`ontology.foundations`; empty means unknown, and `noUpperOntology` marks vocabularies made without one) and what reusing it brings along (`brings`: the parent chain up to the top and, for properties, domain and range with `inferred` false for `schema:domainIncludes`-style suggestions) |
 | `GET /api/v1/check?iri=…` or `POST /api/v1/check` `{"iris": [...]}` | Whether each IRI exists in its ontology; unknown or deprecated ones come with the closest real name |
 
 An MCP server (Streamable HTTP, stateless) at `/api/mcp` offers the same as tools: `search_ontologies`, `get_ontology`, `search_terms` and `check_iris`. Add it to an MCP client as a remote HTTP server, for example `claude mcp add --transport http axioth https://www.axioth.com/api/mcp`, so that a coding agent can check terms before writing RDF.
+
+### Usage signals
+
+To tell whether features are used, the site keeps anonymous counts in the same Upstash Redis (`src/lib/signal.ts`). It records no address, session or identifier: only how many times each event happened per day, and, for term searches with no result, the normalised name searched, per month. Events from the "from a database" page are finding reuse candidates, choosing a candidate (by close match, subclass or same thing), seeing the upper ontology or inference warning, and choosing a close match while a warning is shown. Counts are kept for 180 days. Without Redis nothing is recorded.
+
+```bash
+npm run signals        # last 30 days; needs the Redis variables in .env.local
+npm run signals -- 7   # last 7 days
+```
 
 ### Deployed data
 
@@ -193,7 +202,10 @@ The catalogue holds 2,628 entries: 862 from LOV, 713 from Bioregistry, 644 from 
 | `src/app/api/cq/route.ts`, `src/lib/cq.ts`, `src/lib/cqdesign.ts`, `src/lib/cqguard.ts`, `src/lib/llm.ts`, `src/components/CqBuilder.tsx`, `src/components/CqSamples.tsx` | Competency questions: finding related ontologies, drafting and linking, SPARQL test drafting, design decision templates with their axioms and SHACL shapes, abuse limits, the OpenRouter call, the page and its worked examples |
 | `src/lib/rdfrun.ts` | SPARQL (Oxigraph, WebAssembly) and SHACL validation in the browser, loaded only when used |
 | `scripts/build/copy-wasm.mjs` | Copies Oxigraph's WebAssembly file to `public/vendor/` before `dev` and `build` |
-| `scripts/build/term-index.mjs` | Builds the term name index (`data/term-index.json`) from `data/terms/` before `dev` and `build` |
+| `scripts/build/term-index.mjs` | Builds the term name index (`data/term-index.json`) and the list of ontologies that place classes under an upper ontology (`data/foundations.json`) from `data/terms/` before `dev` and `build` |
+| `src/lib/foundation.ts`, `src/lib/foundation-names.ts`, `src/lib/foundation-ns.json` | Which upper ontology (BFO, DOLCE/DUL, gUFO, gist, EMMO) an ontology is built on, from imports, term reuse and class parents, including old namespaces; and the hand-picked vocabularies made without one |
+| `src/lib/along.ts` | What reusing a term brings along: its parent chain through the collected terms, and whether its domain and range are inferred |
+| `src/lib/signal.ts`, `src/app/api/signal/route.ts`, `scripts/signals.mjs` | Anonymous usage counts and the script that reads them |
 | `src/components/` | Map, class graph, analyser tools, learning demos |
 | `src/lib/` | Catalogue loader, i18n, term analysis shared by server and browser |
 | `scripts/ingest/` | Collector (`run.mjs`), RDF extraction (`extract.mjs`), field rules (`domains.mjs`), similarity (`similarity.mjs`), map layout (`map.mjs`), how common each term name is across the catalogue (`labels.mjs`) |
@@ -212,7 +224,7 @@ The catalogue holds 2,628 entries: 862 from LOV, 713 from Bioregistry, 644 from 
 | `docs/data-sources.md` | Every data source: status, what it returned, API keys, and how fields are assigned (Korean) |
 | `docs/` | The planning document this project started from (Korean) |
 
-Built with Next.js (App Router), React, d3-force and N3.js. Data is stored as JSON files; there is no database.
+Built with Next.js (App Router), React, d3-force and N3.js. Data is stored as JSON files; the optional Redis holds only counters.
 
 ### Adding a language
 
