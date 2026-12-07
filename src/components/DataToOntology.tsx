@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import TermGraph, { type TLink, type TNode } from './TermGraph';
 import { parseDdl, type Schema } from '@/lib/ddl';
-import { buildDraft, draftTests, ontologyTurtle, r2rmlTurtle, sampleTriples, SAMPLE_DDL, type DClass, type DProp, type Draft, type DTest, type Reuse } from '@/lib/draft';
+import { buildDraft, draftTests, ontologyTurtle, r2rmlTurtle, sampleTriples, SAMPLE_DDL, REUSE_CLASS, type DClass, type DProp, type Draft, type DTest, type Reuse } from '@/lib/draft';
 import { makeStore, runQuery, type Outcome } from '@/lib/rdfrun';
 import { adviseDraft, applyAdvice, type Advice } from '@/lib/advise';
 
@@ -119,7 +119,7 @@ export default function DataToOntology({ s, locale }: { s: S; locale: string }) 
     const nodes: TNode[] = live.map((c) => ({ id: c.id, label: c.name, lang: 'en', comment: c.comment, own: true, attrs: draft.props.filter((p) => p.include && p.kind === 'data' && p.domain === c.id).map((p) => ({ label: p.name, type: p.codeList ? `→ ${p.codeList.scheme}` : p.unit ? `${p.range} (${p.unit.label})` : p.range })) }));
     const ids = new Set(live.map((c) => c.id));
     const links: TLink[] = draft.props.filter((p) => p.include && p.kind === 'object' && ids.has(p.domain) && ids.has(p.range)).map((p) => ({ s: p.domain, t: p.range, kind: 'prop', label: p.name }));
-    for (const c of live) if (c.reuse) { nodes.push({ id: c.reuse.iri, label: `${c.reuse.label}`, lang: 'en', comment: null, own: false }); links.push({ s: c.id, t: c.reuse.iri, kind: c.reuse.rel === 'sub' ? 'sub' : 'prop', label: c.reuse.rel === 'eq' ? 'equivalentClass' : 'subClassOf' }); }
+    for (const c of live) if (c.reuse) { nodes.push({ id: c.reuse.iri, label: `${c.reuse.label}`, lang: 'en', comment: null, own: false }); links.push({ s: c.id, t: c.reuse.iri, kind: c.reuse.rel === 'sub' ? 'sub' : 'prop', label: REUSE_CLASS[c.reuse.rel].split(':')[1] }); }
     return { nodes, links };
   }, [draft]);
   const advice = useMemo(() => (draft ? adviseDraft(draft) : []), [draft]);
@@ -132,10 +132,11 @@ export default function DataToOntology({ s, locale }: { s: S; locale: string }) 
     if (!list.length && !current) return null;
     return (
       <div className="dt-reuse">
-        {current && <span className="dt-chosen">{current.rel === 'eq' ? '≡' : '⊑'} <a href={current.iri} target="_blank" rel="noopener noreferrer" lang="en">{current.label}</a> <span className="muted">({current.ontology})</span> <button type="button" className="linklike" onClick={() => onPick(null)}>{s.reuseClear}</button></span>}
+        {current && <span className="dt-chosen">{{ eq: '≡', sub: '⊑', close: '≈' }[current.rel]} <a href={current.iri} target="_blank" rel="noopener noreferrer" lang="en">{current.label}</a> <span className="muted">({current.ontology})</span> <button type="button" className="linklike" onClick={() => onPick(null)}>{s.reuseClear}</button></span>}
         {!current && list.slice(0, 2).map((c) => (
           <span key={c.iri} className="dt-cand" title={c.definition || undefined}>
             <a href={c.iri} target="_blank" rel="noopener noreferrer" lang="en"><span className="mono">{c.prefix}:</span>{c.label}</a>
+            <button type="button" title={s.reuseCloseHint} onClick={() => onPick({ iri: c.iri, label: `${c.prefix}:${c.label}`, ontology: c.ontology, rel: 'close' })}>{s.reuseClose}</button>
             <button type="button" onClick={() => onPick({ iri: c.iri, label: `${c.prefix}:${c.label}`, ontology: c.ontology, rel: 'sub' })}>{kind === 'class' ? s.reuseSub : s.reuseSubProp}</button>
             <button type="button" onClick={() => onPick({ iri: c.iri, label: `${c.prefix}:${c.label}`, ontology: c.ontology, rel: 'eq' })}>{s.reuseEq}</button>
           </span>
