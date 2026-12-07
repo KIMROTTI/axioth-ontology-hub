@@ -4,6 +4,7 @@ import type { Locale } from '../src/lib/locales';
 import { WHY_PAGES, type Page } from './pages';
 import { IRI_PAGES } from './pages-iri';
 import { PATTERN_PAGES } from './pages-patterns';
+import { AUTO_ONTOLOGY_PAGES } from './blog-auto-ontology';
 
 export type Post = {
   slug: string;
@@ -263,6 +264,27 @@ POSTS.push(
     ko: IRI_PAGES.ko, en: IRI_PAGES.en, 'zh-Hans': IRI_PAGES['zh-Hans'], ja: IRI_PAGES.ja,
   },
 );
+
+// NVIDIA Auto Ontology가 화제가 된 뒤 쓴 글. 그쪽 저장소가 바뀌면 글의 숫자와 기능 설명을 다시 확인한다.
+POSTS.push({
+  slug: 'auto-ontology-vs-owl',
+  published: '2026-12-07',
+  updated: '2026-12-07',
+  tags: ['NVIDIA Auto Ontology', 'OWL', 'semantic layer', 'text-to-SQL', 'SKOS'],
+  about: [
+    { name: 'NVIDIA Auto Ontology', sameAs: 'https://github.com/NVIDIA/auto-ontology' },
+    { name: 'Web Ontology Language', sameAs: 'https://www.w3.org/OWL/' },
+    { name: 'Semantic layer', sameAs: 'https://en.wikipedia.org/wiki/Semantic_layer' },
+  ],
+  cover: {
+    ko: '/blog/auto-ontology-vs-owl/cover-ko.png', en: '/blog/auto-ontology-vs-owl/cover-en.png',
+    alt: {
+      ko: '왼쪽은 용어를 테이블의 열과 SQL로 잇는 시맨틱 레이어, 오른쪽은 개념을 IRI로 만들고 공개 어휘에 잇는 OWL 온톨로지',
+      en: 'Left, a semantic layer that ties a term to table columns and SQL; right, an OWL ontology that gives the concept an IRI and links it to a public vocabulary',
+    },
+  },
+  ko: AUTO_ONTOLOGY_PAGES.ko, en: AUTO_ONTOLOGY_PAGES.en,
+});
 
 export const postBySlug = (slug: string) => POSTS.find((p) => p.slug === slug);
 // 화면 언어로 쓴 글이 있으면 그것을, 없으면 한국어(ko 화면)나 영어를 쓴다.

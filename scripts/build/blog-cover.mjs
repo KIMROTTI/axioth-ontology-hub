@@ -101,6 +101,30 @@ COVERS['persistent-iris'] = {
   ko: { kicker: 'axioth 블로그', title: ['온톨로지에', '영구 IRI', '붙이기'], stays: '이름은 그대로', before: '예전 호스트', now: '지금 호스트', footer: 'owl:versionIRI <…/1.2/>' },
   en: { kicker: 'axioth blog', title: ['Persistent IRIs', 'for your ontology'], stays: 'the name stays', before: 'old host', now: 'current host', footer: 'owl:versionIRI <…/1.2/>' },
 };
+// Auto Ontology와 OWL: 왼쪽은 용어를 테이블의 열과 SQL로 잇는 시맨틱 레이어, 오른쪽은 IRI를 가진 개념을 공개 어휘에 잇는 OWL.
+function coverAutoOwl(c, lang) {
+  return frame(c, lang, (font) => {
+    const L = 630, R = 900, W = 240, arrow = (x, y1, y2, col) => `<line x1="${x}" y1="${y1}" x2="${x}" y2="${y2 - 8}" stroke="${col}" stroke-width="2.5"/><path d="M${x - 6} ${y2 - 10} L${x} ${y2} L${x + 6} ${y2 - 10}" fill="none" stroke="${col}" stroke-width="2.5"/>`;
+    return `
+  <text x="${L + W / 2}" y="150" text-anchor="middle" font-size="20" fill="#666666" font-family="${font}">${esc(c.left)}</text>
+  ${box(L, 172, W, 62, 'Stock Item', font, { size: 22 })}
+  ${arrow(L + W / 2, 234, 288, '#171717')}
+  ${box(L, 288, W, 56, 'stockitems.name', font, { mono: true, size: 18, weight: 400 })}
+  ${arrow(L + W / 2, 344, 398, '#171717')}
+  ${box(L, 398, W, 56, 'SUM(extendedprice)', font, { mono: true, size: 18, weight: 400 })}
+  <text x="${R + W / 2}" y="150" text-anchor="middle" font-size="20" fill="#666666" font-family="${font}">${esc(c.right)}</text>
+  ${box(R, 172, W, 62, ':Product', font, { fill: '#0070f3', stroke: '#0070f3', color: '#ffffff', mono: true, size: 22, weight: 700 })}
+  ${arrow(R + W / 2, 234, 398, '#0070f3')}
+  <rect x="${R + W / 2 - 88}" y="300" width="176" height="30" fill="#ffffff"/>
+  <text x="${R + W / 2}" y="321" text-anchor="middle" font-size="17" fill="#0070f3" font-family="'IBM Plex Mono', monospace">skos:closeMatch</text>
+  ${box(R, 398, W, 56, 'schema:Product', font, { stroke: '#0070f3', color: '#0070f3', mono: true, size: 18 })}`;
+  }, c.footer);
+}
+COVERS['auto-ontology-vs-owl'] = {
+  ko: { kicker: 'axioth 블로그', title: ['NVIDIA Auto', 'Ontology와', 'OWL 온톨로지'], left: '시맨틱 레이어', right: 'OWL 온톨로지', footer: '용어 → 열 → SQL  /  IRI → 공개 어휘' },
+  en: { kicker: 'axioth blog', title: ['NVIDIA Auto', 'Ontology vs', 'OWL ontologies'], left: 'semantic layer', right: 'OWL ontology', footer: 'term → column → SQL  /  IRI → public vocabulary' },
+};
+
 // 왜 온톨로지인가: 세 시스템이 저마다 다른 이름으로 적은 '고객'이 뜻이 적힌 하나의 개념으로 모인다.
 function coverWhy(c, lang) {
   return frame(c, lang, (font) => {
@@ -126,7 +150,7 @@ COVERS['why-ontology'] = {
   'zh-Hans': { kicker: 'axioth 博客', title: ['为什么', '用本体'], titleSize: 76, sub: '与表连接、向量检索和 LLM 有何不同', concept: '客户', def: '签订合同的个人或组织', footer: FOOT_WHY },
 };
 
-const DRAW = { 'why-ontology': coverWhy, 'r2rml-real-time': coverR2rml, 'ontology-design-patterns': coverPatterns, 'persistent-iris': coverIri };
+const DRAW = { 'auto-ontology-vs-owl': coverAutoOwl, 'why-ontology': coverWhy, 'r2rml-real-time': coverR2rml, 'ontology-design-patterns': coverPatterns, 'persistent-iris': coverIri };
 
 for (const [slug, langs] of Object.entries(COVERS)) for (const [lang, c] of Object.entries(langs)) {
   mkdirSync(path.join(ROOT, 'public/blog', slug), { recursive: true });
