@@ -138,6 +138,9 @@ export function extract(quads, namespace) {
         // rdfs:domain을 이름 있는 클래스로 둘 이상 적으면 교집합(모두에 속함)이다. 그 밖에 여럿이면 unionOf나 domainIncludes에서 온 합집합이다.
         ...(objs(s, NS.rdfs + 'domain').filter((o) => o.termType === 'NamedNode').length > 1 ? { domainAnd: true } : {}),
         range: iris(s, NS.rdfs + 'range', NS.schema + 'rangeIncludes', NS.schemaHttp + 'rangeIncludes'),
+        // domainIncludes·rangeIncludes만 있으면 권장 사용처일 뿐 추론에 쓰이지 않는다. 화면이 "추론된다"고 말하지 않도록 따로 적는다.
+        ...(!objs(s, NS.rdfs + 'domain').length && iris(s, NS.schema + 'domainIncludes', NS.schemaHttp + 'domainIncludes').length ? { domainLoose: true } : {}),
+        ...(!objs(s, NS.rdfs + 'range').length && iris(s, NS.schema + 'rangeIncludes', NS.schemaHttp + 'rangeIncludes').length ? { rangeLoose: true } : {}),
         parents: iris(s, NS.rdfs + 'subPropertyOf'),
       });
   }

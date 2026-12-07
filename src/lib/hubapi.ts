@@ -2,6 +2,8 @@ import 'server-only';
 // 공개 API와 MCP 서버가 함께 쓰는 조회 기능. 화면(/terms, 실험실)과 같은 데이터·규칙을 쓴다.
 import { keyOf } from '../../scripts/ingest/names.mjs';
 import { getCatalog, getTermIndex, getTerms, matches, ONTO_RELATIONS, upkeep, type Resource, type Term } from './catalog';
+import { alongOf } from './along';
+import { foundationsOf, withoutUpper } from './foundation';
 import { checkNamespace, type IriCheck } from './iricheck';
 import { SITE_URL } from './site';
 
@@ -23,7 +25,7 @@ export async function ontologySummary(r: Resource) {
     domain: r.domain, license: r.license?.url || r.license?.label || null, homepage: r.homepage, repository: r.repository,
     definitionFile: r.distributions[0]?.url ?? null, parsed: r.check.status === 'parsed',
     classes: r.stats?.classes ?? r.reported?.classes ?? null, properties: r.stats?.properties ?? r.reported?.properties ?? null,
-    reusedBy: (await reuseCount()).get(r.slug) || 0, lastChange: up.changed, status: r.status,
+    reusedBy: (await reuseCount()).get(r.slug) || 0, foundations: await foundationsOf(r.slug), noUpperOntology: await withoutUpper(r.slug), lastChange: up.changed, status: r.status,
     url: `${SITE_URL}/en/ontologies/${r.slug}`,
   };
 }
@@ -60,10 +62,19 @@ export async function searchTerms(q: string, limit = 30) {
     const terms = r ? await getTerms(slug) : null;
     if (!r || !terms) return [];
     const match = (x: Term) => x.own && !x.deprecated && (keyOf(x.label || '') === key || keyOf(x.iri.replace(/^.*[#/]/, '')) === key);
+    // foundations: 이 온톨로지가 기대는 상위 온톨로지(slug). 비어 있으면 확인되지 않았다는 뜻이다(src/lib/foundation.ts).
+    const foundations = await foundationsOf(slug);
+    const noUpperOntology = await withoutUpper(slug);
     return [...terms.classes.filter(match).map((x) => ({ x, kind: 'class' })), ...terms.properties.filter(match).map((x) => ({ x, kind: 'property' }))]
-      .map(({ x, kind }) => ({ iri: x.iri, label: x.label, kind, definition: x.comment, parents: x.parents.slice(0, 3), ontology: { slug: r.slug, name: r.name, prefix: r.prefix }, ontologyReusedBy: counts.get(r.slug) || 0 }));
+      .map(({ x, kind }) => ({ x, slug, iri: x.iri, label: x.label, kind, definition: x.comment, parents: x.parents.slice(0, 3), ontology: { slug: r.slug, name: r.name, prefix: r.prefix, foundations, noUpperOntology }, ontologyReusedBy: counts.get(r.slug) || 0 }));
   }))).flat();
-  return hits.sort((a, b) => b.ontologyReusedBy - a.ontologyReusedBy || Number(!!b.definition) - Number(!!a.definition)).slice(0, Math.min(100, limit));
+  const top = hits.sort((a, b) => b.ontologyReusedBy - a.ontologyReusedBy || Number(!!b.definition) - Number(!!a.definition)).slice(0, Math.min(100, limit));
+  // brings: 이 용어를 하위 클래스나 같은 것으로 가져오면 딸려 오는 상위 사슬, 속성이면 정의역·치역(loose면 추론되지 않는 권장 사용처).
+  return Promise.all(top.map(async ({ x, slug, ...h }) => {
+    const a = await alongOf(x, slug);
+    const ends = (e?: { hops: { iri: string; label: string }[]; loose: boolean }) => (e ? { classes: e.hops.map(({ iri, label }) => ({ iri, label })), inferred: !e.loose } : null);
+    return { ...h, brings: { superChain: a.chain.map(({ iri, label }) => ({ iri, label })), upperOntology: a.top, chainCutShort: a.truncated, ...(h.kind === 'property' ? { domain: ends(a.domain), range: ends(a.range) } : {}) } };
+  }));
 }
 
 // IRI 목록이 허브의 온톨로지에 실제로 있는지 확인한다(실험실의 외부 용어 확인과 같은 규칙).

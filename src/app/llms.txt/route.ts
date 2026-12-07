@@ -46,7 +46,7 @@ Each ontology has a page at ${SITE_URL}/en/ontologies/{slug}, for example [PROV-
 Read-only, no key, CORS open, 60 requests per minute per address. Check IRIs here before writing RDF: names are often misspelt or invented.
 - GET ${SITE_URL}/api/v1/ontologies?q={query}: search ontologies
 - GET ${SITE_URL}/api/v1/ontologies/{slug}: one ontology with sample classes and properties
-- GET ${SITE_URL}/api/v1/terms?q={name}: ontologies that define a term with that name
+- GET ${SITE_URL}/api/v1/terms?q={name}: ontologies that define a term with that name, each with the upper ontologies it is built on (foundations; empty means unknown). Keep subClassOf/equivalentClass reuse within one upper ontology and link the rest with skos:closeMatch
 - GET ${SITE_URL}/api/v1/check?iri={iri}&iri={iri} or POST {"iris": [...]}: do these IRIs exist? Unknown or deprecated ones come with the closest real name
 - MCP server (Streamable HTTP, stateless): ${SITE_URL}/api/mcp with tools search_ontologies, get_ontology, search_terms, check_iris
 

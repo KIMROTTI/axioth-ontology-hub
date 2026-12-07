@@ -16,7 +16,8 @@
     "validate:messages": "node scripts/validate/messages.mjs",
     "map": "node scripts/ingest/map.mjs",
     "labels": "node scripts/ingest/labels.mjs",
-    "collect": "bash scripts/collect.sh"
+    "collect": "bash scripts/collect.sh",
+    "signals": "node scripts/signals.mjs"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",

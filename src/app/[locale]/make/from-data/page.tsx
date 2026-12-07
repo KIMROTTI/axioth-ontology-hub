@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 // 화면 문구. 브라우저에서 값을 끼워 넣으므로 자리표시자를 그대로 남겨 전달한다.
 const KEYS = Object.keys(en).filter((k) => k.startsWith('dt.')).map((k) => k.slice(3));
-const KEEP = Object.fromEntries(['count', 'tables', 'classes', 'props', 'links', 'reified', 'triples', 'title', 'n', 'name', 'prop', 'values', 'cls', 'unit', 'cols', 'col'].map((k) => [k, `{${k}}`]));
+const KEEP = Object.fromEntries(['count', 'tables', 'classes', 'props', 'links', 'reified', 'triples', 'title', 'n', 'name', 'prop', 'values', 'cls', 'unit', 'cols', 'col', 'list', 'to'].map((k) => [k, `{${k}}`]));
 
 export default async function FromData({ params }: Props) {
   const { locale, t } = await pageContext(params);

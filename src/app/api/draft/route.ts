@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import type { Brings } from '@/lib/draft';
 import { searchTerms } from '@/lib/hubapi';
 import { askJson, getLlm } from '@/lib/llm';
 import { allowCheap, allowPlan, clientIp, paused, readBody, sameSite, type Refusal } from '@/lib/cqguard';
@@ -24,11 +25,12 @@ export async function POST(request: Request) {
   if (body.mode === 'reuse') {
     const no = await allowCheap(ip);
     if (no) return refuse(no);
-    const out: Record<string, { iri: string; label: string; ontology: string; prefix: string; definition: string | null; reusedBy: number }[]> = {};
+    const out: Record<string, ({ iri: string; label: string; ontology: string; prefix: string; definition: string | null; reusedBy: number } & Brings)[]> = {};
     for (const it of items.slice(0, 120)) {
       const hits = await searchTerms(it.name, 12);
       out[it.id] = hits.filter((h) => (it.kind === 'class' ? h.kind === 'class' : h.kind === 'property')).slice(0, 4)
-        .map((h) => ({ iri: h.iri, label: h.label, ontology: h.ontology.name, prefix: h.ontology.prefix, definition: h.definition, reusedBy: h.ontologyReusedBy }));
+        .map((h) => ({ iri: h.iri, label: h.label, ontology: h.ontology.name, prefix: h.ontology.prefix, definition: h.definition, reusedBy: h.ontologyReusedBy,
+          foundations: h.ontology.foundations, up: h.brings.superChain, top: h.brings.upperOntology, domain: h.brings.domain ?? null, range: h.brings.range ?? null }));
     }
     return NextResponse.json({ candidates: out });
   }

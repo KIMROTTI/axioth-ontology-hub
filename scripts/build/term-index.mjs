@@ -34,6 +34,31 @@ export async function buildTermIndex(root = ROOT) {
   return { ontologies: slugs.length, names: keys.size };
 }
 
+// 상위 온톨로지의 클래스를 자기 클래스의 상위로 둔 온톨로지(data/foundations.json). src/lib/foundation.ts가 읽는다.
+// 가져오기·용어 재사용 관계는 카탈로그 네임스페이스로만 잡히므로, 옛 네임스페이스(BFO 1.1, DOLCE-Lite, emmo.info, 옛 gist)를 여기서 함께 본다.
+// 클래스 하나라도 그 아래에 두면 그 범주 체계를 받아들인 것이므로 하나로도 센다. 속성(part_of 등)은 범주를 정하지 않으므로 세지 않는다.
+// 네임스페이스 표는 src/lib/foundation-ns.json 하나를 서버(src/lib/along.ts)와 함께 쓴다.
+export const FOUNDATION_NS = JSON.parse(await readFile(path.join(ROOT, 'src/lib/foundation-ns.json'), 'utf8'));
+export async function buildFoundations(root = ROOT) {
+  const catFile = path.join(root, 'data/catalog.json');
+  if (!existsSync(catFile)) return null;
+  const cat = JSON.parse(await readFile(catFile, 'utf8'));
+  const out = {};
+  for (const r of cat.resources) {
+    if (r.check.status !== 'parsed' || FOUNDATION_NS[r.slug]) continue;
+    let t;
+    try { t = JSON.parse(await readFile(path.join(root, 'data/terms', `${r.slug}.json`), 'utf8')); } catch { continue; }
+    const found = {};
+    for (const x of t.classes) {
+      if (!x.own) continue;
+      for (const p of x.parents || []) for (const [f, list] of Object.entries(FOUNDATION_NS)) if (list.some((ns) => p.startsWith(ns))) found[f] = (found[f] || 0) + 1;
+    }
+    if (Object.keys(found).length) out[r.slug] = found;
+  }
+  await writeFile(path.join(root, 'data/foundations.json'), JSON.stringify({ generatedAt: cat.generatedAt, bySlug: out }));
+  return { ontologies: Object.keys(out).length };
+}
+
 // Vercel 빌드에서는 용어 파일을 gzip으로 바꿔 둔다. 온톨로지 페이지 함수에 함께 묶이므로 함수 크기 한도(250MB) 안에 들게 한다.
 // 서버는 .json.gz를 먼저 읽는다(src/lib/catalog.ts의 getTerms). 로컬과 수집기는 일반 JSON을 그대로 쓴다.
 export async function compressTerms(root = ROOT) {
@@ -55,6 +80,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const t0 = Date.now();
   const r = await buildTermIndex();
   console.log(r ? `term index: ${r.names} names in ${r.ontologies} ontologies (${((Date.now() - t0) / 1000).toFixed(1)}s)` : 'term index: skipped (no data/)');
+  const fd = await buildFoundations();
+  if (fd) console.log(`foundations: ${fd.ontologies} ontologies place classes under an upper ontology`);
   if (process.env.VERCEL || process.argv.includes('--compress')) {
     const c = await compressTerms();
     if (c) console.log(`term files: ${c.files} gzipped, ${(c.before / 1048576).toFixed(0)} MB → ${(c.after / 1048576).toFixed(0)} MB`);

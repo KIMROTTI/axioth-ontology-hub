@@ -1,10 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { after } from 'next/server';
 import { keyOf } from '../../../../scripts/ingest/names.mjs';
 import { getTermIndex, getTerms, ONTO_RELATIONS, termLabel, upkeep, type Term } from '@/lib/catalog';
-import { foundationsOf } from '@/lib/foundation';
+import { alongOf, isDatatype, type Ends } from '@/lib/along';
+import { FOUNDATION_NAME, foundationsOf, withoutUpper } from '@/lib/foundation';
 import { getT, isLocale } from '@/lib/i18n';
 import { METADATA } from '@/lib/kits';
+import { recordMiss } from '@/lib/signal';
 import { abs, breadcrumb, JsonLd, pageMeta } from '@/lib/site';
 import { CatalogueTabs, pageContext, ResourceTags } from '@/lib/view';
 
@@ -42,13 +45,17 @@ export default async function Terms({ params, searchParams }: Props) {
     const match = (x: Term) => x.own && !x.deprecated && (keyOf(x.label || '') === key || keyOf(x.iri.replace(/^.*[#/]/, '')) === key);
     const name = (iri: string) => labelOf.get(iri)?.label || iri.replace(/^.*[#/]/, '');
     const foundations = await foundationsOf(slug);
+    const noUpper = await withoutUpper(slug);
     return [...terms.classes.filter(match).map((x) => ({ x, kind: 'class' as const })), ...terms.properties.filter(match).map((x) => ({ x, kind: 'property' as const }))]
-      .map(({ x, kind }) => ({ r, x, kind, foundations, parents: x.parents.slice(0, 3).map(name), domain: (x.domain || []).slice(0, 3).map(name), range: (x.range || []).slice(0, 3).map(name) }));
+      .map(({ x, kind }) => ({ r, x, kind, foundations, noUpper, parents: x.parents.slice(0, 3).map(name) }));
   }))).flat();
   // 많이 가져다 쓰이는 온톨로지, 정의가 있는 용어를 먼저 둔다.
   hits.sort((a, b) => (reusedBy.get(b.r.slug) || 0) - (reusedBy.get(a.r.slug) || 0) || Number(!!b.x.comment) - Number(!!a.x.comment) || a.r.name.localeCompare(b.r.name));
-  const shown = hits.slice(0, MAX);
+  // 보여 줄 것만 상위 사슬과 정의역·치역을 따라간다.
+  const shown = await Promise.all(hits.slice(0, MAX).map(async (h) => ({ ...h, along: await alongOf(h.x, h.r.slug) })));
   const ontologies = new Set(hits.map((h) => h.r.slug)).size;
+  // 결과가 없는 검색은 무엇이 빠졌는지 알 수 있게 정규화한 이름만 센다(src/lib/signal.ts).
+  if (key && !hits.length) after(() => recordMiss(key));
 
   // 이 이름으로 시작하는 다른 이름들 (정렬된 이름 목록에서 이분 탐색).
   const related: [string, number][] = [];
@@ -90,7 +97,7 @@ export default async function Terms({ params, searchParams }: Props) {
           )}
           {shown.length > 0 && (
             <ul className="rows term-hits">
-              {shown.map(({ r, x, kind, parents, foundations, domain, range }) => (
+              {shown.map(({ r, x, kind, parents, foundations, noUpper, along }) => (
                 <li key={r.slug + x.iri}>
                   <div>
                     <h3>
@@ -98,23 +105,25 @@ export default async function Terms({ params, searchParams }: Props) {
                     </h3>
                     <p className="mono small" style={{ margin: '2px 0 6px', wordBreak: 'break-all' }}><a href={x.iri} rel="noopener noreferrer">{curie(r, x.iri)}</a></p>
                     {x.comment ? <p className="desc" lang="en">{x.comment}</p> : <p className="small muted">{t('terms.noDefinition')}</p>}
-                    {parents.length > 0 && <p className="small muted" style={{ margin: '4px 0 0' }}>{t('terms.parents')} <span lang="en">{parents.join(', ')}</span></p>}
-                    {kind === 'property' && (
-                      <p className="small muted" style={{ margin: '4px 0 0' }}>
-                        {domain.length || range.length
-                          ? <>{domain.length > 0 && <>{t('terms.domain')} <span lang="en">{domain.join(', ')}</span></>}{domain.length > 0 && range.length > 0 && ' · '}{range.length > 0 && <>{t('terms.range')} <span lang="en">{range.join(', ')}</span></>}</>
-                          : t('terms.noDomainRange')}
+                    {along.chain.length > 0 ? (
+                      <p className="small muted term-chain" style={{ margin: '4px 0 0' }}>
+                        {t(kind === 'class' ? 'terms.chain' : 'terms.chainProp')}{' '}
+                        <span lang="en">{along.chain.map((h) => h.label).join(' → ')}</span>
+                        {along.top && <> <span className="tag">{FOUNDATION_NAME[along.top]}</span></>}
+                        {along.truncated && <> {t('terms.chainCut')}</>}
+                        {parents.length > 1 && <> {t('terms.chainMore', { n: x.parents.length })}</>}
                       </p>
-                    )}
+                    ) : kind === 'class' && <p className="small muted" style={{ margin: '4px 0 0' }}>{t('terms.chainNone')}</p>}
+                    {kind === 'property' && <Consequence along={along} t={t} />}
                     <p className="small" style={{ margin: '8px 0 0' }}>
                       <Link href={`/${locale}/ontologies/${r.slug}`} lang="en">{r.name}</Link><span className="prefix">{r.prefix}</span>
                     </p>
                     {foundations.includes(r.slug) ? <p className="small" style={{ margin: '4px 0 0' }}>{t('terms.isFoundation')}</p> : foundations.length > 0 && (
                       <p className="small" style={{ margin: '4px 0 0' }}>
-                        {t('terms.foundation')} {foundations.map((f, i) => <span key={f}>{i > 0 && ', '}<Link href={`/${locale}/ontologies/${f}`} lang="en">{cat.bySlug.get(f)?.prefix || f}</Link></span>)}
+                        {t('terms.foundation')} {foundations.map((f, i) => <span key={f}>{i > 0 && ', '}<Link href={`/${locale}/ontologies/${f}`} lang="en">{FOUNDATION_NAME[f] || f}</Link></span>)}
                       </p>
                     )}
-                    {METADATA.includes(r.slug) && <p className="small muted" style={{ margin: '4px 0 0' }}>{t('terms.metadataVocab')}</p>}
+                    {noUpper ? <p className="small muted" style={{ margin: '4px 0 0' }}>{t('terms.noUpper')}</p> : METADATA.includes(r.slug) && <p className="small muted" style={{ margin: '4px 0 0' }}>{t('terms.metadataVocab')}</p>}
                     <ResourceTags r={r} t={t} up={upkeep(r, cat)} />
                   </div>
                   <div className="side">
@@ -129,5 +138,21 @@ export default async function Terms({ params, searchParams }: Props) {
         </>
       )}
     </div>
+  );
+}
+
+// 속성을 쓰면 무엇이 추론되는가. rdfs:domain·range는 주어·값을 그 클래스로 만든다. domainIncludes 같은 권장 사용처는 추론되지 않는다.
+type T = Awaited<ReturnType<typeof getT>>;
+function Consequence({ along, t }: { along: { domain?: Ends; range?: Ends }; t: T }) {
+  const names = (e: Ends) => e.hops.map((h) => h.label).join(', ');
+  const { domain, range } = along;
+  if (!domain && !range) return <p className="small muted" style={{ margin: '4px 0 0' }}>{t('terms.noDomainRange')}</p>;
+  const datatype = range && range.hops.every((h) => isDatatype(h.iri));
+  const line = (key: string, e: Ends) => <p className="small muted" style={{ margin: '4px 0 0' }}>{t(key)} <span lang="en">{names(e)}</span></p>;
+  return (
+    <>
+      {domain && line(domain.loose ? 'terms.domainLoose' : 'terms.domainInfer', domain)}
+      {range && line(datatype ? 'terms.rangeType' : range.loose ? 'terms.rangeLoose' : 'terms.rangeInfer', range)}
+    </>
   );
 }

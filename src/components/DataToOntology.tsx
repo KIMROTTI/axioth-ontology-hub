@@ -4,17 +4,20 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import TermGraph, { type TLink, type TNode } from './TermGraph';
 import { parseDdl, type Schema } from '@/lib/ddl';
-import { buildDraft, draftTests, ontologyTurtle, r2rmlTurtle, sampleTriples, SAMPLE_DDL, REUSE_CLASS, type DClass, type DProp, type Draft, type DTest, type Reuse } from '@/lib/draft';
+import { buildDraft, draftTests, ontologyTurtle, r2rmlTurtle, sampleTriples, SAMPLE_DDL, REUSE_CLASS, propIssues, type Brings, type DClass, type DProp, type Draft, type DTest, type PropIssue, type Reuse } from '@/lib/draft';
 import { makeStore, runQuery, type Outcome } from '@/lib/rdfrun';
 import { adviseDraft, applyAdvice, type Advice } from '@/lib/advise';
+import { FOUNDATION_NAME } from '@/lib/foundation-names';
 
 type S = Record<string, string>;
-type Cand = { iri: string; label: string; ontology: string; prefix: string; definition: string | null; reusedBy: number };
+type Cand = { iri: string; label: string; ontology: string; prefix: string; definition: string | null; reusedBy: number } & Brings;
 type TestResult = { test: DTest; ok: boolean; n: number; rows: Record<string, string>[] };
 
 const toB64 = (u: Uint8Array) => btoa(String.fromCharCode(...u)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 async function pack(text: string) { return toB64(new Uint8Array(await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer())); }
 const download = (name: string, text: string, type = 'text/turtle') => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+// 기능이 쓰이는지 알기 위한 익명 집계(src/lib/signal.ts). 사건 이름만 보낸다.
+const ping = (e: string) => { fetch('/api/signal', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ e }), keepalive: true }).catch(() => {}); };
 const validName = (s: string) => /^[\p{L}_][\p{L}\p{N}_-]*$/u.test(s);
 
 export default function DataToOntology({ s, locale }: { s: S; locale: string }) {
@@ -79,7 +82,7 @@ export default function DataToOntology({ s, locale }: { s: S; locale: string }) 
   ];
   async function findReuse() {
     if (!draft) return;
-    setBusy('reuse'); setMsg(null);
+    setBusy('reuse'); setMsg(null); ping('reuse_find');
     try {
       const r = await fetch('/api/draft', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ mode: 'reuse', items: items(draft).map(({ id, kind, name, table }) => ({ id, kind, name, table })) }) });
       const j = await r.json();
@@ -125,22 +128,53 @@ export default function DataToOntology({ s, locale }: { s: S; locale: string }) 
   const advice = useMemo(() => (draft ? adviseDraft(draft) : []), [draft]);
   const toggleAdvice = (a: Advice) => update((d) => applyAdvice(d, a, !a.applied));
   const applyAll = () => update((d) => advice.filter((a) => a.applicable && !a.applied).reduce((x, a) => applyAdvice(x, a, true), d));
+  // 하위 클래스·같은 것으로 들인 용어가 기대는 상위 온톨로지. 둘 이상이면 최상위 범주가 서로 어긋날 수 있다.
+  // 가까운 것(closeMatch)은 뜻을 들이지 않으므로 세지 않는다. 기반을 모르는 용어도 세지 않는다(경고는 충돌이 보일 때만).
+  const committed = useMemo(() => {
+    const by = new Map<string, string[]>();
+    if (!draft) return by;
+    for (const x of [...draft.classes, ...draft.props]) if (x.include && x.reuse && x.reuse.rel !== 'close') for (const f of x.reuse.foundations || []) by.set(f, [...(by.get(f) || []), x.reuse.label]);
+    return by;
+  }, [draft]);
+  const clashes = (fs?: string[]) => !!fs?.length && committed.size > 0 && !fs.some((f) => committed.has(f));
+  const fdNames = (fs?: string[]) => (fs || []).map((f) => FOUNDATION_NAME[f] || f).join(', ');
+  // 하위 속성·같은 속성으로 들인 속성이 내 클래스를 다른 클래스로 추론하게 만드는 곳.
+  const issues = useMemo(() => (draft ? draft.props.filter((p) => p.include && p.reuse && p.reuse.rel !== 'close').flatMap((p) => propIssues(draft, p, p.reuse)) : []), [draft]);
+  const issueText = (i: PropIssue) => f(`issue_${i.kind}`, { prop: i.prop, cls: i.cls, to: i.to });
+  const upperWarn = committed.size > 1, inferWarn = issues.length > 0;
+  useEffect(() => { if (upperWarn) ping('warn_upper_shown'); }, [upperWarn]);
+  useEffect(() => { if (inferWarn) ping('warn_infer_shown'); }, [inferWarn]);
+  const chainText = (b: Brings) => (b.up?.length ? `${b.up.map((h) => h.label).join(' → ')}${b.top ? ` (${FOUNDATION_NAME[b.top] || b.top})` : ''}` : '');
   const gs = useMemo(() => Object.fromEntries(Object.entries(s).filter(([k]) => k.startsWith('graph_')).map(([k, v]) => [k.slice(6), v])), [s]);
 
-  const ReuseChips = ({ id, kind, current, onPick }: { id: string; kind: 'class' | 'prop'; current?: Reuse | null; onPick: (r: Reuse | null) => void }) => {
+  const ReuseChips = ({ id, kind, current, onPick, prop }: { id: string; kind: 'class' | 'prop'; current?: Reuse | null; onPick: (r: Reuse | null) => void; prop?: DProp }) => {
     const list = cands[id] || [];
     if (!list.length && !current) return null;
+    const fdTag = (fs?: string[], other = false) => (fs?.length ? <span className={`dt-fd${other ? ' clash' : ''}`} title={other ? s.fdOther : s.fdTagHint}>{fdNames(fs)}</span> : null);
+    const pick = (c: Cand, rel: Reuse['rel'], warned = false) => {
+      ping(`reuse_pick_${rel}`);
+      if (rel === 'close' && (warned || upperWarn || inferWarn)) ping('close_after_warn');
+      onPick({ iri: c.iri, label: `${c.prefix}:${c.label}`, ontology: c.ontology, rel, foundations: c.foundations, up: c.up, top: c.top, domain: c.domain, range: c.range });
+    };
+    const mine = current && current.rel !== 'close' && prop && draft ? propIssues(draft, prop, current) : [];
     return (
       <div className="dt-reuse">
-        {current && <span className="dt-chosen">{{ eq: '≡', sub: '⊑', close: '≈' }[current.rel]} <a href={current.iri} target="_blank" rel="noopener noreferrer" lang="en">{current.label}</a> <span className="muted">({current.ontology})</span> <button type="button" className="linklike" onClick={() => onPick(null)}>{s.reuseClear}</button></span>}
-        {!current && list.slice(0, 2).map((c) => (
-          <span key={c.iri} className="dt-cand" title={c.definition || undefined}>
-            <a href={c.iri} target="_blank" rel="noopener noreferrer" lang="en"><span className="mono">{c.prefix}:</span>{c.label}</a>
-            <button type="button" title={s.reuseCloseHint} onClick={() => onPick({ iri: c.iri, label: `${c.prefix}:${c.label}`, ontology: c.ontology, rel: 'close' })}>{s.reuseClose}</button>
-            <button type="button" onClick={() => onPick({ iri: c.iri, label: `${c.prefix}:${c.label}`, ontology: c.ontology, rel: 'sub' })}>{kind === 'class' ? s.reuseSub : s.reuseSubProp}</button>
-            <button type="button" onClick={() => onPick({ iri: c.iri, label: `${c.prefix}:${c.label}`, ontology: c.ontology, rel: 'eq' })}>{s.reuseEq}</button>
-          </span>
-        ))}
+        {current && <span className="dt-chosen">{{ eq: '≡', sub: '⊑', close: '≈' }[current.rel]} <a href={current.iri} target="_blank" rel="noopener noreferrer" lang="en">{current.label}</a> <span className="muted">({current.ontology})</span> {current.rel !== 'close' && fdTag(current.foundations, committed.size > 1)} <button type="button" className="linklike" onClick={() => onPick(null)}>{s.reuseClear}</button></span>}
+        {current && current.rel !== 'close' && chainText(current) && <span className="dt-up small muted">{kind === 'class' ? s.upLine : s.upLineProp} <span lang="en">{chainText(current)}</span></span>}
+        {mine.length > 0 && <span className="dt-issue small">{mine.map(issueText).join(' ')} {s.issueFix}</span>}
+        {!current && list.slice(0, 2).map((c) => {
+          const risky = prop && draft ? propIssues(draft, prop, c) : [];
+          return (
+            <span key={c.iri + c.ontology} className="dt-cand" title={[c.definition, chainText(c) && `${kind === 'class' ? s.upLine : s.upLineProp} ${chainText(c)}`].filter(Boolean).join('\n') || undefined}>
+              <a href={c.iri} target="_blank" rel="noopener noreferrer" lang="en"><span className="mono">{c.prefix}:</span>{c.label}</a>
+              {fdTag(c.foundations, clashes(c.foundations))}
+              {risky.length > 0 && <span className="dt-fd clash" title={risky.map(issueText).join('\n')}>{s.inferTag}</span>}
+              <button type="button" title={s.reuseCloseHint} onClick={() => pick(c, 'close', risky.length > 0 || clashes(c.foundations))}>{s.reuseClose}</button>
+              <button type="button" onClick={() => pick(c, 'sub')}>{kind === 'class' ? s.reuseSub : s.reuseSubProp}</button>
+              <button type="button" onClick={() => pick(c, 'eq')}>{s.reuseEq}</button>
+            </span>
+          );
+        })}
       </div>
     );
   };
@@ -173,6 +207,19 @@ export default function DataToOntology({ s, locale }: { s: S; locale: string }) 
               <span className="small muted">{s.privacy}</span>
             </div>
             {msg && <p className="small dt-msg" aria-live="polite">{msg}</p>}
+            {committed.size > 1 && (
+              <p className="notice" role="status">
+                {f('fdClash', { list: [...committed].map(([fd, labels]) => `${FOUNDATION_NAME[fd] || fd} (${labels.join(', ')})`).join(' · ') })}{' '}
+                <a href={`/${locale}/learn/design-and-upper`} target="_blank" rel="noopener noreferrer">{s.fdLearn}</a>
+              </p>
+            )}
+            {issues.length > 0 && (
+              <div className="notice" role="status">
+                <p style={{ margin: 0 }}>{s.issuesTitle}</p>
+                <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>{issues.map((i) => <li key={i.prop + i.kind}>{issueText(i)}</li>)}</ul>
+                <p style={{ margin: '6px 0 0' }}>{s.issueFix}</p>
+              </div>
+            )}
             <div className="dt-advice">
               <div className="dt-advice-head"><h3>{s.adv_title}</h3>{advice.some((a) => a.applicable && !a.applied) && <button type="button" className="btn ghost sm" onClick={applyAll}>{s.adv_applyAll}</button>}</div>
               <p className="small muted">{advice.length ? s.adv_note : s.adv_none}</p>
@@ -212,7 +259,7 @@ export default function DataToOntology({ s, locale }: { s: S; locale: string }) 
                             <td><input className="dt-name mono" value={p.name} onChange={(e) => validName(e.target.value) && setProp(p.id, { name: e.target.value })} aria-label={s.propName} /></td>
                             <td className="small mono muted dt-nowrap">{p.codeList ? `→ skos:Concept` : p.kind === 'data' ? `xsd:${p.range}` : `→ ${draft.classes.find((x) => x.id === p.range)?.name}`}{p.unit ? ` · ${p.unit.label}` : ''}{c.keys?.includes(p.name) ? ` · ${s.keyTag}` : ''}</td>
                             <td className="small muted mono">{p.columns.join(', ')}{p.join ? ` · ${s.linkTag}` : ''}</td>
-                            <td><ReuseChips id={p.id} kind="prop" current={p.reuse} onPick={(r) => setProp(p.id, { reuse: r })} /></td>
+                            <td><ReuseChips id={p.id} kind="prop" prop={p} current={p.reuse} onPick={(r) => setProp(p.id, { reuse: r })} /></td>
                           </tr>
                         ))}
                       </tbody>

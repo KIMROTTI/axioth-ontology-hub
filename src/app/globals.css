@@ -1105,6 +1105,10 @@ button.linklike { background: none; border: 0; padding: 0; font: inherit; color:
 .dt-cand button { border: 0; background: var(--bg); border-radius: 999px; padding: 2px 8px; font: inherit; font-size: 0.75rem; cursor: pointer; color: var(--accent); }
 .dt-cand button:hover { background: var(--accent-soft); }
 .dt-chosen { color: var(--ok); }
+.dt-fd { font-size: 0.6875rem; padding: 0 6px; border-radius: 999px; background: var(--bg); color: var(--fg-2); white-space: nowrap; }
+.dt-fd.clash { color: var(--warn); background: var(--warn-soft); }
+.dt-up { flex-basis: 100%; }
+.dt-issue { flex-basis: 100%; color: var(--warn); }
 .dt-tests h3 { font-size: 0.95rem; margin: 20px 0 6px; }
 .dt-tests pre { background: var(--bg-2); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; overflow-x: auto; }
 .dt-out-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 10px 0; }
