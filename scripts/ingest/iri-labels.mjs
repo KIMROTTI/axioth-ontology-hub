@@ -1,6 +1,7 @@
 // IRI → 라벨 표. 숫자로 된 IRI(FOODON_00001261 등)를 사람이 읽는 이름으로 바꾸는 데 쓴다.
 // 화면용 용어 파일(data/terms)은 크기를 줄이려고 일부 용어만 남기지만, 이 표에는 정의 파일에서 읽은 자체 용어를 모두 남긴다.
-// 행 하나: [iri, 라벨(없으면 ''), 정의 앞 100자(없으면 ''), 폐기면 1]. 처음부터 gzip으로 쓴다(data/labels/{slug}.json.gz).
+// 행 하나: [iri, 라벨(없으면 ''), 정의 앞 100자(없으면 ''), 폐기면 1, 'c'(클래스)|'p'(속성), 상위 IRI(2개까지)].
+// 상위 IRI가 있어야 용어 검색과 MCP가 큰 온톨로지에서도 상위 사슬을 따라갈 수 있다. 처음부터 gzip으로 쓴다(data/labels/{slug}.json.gz).
 // OLS API로 상위 용어만 받는 거대 온톨로지(GO, ChEBI 등)는 정의 파일을 읽지 않으므로 표가 없다.
 //
 //   node scripts/ingest/iri-labels.mjs   지난 수집의 캐시(data-cache/ex)로 표를 다시 만든다. 수집을 새로 하지 않는다.
@@ -14,14 +15,17 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const DEF_CHARS = 100;
 const MAX_ROWS = 200000;
 
+const TOP = new Set(['http://www.w3.org/2002/07/owl#Thing', 'http://www.w3.org/2000/01/rdf-schema#Resource', 'http://www.w3.org/2002/07/owl#topObjectProperty', 'http://www.w3.org/2002/07/owl#topDataProperty']);
 export function labelRows(ex, keep = (t) => t.own) {
   const rows = [];
-  for (const t of [...ex.classes, ...ex.properties]) {
-    if (!keep(t)) continue;
+  const add = (t, kind) => {
+    if (rows.length >= MAX_ROWS || !keep(t)) return;
     const def = (t.comment || '').replace(/\s+/g, ' ').trim();
-    rows.push([t.iri, t.label || '', def.length > DEF_CHARS ? `${def.slice(0, DEF_CHARS - 1)}…` : def, t.deprecated ? 1 : 0]);
-    if (rows.length >= MAX_ROWS) break;
-  }
+    const up = (t.parents || []).filter((p) => !TOP.has(p)).slice(0, 2);
+    rows.push([t.iri, t.label || '', def.length > DEF_CHARS ? `${def.slice(0, DEF_CHARS - 1)}…` : def, t.deprecated ? 1 : 0, kind, up]);
+  };
+  for (const t of ex.classes) add(t, 'c');
+  for (const t of ex.properties) add(t, 'p');
   return rows;
 }
 

@@ -5,7 +5,11 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { gunzipSync } from 'node:zlib';
 
-export type LabelEntry = { label: string; definition: string; deprecated: boolean };
+import { keyOf } from '../../scripts/ingest/names.mjs';
+import { getTerms, type Term } from './catalog';
+
+export type LabelEntry = { label: string; definition: string; deprecated: boolean; kind: 'c' | 'p' | null; parents: string[] };
+type Row = [string, string, string, number, ('c' | 'p')?, string[]?];
 
 // 최근에 쓴 온톨로지의 표만 메모리에 둔다(가장 큰 표도 압축을 풀면 수 MB).
 const tables = new Map<string, Map<string, LabelEntry> | null>();
@@ -14,8 +18,8 @@ export async function getLabels(slug: string): Promise<Map<string, LabelEntry> |
   if (tables.has(slug)) { const v = tables.get(slug)!; tables.delete(slug); tables.set(slug, v); return v; }
   let m: Map<string, LabelEntry> | null = null;
   try {
-    const d = JSON.parse(gunzipSync(await readFile(path.join(process.cwd(), 'data', 'labels', `${slug}.json.gz`))).toString('utf8')) as { rows: [string, string, string, number][] };
-    m = new Map(d.rows.map(([iri, label, definition, dep]) => [iri, { label, definition, deprecated: dep === 1 }]));
+    const d = JSON.parse(gunzipSync(await readFile(path.join(process.cwd(), 'data', 'labels', `${slug}.json.gz`))).toString('utf8')) as { rows: Row[] };
+    m = new Map(d.rows.map(([iri, label, definition, dep, kind, parents]) => [iri, { label, definition, deprecated: dep === 1, kind: kind ?? null, parents: parents ?? [] }]));
   } catch { /* 표가 없는 온톨로지(OLS API로 일부만 받는 거대 온톨로지 등) */ }
   tables.set(slug, m);
   if (tables.size > 24) tables.delete(tables.keys().next().value!);
@@ -27,3 +31,49 @@ export const sameLabel = (a: string, b: string) => {
   const n = (s: string) => s.replace(/^["']|["'](@[a-z-]+)?$/gi, '').toLowerCase().replace(/[\s_-]+/g, ' ').trim();
   return n(a) === n(b);
 };
+
+// 한쪽 이름의 낱말이 모두 다른 쪽에 들어 있는가(milk ⊂ cow milk (liquid)). 같은 것을 넓게 또는 좁게 부른 것일 수 있다.
+export const similarLabel = (a: string, b: string) => {
+  const w = (s: string) => new Set(s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean));
+  const x = w(a), y = w(b);
+  if (!x.size || !y.size) return false;
+  const inside = (p: Set<string>, q: Set<string>) => [...p].every((t) => q.has(t));
+  return inside(x, y) || inside(y, x);
+};
+
+// 화면용 용어 파일에 없는 용어를 라벨 표에서 용어 모양으로 만든다. 큰 온톨로지(FoodOn 등)는 용어 파일에 일부만 있으므로,
+// 이름으로 찾기와 상위 사슬 따라가기가 나머지 용어에도 닿게 한다. 정의는 앞 100자뿐이다.
+export const asTerm = (iri: string, e: LabelEntry): Term => ({ iri, own: true, label: e.label, labels: {}, comment: e.definition || null, deprecated: e.deprecated, parents: e.parents });
+
+// 용어 파일이 잘렸는가: 그 온톨로지가 정의한 용어(all)가 파일에 든 자체 용어보다 많다. 잘리지 않았으면 라벨 표를 읽을 필요가 없다.
+export const isPartial = (t: { classes: Term[]; properties: Term[]; all?: string[] } | null) =>
+  !t || (t.all ? t.all.length > t.classes.filter((x) => x.own).length + t.properties.filter((x) => x.own).length : false);
+
+// 라벨 표의 이름별 색인(라벨과 IRI 끝 이름을 keyOf로 정규화). 표를 처음 찾을 때 한 번 만들어 표와 함께 둔다.
+const byKey = new WeakMap<Map<string, LabelEntry>, Map<string, string[]>>();
+function keysOf(table: Map<string, LabelEntry>) {
+  let k = byKey.get(table);
+  if (k) return k;
+  k = new Map();
+  for (const [iri, e] of table) for (const n of new Set([keyOf(e.label || ''), keyOf(iri.replace(/^.*[#/]/, ''))])) if (n) { const l = k.get(n); if (l) l.push(iri); else k.set(n, [iri]); }
+  byKey.set(table, k);
+  return k;
+}
+
+// 이름으로 찾기: 용어 파일에서 맞는 것과, 용어 파일에 없지만 라벨 표에서 이름(key)이 맞는 것을 함께 돌려준다.
+// labelsOnly: 용어 파일에 없는 용어만 라벨 표에서 찾는다(src/lib/catalog.ts의 slugsOf가 알려 준다). 그때만 표를 연다.
+export async function findTerms(slug: string, key: string, match: (x: Term) => boolean, labelsOnly = false): Promise<{ classes: Term[]; properties: Term[] } | null> {
+  const terms = await getTerms(slug);
+  const table = labelsOnly ? await getLabels(slug) : null;
+  if (!labelsOnly) return terms ? { classes: terms.classes.filter(match), properties: terms.properties.filter(match) } : null;
+  const classes: Term[] = [], properties: Term[] = [];
+  if (table) {
+    const seen = new Set(terms ? [...terms.classes, ...terms.properties].map((x) => x.iri) : []);
+    for (const iri of keysOf(table).get(key) || []) {
+      const e = table.get(iri)!;
+      const x = asTerm(iri, e);
+      if (!seen.has(iri) && match(x)) (e.kind === 'p' ? properties : classes).push(x);
+    }
+  }
+  return { classes, properties };
+}

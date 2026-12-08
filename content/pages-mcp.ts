@@ -55,7 +55,7 @@ const KO: Page = {
     code(JSON_CFG),
     { h: '도구' },
     { table: { head: ['도구', '하는 일'], rows: [
-      ['`search_terms`', '이름(예: Person, hasPart)으로 클래스·속성을 정의한 온톨로지를 찾습니다. IRI와 정의, 기대는 상위 온톨로지, 가져오면 딸려 오는 상위 사슬과 추론 결과를 함께 줍니다.'],
+      ['`search_terms`', '이름(예: Person, hasPart)으로 클래스·속성을 정의한 온톨로지를 찾습니다. IRI와 정의, 기대는 상위 온톨로지, 가져오면 딸려 오는 상위 사슬과 추론 결과를 함께 줍니다. 이름이 그대로 없으면 그 이름으로 시작하는 더 긴 이름(`longerNames`)을 알려 줍니다. FoodOn에는 coffee가 없고 coffee beverage가 있습니다.'],
       ['`describe_iris`', 'IRI 여러 개(500개까지)의 이름, 정의 앞 100자, 폐기 여부를 한 번에 줍니다. `foodon:00001261`, `FOODON_00001261` 같은 줄임 표기도 받습니다.'],
       ['`check_iris`', '쓰려는 IRI가 실제로 있는지, 폐기되지 않았는지 확인합니다. `{iri, label}`로 의도한 이름을 함께 주면 실제 이름과 다른 것을 `labelMismatches`로 알려 줍니다.'],
       ['`search_ontologies`', '이름, 접두어, 주제로 온톨로지를 찾습니다.'],
@@ -103,7 +103,7 @@ const EN: Page = {
     code(JSON_CFG),
     { h: 'Tools' },
     { table: { head: ['Tool', 'What it does'], rows: [
-      ['`search_terms`', 'Finds the ontologies that define a class or property by name (e.g. Person, hasPart), with IRIs, definitions, the upper ontology they rest on, and what reusing a term brings along: its parent chain and what gets inferred.'],
+      ['`search_terms`', 'Finds the ontologies that define a class or property by name (e.g. Person, hasPart), with IRIs, definitions, the upper ontology they rest on, and what reusing a term brings along: its parent chain and what gets inferred. When the exact name is missing, `longerNames` lists longer names that start with it: FoodOn has no coffee but has coffee beverage.'],
       ['`describe_iris`', 'Name, the first 100 characters of the definition, and whether it is deprecated, for up to 500 IRIs at once. Accepts short forms such as `foodon:00001261` and `FOODON_00001261`.'],
       ['`check_iris`', 'Checks that the IRIs you are about to write exist and are not deprecated. Give the name you mean as `{iri, label}` and it lists every IRI whose real name differs in `labelMismatches`.'],
       ['`search_ontologies`', 'Finds ontologies by name, prefix or topic.'],
@@ -151,7 +151,7 @@ const JA: Page = {
     code(JSON_CFG),
     { h: 'ツール' },
     { table: { head: ['ツール', 'すること'], rows: [
-      ['`search_terms`', '名前 (例: Person、hasPart) からクラス・プロパティを定義したオントロジーを探します。IRI と定義、拠り所の上位オントロジー、再利用すると付いてくる上位の連なりと推論結果も返します。'],
+      ['`search_terms`', '名前 (例: Person、hasPart) からクラス・プロパティを定義したオントロジーを探します。IRI と定義、拠り所の上位オントロジー、再利用すると付いてくる上位の連なりと推論結果も返します。名前がそのままない場合は、その名前で始まる長い名前 (`longerNames`) を示します。FoodOn に coffee はなく coffee beverage があります。'],
       ['`describe_iris`', '最大 500 個の IRI の名前、定義の先頭 100 文字、廃止かどうかをまとめて返します。`foodon:00001261`、`FOODON_00001261` のような短い表記も受け付けます。'],
       ['`check_iris`', '書こうとしている IRI が実在し、廃止されていないかを確かめます。意図した名前を `{iri, label}` で渡すと、実際の名前と違うものを `labelMismatches` で知らせます。'],
       ['`search_ontologies`', '名前・接頭辞・テーマでオントロジーを探します。'],
@@ -199,7 +199,7 @@ const ZH: Page = {
     code(JSON_CFG),
     { h: '工具' },
     { table: { head: ['工具', '作用'], rows: [
-      ['`search_terms`', '按名称（如 Person、hasPart）查找定义该类或属性的本体，并给出 IRI、定义、所依托的上层本体，以及复用后带来的上位链和推论结果。'],
+      ['`search_terms`', '按名称（如 Person、hasPart）查找定义该类或属性的本体，并给出 IRI、定义、所依托的上层本体，以及复用后带来的上位链和推论结果。没有完全相同的名称时，会列出以它开头的更长名称（`longerNames`）：FoodOn 没有 coffee，但有 coffee beverage。'],
       ['`describe_iris`', '一次返回最多 500 个 IRI 的名称、定义前 100 个字符和是否已弃用。也接受 `foodon:00001261`、`FOODON_00001261` 等简写。'],
       ['`check_iris`', '检查要写的 IRI 是否存在、是否已弃用。以 `{iri, label}` 传入你想要的名称时，会在 `labelMismatches` 中列出实际名称不同的 IRI。'],
       ['`search_ontologies`', '按名称、前缀或主题查找本体。'],

@@ -1,8 +1,8 @@
 // 용어 이름으로 찾기 위한 색인(data/term-index.json). 이름마다 그 이름의 클래스·속성을 정의한 온톨로지를 적는다.
-// 빌드 전에 data/terms 에서 만든다. 수집 데이터가 없으면(처음 받은 저장소) 아무것도 하지 않는다.
+// 빌드 전에 data/terms 와 data/labels 에서 만든다. 수집 데이터가 없으면(처음 받은 저장소) 아무것도 하지 않는다.
 import { existsSync } from 'node:fs';
 import { readdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { gzipSync } from 'node:zlib';
+import { gunzipSync, gzipSync } from 'node:zlib';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { keyOf, readable } from '../ingest/names.mjs';
@@ -21,13 +21,27 @@ export async function buildTermIndex(root = ROOT) {
     try { t = JSON.parse(await readFile(path.join(root, 'data/terms', `${r.slug}.json`), 'utf8')); } catch { continue; }
     const i = slugs.push(r.slug) - 1;
     const mine = new Set();
+    const inFile = new Set();
     for (const x of [...t.classes, ...t.properties]) {
+      inFile.add(x.iri);
       if (!x.own || x.deprecated) continue;
       // 라벨과 IRI 끝의 이름 둘 다로 찾을 수 있게 한다(라벨이 없거나 다른 말로 붙은 경우).
       const local = x.iri.replace(/^.*[#/]/, '');
       for (const n of [x.label, local]) if (n && readable(n)) { const k = keyOf(n); if (k.length >= 2) mine.add(k); }
     }
     for (const k of mine) { if (!keys.has(k)) keys.set(k, []); keys.get(k).push(i); }
+    // 큰 온톨로지는 용어 파일에 일부만 있으므로, 모든 용어가 든 라벨 표(data/labels, scripts/ingest/iri-labels.mjs)의 이름도 넣는다.
+    // 용어 파일에 없는 용어의 이름은 -(i+1)로 적어, 찾을 때 그 경우에만 라벨 표를 연다(src/lib/catalog.ts의 slugsOf).
+    // 같은 이름이 용어 파일에도 있으면 i와 -(i+1)이 둘 다 적힌다.
+    try {
+      const { rows } = JSON.parse(gunzipSync(await readFile(path.join(root, 'data/labels', `${r.slug}.json.gz`))).toString('utf8'));
+      const only = new Set();
+      for (const [iri, label, , dep] of rows) {
+        if (dep || inFile.has(iri)) continue;
+        for (const n of [label, iri.replace(/^.*[#/]/, '')]) if (n && readable(n)) { const k = keyOf(n); if (k.length >= 2) only.add(k); }
+      }
+      for (const k of only) { if (!keys.has(k)) keys.set(k, []); keys.get(k).push(-(i + 1)); }
+    } catch { /* 라벨 표가 없는 온톨로지 */ }
   }
   const out = { generatedAt: cat.generatedAt, slugs, keys: Object.fromEntries([...keys].sort((a, b) => (a[0] < b[0] ? -1 : 1))) };
   await writeFile(path.join(root, 'data/term-index.json'), JSON.stringify(out));

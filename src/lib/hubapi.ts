@@ -1,11 +1,11 @@
 import 'server-only';
 // 공개 API와 MCP 서버가 함께 쓰는 조회 기능. 화면(/terms, 실험실)과 같은 데이터·규칙을 쓴다.
 import { keyOf } from '../../scripts/ingest/names.mjs';
-import { getCatalog, getTermIndex, getTerms, matches, ONTO_RELATIONS, upkeep, type Resource, type Term } from './catalog';
+import { getCatalog, getTermIndex, getTerms, matches, slugsOf, ONTO_RELATIONS, upkeep, type Resource, type Term } from './catalog';
 import { alongOf } from './along';
 import { foundationsOf, withoutUpper } from './foundation';
 import { checkNamespace, type IriCheck } from './iricheck';
-import { getLabels, sameLabel } from './labels';
+import { findTerms, getLabels, sameLabel, similarLabel } from './labels';
 import { SITE_URL } from './site';
 
 const normNs = (u: string) => u.toLowerCase().replace(/^https?:\/\/(www\.)?/, '').replace(/[#/]+$/, '');
@@ -52,21 +52,34 @@ export async function getOntology(slug: string) {
   };
 }
 
+// 이 이름으로 시작하는 더 긴 이름들(정의한 온톨로지가 많은 순). 찾는 이름이 그대로는 없을 때 다음에 찾아볼 이름이다
+// (FoodOn에는 coffee가 없고 coffee beverage가 있다). /terms 화면의 "관련 이름"과 같은 규칙.
+export async function longerNames(q: string, limit = 12) {
+  const index = await getTermIndex();
+  const key = keyOf(q);
+  if (!key) return [];
+  let lo = 0, hi = index.sorted.length;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (index.sorted[m] < key) lo = m + 1; else hi = m; }
+  const out: { name: string; ontologies: number }[] = [];
+  for (let i = lo; i < index.sorted.length && out.length < 60 && index.sorted[i].startsWith(key); i++) if (index.sorted[i] !== key) out.push({ name: index.sorted[i], ontologies: index.keys[index.sorted[i]].length });
+  return out.sort((a, b) => b.ontologies - a.ontologies).slice(0, limit);
+}
+
 // 개념 이름으로 그 이름의 클래스·속성을 정의한 온톨로지를 찾는다(/terms 화면과 같은 규칙).
 export async function searchTerms(q: string, limit = 30) {
   const [cat, index, counts] = await Promise.all([getCatalog(), getTermIndex(), reuseCount()]);
   const key = keyOf(q);
   if (!key) return [];
-  const slugs = (index.keys[key] || []).map((i) => index.slugs[i]);
-  const hits = (await Promise.all(slugs.map(async (slug) => {
+  const hits = (await Promise.all(slugsOf(index, key).map(async ({ slug, labelsOnly }) => {
     const r = cat.bySlug.get(slug);
-    const terms = r ? await getTerms(slug) : null;
-    if (!r || !terms) return [];
     const match = (x: Term) => x.own && !x.deprecated && (keyOf(x.label || '') === key || keyOf(x.iri.replace(/^.*[#/]/, '')) === key);
+    // 용어 파일에 없는 큰 온톨로지의 나머지 용어는 라벨 표에서 찾는다.
+    const terms = r ? await findTerms(slug, key, match, labelsOnly) : null;
+    if (!r || !terms) return [];
     // foundations: 이 온톨로지가 기대는 상위 온톨로지(slug). 비어 있으면 확인되지 않았다는 뜻이다(src/lib/foundation.ts).
     const foundations = await foundationsOf(slug);
     const noUpperOntology = await withoutUpper(slug);
-    return [...terms.classes.filter(match).map((x) => ({ x, kind: 'class' })), ...terms.properties.filter(match).map((x) => ({ x, kind: 'property' }))]
+    return [...terms.classes.map((x) => ({ x, kind: 'class' })), ...terms.properties.map((x) => ({ x, kind: 'property' }))]
       .map(({ x, kind }) => ({ x, slug, iri: x.iri, label: x.label, kind, definition: x.comment, parents: x.parents.slice(0, 3), ontology: { slug: r.slug, name: r.name, prefix: r.prefix, foundations, noUpperOntology }, ontologyReusedBy: counts.get(r.slug) || 0 }));
   }))).flat();
   const top = hits.sort((a, b) => b.ontologyReusedBy - a.ontologyReusedBy || Number(!!b.definition) - Number(!!a.definition)).slice(0, Math.min(100, limit));
@@ -79,12 +92,16 @@ export async function searchTerms(q: string, limit = 30) {
 }
 
 // IRI가 어느 온톨로지의 것인지. OBO는 접두어별 네임스페이스(…/obo/FOODON_)로, 나머지는 마지막 # 또는 / 앞까지로 본다.
-type Located = { iri: string; r: Resource | null; ns: string };
+type Located = { iri: string; r: Resource | null; ns: string; isOntology: boolean };
+// 너무 넓은 네임스페이스(OBO 전체)는 어느 한 온톨로지의 것으로 보지 않는다.
+const TOO_WIDE = new Set(['purl.obolibrary.org/obo']);
 async function locator() {
   const cat = await getCatalog();
-  const byNs = new Map<string, Resource>(), byPrefix = new Map<string, Resource>();
+  const byNs = new Map<string, Resource>(), byPrefix = new Map<string, Resource>(), byOntology = new Map<string, Resource>();
   for (const r of cat.resources) {
-    if (!r.namespace) continue;
+    // owl:imports에 쓰는 온톨로지 자체의 IRI(…/obo/foodon.owl)와 정의 파일 주소.
+    for (const u of [r.ontologyIri, ...r.distributions.map((d) => d.url)]) if (u && !byOntology.has(normNs(u))) byOntology.set(normNs(u), r);
+    if (!r.namespace || TOO_WIDE.has(normNs(r.namespace))) continue;
     byNs.set(normNs(r.namespace), r);
     if (r.prefix && !byPrefix.has(r.prefix.toLowerCase())) byPrefix.set(r.prefix.toLowerCase(), r);
   }
@@ -102,8 +119,10 @@ async function locator() {
   };
   return (raw: string): Located => {
     const iri = expand(raw);
+    const own = byOntology.get(normNs(iri));
+    if (own) return { iri, r: own, ns: '', isOntology: true };
     const ns = iri.match(/^https?:\/\/purl\.obolibrary\.org\/obo\/[A-Za-z][A-Za-z0-9]*_/)?.[0] ?? iri.replace(/[^#/]*$/, '');
-    return { iri, r: byNs.get(normNs(ns)) ?? null, ns };
+    return { iri, r: byNs.get(normNs(ns)) ?? null, ns, isOntology: false };
   };
 }
 async function labelOf(slug: string, iri: string) {
@@ -120,7 +139,8 @@ export async function describeIris(input: string[]) {
   const locate = await locator();
   const out = [];
   for (const raw of input.slice(0, 500).map(String)) {
-    const { iri, r } = locate(raw);
+    const { iri, r, isOntology } = locate(raw);
+    if (r && isOntology) { out.push({ input: raw, iri, ontology: { slug: r.slug, prefix: r.prefix, name: r.name }, found: true, isOntology: true, label: r.name, definition: r.description ? r.description.slice(0, 100) : null, deprecated: null }); continue; }
     if (!r) { out.push({ input: raw, iri, ontology: null, found: null, label: null, definition: null, deprecated: null, lookElsewhere: olsLink(iri) }); continue; }
     const ontology = { slug: r.slug, prefix: r.prefix, name: r.name };
     const table = await getLabels(r.slug);
@@ -143,11 +163,14 @@ export async function checkIris(input: IriInput[]) {
   const locate = await locator();
   const groups = new Map<string, { r: Resource; ns: string; locals: string[] }>();
   const unknownNamespace: string[] = [];
+  // owl:imports 등에 쓴 온톨로지 자체의 IRI. 용어가 아니므로 따로 알린다.
+  const ontologies: { iri: string; ontology: string }[] = [];
   const claims: { iri: string; label: string; r: Resource }[] = [];
   for (const x of input.slice(0, 500)) {
     const raw = typeof x === 'string' ? x : String(x?.iri || '');
     if (!raw) continue;
-    const { iri, r, ns } = locate(raw);
+    const { iri, r, ns, isOntology } = locate(raw);
+    if (r && isOntology) { ontologies.push({ iri, ontology: r.slug }); continue; }
     if (!r) { unknownNamespace.push(iri); continue; }
     const g = groups.get(r.slug) || { r, ns, locals: [] };
     g.locals.push(iri.slice(ns.length));
@@ -162,11 +185,13 @@ export async function checkIris(input: IriInput[]) {
     const actual = await labelOf(c.r.slug, c.iri);
     if (!actual) continue;
     labelsChecked++;
-    if (!sameLabel(c.label, actual)) labelMismatches.push({ iri: c.iri, yourLabel: c.label, actualLabel: actual });
+    // similar: 한쪽 이름의 낱말이 다른 쪽에 모두 들어 있다(milk와 cow milk (liquid)). 같은 것을 넓게 부른 것일 수 있으니 주석을 실제 이름으로 고치면 된다.
+    if (!sameLabel(c.label, actual)) labelMismatches.push({ iri: c.iri, yourLabel: c.label, actualLabel: actual, similar: similarLabel(c.label, actual) });
   }
   return {
     checked: checks.map((c) => ({ ontology: c.slug, namespace: c.ns, complete: c.complete, checked: c.checked, problems: c.missing.map((m) => ({ iri: c.ns + m.local, deprecated: m.deprecated, didYouMean: m.suggest ? c.ns + m.suggest : null })) })),
     unknownNamespace,
+    ontologies,
     labelsChecked,
     labelMismatches,
   };

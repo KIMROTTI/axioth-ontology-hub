@@ -6,6 +6,7 @@
 import { getCatalog, getTerms, type Term } from './catalog';
 import { FOUNDATIONS } from './foundation-names';
 import FOUNDATION_NS from './foundation-ns.json';
+import { asTerm, getLabels, isPartial } from './labels';
 
 export type Hop = { iri: string; label: string; slug: string | null };
 export type Ends = { hops: Hop[]; loose: boolean };
@@ -31,21 +32,32 @@ export async function resolveSlug(iri: string): Promise<string | null> {
 }
 
 // 용어 파일을 IRI로 찾는 표. 최근에 쓴 것만 기억한다.
-const files = new Map<string, Map<string, Term> | null>();
-async function termsBy(slug: string) {
+// 용어 파일이 잘린 큰 온톨로지는 파일에 없는 용어를 라벨 표에서 꺼낸다(큰 온톨로지에서도 사슬이 끊기지 않게).
+type Lookup = { get: (iri: string) => Promise<Term | undefined> };
+const files = new Map<string, Lookup | null>();
+async function termsBy(slug: string): Promise<Lookup | null> {
   if (files.has(slug)) { const v = files.get(slug)!; files.delete(slug); files.set(slug, v); return v; }
   const t = await getTerms(slug);
+  const partial = isPartial(t);
   const m = t ? new Map([...t.classes, ...t.properties].map((x) => [x.iri, x])) : null;
-  files.set(slug, m);
+  const v: Lookup | null = m || partial ? {
+    get: async (iri) => {
+      const x = m?.get(iri);
+      if (x || !partial) return x;
+      const e = (await getLabels(slug))?.get(iri);
+      return e ? asTerm(iri, e) : undefined;
+    },
+  } : null;
+  files.set(slug, v);
   if (files.size > 60) files.delete(files.keys().next().value!);
-  return m;
+  return v;
 }
 // 출처 온톨로지의 파일을 먼저 보고, 없으면 그 용어를 쓰던 온톨로지의 파일에서 찾는다(가져온 용어도 함께 적혀 있다).
 async function find(iri: string, from: string | null): Promise<{ term: Term | null; slug: string | null }> {
   const slug = await resolveSlug(iri);
   for (const s of [slug, from]) {
     if (!s) continue;
-    const x = (await termsBy(s))?.get(iri);
+    const x = await (await termsBy(s))?.get(iri);
     if (x) return { term: x, slug };
   }
   return { term: null, slug };

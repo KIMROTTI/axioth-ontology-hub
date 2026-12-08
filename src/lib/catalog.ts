@@ -55,6 +55,9 @@ export const getHistory = memo(async (): Promise<Record<string, HistoryEntry[]>>
 
 // 용어 이름 색인(scripts/build/term-index.mjs가 빌드 전에 만든다). 없으면 빈 색인.
 export type TermIndex = { slugs: string[]; keys: Record<string, number[]>; sorted: string[] };
+// 그 이름을 정의한 온톨로지. labelsOnly면 그 이름의 용어가 용어 파일에 없는 것까지 라벨 표(data/labels)에 있다(색인에 -(i+1)로 적혀 있다).
+// 같은 온톨로지가 두 번(용어 파일, 라벨 표) 나올 수 있다.
+export const slugsOf = (index: TermIndex, key: string) => (index.keys[key] || []).map((i) => (i < 0 ? { slug: index.slugs[-i - 1], labelsOnly: true } : { slug: index.slugs[i], labelsOnly: false }));
 export const getTermIndex = memo(async (): Promise<TermIndex> => {
   try {
     const d = await readJson<{ slugs: string[]; keys: Record<string, number[]> }>('term-index.json');

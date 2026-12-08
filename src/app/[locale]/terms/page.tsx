@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { after } from 'next/server';
 import { keyOf } from '../../../../scripts/ingest/names.mjs';
-import { getTermIndex, getTerms, ONTO_RELATIONS, termLabel, upkeep, type Term } from '@/lib/catalog';
+import { getTermIndex, ONTO_RELATIONS, slugsOf, termLabel, upkeep, type Term } from '@/lib/catalog';
+import { findTerms } from '@/lib/labels';
 import { alongOf, isDatatype, type Ends } from '@/lib/along';
 import { FOUNDATION_NAME, foundationsOf, withoutUpper } from '@/lib/foundation';
 import { getT, isLocale } from '@/lib/i18n';
@@ -36,18 +37,16 @@ export default async function Terms({ params, searchParams }: Props) {
   for (const r of cat.relations) if (ONTO_RELATIONS.includes(r.type)) reusedBy.set(r.to, (reusedBy.get(r.to) || 0) + 1);
 
   // 이름이 일치하는 온톨로지의 용어 파일만 읽어, 그 이름의 용어를 꺼낸다.
-  const slugs = key ? (index.keys[key] || []).map((i) => index.slugs[i]) : [];
-  const hits = (await Promise.all(slugs.map(async (slug) => {
+  const hits = (await Promise.all((key ? slugsOf(index, key) : []).map(async ({ slug, labelsOnly }) => {
     const r = cat.bySlug.get(slug);
-    const terms = r ? await getTerms(slug) : null;
-    if (!r || !terms) return [];
-    const labelOf = new Map([...terms.classes, ...terms.properties].map((x) => [x.iri, x]));
     const match = (x: Term) => x.own && !x.deprecated && (keyOf(x.label || '') === key || keyOf(x.iri.replace(/^.*[#/]/, '')) === key);
-    const name = (iri: string) => labelOf.get(iri)?.label || iri.replace(/^.*[#/]/, '');
+    // 큰 온톨로지는 용어 파일에 일부만 있으므로 나머지는 라벨 표에서 찾는다(src/lib/labels.ts).
+    const found = r ? await findTerms(slug, key, match, labelsOnly) : null;
+    if (!r || !found) return [];
     const foundations = await foundationsOf(slug);
     const noUpper = await withoutUpper(slug);
-    return [...terms.classes.filter(match).map((x) => ({ x, kind: 'class' as const })), ...terms.properties.filter(match).map((x) => ({ x, kind: 'property' as const }))]
-      .map(({ x, kind }) => ({ r, x, kind, foundations, noUpper, parents: x.parents.slice(0, 3).map(name) }));
+    return [...found.classes.map((x) => ({ x, kind: 'class' as const })), ...found.properties.map((x) => ({ x, kind: 'property' as const }))]
+      .map(({ x, kind }) => ({ r, x, kind, foundations, noUpper, parents: x.parents.slice(0, 3) }));
   }))).flat();
   // 많이 가져다 쓰이는 온톨로지, 정의가 있는 용어를 먼저 둔다.
   hits.sort((a, b) => (reusedBy.get(b.r.slug) || 0) - (reusedBy.get(a.r.slug) || 0) || Number(!!b.x.comment) - Number(!!a.x.comment) || a.r.name.localeCompare(b.r.name));
