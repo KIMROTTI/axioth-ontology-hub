@@ -63,7 +63,7 @@ export function extract(quads, namespace) {
     return out;
   };
   // 같은 것을 가리키는 다른 이름(동의어): oboInOwl:hasExactSynonym, skos:altLabel. 영어와 언어 표시 없는 것만, 6개까지.
-  // 라벨과 다른 이름으로 찾을 때 쓴다(FoodOn의 green tea (powdered)는 동의어가 matcha).
+  // 라벨과 다른 이름으로 찾을 때 쓴다(FoodOn의 eggplant는 동의어가 aubergine).
   const synonymsOf = (s, label) => {
     const out = [];
     for (const o of objs(s, 'http://www.geneontology.org/formats/oboInOwl#hasExactSynonym', NS.skos + 'altLabel')) {

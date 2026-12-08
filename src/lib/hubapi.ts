@@ -75,7 +75,7 @@ export async function searchTerms(q: string, limit = 30) {
     const foundations = await foundationsOf(slug);
     const noUpperOntology = await withoutUpper(slug);
     return [...terms.classes.map((x) => ({ x, kind: 'class' })), ...terms.properties.map((x) => ({ x, kind: 'property' }))]
-      // matchedSynonym: 라벨이 아니라 동의어로 찾았을 때 그 동의어(matcha → green tea (powdered)).
+      // matchedSynonym: 라벨이 아니라 동의어로 찾았을 때 그 동의어(aubergine → eggplant).
       .map(({ x, kind }) => ({ x, slug, iri: x.iri, label: x.label, matchedSynonym: viaSynonym(x, key), kind, definition: x.comment, parents: x.parents.slice(0, 3), ontology: { slug: r.slug, name: r.name, prefix: r.prefix, foundations, noUpperOntology }, ontologyReusedBy: counts.get(r.slug) || 0 }));
   }))).flat().filter((h, i, all) => all.findIndex((y) => y.slug === h.slug && y.iri === h.iri) === i);
   const top = hits.sort((a, b) => b.ontologyReusedBy - a.ontologyReusedBy || Number(!!b.definition) - Number(!!a.definition)).slice(0, Math.min(100, limit));

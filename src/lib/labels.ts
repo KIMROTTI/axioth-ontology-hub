@@ -48,7 +48,7 @@ export const asTerm = (iri: string, e: LabelEntry): Term => ({ iri, own: true, l
 // 이름(key, keyOf로 정규화)으로 찾는 규칙: 라벨, IRI 끝 이름, 동의어 중 하나가 같다. 자체 용어이고 폐기되지 않은 것만.
 export const nameMatch = (key: string) => (x: Term) =>
   x.own && !x.deprecated && (keyOf(x.label || '') === key || keyOf(x.iri.replace(/^.*[#/]/, '')) === key || !!x.synonyms?.some((n) => keyOf(n) === key));
-// 라벨이나 IRI 끝 이름이 아니라 동의어로 찾았으면 그 동의어(matcha → green tea (powdered)).
+// 라벨이나 IRI 끝 이름이 아니라 동의어로 찾았으면 그 동의어(aubergine → eggplant).
 export const viaSynonym = (x: Term, key: string) =>
   keyOf(x.label || '') === key || keyOf(x.iri.replace(/^.*[#/]/, '')) === key ? null : x.synonyms?.find((n) => keyOf(n) === key) ?? null;
 
