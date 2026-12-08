@@ -208,7 +208,8 @@ The catalogue holds 2,628 entries: 862 from LOV, 713 from Bioregistry, 644 from 
 | `src/lib/signal.ts`, `src/app/api/signal/route.ts`, `scripts/signals.mjs` | Anonymous usage counts and the script that reads them |
 | `src/components/` | Map, class graph, analyser tools, learning demos |
 | `src/lib/` | Catalogue loader, i18n, term analysis shared by server and browser |
-| `scripts/ingest/` | Collector (`run.mjs`), RDF extraction (`extract.mjs`), field rules (`domains.mjs`), similarity (`similarity.mjs`), map layout (`map.mjs`), how common each term name is across the catalogue (`labels.mjs`) |
+| `scripts/ingest/` | Collector (`run.mjs`), RDF extraction (`extract.mjs`), field rules (`domains.mjs`), similarity (`similarity.mjs`), map layout (`map.mjs`), how common each term name is across the catalogue (`labels.mjs`), the IRI → label table (`iri-labels.mjs`) |
+| `data/labels/` | Every term an ontology defines, as IRI, label, the first 100 characters of its definition and whether it is deprecated, one gzipped file per ontology. `data/terms/` keeps only a sample of a large ontology's terms; this table keeps them all, so numeric IRIs such as `FOODON_00001261` can be read. The largest ontologies that are read through the OLS API (GO, ChEBI, NCBITaxon and others) have no table. `npm run iri-labels` rebuilds it from the collection cache without collecting again |
 | `scripts/store/blob.mjs` | Packs `data/` into one archive and uploads it to, or downloads it from, the Vercel Blob store |
 | `scripts/eval/cq.mjs` | Evaluation of drafted competency questions against a published question set |
 | `scripts/build-messages.py` | Source table for UI messages; writes `messages/{locale}.json` |

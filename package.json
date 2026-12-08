@@ -16,6 +16,7 @@
     "validate:messages": "node scripts/validate/messages.mjs",
     "map": "node scripts/ingest/map.mjs",
     "labels": "node scripts/ingest/labels.mjs",
+    "iri-labels": "node --max-old-space-size=6000 scripts/ingest/iri-labels.mjs",
     "collect": "bash scripts/collect.sh",
     "signals": "node scripts/signals.mjs"
   },

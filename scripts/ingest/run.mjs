@@ -17,6 +17,7 @@ import { extract, findDois, NS } from './extract.mjs';
 import { classifyDomain } from './domains.mjs';
 import { buildMap } from './map.mjs';
 import { buildLabelStats } from './labels.mjs';
+import { labelRows, writeLabels } from './iri-labels.mjs';
 import net from 'node:net';
 import { gunzipSync, gzipSync } from 'node:zlib';
 
@@ -246,6 +247,11 @@ const statsOf = (ex) => {
     triples: ex.tripleCount, basis: 'direct',
   };
 };
+// 용어 파일과 IRI → 라벨 표를 함께 쓴다. 용어 파일은 잘라 두지만, 라벨 표에는 자체 용어를 모두 남긴다(scripts/ingest/iri-labels.mjs).
+async function saveTerms(slug, ex, maxClasses) {
+  await writeFile(path.join(DATA, 'terms', `${slug}.json`), JSON.stringify({ slug, ...trimTerms(ex, maxClasses) }));
+  await writeLabels(DATA, slug, labelRows(ex));
+}
 // 화면용 용어 파일은 크기를 제한한다. 통계는 자르기 전의 전체 값이다.
 function trimTerms(ex, maxClasses = 500) {
   const deg = new Map();
@@ -605,6 +611,7 @@ async function main() {
   const previous = await snapshotTerms();
   await loadCache();
   await rm(path.join(DATA, 'terms'), { recursive: true, force: true });
+  await rm(path.join(DATA, 'labels'), { recursive: true, force: true });
   await mkdir(path.join(DATA, 'terms'), { recursive: true });
 
   const resources = [];
@@ -648,7 +655,7 @@ async function main() {
     resources.push(res);
     if (ex) {
       refsBySlug.set(r.slug, ex);
-      await writeFile(path.join(DATA, 'terms', `${r.slug}.json`), JSON.stringify({ slug: r.slug, ...trimTerms(ex, 1200) }));
+      await saveTerms(r.slug, ex, 1200);
     }
     if (r.standard) {
       const p = addPub({ slug: `std-${r.slug}`, kind: 'standard', title: `${r.name} (${r.standard})`, url: r.spec, doi: null, year: null, authors: [], venue: r.standard, verifiedBy: 'curated' });
@@ -746,7 +753,7 @@ async function main() {
           r.stats = statsOf(ex);
           const h = ex.header;
           if (h) r.version = { info: h.versionInfo, iri: h.versionIri, modified: h.modified };
-          await writeFile(path.join(DATA, 'terms', `${r.slug}.json`), JSON.stringify({ slug: r.slug, ...trimTerms(ex) }));
+          await saveTerms(r.slug, ex);
           // 큰 그래프를 메모리에 오래 두지 않도록 관계 계산에 필요한 것만 남긴다.
           refsBySlug.set(r.slug, { header: h, refs: ex.refs, classes: ex.classes.filter((c) => c.own).slice(0, 300), properties: ex.properties.filter((p) => p.own).slice(0, 100) });
         }
@@ -847,7 +854,7 @@ async function main() {
                 if (h.license) r.license = { label: h.license, url: /^https?:/.test(h.license) ? h.license : null, basis: 'definition_file' };
                 if (!r.description && h.description) { r.description = h.description.trim(); r.descriptionSource = 'definition_file'; }
               }
-              await writeFile(path.join(DATA, 'terms', `${r.slug}.json`), JSON.stringify({ slug: r.slug, ...trimTerms(ex) }));
+              await saveTerms(r.slug, ex);
               refsBySlug.set(r.slug, { header: h, refs: ex.refs, classes: ex.classes.filter((c) => c.own).slice(0, 300), properties: ex.properties.filter((p) => p.own).slice(0, 100) });
             }
             if (++done % 100 === 0) console.error(`lov files ${done}`);
@@ -953,7 +960,7 @@ async function main() {
                 r.ontologyIri = h.ontologyIri;
                 if (h.license && r.license?.basis !== 'definition_file') r.license = { label: h.license, url: /^https?:/.test(h.license) ? h.license : null, basis: 'definition_file' };
               }
-              await writeFile(path.join(DATA, 'terms', `${r.slug}.json`), JSON.stringify({ slug: r.slug, ...trimTerms(got) }));
+              await saveTerms(r.slug, got);
               refsBySlug.set(r.slug, { header: h, refs: got.refs, classes: got.classes.filter((c) => c.own).slice(0, 300), properties: got.properties.filter((p) => p.own).slice(0, 100) });
             }
             if (++done % 100 === 0) console.error(`bioregistry files ${done}`);
@@ -988,7 +995,7 @@ async function main() {
             if (h.license && r.license?.basis !== 'definition_file') r.license = { label: h.license, url: /^https?:/.test(h.license) ? h.license : null, basis: 'definition_file' };
             if (!r.description && h.description) { r.description = h.description.trim(); r.descriptionSource = 'definition_file'; }
           }
-          await writeFile(path.join(DATA, 'terms', `${r.slug}.json`), JSON.stringify({ slug: r.slug, ...trimTerms(ex) }));
+          await saveTerms(r.slug, ex);
           refsBySlug.set(r.slug, { header: h, refs: ex.refs, classes: ex.classes.filter((c) => c.own).slice(0, 300), properties: ex.properties.filter((p) => p.own).slice(0, 100) });
         }
         if (++done % 100 === 0) console.error(`${label} files ${done}`);
@@ -1162,7 +1169,7 @@ async function main() {
   try {
     const fix = JSON.parse(await readFile(path.join(ROOT, 'content/seeds/domain-overrides.json'), 'utf8'));
     const drop = new Set(fix.drop?.slugs || []);
-    for (let i = resources.length - 1; i >= 0; i--) if (drop.has(resources[i].slug) && resources[i].source !== 'curated') { refsBySlug.delete(resources[i].slug); await rm(path.join(DATA, 'terms', `${resources[i].slug}.json`), { force: true }); resources.splice(i, 1); }
+    for (let i = resources.length - 1; i >= 0; i--) if (drop.has(resources[i].slug) && resources[i].source !== 'curated') { refsBySlug.delete(resources[i].slug); await rm(path.join(DATA, 'terms', `${resources[i].slug}.json`), { force: true }); await rm(path.join(DATA, 'labels', `${resources[i].slug}.json.gz`), { force: true }); resources.splice(i, 1); }
     let n = 0;
     for (const r of resources) if (r.domain === 'unclassified' && fix.overrides[r.slug]) { r.domain = fix.overrides[r.slug]; r.domainBasis = 'site_assigned'; n++; }
     log.push(`domain overrides: ${n} applied, ${resources.filter((r) => r.domain === 'unclassified').length} still unclassified`);
