@@ -1004,6 +1004,8 @@
   "nav.make": "Build",
   "nav.make.checkNote": "Quality checks, class graph, SPARQL and conversion for your file",
   "nav.make.fromData": "From a database schema to an ontology, a mapping and tests",
+  "nav.make.mcp": "Connect an AI agent (MCP)",
+  "nav.make.mcpNote": "Let your coding agent look up terms and check IRIs, numeric ones included",
   "nav.make.questions": "Competency questions",
   "nav.make.questionsNote": "Decide what the ontology must answer, then test it",
   "nav.map": "Map",

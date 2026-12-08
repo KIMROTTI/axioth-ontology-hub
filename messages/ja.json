@@ -947,6 +947,8 @@
   "nav.make": "作る",
   "nav.make.checkNote": "ファイルの品質検査・クラスグラフ・SPARQL・変換",
   "nav.make.fromData": "DB スキーマからオントロジー・マッピング・テストまで",
+  "nav.make.mcp": "AI エージェントにつなぐ (MCP)",
+  "nav.make.mcpNote": "コーディングエージェントが用語を探し、数字を含む IRI を確かめる",
   "nav.make.questions": "コンピテンシー質問",
   "nav.make.questionsNote": "オントロジーが答えるべきことを決めて試す",
   "nav.map": "マップ",

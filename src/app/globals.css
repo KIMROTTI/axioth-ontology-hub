@@ -244,6 +244,8 @@ a.tag:hover { border-color: var(--fg-3); color: var(--fg); }
 
 /* 표 */
 .table-scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--r); }
+/* 표 안의 코드(도구 이름, 경로)는 중간에서 끊지 않는다. 좁은 화면에서는 표가 가로로 스크롤된다. */
+.table-scroll td code { white-space: nowrap; }
 table { border-collapse: collapse; width: 100%; font-size: 0.875rem; background: var(--bg); }
 th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--border); }
 tr:last-child > td, tr:last-child > th { border-bottom: 0; }

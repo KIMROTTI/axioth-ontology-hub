@@ -48,7 +48,7 @@ Read-only, no key, CORS open, 60 requests per minute per address. Check IRIs her
 - GET ${SITE_URL}/api/v1/ontologies/{slug}: one ontology with sample classes and properties
 - GET ${SITE_URL}/api/v1/terms?q={name}: ontologies that define a term with that name, each with the upper ontologies it is built on (foundations; empty means unknown). Keep subClassOf/equivalentClass reuse within one upper ontology and link the rest with skos:closeMatch
 - GET ${SITE_URL}/api/v1/check?iri={iri}&iri={iri} or POST {"iris": [...]}: do these IRIs exist? Unknown or deprecated ones come with the closest real name
-- MCP server (Streamable HTTP, stateless): ${SITE_URL}/api/mcp with tools search_ontologies, get_ontology, search_terms, check_iris
+- MCP server (Streamable HTTP, stateless): ${SITE_URL}/api/mcp with tools search_ontologies, get_ontology, search_terms, describe_iris (labels of numeric IRIs such as FOODON_00001261) and check_iris (pass {iri, label} to catch a wrong number). Setup: ${SITE_URL}/en/mcp
 
 ## Why ontology, in short
 Full post with figures and sources: ${u('/blog/why-ontology')}

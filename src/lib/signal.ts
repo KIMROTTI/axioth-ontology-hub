@@ -14,7 +14,9 @@ export const EVENTS = [
   'warn_infer_shown', // 가져온 속성이 내 클래스를 다른 클래스로 추론하게 한다는 경고가 떴다
   'close_after_warn', // 경고가 보이는 상태에서 '가까운 것으로'를 골랐다
 ] as const;
-export type SignalEvent = (typeof EVENTS)[number] | 'term_search_zero';
+// MCP 도구 호출(서버에서 센다). 에이전트로 쓰는 사람은 화면 방문 기록에 잡히지 않는다.
+export const MCP_TOOLS = ['search_ontologies', 'get_ontology', 'search_terms', 'check_iris', 'describe_iris'] as const;
+export type SignalEvent = (typeof EVENTS)[number] | 'term_search_zero' | `mcp_${(typeof MCP_TOOLS)[number]}` | 'mcp_label_mismatch';
 
 async function send(commands: (string | number)[][]) {
   if (!URL_ || !TOKEN) return;

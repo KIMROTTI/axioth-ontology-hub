@@ -5,6 +5,7 @@ import { getCatalog, getTermIndex, getTerms, matches, ONTO_RELATIONS, upkeep, ty
 import { alongOf } from './along';
 import { foundationsOf, withoutUpper } from './foundation';
 import { checkNamespace, type IriCheck } from './iricheck';
+import { getLabels, sameLabel } from './labels';
 import { SITE_URL } from './site';
 
 const normNs = (u: string) => u.toLowerCase().replace(/^https?:\/\/(www\.)?/, '').replace(/[#/]+$/, '');
@@ -77,25 +78,96 @@ export async function searchTerms(q: string, limit = 30) {
   }));
 }
 
-// IRI 목록이 허브의 온톨로지에 실제로 있는지 확인한다(실험실의 외부 용어 확인과 같은 규칙).
-export async function checkIris(iris: string[]) {
+// IRI가 어느 온톨로지의 것인지. OBO는 접두어별 네임스페이스(…/obo/FOODON_)로, 나머지는 마지막 # 또는 / 앞까지로 본다.
+type Located = { iri: string; r: Resource | null; ns: string };
+async function locator() {
   const cat = await getCatalog();
-  const byNs = new Map<string, Resource>();
-  for (const r of cat.resources) if (r.namespace) byNs.set(normNs(r.namespace), r);
+  const byNs = new Map<string, Resource>(), byPrefix = new Map<string, Resource>();
+  for (const r of cat.resources) {
+    if (!r.namespace) continue;
+    byNs.set(normNs(r.namespace), r);
+    if (r.prefix && !byPrefix.has(r.prefix.toLowerCase())) byPrefix.set(r.prefix.toLowerCase(), r);
+  }
+  // 줄임 표기도 받는다: foodon:00001261, FOODON:00001261, FOODON_00001261, foaf:Person.
+  const expand = (raw: string) => {
+    const s = raw.trim().replace(/^<|>$/g, '');
+    if (/^https?:\/\//i.test(s)) return s;
+    const obo = s.match(/^([A-Za-z][A-Za-z0-9]*)_(\d+)$/);
+    if (obo) return `http://purl.obolibrary.org/obo/${obo[1]}_${obo[2]}`;
+    const c = s.match(/^([A-Za-z][\w.-]*):([^\s/]+)$/);
+    if (!c) return s;
+    const r = byPrefix.get(c[1].toLowerCase());
+    if (r?.namespace) return r.namespace + c[2];
+    return /^\d+$/.test(c[2]) ? `http://purl.obolibrary.org/obo/${c[1].toUpperCase()}_${c[2]}` : s;
+  };
+  return (raw: string): Located => {
+    const iri = expand(raw);
+    const ns = iri.match(/^https?:\/\/purl\.obolibrary\.org\/obo\/[A-Za-z][A-Za-z0-9]*_/)?.[0] ?? iri.replace(/[^#/]*$/, '');
+    return { iri, r: byNs.get(normNs(ns)) ?? null, ns };
+  };
+}
+async function labelOf(slug: string, iri: string) {
+  const hit = (await getLabels(slug))?.get(iri)?.label;
+  if (hit) return hit;
+  const terms = await getTerms(slug);
+  return terms ? [...terms.classes, ...terms.properties].find((t) => t.iri === iri)?.label || null : null;
+}
+const olsLink = (iri: string) => `https://www.ebi.ac.uk/ols4/search?q=${encodeURIComponent(iri)}`;
+
+// IRI 여러 개의 이름·정의·폐기 여부. 라벨 표가 없는 온톨로지는 화면용 용어 파일에 있는 것만 알 수 있다.
+//   found: true(있음), false(그 온톨로지의 용어를 모두 알고 있는데 없음), null(그 온톨로지를 일부만 알아서 판단할 수 없음)
+export async function describeIris(input: string[]) {
+  const locate = await locator();
+  const out = [];
+  for (const raw of input.slice(0, 500).map(String)) {
+    const { iri, r } = locate(raw);
+    if (!r) { out.push({ input: raw, iri, ontology: null, found: null, label: null, definition: null, deprecated: null, lookElsewhere: olsLink(iri) }); continue; }
+    const ontology = { slug: r.slug, prefix: r.prefix, name: r.name };
+    const table = await getLabels(r.slug);
+    const hit = table?.get(iri);
+    if (hit) { out.push({ input: raw, iri, ontology, found: true, label: hit.label || null, definition: hit.definition || null, deprecated: hit.deprecated }); continue; }
+    const terms = await getTerms(r.slug);
+    const t = terms && [...terms.classes, ...terms.properties].find((x) => x.iri === iri);
+    if (t) { out.push({ input: raw, iri, ontology, found: true, label: t.label || null, definition: t.comment ? t.comment.slice(0, 100) : null, deprecated: !!t.deprecated }); continue; }
+    const listed = terms?.all;
+    const known = table ? false : listed ? (listed.includes(iri) ? true : false) : null;
+    out.push({ input: raw, iri, ontology, found: known, label: null, definition: null, deprecated: null, ...(known === false ? {} : { lookElsewhere: olsLink(iri) }) });
+  }
+  return { results: out };
+}
+
+// IRI 목록이 허브의 온톨로지에 실제로 있는지 확인한다(실험실의 외부 용어 확인과 같은 규칙).
+// 라벨을 함께 주면({iri, label}) 실제 라벨과 대조한다. 숫자 IRI는 한 자리만 틀려도 다른 진짜 용어가 되므로, 있는지만 봐서는 잡을 수 없다.
+export type IriInput = string | { iri: string; label?: string };
+export async function checkIris(input: IriInput[]) {
+  const locate = await locator();
   const groups = new Map<string, { r: Resource; ns: string; locals: string[] }>();
   const unknownNamespace: string[] = [];
-  for (const iri of iris.slice(0, 500).map(String)) {
-    const ns = iri.match(/^http:\/\/purl\.obolibrary\.org\/obo\/[A-Za-z]+_/)?.[0] ?? iri.replace(/[^#/]*$/, '');
-    const r = byNs.get(normNs(ns));
+  const claims: { iri: string; label: string; r: Resource }[] = [];
+  for (const x of input.slice(0, 500)) {
+    const raw = typeof x === 'string' ? x : String(x?.iri || '');
+    if (!raw) continue;
+    const { iri, r, ns } = locate(raw);
     if (!r) { unknownNamespace.push(iri); continue; }
     const g = groups.get(r.slug) || { r, ns, locals: [] };
     g.locals.push(iri.slice(ns.length));
     groups.set(r.slug, g);
+    if (typeof x === 'object' && x.label) claims.push({ iri, label: String(x.label).slice(0, 200), r });
   }
   const checks: IriCheck[] = [];
   for (const { r, ns, locals } of groups.values()) { const terms = await getTerms(r.slug); if (terms) checks.push(checkNamespace(ns, locals, r, terms)); }
+  const labelMismatches = [];
+  let labelsChecked = 0;
+  for (const c of claims) {
+    const actual = await labelOf(c.r.slug, c.iri);
+    if (!actual) continue;
+    labelsChecked++;
+    if (!sameLabel(c.label, actual)) labelMismatches.push({ iri: c.iri, yourLabel: c.label, actualLabel: actual });
+  }
   return {
     checked: checks.map((c) => ({ ontology: c.slug, namespace: c.ns, complete: c.complete, checked: c.checked, problems: c.missing.map((m) => ({ iri: c.ns + m.local, deprecated: m.deprecated, didYouMean: m.suggest ? c.ns + m.suggest : null })) })),
     unknownNamespace,
+    labelsChecked,
+    labelMismatches,
   };
 }

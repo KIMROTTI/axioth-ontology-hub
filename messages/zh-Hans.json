@@ -947,6 +947,8 @@
   "nav.make": "构建",
   "nav.make.checkNote": "为你的文件做质量检查、类图、SPARQL 和转换",
   "nav.make.fromData": "从数据库结构到本体、映射和测试",
+  "nav.make.mcp": "连接 AI 智能体 (MCP)",
+  "nav.make.mcpNote": "让编程智能体查找术语、检查 IRI（包括数字 IRI）",
   "nav.make.questions": "能力问题",
   "nav.make.questionsNote": "先确定本体要回答什么，再测试",
   "nav.map": "关系图",

@@ -1023,6 +1023,8 @@ M.update({
  "blog.rss": ["RSS feed", "RSS 订阅", "RSS フィード", "RSS 구독"],
  "nav.make": ["Build", "构建", "作る", "만들기"],
  "nav.make.fromData": ["From a database schema to an ontology, a mapping and tests", "从数据库结构到本体、映射和测试", "DB スキーマからオントロジー・マッピング・テストまで", "DB 스키마로 온톨로지·매핑·테스트까지"],
+ "nav.make.mcp": ["Connect an AI agent (MCP)", "连接 AI 智能体 (MCP)", "AI エージェントにつなぐ (MCP)", "AI 에이전트 연결 (MCP)"],
+ "nav.make.mcpNote": ["Let your coding agent look up terms and check IRIs, numeric ones included", "让编程智能体查找术语、检查 IRI（包括数字 IRI）", "コーディングエージェントが用語を探し、数字を含む IRI を確かめる", "코딩 에이전트가 용어를 찾고 숫자 IRI까지 확인하게"],
  "nav.make.questions": ["Competency questions", "能力问题", "コンピテンシー質問", "역량 질문 만들기"],
  "nav.make.questionsNote": ["Decide what the ontology must answer, then test it", "先确定本体要回答什么，再测试", "オントロジーが答えるべきことを決めて試す", "온톨로지가 답할 질문을 정하고 시험하기"],
  "nav.make.checkNote": ["Quality checks, class graph, SPARQL and conversion for your file", "为你的文件做质量检查、类图、SPARQL 和转换", "ファイルの品質検査・クラスグラフ・SPARQL・変換", "내 파일의 품질 검사, 클래스 그래프, SPARQL, 변환"],

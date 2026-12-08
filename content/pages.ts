@@ -2,6 +2,7 @@
 // 인라인 표기: `코드`, [링크 글](/경로). '/'로 시작하는 경로에는 화면에서 언어 경로가 붙는다.
 // 수치를 인용할 때는 refs에 원문을 함께 싣고, 측정 조건(모델, 분야, 비교 대상)을 본문에 적는다.
 import type { Locale } from '../src/lib/locales';
+import { MCP_PAGE } from './pages-mcp';
 
 export type PageBlock =
   | { h: string; id?: string }
@@ -502,8 +503,9 @@ const ABOUT_ZH: Page = {
 
 // "왜 온톨로지인가", 설계 패턴, 영구 IRI 글은 블로그(content/blog.ts)로 옮겼다.
 export const WHY_PAGES: Record<Locale, Page> = { en: WHY_EN, 'zh-Hans': WHY_ZH, ja: WHY_JA, ko: WHY_KO };
-export const PAGES: Record<'about', Record<Locale, Page>> = {
+export const PAGES: Record<'about' | 'mcp', Record<Locale, Page>> = {
   about: { en: ABOUT_EN, 'zh-Hans': ABOUT_ZH, ja: ABOUT_JA, ko: ABOUT_KO },
+  mcp: MCP_PAGE,
 };
 
 // ───────────────────────── 그림 속 글 ─────────────────────────

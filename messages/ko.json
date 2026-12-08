@@ -947,6 +947,8 @@
   "nav.make": "만들기",
   "nav.make.checkNote": "내 파일의 품질 검사, 클래스 그래프, SPARQL, 변환",
   "nav.make.fromData": "DB 스키마로 온톨로지·매핑·테스트까지",
+  "nav.make.mcp": "AI 에이전트 연결 (MCP)",
+  "nav.make.mcpNote": "코딩 에이전트가 용어를 찾고 숫자 IRI까지 확인하게",
   "nav.make.questions": "역량 질문 만들기",
   "nav.make.questionsNote": "온톨로지가 답할 질문을 정하고 시험하기",
   "nav.map": "지도",

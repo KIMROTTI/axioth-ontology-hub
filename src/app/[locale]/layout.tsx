@@ -48,6 +48,7 @@ export default async function LocaleLayout({ children, params }: Props) {
     { href: L('/make/questions'), label: t('nav.make.questions'), note: t('nav.make.questionsNote') },
     { href: L('/make/from-data'), label: t('dt.title'), note: t('nav.make.fromData') },
     { href: L('/make/check'), label: t('lab.title'), note: t('nav.make.checkNote') },
+    { href: L('/mcp'), label: t('nav.make.mcp'), note: t('nav.make.mcpNote') },
   ];
   const learn = [
     { href: L('/learn'), label: t('nav.learn'), note: t('nav.learn.note') },

@@ -61,7 +61,7 @@ export function blockRenderer({ locale, t, cat }: { locale: Locale; t: T; cat: C
         {b.lab && <p className="small" style={{ margin: '6px 0 0' }}><Link href={`/${locale}/make/check#ttl=${deflateRawSync(Buffer.from(b.code)).toString('base64url')}`}>{b.lab} →</Link></p>}
       </div>
     );
-    if ('ul' in b) return <ul key={i}>{b.ul.map((x, j) => <li key={j}>{inline(x, locale)}</li>)}</ul>;
+    if ('ul' in b) return <ul key={i}>{b.ul.map((x, j) => <li key={j}>{inline(x.replace('{date}', date), locale)}</li>)}</ul>;
     if ('table' in b) return (
       <div key={i} className="table-scroll" style={{ margin: '16px 0' }}>
         <table><thead><tr>{b.table.head.map((h) => <th key={h}>{h}</th>)}</tr></thead>

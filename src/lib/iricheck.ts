@@ -25,7 +25,10 @@ function distance(a: string, b: string, max: number): number {
 }
 
 // 가장 가까운 이름: 대소문자만 다른 것, 그다음 철자가 한두 글자 다른 것.
+// 숫자로 된 이름(FOODON_00001261, 0000015 등)은 제안하지 않는다. 한 자리만 달라도 뜻이 전혀 다른 진짜 용어이기 쉽다.
+export const isOpaque = (local: string) => /^[A-Za-z]*_?\d{4,}$/.test(local);
 export function closest(local: string, known: string[]): string | null {
+  if (isOpaque(local)) return null;
   const lower = local.toLowerCase();
   const same = known.find((k) => k.toLowerCase() === lower);
   if (same) return same;
