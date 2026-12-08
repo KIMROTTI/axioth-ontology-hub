@@ -34,7 +34,7 @@ export function upkeep(r: Resource, cat: Pick<Catalog, 'repos' | 'generatedAt'>)
   const years = (Date.parse(cat.generatedAt) - Date.parse(changed)) / (365.25 * 864e5);
   return { level: years <= 1 ? 'recent' : years <= 3 ? 'quiet' : 'stale', changed, openIssues };
 }
-export type Term = { iri: string; own: boolean; label: string; labels: Record<string, string>; comment: string | null; deprecated?: boolean; parents: string[]; kind?: string; domain?: string[]; range?: string[]; domainAnd?: boolean; domainLoose?: boolean; rangeLoose?: boolean; rel?: ([string, string] | [string, string, string])[] };
+export type Term = { iri: string; own: boolean; label: string; labels: Record<string, string>; synonyms?: string[]; comment: string | null; deprecated?: boolean; parents: string[]; kind?: string; domain?: string[]; range?: string[]; domainAnd?: boolean; domainLoose?: boolean; rangeLoose?: boolean; rel?: ([string, string] | [string, string, string])[] };
 // all, deprecated: 그 온톨로지가 정의한 용어 IRI 전부와 폐기된 것. 실험실의 외부 용어 확인에 쓴다(수집기가 2026-12-03 수집부터 기록).
 export type Terms = { slug: string; classes: Term[]; properties: Term[]; all?: string[]; deprecated?: string[] };
 export type Sim = { id: string; score: number; shared: string[] };

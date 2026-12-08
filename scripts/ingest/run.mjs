@@ -64,7 +64,7 @@ async function loadCache() {
 }
 async function saveCache() { if (USE_CACHE) await writeFile(path.join(CACHE, 'fetch.json'), JSON.stringify(fetchCache)); }
 // 파싱 규칙이 바뀌면 PARSER_VERSION을 올린다. ROBOT이 있느냐에 따라 읽을 수 있는 파일이 달라지므로 그것도 키에 넣는다.
-const PARSER_VERSION = 2;
+const PARSER_VERSION = 3; // 3: 동의어(synonyms)를 뽑는다
 const exKey = (sha, ns) => `${sha}-${createHash('sha1').update(`${ns || ''}|v${PARSER_VERSION}|${process.env.ROBOT_JAR ? 'robot' : ''}`).digest('hex').slice(0, 10)}`;
 async function readEx(key) {
   if (!USE_CACHE) return null;

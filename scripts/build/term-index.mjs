@@ -41,9 +41,11 @@ export async function buildTermIndex(root = ROOT) {
     try {
       const { rows } = JSON.parse(gunzipSync(await readFile(path.join(root, 'data/labels', `${r.slug}.json.gz`))).toString('utf8'));
       const only = new Set();
-      for (const [iri, label, , dep] of rows) {
-        if (dep || inFile.has(iri)) continue;
-        for (const n of [label, iri.replace(/^.*[#/]/, '')]) if (n && readable(n)) { const k = keyOf(n); if (k.length >= 2) only.add(k); }
+      // 동의어(7번째 칸)는 용어 파일에 있는 용어의 것도 넣는다(용어 파일의 이름 색인은 라벨과 IRI 끝 이름만 본다).
+      for (const [iri, label, , dep, , , syn] of rows) {
+        if (dep) continue;
+        const names = inFile.has(iri) ? (syn || []) : [label, iri.replace(/^.*[#/]/, ''), ...(syn || [])];
+        for (const n of names) if (n && readable(n)) { const k = keyOf(n); if (k.length >= 2) only.add(k); }
       }
       for (const k of only) { if (!extra.has(k)) extra.set(k, []); extra.get(k).push(i); }
     } catch { /* 라벨 표가 없는 온톨로지 */ }

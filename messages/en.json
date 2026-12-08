@@ -1282,6 +1282,7 @@
   "terms.term": "Term",
   "terms.title": "Find a term",
   "terms.try": "Try:",
+  "terms.viaSynonym": "Found by its synonym:",
   "tools.lede": "Source repositories and the ontologies they publish.",
   "tools.placeholder": "Repository or ontology name",
   "tools.scope": "Only repositories named as an ontology's official source are listed. Parsers, validators and other tools are not collected yet.",

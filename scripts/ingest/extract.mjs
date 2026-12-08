@@ -62,6 +62,18 @@ export function extract(quads, namespace) {
     }
     return out;
   };
+  // 같은 것을 가리키는 다른 이름(동의어): oboInOwl:hasExactSynonym, skos:altLabel. 영어와 언어 표시 없는 것만, 6개까지.
+  // 라벨과 다른 이름으로 찾을 때 쓴다(FoodOn의 green tea (powdered)는 동의어가 matcha).
+  const synonymsOf = (s, label) => {
+    const out = [];
+    for (const o of objs(s, 'http://www.geneontology.org/formats/oboInOwl#hasExactSynonym', NS.skos + 'altLabel')) {
+      const lang = (o.language || '').toLowerCase().split('-')[0];
+      const v = o.termType === 'Literal' && (!lang || lang === 'en') ? o.value.trim().replace(/\s+/g, ' ') : '';
+      if (v && v.length <= 120 && v.toLowerCase() !== (label || '').toLowerCase() && !out.some((x) => x.toLowerCase() === v.toLowerCase())) out.push(v);
+      if (out.length >= 6) break;
+    }
+    return out;
+  };
   const pick = (m) => m.en ?? m.und ?? Object.values(m)[0] ?? null;
   const keepLangs = (m) => Object.fromEntries(Object.entries(m).filter(([l]) => LANGS.includes(l) || l === 'und'));
   // 빈 노드의 owl:unionOf 목록을 IRI 집합으로 펼친다.
@@ -129,6 +141,8 @@ export function extract(quads, namespace) {
       comment: (pick(comments) || '').slice(0, 600) || null,
       deprecated: objs(s, NS.owl + 'deprecated').some((o) => o.value === 'true') || undefined,
     };
+    const syn = synonymsOf(s, base.label);
+    if (syn.length) base.synonyms = syn;
     if (isClass) { const rel = restrictionsOf(s); classes.push({ ...base, parents: iris(s, NS.rdfs + 'subClassOf'), ...(rel.length ? { rel } : {}) }); }
     else
       properties.push({

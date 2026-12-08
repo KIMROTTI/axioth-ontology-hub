@@ -1210,6 +1210,7 @@
   "terms.term": "术语",
   "terms.title": "按术语查找",
   "terms.try": "试试：",
+  "terms.viaSynonym": "通过同义词找到：",
   "tools.lede": "源代码仓库及其发布的本体。",
   "tools.placeholder": "仓库或本体名称",
   "tools.scope": "目前仅列出被标为本体官方来源的代码仓库，尚未收录解析器、校验器等工具。",

@@ -1210,6 +1210,7 @@
   "terms.term": "용어",
   "terms.title": "용어로 찾기",
   "terms.try": "예시:",
+  "terms.viaSynonym": "동의어로 찾음:",
   "tools.lede": "소스 저장소와 그 저장소가 배포하는 온톨로지입니다.",
   "tools.placeholder": "저장소 또는 온톨로지 이름",
   "tools.scope": "지금은 온톨로지의 공식 소스로 표시된 저장소만 있습니다. 파서·검증기 같은 도구는 아직 수집하지 않았습니다.",

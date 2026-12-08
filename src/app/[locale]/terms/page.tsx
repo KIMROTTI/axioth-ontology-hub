@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { after } from 'next/server';
 import { keyOf } from '../../../../scripts/ingest/names.mjs';
 import { getTermIndex, namesStartingWith, ONTO_RELATIONS, slugsOf, termLabel, upkeep, type Term } from '@/lib/catalog';
-import { findTerms } from '@/lib/labels';
+import { findTerms, nameMatch, viaSynonym } from '@/lib/labels';
 import { alongOf, isDatatype, type Ends } from '@/lib/along';
 import { FOUNDATION_NAME, foundationsOf, withoutUpper } from '@/lib/foundation';
 import { getT, isLocale } from '@/lib/i18n';
@@ -39,7 +39,7 @@ export default async function Terms({ params, searchParams }: Props) {
   // 이름이 일치하는 온톨로지의 용어 파일만 읽어, 그 이름의 용어를 꺼낸다.
   const hits = (await Promise.all((key ? await slugsOf(index, key) : []).map(async ({ slug, labelsOnly }) => {
     const r = cat.bySlug.get(slug);
-    const match = (x: Term) => x.own && !x.deprecated && (keyOf(x.label || '') === key || keyOf(x.iri.replace(/^.*[#/]/, '')) === key);
+    const match = nameMatch(key);
     // 큰 온톨로지는 용어 파일에 일부만 있으므로 나머지는 라벨 표에서 찾는다(src/lib/labels.ts).
     const found = r ? await findTerms(slug, key, match, labelsOnly) : null;
     if (!r || !found) return [];
@@ -47,7 +47,7 @@ export default async function Terms({ params, searchParams }: Props) {
     const noUpper = await withoutUpper(slug);
     return [...found.classes.map((x) => ({ x, kind: 'class' as const })), ...found.properties.map((x) => ({ x, kind: 'property' as const }))]
       .map(({ x, kind }) => ({ r, x, kind, foundations, noUpper, parents: x.parents.slice(0, 3) }));
-  }))).flat();
+  }))).flat().filter((h, i, all) => all.findIndex((y) => y.r.slug === h.r.slug && y.x.iri === h.x.iri) === i);
   // 많이 가져다 쓰이는 온톨로지, 정의가 있는 용어를 먼저 둔다.
   hits.sort((a, b) => (reusedBy.get(b.r.slug) || 0) - (reusedBy.get(a.r.slug) || 0) || Number(!!b.x.comment) - Number(!!a.x.comment) || a.r.name.localeCompare(b.r.name));
   // 보여 줄 것만 상위 사슬과 정의역·치역을 따라간다.
@@ -97,6 +97,7 @@ export default async function Terms({ params, searchParams }: Props) {
                       <span lang="en">{termLabel(x, locale).text}</span> <span className="tag">{t(kind === 'class' ? 'terms.kindClass' : 'terms.kindProperty')}</span>
                     </h3>
                     <p className="mono small" style={{ margin: '2px 0 6px', wordBreak: 'break-all' }}><a href={x.iri} rel="noopener noreferrer">{curie(r, x.iri)}</a></p>
+                    {viaSynonym(x, key) && <p className="small muted" style={{ margin: '0 0 6px' }}>{t('terms.viaSynonym')} <span lang="en">{viaSynonym(x, key)}</span></p>}
                     {x.comment ? <p className="desc" lang="en">{x.comment}</p> : <p className="small muted" style={{ margin: '4px 0 0' }}>{t('terms.noDefinition')}</p>}
                     {/* 이 용어를 가져오면 딸려 오는 것: 상위 사슬과, 속성이면 무엇이 추론되는지. 한 묶음으로 보여 준다. */}
                     <div className="term-along">

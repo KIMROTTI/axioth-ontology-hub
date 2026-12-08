@@ -5,7 +5,7 @@ import { getCatalog, getTermIndex, getTerms, matches, namesStartingWith, slugsOf
 import { alongOf } from './along';
 import { foundationsOf, withoutUpper } from './foundation';
 import { checkNamespace, type IriCheck } from './iricheck';
-import { findTerms, getLabels, sameLabel, similarLabel } from './labels';
+import { findTerms, getLabels, nameMatch, sameLabel, similarLabel, viaSynonym } from './labels';
 import { SITE_URL } from './site';
 
 const normNs = (u: string) => u.toLowerCase().replace(/^https?:\/\/(www\.)?/, '').replace(/[#/]+$/, '');
@@ -67,7 +67,7 @@ export async function searchTerms(q: string, limit = 30) {
   if (!key) return [];
   const hits = (await Promise.all((await slugsOf(index, key)).map(async ({ slug, labelsOnly }) => {
     const r = cat.bySlug.get(slug);
-    const match = (x: Term) => x.own && !x.deprecated && (keyOf(x.label || '') === key || keyOf(x.iri.replace(/^.*[#/]/, '')) === key);
+    const match = nameMatch(key);
     // 용어 파일에 없는 큰 온톨로지의 나머지 용어는 라벨 표에서 찾는다.
     const terms = r ? await findTerms(slug, key, match, labelsOnly) : null;
     if (!r || !terms) return [];
@@ -75,8 +75,9 @@ export async function searchTerms(q: string, limit = 30) {
     const foundations = await foundationsOf(slug);
     const noUpperOntology = await withoutUpper(slug);
     return [...terms.classes.map((x) => ({ x, kind: 'class' })), ...terms.properties.map((x) => ({ x, kind: 'property' }))]
-      .map(({ x, kind }) => ({ x, slug, iri: x.iri, label: x.label, kind, definition: x.comment, parents: x.parents.slice(0, 3), ontology: { slug: r.slug, name: r.name, prefix: r.prefix, foundations, noUpperOntology }, ontologyReusedBy: counts.get(r.slug) || 0 }));
-  }))).flat();
+      // matchedSynonym: 라벨이 아니라 동의어로 찾았을 때 그 동의어(matcha → green tea (powdered)).
+      .map(({ x, kind }) => ({ x, slug, iri: x.iri, label: x.label, matchedSynonym: viaSynonym(x, key), kind, definition: x.comment, parents: x.parents.slice(0, 3), ontology: { slug: r.slug, name: r.name, prefix: r.prefix, foundations, noUpperOntology }, ontologyReusedBy: counts.get(r.slug) || 0 }));
+  }))).flat().filter((h, i, all) => all.findIndex((y) => y.slug === h.slug && y.iri === h.iri) === i);
   const top = hits.sort((a, b) => b.ontologyReusedBy - a.ontologyReusedBy || Number(!!b.definition) - Number(!!a.definition)).slice(0, Math.min(100, limit));
   // brings: 이 용어를 하위 클래스나 같은 것으로 가져오면 딸려 오는 상위 사슬, 속성이면 정의역·치역(loose면 추론되지 않는 권장 사용처).
   return Promise.all(top.map(async ({ x, slug, ...h }) => {
@@ -140,7 +141,7 @@ export async function describeIris(input: string[]) {
     const ontology = { slug: r.slug, prefix: r.prefix, name: r.name };
     const table = await getLabels(r.slug);
     const hit = table?.get(iri);
-    if (hit) { out.push({ input: raw, iri, ontology, found: true, label: hit.label || null, definition: hit.definition || null, deprecated: hit.deprecated }); continue; }
+    if (hit) { out.push({ input: raw, iri, ontology, found: true, label: hit.label || null, ...(hit.synonyms.length ? { synonyms: hit.synonyms } : {}), definition: hit.definition || null, deprecated: hit.deprecated }); continue; }
     const terms = await getTerms(r.slug);
     const t = terms && [...terms.classes, ...terms.properties].find((x) => x.iri === iri);
     if (t) { out.push({ input: raw, iri, ontology, found: true, label: t.label || null, definition: t.comment ? t.comment.slice(0, 100) : null, deprecated: !!t.deprecated }); continue; }

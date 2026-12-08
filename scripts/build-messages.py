@@ -1023,6 +1023,7 @@ M.update({
  "blog.rss": ["RSS feed", "RSS 订阅", "RSS フィード", "RSS 구독"],
  "nav.make": ["Build", "构建", "作る", "만들기"],
  "nav.make.fromData": ["From a database schema to an ontology, a mapping and tests", "从数据库结构到本体、映射和测试", "DB スキーマからオントロジー・マッピング・テストまで", "DB 스키마로 온톨로지·매핑·테스트까지"],
+ "terms.viaSynonym": ["Found by its synonym:", "通过同义词找到：", "同義語で見つかりました:", "동의어로 찾음:"],
  "nav.make.mcp": ["Connect an AI agent (MCP)", "连接 AI 智能体 (MCP)", "AI エージェントにつなぐ (MCP)", "AI 에이전트 연결 (MCP)"],
  "nav.make.mcpNote": ["Let your coding agent look up terms and check IRIs, numeric ones included", "让编程智能体查找术语、检查 IRI（包括数字 IRI）", "コーディングエージェントが用語を探し、数字を含む IRI を確かめる", "코딩 에이전트가 용어를 찾고 숫자 IRI까지 확인하게"],
  "nav.make.questions": ["Competency questions", "能力问题", "コンピテンシー質問", "역량 질문 만들기"],
