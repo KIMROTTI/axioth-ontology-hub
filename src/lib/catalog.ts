@@ -54,13 +54,40 @@ export type HistoryEntry = { from: string; to: string; versionBefore: string | n
 export const getHistory = memo(async (): Promise<Record<string, HistoryEntry[]>> => { try { return await readJson('history.json'); } catch { return {}; } });
 
 // 용어 이름 색인(scripts/build/term-index.mjs가 빌드 전에 만든다). 없으면 빈 색인.
-export type TermIndex = { slugs: string[]; keys: Record<string, number[]>; sorted: string[] };
-// 그 이름을 정의한 온톨로지. labelsOnly면 그 이름의 용어가 용어 파일에 없는 것까지 라벨 표(data/labels)에 있다(색인에 -(i+1)로 적혀 있다).
+// names: 라벨 표에만 있는 이름까지 센 이름 수. 그런 이름은 앞 두 글자별 조각(data/term-index-labels/)에 있다.
+export type TermIndex = { slugs: string[]; keys: Record<string, number[]>; sorted: string[]; names?: number };
+// 조각 이름: scripts/build/term-index.mjs의 shardOf와 같아야 한다.
+const shardOf = (key: string) => Buffer.from([...key].slice(0, 2).join(''), 'utf8').toString('hex');
+type Shard = { keys: Record<string, number[]>; sorted: string[] };
+const shards = new Map<string, Promise<Shard>>();
+const getShard = (key: string): Promise<Shard> => {
+  const s = shardOf(key);
+  if (!/^[0-9a-f]{2,16}$/.test(s)) return Promise.resolve({ keys: {}, sorted: [] });
+  if (!shards.has(s)) shards.set(s, readJson<Record<string, number[]>>(`term-index-labels/${s}.json`).then((keys): Shard => ({ keys, sorted: Object.keys(keys) }), (): Shard => ({ keys: {}, sorted: [] })));
+  return shards.get(s)!;
+};
+// 그 이름을 정의한 온톨로지. labelsOnly면 그 이름의 용어가 용어 파일에 없는 것까지 라벨 표(data/labels)에 있다.
 // 같은 온톨로지가 두 번(용어 파일, 라벨 표) 나올 수 있다.
-export const slugsOf = (index: TermIndex, key: string) => (index.keys[key] || []).map((i) => (i < 0 ? { slug: index.slugs[-i - 1], labelsOnly: true } : { slug: index.slugs[i], labelsOnly: false }));
+export async function slugsOf(index: TermIndex, key: string) {
+  const extra = (await getShard(key)).keys[key] || [];
+  return [...(index.keys[key] || []).map((i) => ({ slug: index.slugs[i], labelsOnly: false })), ...extra.map((i) => ({ slug: index.slugs[i], labelsOnly: true }))];
+}
+// 이 이름으로 시작하는 더 긴 이름과, 그 이름을 정의한 온톨로지 수(많은 순). 정렬된 이름 목록에서 이분 탐색한다.
+export async function namesStartingWith(index: TermIndex, key: string, limit: number) {
+  const count = new Map<string, number>();
+  const scan = (sorted: string[], keys: Record<string, number[]>) => {
+    let lo = 0, hi = sorted.length;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (sorted[m] < key) lo = m + 1; else hi = m; }
+    for (let i = lo, n = 0; i < sorted.length && n < 60 && sorted[i].startsWith(key); i++, n++) if (sorted[i] !== key) count.set(sorted[i], (count.get(sorted[i]) || 0) + keys[sorted[i]].length);
+  };
+  scan(index.sorted, index.keys);
+  const sh = await getShard(key);
+  scan(sh.sorted, sh.keys);
+  return [...count].sort((a, b) => b[1] - a[1]).slice(0, limit);
+}
 export const getTermIndex = memo(async (): Promise<TermIndex> => {
   try {
-    const d = await readJson<{ slugs: string[]; keys: Record<string, number[]> }>('term-index.json');
+    const d = await readJson<{ slugs: string[]; keys: Record<string, number[]>; names?: number }>('term-index.json');
     return { ...d, sorted: Object.keys(d.keys) };
   } catch {
     return { slugs: [], keys: {}, sorted: [] };

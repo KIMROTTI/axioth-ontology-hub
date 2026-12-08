@@ -74,7 +74,7 @@ export async function CatalogueTabs({ locale, t, current }: { locale: Locale; t:
   const repos = new Set(cat.resources.filter((r) => r.repository).map((r) => r.repository!.replace(/\/$/, ''))).size;
   const tabs = [
     ['ontologies', t('nav.allOntologies'), cat.resources.length],
-    ['terms', t('nav.terms'), (await getTermIndex()).sorted.length],
+    ['terms', t('nav.terms'), await getTermIndex().then((x) => x.names ?? x.sorted.length)],
     ['publications', t('nav.publications'), cat.publications.length],
     ['tools', t('nav.tools'), repos],
   ] as const;

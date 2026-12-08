@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { after } from 'next/server';
 import { keyOf } from '../../../../scripts/ingest/names.mjs';
-import { getTermIndex, ONTO_RELATIONS, slugsOf, termLabel, upkeep, type Term } from '@/lib/catalog';
+import { getTermIndex, namesStartingWith, ONTO_RELATIONS, slugsOf, termLabel, upkeep, type Term } from '@/lib/catalog';
 import { findTerms } from '@/lib/labels';
 import { alongOf, isDatatype, type Ends } from '@/lib/along';
 import { FOUNDATION_NAME, foundationsOf, withoutUpper } from '@/lib/foundation';
@@ -37,7 +37,7 @@ export default async function Terms({ params, searchParams }: Props) {
   for (const r of cat.relations) if (ONTO_RELATIONS.includes(r.type)) reusedBy.set(r.to, (reusedBy.get(r.to) || 0) + 1);
 
   // 이름이 일치하는 온톨로지의 용어 파일만 읽어, 그 이름의 용어를 꺼낸다.
-  const hits = (await Promise.all((key ? slugsOf(index, key) : []).map(async ({ slug, labelsOnly }) => {
+  const hits = (await Promise.all((key ? await slugsOf(index, key) : []).map(async ({ slug, labelsOnly }) => {
     const r = cat.bySlug.get(slug);
     const match = (x: Term) => x.own && !x.deprecated && (keyOf(x.label || '') === key || keyOf(x.iri.replace(/^.*[#/]/, '')) === key);
     // 큰 온톨로지는 용어 파일에 일부만 있으므로 나머지는 라벨 표에서 찾는다(src/lib/labels.ts).
@@ -57,13 +57,7 @@ export default async function Terms({ params, searchParams }: Props) {
   if (key && !hits.length) after(() => recordMiss(key));
 
   // 이 이름으로 시작하는 다른 이름들 (정렬된 이름 목록에서 이분 탐색).
-  const related: [string, number][] = [];
-  if (key) {
-    let lo = 0, hi = index.sorted.length;
-    while (lo < hi) { const m = (lo + hi) >> 1; if (index.sorted[m] < key) lo = m + 1; else hi = m; }
-    for (let i = lo; i < index.sorted.length && related.length < 40 && index.sorted[i].startsWith(key); i++) if (index.sorted[i] !== key) related.push([index.sorted[i], index.keys[index.sorted[i]].length]);
-    related.sort((a, b) => b[1] - a[1]).splice(12);
-  }
+  const related: [string, number][] = key ? await namesStartingWith(index, key, 12) : [];
   const curie = (r: { prefix: string; namespace: string }, iri: string) => (iri.startsWith(r.namespace) ? `${r.prefix}:${iri.slice(r.namespace.length)}` : iri);
 
   return (

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { keyOf } from '../../../../scripts/ingest/names.mjs';
-import { getCatalog, getTermIndex, getTerms, ONTO_RELATIONS, slugsOf, type Terms } from '@/lib/catalog';
+import { getCatalog, getTermIndex, getTerms, ONTO_RELATIONS, type Terms } from '@/lib/catalog';
 
 // 실험실의 정렬 후보: 내 클래스·속성의 이름과 같은 이름을 정의한 허브 온톨로지의 용어를 찾는다.
 // 이름(라벨과 IRI 끝 이름)만 받는다. 클래스는 클래스와, 속성은 속성과만 견준다.
@@ -21,7 +21,7 @@ export async function POST(request: Request) {
   for (const t of mine) {
     const keys = [...new Set([keyOf(t.label), keyOf(t.iri.replace(/^.*[#/]/, ''))].filter((k) => k.length >= 3))];
     // 많이 재사용되는 온톨로지부터 다섯 곳만 본다.
-    const slugs = [...new Set(keys.flatMap((k) => slugsOf(index, k).filter((x) => !x.labelsOnly).map((x) => x.slug)))]
+    const slugs = [...new Set(keys.flatMap((k) => (index.keys[k] || []).map((i) => index.slugs[i])))]
       .filter((s) => { const r = cat.bySlug.get(s); return r && !(ownNs && r.namespace && ownNs.startsWith(r.namespace)); })
       .sort((a, b) => (reused!.get(b) || 0) - (reused!.get(a) || 0)).slice(0, 5);
     const candidates = [];

@@ -1,7 +1,7 @@
 import 'server-only';
 // 공개 API와 MCP 서버가 함께 쓰는 조회 기능. 화면(/terms, 실험실)과 같은 데이터·규칙을 쓴다.
 import { keyOf } from '../../scripts/ingest/names.mjs';
-import { getCatalog, getTermIndex, getTerms, matches, slugsOf, ONTO_RELATIONS, upkeep, type Resource, type Term } from './catalog';
+import { getCatalog, getTermIndex, getTerms, matches, namesStartingWith, slugsOf, ONTO_RELATIONS, upkeep, type Resource, type Term } from './catalog';
 import { alongOf } from './along';
 import { foundationsOf, withoutUpper } from './foundation';
 import { checkNamespace, type IriCheck } from './iricheck';
@@ -55,14 +55,9 @@ export async function getOntology(slug: string) {
 // 이 이름으로 시작하는 더 긴 이름들(정의한 온톨로지가 많은 순). 찾는 이름이 그대로는 없을 때 다음에 찾아볼 이름이다
 // (FoodOn에는 coffee가 없고 coffee beverage가 있다). /terms 화면의 "관련 이름"과 같은 규칙.
 export async function longerNames(q: string, limit = 12) {
-  const index = await getTermIndex();
   const key = keyOf(q);
   if (!key) return [];
-  let lo = 0, hi = index.sorted.length;
-  while (lo < hi) { const m = (lo + hi) >> 1; if (index.sorted[m] < key) lo = m + 1; else hi = m; }
-  const out: { name: string; ontologies: number }[] = [];
-  for (let i = lo; i < index.sorted.length && out.length < 60 && index.sorted[i].startsWith(key); i++) if (index.sorted[i] !== key) out.push({ name: index.sorted[i], ontologies: index.keys[index.sorted[i]].length });
-  return out.sort((a, b) => b.ontologies - a.ontologies).slice(0, limit);
+  return (await namesStartingWith(await getTermIndex(), key, limit)).map(([name, ontologies]) => ({ name, ontologies }));
 }
 
 // 개념 이름으로 그 이름의 클래스·속성을 정의한 온톨로지를 찾는다(/terms 화면과 같은 규칙).
@@ -70,7 +65,7 @@ export async function searchTerms(q: string, limit = 30) {
   const [cat, index, counts] = await Promise.all([getCatalog(), getTermIndex(), reuseCount()]);
   const key = keyOf(q);
   if (!key) return [];
-  const hits = (await Promise.all(slugsOf(index, key).map(async ({ slug, labelsOnly }) => {
+  const hits = (await Promise.all((await slugsOf(index, key)).map(async ({ slug, labelsOnly }) => {
     const r = cat.bySlug.get(slug);
     const match = (x: Term) => x.own && !x.deprecated && (keyOf(x.label || '') === key || keyOf(x.iri.replace(/^.*[#/]/, '')) === key);
     // 용어 파일에 없는 큰 온톨로지의 나머지 용어는 라벨 표에서 찾는다.
