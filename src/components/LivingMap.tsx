@@ -17,6 +17,7 @@ type RawMap = { areas: [string, string, number][]; nodes: [string, string, strin
 type Node = { slug: string; prefix: string; name: string; deg: number; x: number; y: number; delay: number; near: number[]; color: string };
 type Model = { nodes: Node[]; rel: [number, number][]; labelled: number[]; bounds: { x0: number; x1: number; y0: number; y1: number } };
 export type LivingMapText = {
+  // eyebrow: 위쪽 알약의 글. 로고를 되풀이하지 않고 사실 하나를 말한다(수집한 곳과 날짜).
   eyebrow: string; title: string[]; body: string; search: string; searchLabel: string; go: string; scroll: string;
   links: string; linked: string; neighbours: string; open: string; back: string; picked: string;
 };
@@ -246,7 +247,7 @@ export default function LivingMap({ locale, text, count }: { locale: string; tex
       <div ref={tip} className="lm-tip" aria-hidden="true" />
       <div className="lm-copy wrap">
         <div className="lm-panel" data-on={!node} ref={node ? undefined : copy}>
-          <p className="lm-eyebrow">{text.eyebrow}</p>
+          <Link className="lm-pill" href={`/${locale}/ontologies`} tabIndex={node ? -1 : 0}><span className="lm-dot" aria-hidden="true" />{text.eyebrow}</Link>
           <h1 className="lm-title">{text.title.map((line, j) => <span key={j}>{fill(line, { count: count.toLocaleString(locale) })}</span>)}</h1>
           <p className="lm-body">{text.body}</p>
           <form className="lm-search" action={`/${locale}/ontologies`} role="search">
