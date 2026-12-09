@@ -18,7 +18,8 @@
     "labels": "node scripts/ingest/labels.mjs",
     "iri-labels": "node --max-old-space-size=6000 scripts/ingest/iri-labels.mjs",
     "collect": "bash scripts/collect.sh",
-    "signals": "node scripts/signals.mjs"
+    "signals": "node scripts/signals.mjs",
+    "test:cli": "node --test \"packages/axioth/test/*.test.mjs\""
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",

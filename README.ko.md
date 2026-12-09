@@ -201,6 +201,8 @@ Vercel 빌드는 프로젝트에 연결된 Blob 저장소로 인증합니다. �
 | `scripts/ingest/` | 수집기(`run.mjs`), RDF 추출(`extract.mjs`), 분야 규칙(`domains.mjs`), 유사도(`similarity.mjs`), 지도 배치(`map.mjs`), 용어 이름이 카탈로그 전체에서 얼마나 흔한지(`labels.mjs`) |
 | `scripts/store/blob.mjs` | `data/` 를 묶음 하나로 압축해 Vercel Blob 저장소에 올리고 내려받음 |
 | `scripts/eval/cq.mjs` | 역량 질문 초안을 공개된 질문 모음과 비교하는 평가 |
+| `packages/axioth/` | 명령줄 질문 보드 `axioth cq`. 프로젝트의 역량 질문, 질의, 온톨로지, 제약을 읽어 답할 수 있는 질문, 아직 없는 개념, 어떤 질문도 닿지 않는 용어를 알려 준다. 내 컴퓨터에서만 돌고 아무것도 보내지 않는다([README](packages/axioth/README.md)) |
+| `docs/adr/` | 설계 결정 기록: 무엇을 왜 정했는가 |
 | `scripts/build-messages.py` | UI 메시지 원본 표. `messages/{locale}.json` 을 생성 |
 | `scripts/validate/messages.mjs` | 모든 locale의 키와 매개변수가 같은지 검사 |
 | `content/seeds/curated.json` | 직접 고른 온톨로지와 공식 파일 위치, Crossref에 없는 논문 |
