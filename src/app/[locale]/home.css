@@ -4,7 +4,7 @@
 .lm-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 /* 위아래 가장자리만 바탕색으로 풀어 머리말과 다음 섹션으로 이어지게 한다. 글 둘레는 .lm-copy가 따로 비운다. */
 .lm-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 80%, transparent) 0, transparent 110px), linear-gradient(to top, var(--bg) 0, transparent 140px); }
-.lm-tip { position: absolute; left: 0; top: 0; max-width: 260px; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--lm-line); background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); font-size: 12px; line-height: 1.4; color: var(--fg-2); pointer-events: none; opacity: 0; transition: opacity 0.15s; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: 2; }
+.lm-tip { position: absolute; left: 0; top: 0; max-width: 260px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--lm-line); background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); font-size: 12px; line-height: 1.4; color: var(--fg-2); pointer-events: none; opacity: 0; transition: opacity 0.15s; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: 2; }
 .lm-tip strong { color: var(--fg); font-weight: 500; }
 /* 글은 지도 위에 얹되, 글이 없는 자리에서는 지도의 점을 누를 수 있어야 한다. */
 /* 글은 정가운데보다 조금 위에 둔다(아래 여백을 더 준다). 지도에서 점이 몰린 곳이 가운데보다 약간 위라서 눈높이가 맞는다. */
@@ -18,7 +18,7 @@
 .lm-title.small { font-size: clamp(1.75rem, 3.6vw, 3rem); line-height: 1.12; letter-spacing: -0.035em; }
 .lm-near { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 20px 0 0; }
 .lm-near-label { font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg-3); margin-right: 6px; }
-.lm-near button { font-family: var(--mono); font-size: 12px; height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--lm-line); background: color-mix(in srgb, var(--bg) 60%, transparent); color: var(--fg); cursor: pointer; transition: border-color 0.2s, background 0.2s, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+.lm-near button { font-family: var(--mono); font-size: 12px; height: 28px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--lm-line); background: color-mix(in srgb, var(--bg) 60%, transparent); color: var(--fg); cursor: pointer; transition: border-color 0.2s, background 0.2s, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
 .lm-near button:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--bg)); }
 .lm-near button:active { transform: scale(0.96); }
 button.lm-btn { font-family: inherit; }
@@ -45,7 +45,7 @@ h2.lm-title { font-size: clamp(2rem, 4.6vw, 3.75rem); line-height: 1.08; }
 .lm-search input { flex: 1; min-width: 0; border: 0; background: none; color: var(--fg); font: inherit; font-size: 0.9375rem; padding: 0 14px; outline: none; }
 .lm-search input::placeholder { color: var(--fg-2); opacity: 1; }
 .lm-search button, .lm-btn { display: inline-flex; align-items: center; gap: 8px; border: 0; cursor: pointer; font: inherit; font-size: 0.9375rem; font-weight: 500; text-decoration: none; transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), background 0.2s, border-color 0.2s; }
-.lm-search button { margin: 4px; padding: 0 14px; border-radius: 5px; background: var(--fg); color: var(--bg); font-size: 0.875rem; }
+.lm-search button { margin: 4px; padding: 0 14px; border-radius: 4px; background: var(--fg); color: var(--bg); font-size: 0.875rem; }
 .lm-search button span, .lm-btn span { transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
 .lm-search button:hover span, .lm-btn:hover span { transform: translateX(3px); }
 .lm-search button:active, .lm-btn:active { transform: scale(0.97); }
@@ -55,7 +55,7 @@ h2.lm-title { font-size: clamp(2rem, 4.6vw, 3.75rem); line-height: 1.08; }
 .lm-btn.primary { background: var(--fg); color: var(--bg); border-color: var(--fg); }
 /* 히어로의 아래 줄: 왼쪽에 스크롤 안내, 오른쪽에 분야 범례. */
 .lm-foot { position: absolute; left: 0; right: 0; bottom: 28px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 24px; z-index: 1; pointer-events: none; }
-.lm-scroll { flex: none; display: inline-flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--fg-3); }
+.lm-scroll { flex: none; display: inline-flex; align-items: center; gap: 10px; font-size: 0.8125rem; color: var(--fg-3); }
 .lm-scroll b { font-weight: 400; animation: lm-nudge 1.8s ease-in-out infinite; }
 .lm-legend { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; margin: 0; padding: 0; list-style: none; pointer-events: auto; }
 .lm-legend button { display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 10px; border: 1px solid transparent; border-radius: 999px; background: color-mix(in srgb, var(--bg) 72%, transparent); backdrop-filter: blur(8px); font: inherit; font-size: 0.8125rem; color: var(--fg-2); cursor: pointer; white-space: nowrap; transition: border-color 0.2s, color 0.2s, background 0.2s; }
@@ -95,21 +95,14 @@ body:has(.lm) .site-head { position: absolute; left: 0; right: 0; background: tr
 @media (max-width: 760px) { .hn-bars { grid-template-columns: 1fr; } }
 /* 사례: 두 칸씩, 설명을 자르지 않는다. */
 .hn-cases { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.hn-cases h3 { font-size: 1.0625rem; }
 .hn-cases .go.tags { display: flex; flex-wrap: wrap; gap: 6px; font-weight: 400; }
 @media (max-width: 760px) { .hn-cases { grid-template-columns: 1fr; } }
 /* 왜 온톨로지인가: 글을 왼쪽, 그림을 오른쪽에. */
 .hn-layers { grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); padding: 20px 20px 20px 36px; }
 .hn-layers > :first-child { order: 2; }
 @media (max-width: 860px) { .hn-layers { grid-template-columns: 1fr; padding: 12px 16px 20px; } .hn-layers > :first-child { order: 0; } }
-/* 섹션을 닫는 버튼 */
+/* 섹션을 닫는 버튼 (모양은 공통 .btn) */
 .hn-more { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 0; }
-.hn-btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border: 1px solid var(--border-2); border-radius: 8px; background: var(--bg); color: var(--fg); font-size: 0.9rem; font-weight: 500; text-decoration: none; transition: border-color 0.2s, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
-.hn-btn:hover { border-color: var(--fg); }
-.hn-btn:active { transform: scale(0.97); }
-.hn-btn.primary { background: var(--fg); border-color: var(--fg); color: var(--bg); }
-.hn-btn span { transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
-.hn-btn:hover span { transform: translateX(3px); }
 
 /* 숫자 네 칸: 숫자를 먼저 크게, 그 아래 이름과 한 줄 설명. 칸 전체가 그것을 볼 수 있는 화면으로 가는 링크다. */
 .hn-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--border); }

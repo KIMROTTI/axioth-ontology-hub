@@ -222,7 +222,7 @@ export async function Home({ params }: { params: Promise<{ locale: string }> }) 
               </Link>
             ))}
           </div>
-          <p className="hn-more"><Link className="hn-btn" href={L('/ontologies')}>{t('hm.allFields', { n: domains.length })} <span aria-hidden="true">→</span></Link></p>
+          <p className="hn-more"><Link className="btn ghost" href={L('/ontologies')}>{t('hm.allFields', { n: domains.length })} <span aria-hidden="true">→</span></Link></p>
         </div>
       </section>
 
@@ -243,7 +243,7 @@ export async function Home({ params }: { params: Promise<{ locale: string }> }) 
               </Link>
             ))}
           </div>
-          <p className="hn-more"><Link className="hn-btn" href={L('/cases')}>{t('hm.allCases', { n: examples.length })} <span aria-hidden="true">→</span></Link></p>
+          <p className="hn-more"><Link className="btn ghost" href={L('/cases')}>{t('hm.allCases', { n: examples.length })} <span aria-hidden="true">→</span></Link></p>
         </div>
       </section>
 
@@ -282,8 +282,8 @@ export async function Home({ params }: { params: Promise<{ locale: string }> }) 
             ))}
           </div>
           <p className="hn-more">
-            <Link className="hn-btn primary" href={L('/learn')}>{t('hm.allLessons', { n: lessons.length })} <span aria-hidden="true">→</span></Link>
-            <Link className="hn-btn" href={L('/learn#reading')}>{t('hm.reading', { n: READING.reduce((a, g) => a + g.items.length, 0) })}</Link>
+            <Link className="btn" href={L('/learn')}>{t('hm.allLessons', { n: lessons.length })} <span aria-hidden="true">→</span></Link>
+            <Link className="btn ghost" href={L('/learn#reading')}>{t('hm.reading', { n: READING.reduce((a, g) => a + g.items.length, 0) })}</Link>
           </p>
         </div>
       </section>

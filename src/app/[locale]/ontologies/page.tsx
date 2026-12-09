@@ -104,9 +104,9 @@ export default async function Ontologies({ params, searchParams }: Props) {
                 <ResourceTags r={r} t={t} pubCount={pubCount.get(r.slug)} up={upkeep(r, cat)} />
               </div>
               <div className="side">
-                {r.stats && <span className="mono">{t('stats.short', { classes: r.stats.classes, properties: r.stats.properties })}</span>}
+                {r.stats && <span className="nums">{t('stats.short', { classes: r.stats.classes, properties: r.stats.properties })}</span>}
                 {r.stats && <span className="split" aria-hidden="true"><i className="a" style={{ flex: Math.log10(r.stats.classes + 1) + 0.1 }} /><i className="b" style={{ flex: Math.log10(r.stats.properties + 1) + 0.1 }} /></span>}
-                {!r.stats && r.reported && <span className="mono">{t('reported.short', { classes: r.reported.classes })}</span>}
+                {!r.stats && r.reported && <span className="nums">{t('reported.short', { classes: r.reported.classes })}</span>}
                 {relCount.get(r.slug) ? <span>{t('list.connections', { count: relCount.get(r.slug)! })}</span> : null}
                 <CompareToggle slug={r.slug} add={t('compare.add')} remove={t('compare.remove')} full={t('compare.full')} />
               </div>
