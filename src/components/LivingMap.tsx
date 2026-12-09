@@ -14,7 +14,7 @@ import { areasOf } from '@/lib/areas';
 import { areaColor } from '@/lib/domains';
 
 type RawMap = { areas: [string, string, number][]; nodes: [string, string, string, number, number, number, number, number, number][]; rel: [number, number, number][] };
-type Node = { slug: string; prefix: string; name: string; deg: number; x: number; y: number; delay: number; near: number[]; color: string; domain: string };
+type Node = { slug: string; prefix: string; name: string; deg: number; x: number; y: number; delay: number; near: number[]; color: string; tint: string; domain: string };
 export type LegendItem = { code: string; label: string; count: number; color: string };
 type Model = { nodes: Node[]; rel: [number, number][]; labelled: number[]; bounds: { x0: number; x1: number; y0: number; y1: number } };
 export type LivingMapText = {
@@ -24,7 +24,8 @@ export type LivingMapText = {
 };
 
 // 밝기마다의 색.
-//   어두운 화면: 흰 점 하나의 색. 연결이 많을수록 크고 밝고, 큰 점 둘레가 번진다. 고른 것만 파랑.
+//   어두운 화면: 빛나는 점. 연결이 많을수록 크고 밝고, 큰 점 둘레가 번진다. 점마다 분야 색을 밝고 옅게 입혀(tint)
+//             범례의 색과 맞춘다. 고른 것만 파랑.
 //   밝은 화면: 분야마다 다른 색(지금 홈의 지도와 같은 규칙). 흰 바탕에 검정이나 회색 한 가지 색의 점이 뭉치면
 //             벌레처럼 보였는데(옅은 파랑, 고리, 작은 회색 점, 어두운 창도 해 보았다), 색이 섞이면 그렇게 읽히지 않는다. 고른 것은 검정.
 //   ink 선·이름표(어두운 화면에서는 점도)의 색 / pick 고른 점과 그 선 / near 이웃 점(null이면 제 색을 진하게) / nearLabel 이웃 이름 / strong 고른 점의 이름
@@ -40,7 +41,9 @@ const fill = (s: string, vars: Record<string, string | number>) => s.replace(/\{
 function toModel(raw: RawMap): Model {
   // 분야의 색은 지금 홈의 지도와 같은 규칙으로 정한다: 같은 큰 분야의 세부 분야는 같은 계열의 색이다.
   const colors = raw.areas.map(([code, domain]) => { const list = areasOf(domain); return areaColor(domain, list.indexOf(code), list.length); });
-  const nodes: Node[] = raw.nodes.map(([slug, prefix, name, area, deg, x, y]) => ({ slug, prefix, name, deg, x, y, delay: 0, near: [], color: colors[area], domain: raw.areas[area][1] }));
+  // 어두운 화면용: 같은 색상을 밝고 옅게. 빛나는 흰 점의 느낌을 지키면서 분야 색이 은은하게 돈다.
+  const tints = colors.map((color) => { const hue = /hsl\(([\d.]+)/.exec(color); return hue ? `hsl(${hue[1]} 82% 80%)` : '#fff'; });
+  const nodes: Node[] = raw.nodes.map(([slug, prefix, name, area, deg, x, y]) => ({ slug, prefix, name, deg, x, y, delay: 0, near: [], color: colors[area], tint: tints[area], domain: raw.areas[area][1] }));
   const rel = raw.rel.map(([a, c]) => [a, c] as [number, number]);
   for (const [a, c] of rel) { nodes[a].near.push(c); nodes[c].near.push(a); }
   const xs = nodes.map((n) => n.x), ys = nodes.map((n) => n.y);
@@ -176,12 +179,13 @@ export default function LivingMap({ locale, text, count, legend }: { locale: str
           // 범례에서 고른 분야: 그 분야의 점은 제 색으로 또렷하게, 나머지는 흐리게. 어두운 화면에서도 이때는 색을 쓴다.
           const mine = n.domain === field;
           ctx.globalAlpha = (mine ? 0.95 : c.hue ? 0.1 : 0.12) * al[i];
-          ctx.fillStyle = mine || c.hue ? n.color : `rgb(${c.ink})`;
+          ctx.fillStyle = mine ? n.color : c.hue ? n.color : n.tint;
         } else if (c.hue && !hot) {
           // 분야 색. 이웃은 제 색을 그대로 진하게, 나머지는 연결 수에 따라.
           ctx.globalAlpha = warm ? 1 : (c.dim + Math.min(c.lift, n.deg / 46)) * al[i];
           ctx.fillStyle = n.color;
-        } else ctx.fillStyle = hot ? `rgb(${c.pick})` : warm && c.near ? c.near : `rgba(${c.ink},${(c.dim + Math.min(c.lift, n.deg / 46)) * al[i]})`;
+        } else if (hot || (warm && c.near)) ctx.fillStyle = hot ? `rgb(${c.pick})` : c.near!;
+        else { ctx.globalAlpha = (c.dim + Math.min(c.lift, n.deg / 46)) * al[i]; ctx.fillStyle = n.tint; }
         ctx.beginPath(); ctx.arc(x, y, hot ? r + 1.5 : r, 0, 6.2832); ctx.fill();
         ctx.globalAlpha = 1;
       }
