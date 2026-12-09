@@ -5,6 +5,7 @@ import { deflateRawSync } from 'node:zlib';
 import { ART_TEXT, PAGES, type PageBlock } from '../../content/pages';
 import BlogFigure from '@/components/BlogFigure';
 import McpFigure, { type McpFigName } from '@/components/McpFigure';
+import CodeTabs from '@/components/CodeTabs';
 import WhyArt from '@/components/WhyArt';
 import { ONTO_RELATIONS } from '@/lib/catalog';
 import { formatDate, isLocale } from '@/lib/i18n';
@@ -34,7 +35,12 @@ type T = Awaited<ReturnType<typeof pageContext>>['t'];
 export function blockRenderer({ locale, t, cat }: { locale: Locale; t: T; cat: Catalog }) {
   const date = formatDate(cat.generatedAt, locale);
   const n = (v: number) => v.toLocaleString(locale);
-  return (b: PageBlock, i: number) => {
+  const render = (b: PageBlock, i: number): ReactNode => {
+    if ('tabs' in b) return (
+      <CodeTabs key={i} group={b.tabs.group} tabs={b.tabs.items.map(({ id, label }) => ({ id, label }))}>
+        {b.tabs.items.map((x) => <div key={x.id}>{x.blocks.map(render)}</div>)}
+      </CodeTabs>
+    );
     if ('art' in b) return <WhyArt key={i} name={b.art} t={ART_TEXT[locale]} />;
     if ('fig' in b) return b.fig.startsWith('mcp-') ? <McpFigure key={i} name={b.fig as McpFigName} locale={locale} /> : <BlogFigure key={i} name={b.fig} locale={locale} />;
     if ('h' in b) return <h2 key={i} id={b.id}>{b.h}</h2>;
@@ -92,6 +98,7 @@ export function blockRenderer({ locale, t, cat }: { locale: Locale; t: T; cat: C
     );
     return null;
   };
+  return render;
 }
 
 export async function textPageMeta(name: Name, params: Params): Promise<Metadata> {

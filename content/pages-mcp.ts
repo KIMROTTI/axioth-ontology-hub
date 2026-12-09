@@ -1,5 +1,5 @@
 // "AI 에이전트에 연결하기(MCP)" 화면의 글. 네 언어를 모두 쓴다. 형식은 content/pages.ts와 같다.
-// 구성은 다른 MCP 서버 문서들의 공통 구성을 따랐다: 빠른 시작 → 클라이언트별 연결 → 연결 확인 →
+// 구성은 다른 MCP 서버 문서들의 공통 구성을 따랐다: 연결하기(클라이언트별 탭) → 연결 확인 →
 // 도구 레퍼런스 → 작업 흐름 → 예시 프롬프트 → 문제 해결 → 데이터와 제한. 그림은 src/components/McpFigure.tsx.
 // 클라이언트 설정은 2026-12-09에 확인했다. Claude Code·Codex·MCP Inspector는 실제로 연결해 보았고, 나머지는 각 공식 문서를 따랐다.
 // 도구 이름·매개변수는 src/app/api/mcp/route.ts와 맞춘다. 응답 예시는 실제 응답을 줄인 것이다.
@@ -99,7 +99,7 @@ const code = (c: string): PageBlock => ({ code: c });
 type L = {
   title: string; seoTitle: string; lede: string; description: string;
   key: string; toc: string[];
-  h: { quick: string; clients: string; verify: string; tools: string; flow: string; prompts: string; trouble: string; limits: string; api: string };
+  h: { quick: string; verify: string; tools: string; flow: string; prompts: string; trouble: string; limits: string; api: string };
   quick: [string, string];
   cc: [string, string, string]; codex: [string, string]; cursor: string; vscode: string; claudeApp: [string, string]; gemini: [string, string]; other: [string, string];
   verify: string;
@@ -125,16 +125,17 @@ function build(l: L): Page {
       { ul: l.toc },
 
       { h: l.h.quick, id: 'quick-start' },
-      { p: l.quick[0] }, code(CC_ADD), code(CODEX_ADD), { p: l.quick[1] },
-
-      { h: l.h.clients, id: 'clients' },
-      H('Claude Code', 'claude-code'), { p: l.cc[0] }, code(CC_SCOPE), { p: l.cc[1] }, code(CC_JSON), { p: l.cc[2] },
-      H('Codex (CLI · IDE)', 'codex'), { p: l.codex[0] }, code(CODEX_TOML), { p: l.codex[1] },
-      H('Cursor', 'cursor'), { p: l.cursor }, code(CURSOR_JSON),
-      H('VS Code (GitHub Copilot)', 'vscode'), { p: l.vscode }, code(VSCODE_JSON),
-      H(l.claudeApp[0], 'claude-app'), { p: l.claudeApp[1] },
-      H('Gemini CLI', 'gemini-cli'), { p: l.gemini[0] }, code(GEMINI_ADD), { p: l.gemini[1] }, code(GEMINI_JSON),
-      H(l.other[0], 'other'), { p: l.other[1] },
+      { p: l.quick[0] },
+      { tabs: { group: 'mcp-client', items: [
+        { id: 'claude-code', label: 'Claude Code', blocks: [code(CC_ADD), { p: l.cc[0] }, code(CC_SCOPE), { p: l.cc[1] }, code(CC_JSON), { p: l.cc[2] }] },
+        { id: 'codex', label: 'Codex', blocks: [code(CODEX_ADD), { p: l.codex[0] }, code(CODEX_TOML), { p: l.codex[1] }] },
+        { id: 'cursor', label: 'Cursor', blocks: [{ p: l.cursor }, code(CURSOR_JSON)] },
+        { id: 'vscode', label: 'VS Code', blocks: [{ p: l.vscode }, code(VSCODE_JSON)] },
+        { id: 'claude-app', label: l.claudeApp[0], blocks: [{ p: l.claudeApp[1] }, code(URL_)] },
+        { id: 'gemini-cli', label: 'Gemini CLI', blocks: [code(GEMINI_ADD), { p: l.gemini[0] }, { p: l.gemini[1] }, code(GEMINI_JSON)] },
+        { id: 'other', label: l.other[0], blocks: [{ p: l.other[1] }, code(URL_)] },
+      ] } },
+      { p: l.quick[1] },
 
       { h: l.h.verify, id: 'verify' },
       { p: l.verify }, code(INSPECTOR),
@@ -176,10 +177,10 @@ const KO: L = {
   lede: '코딩 에이전트가 IRI를 지어내지 않고 Axioth에 묻게 합니다. 숫자 IRI는 이름과 함께 쓰고, 틀린 번호는 스스로 잡습니다.',
   description: 'Axioth Ontology Hub MCP 서버 연결 방법(Claude Code, Codex, Cursor, VS Code, Claude 앱, Gemini CLI), 연결 확인, 도구 레퍼런스와 응답 예시, 예시 프롬프트, 문제 해결.',
   key: `읽기 전용 · 키와 가입 불필요 · Streamable HTTP · ${URL_}`,
-  toc: ['[빠른 시작](#quick-start)', '[클라이언트별 연결](#clients): Claude Code, Codex, Cursor, VS Code, Claude 앱, Gemini CLI', '[연결 확인](#verify)', '[숫자 IRI를 쓰는 방법](#numeric-iris)', '[도구 레퍼런스](#tools)', '[예시 프롬프트](#prompts)', '[문제 해결](#short-answers)', '[데이터와 제한](#limits)'],
-  h: { quick: '빠른 시작', clients: '클라이언트별 연결', verify: '연결 확인', tools: '도구 레퍼런스', flow: '숫자 IRI를 쓰는 방법', prompts: '예시 프롬프트', trouble: '문제 해결', limits: '데이터와 제한', api: '같은 기능의 HTTP API' },
+  toc: ['[연결하기](#quick-start): Claude Code, Codex, Cursor, VS Code, Claude 앱, Gemini CLI', '[연결 확인](#verify)', '[숫자 IRI를 쓰는 방법](#numeric-iris)', '[도구 레퍼런스](#tools)', '[예시 프롬프트](#prompts)', '[문제 해결](#short-answers)', '[데이터와 제한](#limits)'],
+  h: { quick: '연결하기', verify: '연결 확인', tools: '도구 레퍼런스', flow: '숫자 IRI를 쓰는 방법', prompts: '예시 프롬프트', trouble: '문제 해결', limits: '데이터와 제한', api: '같은 기능의 HTTP API' },
   quick: [
-    'Claude Code는 위, Codex는 아래 명령 한 줄이면 됩니다.',
+    '쓰는 클라이언트를 고르세요.',
     '에이전트에게 "axioth로 FOODON:00003618이 뭔지 알려 줘"라고 해 보세요. eggplant와 동의어 aubergine이 나오면 연결된 것입니다.',
   ],
   cc: [
@@ -194,14 +195,14 @@ const KO: L = {
   cursor: '모든 프로젝트에는 `~/.cursor/mcp.json`, 한 프로젝트에는 `.cursor/mcp.json`에 적습니다.',
   vscode: 'GitHub Copilot의 `~/.copilot/mcp-config.json`이나 저장소 루트의 `.mcp.json`에 적습니다. `type`은 `"http"`여야 합니다. 명령 팔레트의 Chat: Open Customizations → MCP Servers → Add Server로 추가해도 됩니다.',
   claudeApp: [
-    'Claude 앱 (데스크톱 · 웹)',
-    '[커넥터 화면](https://claude.ai/customize/connectors)에서 사용자 지정 커넥터 추가를 고르고 주소를 넣은 뒤 "로그인 없음"을 고릅니다. 무료 요금제는 하나까지, Team·Enterprise는 조직 소유자가 조직 설정에서 추가합니다.',
+    'Claude 앱',
+    '데스크톱·웹 모두 [커넥터 화면](https://claude.ai/customize/connectors)에서 사용자 지정 커넥터 추가를 고르고 주소를 넣은 뒤 "로그인 없음"을 고릅니다. 무료 요금제는 하나까지, Team·Enterprise는 조직 소유자가 조직 설정에서 추가합니다.',
   ],
   gemini: [
     '`--transport http`를 빼면 로컬 프로그램으로 여기므로 꼭 넣습니다.',
     '`settings.json`에는 `url`이 아니라 `httpUrl`을 씁니다.',
   ],
-  other: ['그 밖의 클라이언트', 'Streamable HTTP를 지원하면 위 주소로 연결됩니다. 인증은 "없음"을 고릅니다.'],
+  other: ['그 밖의 것', 'Streamable HTTP를 지원하면 위 주소로 연결됩니다. 인증은 "없음"을 고릅니다.'],
   verify: '클라이언트와 상관없이 MCP Inspector로 확인할 수 있습니다. 도구 다섯 개가 나오면 정상입니다.',
   params: ['매개변수', '형식', '필수', '설명'],
   tools: {
@@ -248,10 +249,10 @@ const EN: L = {
   lede: 'Coding agents ask Axioth instead of inventing IRIs. They write numeric IRIs with their names and catch a wrong number themselves.',
   description: 'How to connect the Axioth Ontology Hub MCP server (Claude Code, Codex, Cursor, VS Code, the Claude app, Gemini CLI), check the connection, the tool reference with example responses, example prompts and troubleshooting.',
   key: `Read-only · no key or sign-up · Streamable HTTP · ${URL_}`,
-  toc: ['[Quick start](#quick-start)', '[Connect your client](#clients): Claude Code, Codex, Cursor, VS Code, the Claude app, Gemini CLI', '[Check the connection](#verify)', '[Writing numeric IRIs](#numeric-iris)', '[Tool reference](#tools)', '[Example prompts](#prompts)', '[Troubleshooting](#short-answers)', '[Data and limits](#limits)'],
-  h: { quick: 'Quick start', clients: 'Connect your client', verify: 'Check the connection', tools: 'Tool reference', flow: 'Writing numeric IRIs', prompts: 'Example prompts', trouble: 'Troubleshooting', limits: 'Data and limits', api: 'The same over HTTP' },
+  toc: ['[Connect](#quick-start): Claude Code, Codex, Cursor, VS Code, the Claude app, Gemini CLI', '[Check the connection](#verify)', '[Writing numeric IRIs](#numeric-iris)', '[Tool reference](#tools)', '[Example prompts](#prompts)', '[Troubleshooting](#short-answers)', '[Data and limits](#limits)'],
+  h: { quick: 'Connect', verify: 'Check the connection', tools: 'Tool reference', flow: 'Writing numeric IRIs', prompts: 'Example prompts', trouble: 'Troubleshooting', limits: 'Data and limits', api: 'The same over HTTP' },
   quick: [
-    'One command: Claude Code above, Codex below.',
+    'Pick your client.',
     'Ask your agent "use axioth to tell me what FOODON:00003618 is". If it answers eggplant, with the synonym aubergine, you are connected.',
   ],
   cc: [
@@ -266,14 +267,14 @@ const EN: L = {
   cursor: 'Write it in `~/.cursor/mcp.json` for every project, or `.cursor/mcp.json` for one.',
   vscode: 'Write it in GitHub Copilot\'s `~/.copilot/mcp-config.json` or in `.mcp.json` at the repository root. `type` must be `"http"`. Or add it from the command palette: Chat: Open Customizations → MCP Servers → Add Server.',
   claudeApp: [
-    'The Claude app (desktop and web)',
-    'On the [connectors page](https://claude.ai/customize/connectors), add a custom connector with the address and pick "No sign-in". The Free plan allows one; on Team and Enterprise an Owner adds it in Organization settings.',
+    'Claude app',
+    'Desktop or web: on the [connectors page](https://claude.ai/customize/connectors), add a custom connector with the address and pick "No sign-in". The Free plan allows one; on Team and Enterprise an Owner adds it in Organization settings.',
   ],
   gemini: [
     'Keep `--transport http`; without it Gemini CLI treats the server as a local program.',
     'In `settings.json`, use `httpUrl`, not `url`.',
   ],
-  other: ['Other clients', 'Any client with Streamable HTTP connects with the address above. Choose no authentication.'],
+  other: ['Other', 'Any client with Streamable HTTP connects with the address above. Choose no authentication.'],
   verify: 'Whatever your client, the MCP Inspector shows whether the server answers. You should see five tools.',
   params: ['Parameter', 'Type', 'Required', 'Description'],
   tools: {
@@ -320,10 +321,10 @@ const JA: L = {
   lede: 'コーディングエージェントが IRI を作り出さず Axioth に問い合わせます。数字の IRI は名前と一緒に書き、間違った番号は自分で見つけます。',
   description: 'Axioth Ontology Hub の MCP サーバーのつなぎ方 (Claude Code、Codex、Cursor、VS Code、Claude アプリ、Gemini CLI)、接続の確認、ツールリファレンスと応答例、プロンプト例、トラブルシューティング。',
   key: `読み取り専用 · キーも登録も不要 · Streamable HTTP · ${URL_}`,
-  toc: ['[クイックスタート](#quick-start)', '[クライアント別の接続](#clients): Claude Code、Codex、Cursor、VS Code、Claude アプリ、Gemini CLI', '[接続の確認](#verify)', '[数字の IRI の書き方](#numeric-iris)', '[ツールリファレンス](#tools)', '[プロンプト例](#prompts)', '[トラブルシューティング](#short-answers)', '[データと制限](#limits)'],
-  h: { quick: 'クイックスタート', clients: 'クライアント別の接続', verify: '接続の確認', tools: 'ツールリファレンス', flow: '数字の IRI の書き方', prompts: 'プロンプト例', trouble: 'トラブルシューティング', limits: 'データと制限', api: '同じ機能の HTTP API' },
+  toc: ['[つなぐ](#quick-start): Claude Code、Codex、Cursor、VS Code、Claude アプリ、Gemini CLI', '[接続の確認](#verify)', '[数字の IRI の書き方](#numeric-iris)', '[ツールリファレンス](#tools)', '[プロンプト例](#prompts)', '[トラブルシューティング](#short-answers)', '[データと制限](#limits)'],
+  h: { quick: 'つなぐ', verify: '接続の確認', tools: 'ツールリファレンス', flow: '数字の IRI の書き方', prompts: 'プロンプト例', trouble: 'トラブルシューティング', limits: 'データと制限', api: '同じ機能の HTTP API' },
   quick: [
-    'Claude Code は上、Codex は下のコマンド 1 行です。',
+    '使っているクライアントを選んでください。',
     'エージェントに「axioth で FOODON:00003618 が何か教えて」と頼んでみてください。eggplant と同義語 aubergine が返ればつながっています。',
   ],
   cc: [
@@ -338,14 +339,14 @@ const JA: L = {
   cursor: 'すべてのプロジェクトには `~/.cursor/mcp.json`、1 つのプロジェクトには `.cursor/mcp.json` に書きます。',
   vscode: 'GitHub Copilot の `~/.copilot/mcp-config.json` か、リポジトリのルートの `.mcp.json` に書きます。`type` は `"http"` にします。コマンドパレットの Chat: Open Customizations → MCP Servers → Add Server からも追加できます。',
   claudeApp: [
-    'Claude アプリ (デスクトップ・Web)',
-    '[コネクタのページ](https://claude.ai/customize/connectors)でカスタムコネクタを追加し、アドレスを入れて「サインインなし」を選びます。Free プランは 1 つまで、Team・Enterprise では組織のオーナーが組織設定で追加します。',
+    'Claude アプリ',
+    'デスクトップ・Web とも[コネクタのページ](https://claude.ai/customize/connectors)でカスタムコネクタを追加し、アドレスを入れて「サインインなし」を選びます。Free プランは 1 つまで、Team・Enterprise では組織のオーナーが組織設定で追加します。',
   ],
   gemini: [
     '`--transport http` を付けないとローカルのプログラムと見なされます。',
     '`settings.json` では `url` ではなく `httpUrl` を使います。',
   ],
-  other: ['その他のクライアント', 'Streamable HTTP に対応していれば上のアドレスでつながります。認証は「なし」を選びます。'],
+  other: ['その他', 'Streamable HTTP に対応していれば上のアドレスでつながります。認証は「なし」を選びます。'],
   verify: 'クライアントに関係なく、MCP Inspector で確かめられます。ツールが 5 つ出れば正常です。',
   params: ['パラメータ', '型', '必須', '説明'],
   tools: {
@@ -392,10 +393,10 @@ const ZH: L = {
   lede: '让编程智能体查询 Axioth，而不是编造 IRI。数字 IRI 附上名称书写，写错的编号由智能体自己发现。',
   description: '如何连接 Axioth Ontology Hub 的 MCP 服务器（Claude Code、Codex、Cursor、VS Code、Claude 应用、Gemini CLI）、检查连接、工具参考与响应示例、提示示例和故障排除。',
   key: `只读 · 无需密钥或注册 · Streamable HTTP · ${URL_}`,
-  toc: ['[快速开始](#quick-start)', '[按客户端连接](#clients)：Claude Code、Codex、Cursor、VS Code、Claude 应用、Gemini CLI', '[检查连接](#verify)', '[如何书写数字 IRI](#numeric-iris)', '[工具参考](#tools)', '[提示示例](#prompts)', '[故障排除](#short-answers)', '[数据与限制](#limits)'],
-  h: { quick: '快速开始', clients: '按客户端连接', verify: '检查连接', tools: '工具参考', flow: '如何书写数字 IRI', prompts: '提示示例', trouble: '故障排除', limits: '数据与限制', api: '同样功能的 HTTP API' },
+  toc: ['[连接](#quick-start)：Claude Code、Codex、Cursor、VS Code、Claude 应用、Gemini CLI', '[检查连接](#verify)', '[如何书写数字 IRI](#numeric-iris)', '[工具参考](#tools)', '[提示示例](#prompts)', '[故障排除](#short-answers)', '[数据与限制](#limits)'],
+  h: { quick: '连接', verify: '检查连接', tools: '工具参考', flow: '如何书写数字 IRI', prompts: '提示示例', trouble: '故障排除', limits: '数据与限制', api: '同样功能的 HTTP API' },
   quick: [
-    '一条命令即可：上面是 Claude Code，下面是 Codex。',
+    '选择你使用的客户端。',
     '对智能体说“用 axioth 告诉我 FOODON:00003618 是什么”。返回 eggplant 和同义词 aubergine 即表示已连接。',
   ],
   cc: [
@@ -410,14 +411,14 @@ const ZH: L = {
   cursor: '所有项目写入 `~/.cursor/mcp.json`，单个项目写入 `.cursor/mcp.json`。',
   vscode: '写入 GitHub Copilot 的 `~/.copilot/mcp-config.json` 或仓库根目录的 `.mcp.json`。`type` 必须是 `"http"`。也可以在命令面板中用 Chat: Open Customizations → MCP Servers → Add Server 添加。',
   claudeApp: [
-    'Claude 应用（桌面版和网页版）',
-    '在[连接器页面](https://claude.ai/customize/connectors)添加自定义连接器，输入地址并选择“无需登录”。免费方案最多一个；Team 和 Enterprise 由组织所有者在组织设置中添加。',
+    'Claude 应用',
+    '桌面版和网页版都在[连接器页面](https://claude.ai/customize/connectors)添加自定义连接器，输入地址并选择“无需登录”。免费方案最多一个；Team 和 Enterprise 由组织所有者在组织设置中添加。',
   ],
   gemini: [
     '请保留 `--transport http`，否则 Gemini CLI 会把它当作本地程序。',
     '`settings.json` 中使用 `httpUrl` 而不是 `url`。',
   ],
-  other: ['其他客户端', '支持 Streamable HTTP 的客户端都可以用上面的地址连接，认证选择“无”。'],
+  other: ['其他', '支持 Streamable HTTP 的客户端都可以用上面的地址连接，认证选择“无”。'],
   verify: '无论使用哪个客户端，都可以用 MCP Inspector 确认。看到五个工具即为正常。',
   params: ['参数', '类型', '必填', '说明'],
   tools: {
