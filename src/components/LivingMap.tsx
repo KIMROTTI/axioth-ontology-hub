@@ -19,14 +19,19 @@ export type LivingMapText = {
   links: string; linked: string; neighbours: string; open: string; back: string; picked: string;
 };
 
-// 밝기마다의 색과 굵기.
+// 밝기마다 그리는 방식이 다르다.
+//   어두운 화면: 빛나는 점. 연결이 많을수록 크고 밝고, 큰 점 둘레가 번진다.
+//   밝은 화면: 도면. 작은 점은 가늘고 옅게 찍고, 연결이 많은 온톨로지는 채우지 않고 속이 빈 고리로 그린다.
+//             채운 점이 밝은 바탕에서 뭉치면 얼룩이나 벌레처럼 보이기 때문이다.
 //   ink 점·선·이름표의 바탕색 / pick 고른 점과 그 선 / near 이웃 점 / nearLabel 이웃 이름 / strong 고른 점의 이름
 //   line 선의 진하기 / glow 큰 점 둘레의 번짐 / size 점 크기의 배수 / dim, lift 점의 가장 옅은 값과 연결 수로 더해지는 값
-// 밝은 화면에서는 검은 점이 빽빽하면 벌레처럼 보인다. 그래서 바탕을 옅은 파랑으로, 점을 작게 하고, 고른 것만 검정으로 또렷하게 한다.
+//   ring 이 연결 수부터 고리로 그린다(0이면 고리를 쓰지 않는다) / paper 고리 안을 채우는 바탕색
 const PALETTE = {
-  dark: { ink: '255,255,255', pick: '50,145,255', near: 'rgba(150,200,255,0.95)', nearLabel: 'rgba(190,220,255,0.9)', strong: '#fff', line: 0.05, glow: 0.05, size: 1, dim: 0.28, lift: 0.62 },
-  light: { ink: '0,98,235', pick: '23,23,23', near: 'rgba(23,23,23,0.82)', nearLabel: 'rgba(23,23,23,0.9)', strong: '#000', line: 0.04, glow: 0.045, size: 0.8, dim: 0.2, lift: 0.5 },
+  dark: { ink: '255,255,255', pick: '50,145,255', near: 'rgba(150,200,255,0.95)', nearLabel: 'rgba(190,220,255,0.9)', strong: '#fff', line: 0.05, glow: 0.05, size: 1, dim: 0.28, lift: 0.62, ring: 0, paper: '#0a0a0a' },
+  light: { ink: '23,23,23', pick: '0,112,243', near: 'rgba(0,112,243,0.9)', nearLabel: 'rgba(0,84,190,0.95)', strong: '#0050b3', line: 0.034, glow: 0, size: 0.6, dim: 0.16, lift: 0.3, ring: 40, paper: '#ffffff' },
 };
+// 고리의 반지름은 같은 연결 수의 어두운 화면 점에 이 값을 곱한 것이다.
+const RING = 0.95;
 const ease = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.pow(1 - t, 4));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const fill = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ''));
@@ -48,6 +53,7 @@ export default function LivingMap({ locale, text, count }: { locale: string; tex
   const hero = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const tip = useRef<HTMLDivElement>(null);
+  const copy = useRef<HTMLDivElement>(null); // 지금 보이는 글 묶음
   const picked = useRef(-1); // 누른 점. 그리기 쪽이 매 프레임 읽는다.
   const [model, setModel] = useState<Model | null>(null);
   const [sel, setSel] = useState(-1);
@@ -104,6 +110,12 @@ export default function LivingMap({ locale, text, count }: { locale: string; tex
       const zoom = cam.s / to.fit, t = (now - started) / 1000, cx = W * cam.ax, cy = H * cam.ay, chosen = picked.current;
 
       ctx.clearRect(0, 0, W, H);
+      // 글이 놓인 자리 위에서는 점을 가리키지 않는다. 그 뒤의 점은 걷어 내서 보이지 않는데 이름표만 뜨면 이상하다.
+      let pointing = mouse.on;
+      if (pointing && copy.current) {
+        const b = copy.current.getBoundingClientRect(), o = cv.getBoundingClientRect(), mx = mouse.x + o.left, my = mouse.y + o.top;
+        if (mx > b.left - 40 && mx < b.right + 60 && my > b.top - 30 && my < b.bottom + 30) pointing = false;
+      }
       // 점의 화면 자리: 카메라, 들어오는 장면, 커서에 밀린 만큼, 느린 흔들림.
       let best = -1, bestD = 26 * 26;
       for (let i = 0; i < nodes.length; i++) {
@@ -119,7 +131,7 @@ export default function LivingMap({ locale, text, count }: { locale: string; tex
           x += ox[i] + Math.sin(t * 0.55 + i * 1.7) * 1.1; y += oy[i] + Math.cos(t * 0.45 + i * 2.3) * 1.1;
         }
         sx[i] = x; sy[i] = y; al[i] = e;
-        if (mouse.on && e > 0.9) { const dx = x - mouse.x, dy = y - mouse.y, d2 = dx * dx + dy * dy; if (d2 < bestD) { bestD = d2; best = i; } }
+        if (pointing && e > 0.9) { const dx = x - mouse.x, dy = y - mouse.y, d2 = dx * dx + dy * dy; if (d2 < bestD) { bestD = d2; best = i; } }
       }
       hover = best;
       const focus = best >= 0 ? best : chosen;
@@ -151,22 +163,35 @@ export default function LivingMap({ locale, text, count }: { locale: string; tex
         const x = sx[i], y = sy[i];
         if (x < -20 || x > W + 20 || y < -20 || y > H + 20) continue;
         const n = nodes[i], r = (0.7 + Math.sqrt(n.deg) * 0.34) * grow, hot = i === focus || i === chosen, warm = lit.has(i);
-        if (n.deg > 60 || hot) { ctx.fillStyle = hot ? `rgba(${c.pick},0.14)` : `rgba(${c.ink},${c.glow * al[i]})`; ctx.beginPath(); ctx.arc(x, y, r * 2.6, 0, 6.2832); ctx.fill(); }
+        // 밝은 화면의 큰 온톨로지: 속이 빈 고리. 아주 큰 것은 바깥에 옅은 고리를 하나 더 두른다.
+        if (c.ring && n.deg >= c.ring && !hot) {
+          const R = (r / c.size) * RING;
+          ctx.fillStyle = c.paper; ctx.strokeStyle = warm ? c.near : `rgba(${c.ink},${0.78 * al[i]})`; ctx.lineWidth = 1.25;
+          ctx.beginPath(); ctx.arc(x, y, R, 0, 6.2832); ctx.fill(); ctx.stroke();
+          if (n.deg >= 150) { ctx.strokeStyle = `rgba(${c.ink},${0.2 * al[i]})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, R + 4.5, 0, 6.2832); ctx.stroke(); }
+          continue;
+        }
+        if ((c.glow && n.deg > 60) || hot) { ctx.fillStyle = hot ? `rgba(${c.pick},0.14)` : `rgba(${c.ink},${c.glow * al[i]})`; ctx.beginPath(); ctx.arc(x, y, r * 2.6, 0, 6.2832); ctx.fill(); }
         ctx.fillStyle = hot ? `rgb(${c.pick})` : warm ? c.near : `rgba(${c.ink},${(c.dim + Math.min(c.lift, n.deg / 46)) * al[i]})`;
         ctx.beginPath(); ctx.arc(x, y, hot ? r + 1.5 : r, 0, 6.2832); ctx.fill();
       }
       // 이름표: 화면에서 충분히 큰 점, 고른 점, 들어간 뒤의 이웃.
+      // 먼저 놓인 이름표와 겹치면 그리지 않는다. 고른 점과 가리킨 점이 먼저, 그다음은 연결이 많은 순서다.
       ctx.font = '500 10.5px ui-monospace, "IBM Plex Mono", Menlo, monospace'; ctx.textBaseline = 'middle';
-      const label = (i: number) => {
-        const n = nodes[i], r = (0.7 + Math.sqrt(n.deg) * 0.34) * grow;
+      const placed: number[][] = [], named = new Set<number>();
+      const label = (i: number, always = false) => {
+        if (named.has(i)) return;
+        const n = nodes[i], big = c.ring && n.deg >= c.ring, r = big ? ((0.7 + Math.sqrt(n.deg) * 0.34) * grow / c.size) * RING : (0.7 + Math.sqrt(n.deg) * 0.34) * grow;
         if (al[i] < 0.95 || sx[i] < 0 || sx[i] > W || sy[i] < 0 || sy[i] > H) return;
-        ctx.fillStyle = i === focus || i === chosen ? c.strong : lit.has(i) ? c.nearLabel : `rgba(${c.ink},${Math.min(0.62, 0.2 + r * 0.045)})`;
-        ctx.fillText(n.prefix, sx[i] + r + 5, sy[i]);
+        const x0 = sx[i] + r + 5, y0 = sy[i] - 7, x1 = x0 + n.prefix.length * 6.5 + 4, y1 = sy[i] + 7;
+        if (!always && placed.some((b) => x0 < b[2] && x1 > b[0] && y0 < b[3] && y1 > b[1])) return;
+        placed.push([x0, y0, x1, y1]); named.add(i);
+        ctx.fillStyle = i === focus || i === chosen ? c.strong : lit.has(i) ? c.nearLabel : `rgba(${c.ink},${Math.min(0.7, 0.26 + r * 0.045)})`;
+        ctx.fillText(n.prefix, x0, sy[i]);
       };
-      const named = new Set<number>();
-      for (const i of labelled) { const r = (0.7 + Math.sqrt(nodes[i].deg) * 0.34) * grow; if (r > 5.2 || (lit.has(i) && nodes[i].deg > 30)) { named.add(i); label(i); } }
-      if (chosen >= 0 && zoom > 3.5) { let shown = 0; for (const j of nodes[chosen].near) { if (shown > 60) break; if (!named.has(j)) { named.add(j); label(j); shown++; } } }
-      for (const i of [chosen, best]) if (i >= 0 && !named.has(i)) { named.add(i); label(i); }
+      for (const i of [chosen, best]) if (i >= 0) label(i, true);
+      for (const i of labelled) { const r = (0.7 + Math.sqrt(nodes[i].deg) * 0.34) * grow; if (r > 5.2 || (c.ring && nodes[i].deg >= 100) || (lit.has(i) && nodes[i].deg > 30)) label(i); }
+      if (chosen >= 0 && zoom > 3.5) { let shown = 0; for (const j of nodes[chosen].near) { if (shown > 60) break; if (!named.has(j)) { label(j); shown++; } } }
 
       // 커서 아래의 점 이름
       const tp = tip.current;
@@ -217,11 +242,12 @@ export default function LivingMap({ locale, text, count }: { locale: string; tex
   const neighbours = model && node ? [...node.near].sort((a, c) => model.nodes[c].deg - model.nodes[a].deg).slice(0, 8) : [];
   return (
     <section className="lm" ref={hero} data-picked={sel >= 0}>
+      <div className="lm-grid" aria-hidden="true" />
       <canvas ref={canvas} className="lm-canvas" aria-hidden="true" />
       <div className="lm-shade" aria-hidden="true" />
       <div ref={tip} className="lm-tip" aria-hidden="true" />
       <div className="lm-copy wrap">
-        <div className="lm-panel" data-on={!node}>
+        <div className="lm-panel" data-on={!node} ref={node ? undefined : copy}>
           <p className="lm-eyebrow">{text.eyebrow}</p>
           <h1 className="lm-title">{text.title.map((line, j) => <span key={j}>{fill(line, { count: count.toLocaleString(locale) })}</span>)}</h1>
           <p className="lm-body">{text.body}</p>
@@ -231,7 +257,7 @@ export default function LivingMap({ locale, text, count }: { locale: string; tex
             <button type="submit" tabIndex={node ? -1 : 0}>{text.go}<span aria-hidden="true">→</span></button>
           </form>
         </div>
-        <div className="lm-panel" data-on={!!node} aria-live="polite">
+        <div className="lm-panel" data-on={!!node} aria-live="polite" ref={node ? copy : undefined}>
           {node && model && (
             <>
               <p className="lm-eyebrow">{text.picked} · {node.prefix}</p>
