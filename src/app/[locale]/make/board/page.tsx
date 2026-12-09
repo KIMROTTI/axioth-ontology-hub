@@ -7,11 +7,12 @@ import { abs, breadcrumb, JsonLd, pageMeta, PUBLISHER, REPO_URL } from '@/lib/si
 import { MakeSteps, pageContext } from '@/lib/view';
 import en from '../../../../../messages/en.json';
 import { analyze } from '../../../../../packages/axioth/src/cq/analyze.mjs';
-import { boardDocument } from '../../../../../packages/axioth/src/cq/board-html.mjs';
+import { boardData } from '../../../../../packages/axioth/src/cq/board-html.mjs';
 import { loadData, loadOntology, loadShapes } from '../../../../../packages/axioth/src/cq/ontology.mjs';
 import { termsInSparql } from '../../../../../packages/axioth/src/cq/sparql-terms.mjs';
 
 // 질문 보드: 역량 질문으로 온톨로지의 범위와 진척을 본다. 계산은 명령줄 도구(packages/axioth)와 같은 코드다.
+// 계산한 데이터를 화면에 넘기고, 화면이 같은 그리기 코드로 페이지 안에 그린다.
 // 예시 보드는 그 도구의 테스트 예제(도서관)로 만든다. 사용자의 파일은 브라우저에서만 읽는다(src/components/QuestionBoard.tsx).
 type Props = { params: Promise<{ locale: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -28,8 +29,8 @@ const KEEP = { n: '{n}', detail: '{detail}' };
 const TOOL = path.join(process.cwd(), 'packages/axioth');
 const read = (file: string) => readFile(path.join(TOOL, file), 'utf8');
 
-// 도서관 예제로 예시 보드를 만든다. 질문 문장은 한국어 화면에는 한국어로, 그 밖에는 영어로 보여 준다.
-async function exampleBoard(lang: 'ko' | 'en', css: string, client: string) {
+// 도서관 예제로 예시 보드의 데이터를 만든다. 질문 문장은 한국어 화면에는 한국어로, 그 밖에는 영어로 보여 준다.
+async function exampleBoard(lang: 'ko' | 'en') {
   const dir = 'test/fixtures/library';
   const names = (await readdir(path.join(TOOL, dir, 'queries'))).filter((n) => n.endsWith('.rq') && n !== 'extra.rq');
   const queries = Object.fromEntries(await Promise.all(names.map(async (n) => [n, await read(`${dir}/queries/${n}`)] as const)));
@@ -39,15 +40,16 @@ async function exampleBoard(lang: 'ko' | 'en', css: string, client: string) {
     questions: JSON.parse(await read(`${dir}/${lang === 'ko' ? 'questions.json' : 'questions.en.json'}`)), queries,
     ontology: loadOntology(await file('library.ttl')), shapes: loadShapes(await file('shapes.ttl'), termsInSparql), data: data.iris, dataRelations: data.relations,
   } as Parameters<typeof analyze>[0]);
-  return boardDocument(result, { css, client, lang, queries, title: lang === 'ko' ? '도서관 질문 보드' : 'Library question board' });
+  return boardData(result, { lang, queries, title: lang === 'ko' ? '도서관 예시' : 'Library example' });
 }
 
 export default async function Board({ params }: Props) {
   const { locale, t } = await pageContext(params);
   const lang = locale === 'ko' ? 'ko' : 'en';
   const s = Object.fromEntries(KEYS.map((k) => [k, t(`qb.${k}`, KEEP)]));
-  const [css, client] = await Promise.all([read('src/cq/board.css'), read('src/cq/board-client.js')]);
-  const example = await exampleBoard(lang, css, client);
+  // 스타일은 페이지 안에 그릴 때 쓰고, 색·글꼴 값과 스크립트의 글은 내려받는 파일을 만들 때 쓴다.
+  const [css, tokens, client] = await Promise.all([read('src/cq/board.css'), read('src/cq/board-tokens.css'), read('src/cq/board-client.js')]);
+  const example = await exampleBoard(lang);
   const tool = `${REPO_URL}/tree/main/packages/axioth`;
   return (
     <div className="wrap">
@@ -58,7 +60,7 @@ export default async function Board({ params }: Props) {
         <h1>{t('qb.title')}</h1>
         <p>{t('qb.lede')}</p>
       </div>
-      <QuestionBoard s={s} lang={lang} css={css} client={client} example={example} />
+      <QuestionBoard s={s} lang={lang} css={css} tokens={tokens} client={client} example={example} />
       <section style={{ marginTop: 40 }}>
         <h2>{t('qb.cliTitle')}</h2>
         <p className="muted" style={{ margin: '6px 0 10px' }}>{t('qb.cliNote')}</p>
