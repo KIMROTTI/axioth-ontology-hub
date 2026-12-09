@@ -4,6 +4,7 @@ import { Fragment, type ReactNode } from 'react';
 import { deflateRawSync } from 'node:zlib';
 import { ART_TEXT, PAGES, type PageBlock } from '../../content/pages';
 import BlogFigure from '@/components/BlogFigure';
+import McpFigure, { type McpFigName } from '@/components/McpFigure';
 import WhyArt from '@/components/WhyArt';
 import { ONTO_RELATIONS } from '@/lib/catalog';
 import { formatDate, isLocale } from '@/lib/i18n';
@@ -35,7 +36,7 @@ export function blockRenderer({ locale, t, cat }: { locale: Locale; t: T; cat: C
   const n = (v: number) => v.toLocaleString(locale);
   return (b: PageBlock, i: number) => {
     if ('art' in b) return <WhyArt key={i} name={b.art} t={ART_TEXT[locale]} />;
-    if ('fig' in b) return <BlogFigure key={i} name={b.fig} locale={locale} />;
+    if ('fig' in b) return b.fig.startsWith('mcp-') ? <McpFigure key={i} name={b.fig as McpFigName} locale={locale} /> : <BlogFigure key={i} name={b.fig} locale={locale} />;
     if ('h' in b) return <h2 key={i} id={b.id}>{b.h}</h2>;
     if ('h3' in b) return <h3 key={i} id={b.id}>{b.h3}</h3>;
     // 질문별 짧은 답. 같은 내용을 FAQPage 구조화 데이터로도 낸다(화면에 보이는 글과 같아야 한다).

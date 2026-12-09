@@ -3,6 +3,7 @@
 // 수치를 인용할 때는 refs에 원문을 함께 싣고, 측정 조건(모델, 분야, 비교 대상)을 본문에 적는다.
 import type { Locale } from '../src/lib/locales';
 import { MCP_PAGE } from './pages-mcp';
+import type { McpFigName } from '../src/components/McpFigure';
 
 export type PageBlock =
   | { h: string; id?: string }
@@ -22,7 +23,7 @@ export type PageBlock =
   | { fig: FigName };
 
 // 블로그 글의 그림(src/components/BlogFigure.tsx)
-export type FigName = 'r2rml-modes' | 'r2rml-cdc' | 'r2rml-choose';
+export type FigName = 'r2rml-modes' | 'r2rml-cdc' | 'r2rml-choose' | McpFigName;
 
 export type ArtName = 'meaning' | 'mapping' | 'subclass' | 'vector' | 'bench' | 'pipeline' | 'quadrant';
 
