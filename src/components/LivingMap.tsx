@@ -14,12 +14,13 @@ import { areasOf } from '@/lib/areas';
 import { areaColor } from '@/lib/domains';
 
 type RawMap = { areas: [string, string, number][]; nodes: [string, string, string, number, number, number, number, number, number][]; rel: [number, number, number][] };
-type Node = { slug: string; prefix: string; name: string; deg: number; x: number; y: number; delay: number; near: number[]; color: string };
+type Node = { slug: string; prefix: string; name: string; deg: number; x: number; y: number; delay: number; near: number[]; color: string; domain: string };
+export type LegendItem = { code: string; label: string; count: number; color: string };
 type Model = { nodes: Node[]; rel: [number, number][]; labelled: number[]; bounds: { x0: number; x1: number; y0: number; y1: number } };
 export type LivingMapText = {
   // eyebrow: 위쪽 알약의 글. 로고를 되풀이하지 않고 사실 하나를 말한다(수집한 곳과 날짜).
   eyebrow: string; title: string[]; body: string; search: string; searchLabel: string; go: string; scroll: string;
-  links: string; linked: string; neighbours: string; open: string; back: string; picked: string;
+  links: string; linked: string; neighbours: string; open: string; back: string; picked: string; fields: string;
 };
 
 // 밝기마다의 색.
@@ -39,7 +40,7 @@ const fill = (s: string, vars: Record<string, string | number>) => s.replace(/\{
 function toModel(raw: RawMap): Model {
   // 분야의 색은 지금 홈의 지도와 같은 규칙으로 정한다: 같은 큰 분야의 세부 분야는 같은 계열의 색이다.
   const colors = raw.areas.map(([code, domain]) => { const list = areasOf(domain); return areaColor(domain, list.indexOf(code), list.length); });
-  const nodes: Node[] = raw.nodes.map(([slug, prefix, name, area, deg, x, y]) => ({ slug, prefix, name, deg, x, y, delay: 0, near: [], color: colors[area] }));
+  const nodes: Node[] = raw.nodes.map(([slug, prefix, name, area, deg, x, y]) => ({ slug, prefix, name, deg, x, y, delay: 0, near: [], color: colors[area], domain: raw.areas[area][1] }));
   const rel = raw.rel.map(([a, c]) => [a, c] as [number, number]);
   for (const [a, c] of rel) { nodes[a].near.push(c); nodes[c].near.push(a); }
   const xs = nodes.map((n) => n.x), ys = nodes.map((n) => n.y);
@@ -51,12 +52,15 @@ function toModel(raw: RawMap): Model {
   return { nodes, rel, labelled: byDeg.slice(0, 260), bounds };
 }
 
-export default function LivingMap({ locale, text, count }: { locale: string; text: LivingMapText; count: number }) {
+export default function LivingMap({ locale, text, count, legend }: { locale: string; text: LivingMapText; count: number; legend: LegendItem[] }) {
   const hero = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const tip = useRef<HTMLDivElement>(null);
   const copy = useRef<HTMLDivElement>(null); // 지금 보이는 글 묶음
   const picked = useRef(-1); // 누른 점. 그리기 쪽이 매 프레임 읽는다.
+  // 범례에서 가리키거나 누른 분야. 그 분야의 점만 제 색으로 밝히고 나머지는 흐리게 한다. 가리킨 것이 누른 것보다 먼저다.
+  const spot = useRef({ hover: '', pin: '' });
+  const [pin, setPin] = useState('');
   const [model, setModel] = useState<Model | null>(null);
   const [sel, setSel] = useState(-1);
   const pick = useCallback((i: number) => { picked.current = i; setSel(i); }, []);
@@ -110,6 +114,7 @@ export default function LivingMap({ locale, text, count }: { locale: string; tex
       cam.s = f === 1 ? to.s : cam.s * Math.pow(to.s / cam.s, f);
       ready = true;
       const zoom = cam.s / to.fit, t = (now - started) / 1000, cx = W * cam.ax, cy = H * cam.ay, chosen = picked.current;
+      const field = spot.current.hover || spot.current.pin;
 
       ctx.clearRect(0, 0, W, H);
       // 글이 놓인 자리 위에서는 점을 가리키지 않는다. 그 뒤의 점은 걷어 내서 보이지 않는데 이름표만 뜨면 이상하다.
@@ -141,7 +146,7 @@ export default function LivingMap({ locale, text, count }: { locale: string; tex
       // 선: 한 번에 그린다. 들어갈수록 조금 진해진다.
       const linesIn = moving ? Math.min(1, Math.max(0, (t - 1.1) / 1.2)) : 1;
       ctx.lineWidth = 0.6;
-      ctx.strokeStyle = `rgba(${c.ink},${(c.line + Math.min(0.07, (zoom - 1) * 0.012)) * linesIn})`;
+      ctx.strokeStyle = `rgba(${c.ink},${(c.line + Math.min(0.07, (zoom - 1) * 0.012)) * linesIn * (field ? 0.45 : 1)})`;
       ctx.beginPath();
       // 들어간 뒤에는 화면 밖 멀리까지 뻗는 긴 선이 수천 개라 느려진다. 양쪽 끝이 화면 가까이에 있는 선만 그린다.
       const inside = (i: number) => sx[i] > -400 && sx[i] < W + 400 && sy[i] > -400 && sy[i] < H + 400;
@@ -167,7 +172,12 @@ export default function LivingMap({ locale, text, count }: { locale: string; tex
         if (x < -20 || x > W + 20 || y < -20 || y > H + 20) continue;
         const n = nodes[i], r = radius(n.deg), hot = i === focus || i === chosen, warm = lit.has(i);
         if ((c.glow && n.deg > 60) || hot) { ctx.fillStyle = hot ? `rgba(${c.pick},0.14)` : `rgba(${c.ink},${c.glow * al[i]})`; ctx.beginPath(); ctx.arc(x, y, r * 2.6, 0, 6.2832); ctx.fill(); }
-        if (c.hue && !hot) {
+        if (field && !hot) {
+          // 범례에서 고른 분야: 그 분야의 점은 제 색으로 또렷하게, 나머지는 흐리게. 어두운 화면에서도 이때는 색을 쓴다.
+          const mine = n.domain === field;
+          ctx.globalAlpha = (mine ? 0.95 : c.hue ? 0.1 : 0.12) * al[i];
+          ctx.fillStyle = mine || c.hue ? n.color : `rgb(${c.ink})`;
+        } else if (c.hue && !hot) {
           // 분야 색. 이웃은 제 색을 그대로 진하게, 나머지는 연결 수에 따라.
           ctx.globalAlpha = warm ? 1 : (c.dim + Math.min(c.lift, n.deg / 46)) * al[i];
           ctx.fillStyle = n.color;
@@ -276,7 +286,22 @@ export default function LivingMap({ locale, text, count }: { locale: string; tex
           )}
         </div>
       </div>
-      <p className="lm-scroll wrap" aria-hidden="true"><span>{text.scroll}<b>↓</b></span></p>
+      <div className="lm-foot wrap">
+        <span className="lm-scroll" aria-hidden="true">{text.scroll}<b>↓</b></span>
+        {/* 분야 범례. 가리키면 그 분야의 점만 밝아지고, 누르면 그대로 둔다. 다시 누르면 푼다. */}
+        <ul className="lm-legend" aria-label={text.fields}>
+          {legend.map((f) => (
+            <li key={f.code}>
+              <button type="button" aria-pressed={pin === f.code}
+                onMouseEnter={() => { spot.current.hover = f.code; }} onMouseLeave={() => { spot.current.hover = ''; }}
+                onFocus={() => { spot.current.hover = f.code; }} onBlur={() => { spot.current.hover = ''; }}
+                onClick={() => { const next = pin === f.code ? '' : f.code; spot.current.pin = next; setPin(next); }}>
+                <i style={{ background: f.color }} />{f.label}<span>{f.count.toLocaleString(locale)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   );
 }

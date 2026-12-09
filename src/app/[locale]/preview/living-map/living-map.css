@@ -51,11 +51,20 @@ h2.lm-title { font-size: clamp(2rem, 4.6vw, 3.75rem); line-height: 1.08; }
 .lm-btn { height: 42px; padding: 0 16px; border-radius: 8px; font-size: 0.9rem; border: 1px solid var(--lm-line); color: var(--fg); background: color-mix(in srgb, var(--bg) 60%, transparent); }
 .lm-btn:hover { border-color: var(--fg); }
 .lm-btn.primary { background: var(--fg); color: var(--bg); border-color: var(--fg); }
-.lm-scroll { position: absolute; left: 0; right: 0; bottom: 34px; margin: 0 auto; display: flex; justify-content: flex-start; pointer-events: none; font-family: var(--mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--fg-3); }
-.lm-scroll span { display: inline-flex; align-items: center; gap: 10px; }
+/* 히어로의 아래 줄: 왼쪽에 스크롤 안내, 오른쪽에 분야 범례. */
+.lm-foot { position: absolute; left: 0; right: 0; bottom: 28px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 24px; z-index: 1; pointer-events: none; }
+.lm-scroll { flex: none; display: inline-flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--fg-3); }
 .lm-scroll b { font-weight: 400; animation: lm-nudge 1.8s ease-in-out infinite; }
+.lm-legend { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; margin: 0; padding: 0; list-style: none; pointer-events: auto; }
+.lm-legend button { display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 10px; border: 1px solid transparent; border-radius: 999px; background: color-mix(in srgb, var(--bg) 72%, transparent); backdrop-filter: blur(8px); font: inherit; font-size: 0.8125rem; color: var(--fg-2); cursor: pointer; white-space: nowrap; transition: border-color 0.2s, color 0.2s, background 0.2s; }
+.lm-legend button:hover, .lm-legend button:focus-visible { color: var(--fg); border-color: var(--lm-line); }
+.lm-legend button[aria-pressed='true'] { color: var(--fg); border-color: var(--fg); background: var(--bg); }
+.lm-legend i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.lm-legend span { font-family: var(--mono); font-size: 11px; color: var(--fg-3); font-variant-numeric: tabular-nums; }
 @keyframes lm-nudge { 0%, 100% { transform: translateY(-2px); } 50% { transform: translateY(3px); } }
 /* 좁은 화면: 지도를 위에, 글을 아래에. */
+/* 좁은 화면에는 범례를 놓을 자리가 없다. */
+@media (max-width: 860px) { .lm-legend { display: none; } }
 @media (max-width: 860px) { .lm { align-items: flex-end; } .lm-copy { padding-top: 300px; padding-bottom: 84px; } .lm-copy::before { left: -24px; right: -24px; width: auto; top: 220px; background: linear-gradient(to top, var(--bg) 0%, color-mix(in srgb, var(--bg) 92%, transparent) 62%, transparent 100%); } .lm-body { font-size: 1rem; } }
 @media (prefers-reduced-motion: reduce) { .lm-scroll b { animation: none; } .lm-panel { transform: none; transition: opacity 0.2s; } }
 

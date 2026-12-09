@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import LivingMap, { type LivingMapText } from '@/components/LivingMap';
 import { formatDate, isLocale } from '@/lib/i18n';
-import { pageContext } from '@/lib/view';
+import { domainColor } from '@/lib/domains';
+import { domainLabel, pageContext } from '@/lib/view';
 import { HomeView } from '../../home-view';
 import './living-map.css';
 
@@ -17,19 +18,23 @@ const KO: LivingMapText = {
   eyebrow: '공개 레지스트리에서 수집 · {date}', title: ['공개 온톨로지', '{count}개의 지도'],
   body: '점 하나가 온톨로지 하나, 선 하나가 재사용 관계입니다. 점을 누르면 그 온톨로지로 들어갑니다.',
   search: '이름, 접두어, IRI로 찾기', searchLabel: '온톨로지 찾기', go: '찾기', scroll: '아래로',
-  links: '연결 {n}개', linked: '온톨로지 {n}개와 재사용 관계로 이어져 있습니다.', neighbours: '이어진 곳', open: '{prefix} 열기', back: '전체 지도로', picked: '고른 온톨로지',
+  links: '연결 {n}개', linked: '온톨로지 {n}개와 재사용 관계로 이어져 있습니다.', neighbours: '이어진 곳', open: '{prefix} 열기', back: '전체 지도로', picked: '고른 온톨로지', fields: '분야',
 };
 const EN: LivingMapText = {
   eyebrow: 'Collected from public registries · {date}', title: ['A map of {count}', 'public ontologies'],
   body: 'Each dot is an ontology and each line a reuse between two. Select a dot to move in on it.',
   search: 'Find by name, prefix or IRI', searchLabel: 'Find an ontology', go: 'Search', scroll: 'Scroll',
-  links: '{n} links', linked: 'Linked to {n} ontologies by reuse.', neighbours: 'Linked to', open: 'Open {prefix}', back: 'Whole map', picked: 'Selected',
+  links: '{n} links', linked: 'Linked to {n} ontologies by reuse.', neighbours: 'Linked to', open: 'Open {prefix}', back: 'Whole map', picked: 'Selected', fields: 'Fields',
 };
 
 // 첫 화면만 새 방향으로 바꾸고, 그 아래의 정보 섹션은 지금 홈과 같다(home-view.tsx).
 export default async function Preview({ params }: Props) {
-  const { locale, cat } = await pageContext(params);
+  const { locale, cat, t } = await pageContext(params);
+  // 범례: 온톨로지가 많은 분야 여섯 개. 미분류는 분야가 아니므로 뺀다. 색은 지도와 같은 규칙이다.
+  const byDomain = new Map<string, number>();
+  for (const r of cat.resources) if (r.domain !== 'unclassified') byDomain.set(r.domain, (byDomain.get(r.domain) || 0) + 1);
+  const legend = [...byDomain].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([code, n]) => ({ code, label: domainLabel(t, code), count: n, color: domainColor(code) }));
   const base = locale === 'ko' ? KO : EN;
   const text = { ...base, eyebrow: base.eyebrow.replace('{date}', formatDate(cat.generatedAt, locale)) };
-  return <HomeView params={params} hero={<LivingMap locale={locale} text={text} count={cat.resources.length} />} />;
+  return <HomeView params={params} hero={<LivingMap locale={locale} text={text} count={cat.resources.length} legend={legend} />} />;
 }
