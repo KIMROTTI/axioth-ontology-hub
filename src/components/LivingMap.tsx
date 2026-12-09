@@ -10,27 +10,35 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isDark } from '@/components/ThemeToggle';
+import { areasOf } from '@/lib/areas';
+import { areaColor } from '@/lib/domains';
 
-type RawMap = { nodes: [string, string, string, number, number, number, number, number, number][]; rel: [number, number, number][] };
-type Node = { slug: string; prefix: string; name: string; deg: number; x: number; y: number; delay: number; near: number[] };
+type RawMap = { areas: [string, string, number][]; nodes: [string, string, string, number, number, number, number, number, number][]; rel: [number, number, number][] };
+type Node = { slug: string; prefix: string; name: string; deg: number; x: number; y: number; delay: number; near: number[]; color: string };
 type Model = { nodes: Node[]; rel: [number, number][]; labelled: number[]; bounds: { x0: number; x1: number; y0: number; y1: number } };
 export type LivingMapText = {
   eyebrow: string; title: string[]; body: string; search: string; searchLabel: string; go: string; scroll: string;
   links: string; linked: string; neighbours: string; open: string; back: string; picked: string;
 };
 
-// 지도는 언제나 어두운 바탕 위에 빛나는 점으로 그린다. 밝은 바탕에서는 작은 점 수천 개가 뭉친 모습이
-// 색과 크기를 어떻게 바꿔도 불편하게 보였다(검은 점, 옅은 파랑, 고리, 고른 점묘를 차례로 해 보았다).
-// 그래서 밝은 화면에서는 지도를 페이지 오른쪽의 어두운 창 안에 넣고, 어두운 화면에서는 히어로 전체에 채운다.
-//   ink 점·선·이름표의 바탕색 / pick 고른 점과 그 선 / near 이웃 점 / nearLabel 이웃 이름 / strong 고른 점의 이름
-//   line 선의 진하기 / glow 큰 점 둘레의 번짐 / dim, lift 점의 가장 옅은 값과 연결 수로 더해지는 값
-const c = { ink: '255,255,255', pick: '50,145,255', near: 'rgba(150,200,255,0.95)', nearLabel: 'rgba(190,220,255,0.9)', strong: '#fff', line: 0.05, glow: 0.05, dim: 0.28, lift: 0.62 };
+// 밝기마다의 색.
+//   어두운 화면: 흰 점 하나의 색. 연결이 많을수록 크고 밝고, 큰 점 둘레가 번진다. 고른 것만 파랑.
+//   밝은 화면: 분야마다 다른 색(지금 홈의 지도와 같은 규칙). 흰 바탕에 검정이나 회색 한 가지 색의 점이 뭉치면
+//             벌레처럼 보였는데(옅은 파랑, 고리, 작은 회색 점, 어두운 창도 해 보았다), 색이 섞이면 그렇게 읽히지 않는다. 고른 것은 검정.
+//   ink 선·이름표(어두운 화면에서는 점도)의 색 / pick 고른 점과 그 선 / near 이웃 점(null이면 제 색을 진하게) / nearLabel 이웃 이름 / strong 고른 점의 이름
+//   line 선의 진하기 / glow 큰 점 둘레의 번짐 / dim, lift 점의 가장 옅은 값과 연결 수로 더해지는 값 / hue 분야 색을 쓴다
+const PALETTE = {
+  dark: { ink: '255,255,255', pick: '50,145,255', near: 'rgba(150,200,255,0.95)' as string | null, nearLabel: 'rgba(190,220,255,0.9)', strong: '#fff', line: 0.05, glow: 0.05, dim: 0.28, lift: 0.62, hue: false },
+  light: { ink: '23,23,23', pick: '23,23,23', near: null as string | null, nearLabel: 'rgba(23,23,23,0.92)', strong: '#000', line: 0.055, glow: 0, dim: 0.62, lift: 0.3, hue: true },
+};
 const ease = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.pow(1 - t, 4));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const fill = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ''));
 
 function toModel(raw: RawMap): Model {
-  const nodes: Node[] = raw.nodes.map(([slug, prefix, name, , deg, x, y]) => ({ slug, prefix, name, deg, x, y, delay: 0, near: [] }));
+  // 분야의 색은 지금 홈의 지도와 같은 규칙으로 정한다: 같은 큰 분야의 세부 분야는 같은 계열의 색이다.
+  const colors = raw.areas.map(([code, domain]) => { const list = areasOf(domain); return areaColor(domain, list.indexOf(code), list.length); });
+  const nodes: Node[] = raw.nodes.map(([slug, prefix, name, area, deg, x, y]) => ({ slug, prefix, name, deg, x, y, delay: 0, near: [], color: colors[area] }));
   const rel = raw.rel.map(([a, c]) => [a, c] as [number, number]);
   for (const [a, c] of rel) { nodes[a].near.push(c); nodes[c].near.push(a); }
   const xs = nodes.map((n) => n.x), ys = nodes.map((n) => n.y);
@@ -60,10 +68,8 @@ export default function LivingMap({ locale, text, count }: { locale: string; tex
     let m: Model | null = null, W = 0, H = 0, raf = 0, alive = true, visible = false, started = 0, hover = -1, ready = false;
     let ox = new Float32Array(0), oy = new Float32Array(0), vx = new Float32Array(0), vy = new Float32Array(0), sx = new Float32Array(0), sy = new Float32Array(0), al = new Float32Array(0);
     const cam = { x: 0, y: 0, s: 1, ax: 0.5, ay: 0.5 }, mouse = { x: -9999, y: -9999, on: false };
-    // 밝은 화면에서는 지도가 창 안에 들어간다. 창의 크기는 CSS가 정하고, 여기서는 카메라만 그에 맞춘다.
-    let framed = !isDark();
-    const retheme = () => { framed = !isDark(); box.dataset.framed = String(framed); };
-    box.dataset.framed = String(framed);
+    let c = PALETTE[isDark() ? 'dark' : 'light'];
+    const retheme = () => { c = PALETTE[isDark() ? 'dark' : 'light']; };
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     mq.addEventListener('change', retheme); window.addEventListener('themechange', retheme);
 
@@ -74,24 +80,22 @@ export default function LivingMap({ locale, text, count }: { locale: string; tex
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     // 카메라가 향할 곳. 고른 점이 없으면 전체 지도, 있으면 그 점과 이웃이 화면에 들어오는 배율.
-    //   창 안(밝은 화면): 캔버스가 곧 창이므로 그 가운데가 중심이다.
-    //   전체(어두운 화면, 넓음): 글이 가운데 폭(.wrap)의 왼쪽에, 지도의 중심이 그 폭의 오른쪽에 온다. 화면이 아무리 넓어도 둘이 나란히 선다.
-    //   전체(어두운 화면, 좁음): 지도를 위쪽 가운데에 두고 글을 아래에 놓는다.
+    // 넓은 화면에서는 글이 가운데 폭(.wrap)의 왼쪽에, 지도의 중심이 그 폭의 오른쪽에 온다. 화면이 아무리 넓어도 둘이 나란히 선다.
+    // 좁은 화면에서는 지도를 위쪽 가운데에 두고 글을 아래에 놓는다.
     const target = (mm: Model) => {
-      const wide = !framed && W >= 860, i = picked.current;
+      const wide = W >= 860, i = picked.current;
       const wrap = Math.min(W - 48, 1160), left = (W - wrap) / 2;
-      const ax = framed ? 0.5 : wide ? (left + wrap * 0.76) / W : 0.5, ay = framed || wide ? 0.5 : 0.3;
-      // 전체 지도는 높이에 맞춘다. 너비에 맞추면 넓은 화면에서 지도가 납작하게 작아진다.
+      const ax = wide ? (left + wrap * 0.76) / W : 0.5, ay = wide ? 0.5 : 0.3;
+      // 전체 지도는 히어로의 높이에 맞춘다. 너비에 맞추면 넓은 화면에서 지도가 납작하게 작아진다.
       const fit = Math.min(H / (mm.bounds.y1 - mm.bounds.y0), (wide ? wrap * 0.95 : W) / (mm.bounds.x1 - mm.bounds.x0));
-      // 전체를 볼 때는 점이 몰려 있는 쪽으로 조금 옮겨 잡는다.
-      if (i < 0) return { x: (mm.bounds.x0 + mm.bounds.x1) / 2 + (framed ? 330 : wide ? 260 : 0), y: (mm.bounds.y0 + mm.bounds.y1) / 2 - (framed ? 300 : wide ? 260 : 120), s: fit * (framed ? 1.55 : wide ? 1.9 : 1.5), ax, ay, fit };
+      if (i < 0) return { x: (mm.bounds.x0 + mm.bounds.x1) / 2 + (wide ? 260 : 0), y: (mm.bounds.y0 + mm.bounds.y1) / 2 - (wide ? 260 : 120), s: fit * (wide ? 1.9 : 1.5), ax, ay, fit };
       const n = mm.nodes[i];
       // 이웃의 대부분(거리 순으로 70%)이 화면 반지름 안에 오도록 배율을 잡는다. 이웃이 없으면 넉넉히 들어간다.
-      const far = n.near.map((j) => Math.hypot(mm.nodes[j].x - n.x, mm.nodes[j].y - n.y)).sort((a, c2) => a - c2);
+      const far = n.near.map((j) => Math.hypot(mm.nodes[j].x - n.x, mm.nodes[j].y - n.y)).sort((a, b) => a - b);
       const reach = far.length ? far[Math.floor((far.length - 1) * 0.7)] : 0;
-      const radius = framed ? Math.min(W, H) * 0.4 : wide ? Math.min(wrap * 0.24, H * 0.4) : Math.min(W, H) * 0.26;
-      const s2 = Math.min(fit * 26, Math.max(fit * 4, reach > 0 ? radius / reach : fit * 12));
-      return { x: n.x, y: n.y, s: s2, ax, ay, fit };
+      const radius = wide ? Math.min(wrap * 0.24, H * 0.4) : Math.min(W, H) * 0.26;
+      const s = Math.min(fit * 26, Math.max(fit * 4, reach > 0 ? radius / reach : fit * 12));
+      return { x: n.x, y: n.y, s, ax, ay, fit };
     };
 
     const draw = (now: number) => {
@@ -161,9 +165,14 @@ export default function LivingMap({ locale, text, count }: { locale: string; tex
         const x = sx[i], y = sy[i];
         if (x < -20 || x > W + 20 || y < -20 || y > H + 20) continue;
         const n = nodes[i], r = radius(n.deg), hot = i === focus || i === chosen, warm = lit.has(i);
-        if (n.deg > 60 || hot) { ctx.fillStyle = hot ? `rgba(${c.pick},0.14)` : `rgba(${c.ink},${c.glow * al[i]})`; ctx.beginPath(); ctx.arc(x, y, r * 2.6, 0, 6.2832); ctx.fill(); }
-        ctx.fillStyle = hot ? `rgb(${c.pick})` : warm ? c.near : `rgba(${c.ink},${(c.dim + Math.min(c.lift, n.deg / 46)) * al[i]})`;
+        if ((c.glow && n.deg > 60) || hot) { ctx.fillStyle = hot ? `rgba(${c.pick},0.14)` : `rgba(${c.ink},${c.glow * al[i]})`; ctx.beginPath(); ctx.arc(x, y, r * 2.6, 0, 6.2832); ctx.fill(); }
+        if (c.hue && !hot) {
+          // 분야 색. 이웃은 제 색을 그대로 진하게, 나머지는 연결 수에 따라.
+          ctx.globalAlpha = warm ? 1 : (c.dim + Math.min(c.lift, n.deg / 46)) * al[i];
+          ctx.fillStyle = n.color;
+        } else ctx.fillStyle = hot ? `rgb(${c.pick})` : warm && c.near ? c.near : `rgba(${c.ink},${(c.dim + Math.min(c.lift, n.deg / 46)) * al[i]})`;
         ctx.beginPath(); ctx.arc(x, y, hot ? r + 1.5 : r, 0, 6.2832); ctx.fill();
+        ctx.globalAlpha = 1;
       }
       // 이름표: 화면에서 충분히 큰 점, 고른 점, 들어간 뒤의 이웃.
       // 먼저 놓인 이름표와 겹치면 그리지 않는다. 고른 점과 가리킨 점이 먼저, 그다음은 연결이 많은 순서다.
@@ -190,7 +199,7 @@ export default function LivingMap({ locale, text, count }: { locale: string; tex
           const strong = document.createElement('strong');
           strong.textContent = nodes[best].name;
           tp.replaceChildren(strong, ` · ${fill(text.links, { n: nodes[best].deg })}`);
-          tp.style.transform = `translate(${cv.offsetLeft + Math.max(8, Math.min(W - 200, sx[best] + 14))}px, ${cv.offsetTop + sy[best] + 16}px)`; tp.style.opacity = '1';
+          tp.style.transform = `translate(${Math.max(8, Math.min(W - 280, sx[best] + 14))}px, ${sy[best] + 16}px)`; tp.style.opacity = '1';
         } else tp.style.opacity = '0';
       }
       cv.style.cursor = best >= 0 ? 'pointer' : chosen >= 0 ? 'zoom-out' : 'default';
