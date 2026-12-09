@@ -110,3 +110,17 @@ body:has(.lm) .site-head { position: absolute; left: 0; right: 0; background: tr
 .hn-btn.primary { background: var(--fg); border-color: var(--fg); color: var(--bg); }
 .hn-btn span { transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
 .hn-btn:hover span { transform: translateX(3px); }
+
+/* 숫자 네 칸: 숫자를 먼저 크게, 그 아래 이름과 한 줄 설명. 칸 전체가 그것을 볼 수 있는 화면으로 가는 링크다. */
+.hn-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--border); }
+.hn-stat { display: flex; flex-direction: column; padding: 28px 28px 24px 0; text-decoration: none; color: var(--fg); border-left: 1px solid var(--border); padding-left: 28px; transition: background 0.2s; }
+.hn-stat:first-child { border-left: 0; padding-left: 0; }
+.hn-stat .v { font-size: clamp(2.25rem, 4vw, 3.25rem); font-weight: 600; letter-spacing: -0.045em; line-height: 1; font-variant-numeric: tabular-nums; }
+.hn-stat .k { margin-top: 14px; font-size: 0.9375rem; font-weight: 500; }
+.hn-stat .d { margin-top: 4px; font-size: 0.875rem; line-height: 1.55; color: var(--fg-2); max-width: 24em; }
+.hn-stat .go { margin-top: auto; padding-top: 18px; font-size: 0.875rem; font-weight: 500; color: var(--fg-2); transition: color 0.2s; }
+.hn-stat .go span { display: inline-block; transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+.hn-stat:hover .go { color: var(--fg); }
+.hn-stat:hover .go span { transform: translateX(3px); }
+@media (max-width: 860px) { .hn-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hn-stat:nth-child(odd) { border-left: 0; padding-left: 0; } .hn-stat:nth-child(n + 3) { border-top: 1px solid var(--border); } }
+.hn [id] { scroll-margin-top: 24px; }

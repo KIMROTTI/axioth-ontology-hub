@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import LayerArt from '@/components/LayerArt';
 import { ONTO_RELATIONS } from '@/lib/catalog';
 import { domainColor } from '@/lib/domains';
+import { formatDate } from '@/lib/i18n';
 import { domainLabel, pageContext } from '@/lib/view';
 import { EXAMPLES } from '../../../content/examples';
 import { LESSONS } from '../../../content/learn';
@@ -25,7 +26,13 @@ const COPY = {
       ask: '목적을 적으면 역량 질문 초안을 만들고, 질문 보드로 범위와 진척을 봅니다.',
     },
     mcp: '코딩 에이전트에서 바로 쓰려면', mcpLink: 'MCP로 연결하기',
-    figures: { parsed: '전체 용어를 읽은 온톨로지', relations: '온톨로지 사이의 관계', publications: '연결된 논문·표준', fields: '분야' },
+    stats: '지금 모여 있는 것', statsNote: '{date}에 공개 레지스트리에서 모아 센 값입니다.',
+    figures: {
+      parsed: ['전체 용어를 읽은 온톨로지', '정의 파일을 끝까지 읽어 클래스와 속성을 모두 볼 수 있습니다.', '온톨로지 보기'],
+      relations: ['온톨로지 사이의 관계', '가져오기와 재사용처럼 근거가 확인된 연결입니다.', '지도에서 보기'],
+      publications: ['연결된 논문·표준', '온톨로지를 소개하거나 쓴 논문과 공식 표준입니다.', '논문·표준 보기'],
+      fields: ['분야', '보건·의료부터 공간·시간까지, 분야별로 나눠 볼 수 있습니다.', '분야별로 보기'],
+    },
     fields: '분야별로 보기', fieldsNote: '온톨로지가 많은 분야 열 개입니다. 막대를 누르면 그 분야의 목록이 열립니다.', allFields: '분야 {n}개 모두 보기',
     allCases: '사례 {n}건 모두 보기', allLessons: '수업 {n}개 모두 보기', reading: '논문·책 {n}건',
   },
@@ -38,7 +45,13 @@ const COPY = {
       ask: 'Write a purpose to draft competency questions, then watch scope and progress on the question board.',
     },
     mcp: 'To use it from a coding agent,', mcpLink: 'connect over MCP',
-    figures: { parsed: 'Ontologies read in full', relations: 'Relations between ontologies', publications: 'Linked papers and standards', fields: 'Fields' },
+    stats: 'What is collected so far', statsNote: 'Counted from public registries on {date}.',
+    figures: {
+      parsed: ['Ontologies read in full', 'The definition file was read to the end, so every class and property is there.', 'See ontologies'],
+      relations: ['Relations between ontologies', 'Imports, reuse and other links with evidence behind them.', 'See them on the map'],
+      publications: ['Linked papers and standards', 'Papers that introduce or use an ontology, and official standards.', 'See papers and standards'],
+      fields: ['Fields', 'From health to space and time, browse by field.', 'Browse by field'],
+    },
     fields: 'Browse by field', fieldsNote: 'The ten fields with the most ontologies. Select a bar to open that field.', allFields: 'See all {n} fields',
     allCases: 'See all {n} cases', allLessons: 'See all {n} lessons', reading: '{n} papers and books',
   },
@@ -83,21 +96,26 @@ export async function HomeNext({ params, hero }: { params: Promise<{ locale: str
         </div>
       </section>
 
-      {/* 2. 숫자: 히어로에 없는 것만 */}
+      {/* 2. 숫자: 히어로에 없는 것만. 숫자마다 무엇을 센 것인지 한 줄로 말하고, 그것을 볼 수 있는 화면으로 간다. */}
       <section className="section">
         <div className="wrap">
-          <dl className="figures">
-            <div><dt>{c.figures.parsed}</dt><dd>{n(parsed)}</dd></div>
-            <div><dt>{c.figures.relations}</dt><dd>{n(relations)}</dd></div>
-            <div><dt>{c.figures.publications}</dt><dd>{n(cat.publications.length)}</dd></div>
-            <div><dt>{c.figures.fields}</dt><dd>{n(domains.length)}</dd></div>
-          </dl>
-          <p className="small muted" style={{ marginTop: 10 }}>{t('figure.note')}</p>
+          <h2>{c.stats}</h2>
+          <p className="section-note">{c.statsNote.replace('{date}', formatDate(cat.generatedAt, locale))}</p>
+          <div className="hn-stats">
+            {([['parsed', parsed, '/ontologies'], ['relations', relations, '/map'], ['publications', cat.publications.length, '/publications'], ['fields', domains.length, '#fields']] as const).map(([k, value, path]) => (
+              <Link key={k} className="hn-stat" href={path.startsWith('#') ? path : L(path)}>
+                <span className="v">{n(value)}</span>
+                <span className="k">{c.figures[k][0]}</span>
+                <span className="d">{c.figures[k][1]}</span>
+                <span className="go">{c.figures[k][2]} <span aria-hidden="true">→</span></span>
+              </Link>
+            ))}
+          </div>
         </div>
       </section>
 
       {/* 3. 분야 */}
-      <section className="section">
+      <section className="section" id="fields">
         <div className="wrap">
           <h2>{c.fields}</h2>
           <p className="section-note">{c.fieldsNote}</p>
