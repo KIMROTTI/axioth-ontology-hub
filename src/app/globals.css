@@ -126,9 +126,13 @@ a.brand:hover .brand-b { color: var(--fg); }
 .tabs { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-2); flex-wrap: wrap; }
 .tabs a { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 8px; text-decoration: none; color: var(--fg-2); font-size: 0.9rem; }
 .tabs a:hover { color: var(--fg); }
-.tabs a[aria-current='page'] { background: var(--bg); color: var(--fg); font-weight: 500; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+.tabs a[aria-current='page'] { background: var(--bg); color: var(--fg); font-weight: 500; box-shadow: 0 0 0 1px var(--border-2); }
 .tabs .mono { font-size: 0.72rem; color: var(--fg-3); }
+/* 탭이 있는 화면은 모두 같은 자리에서 시작한다: 탭 위 28px, 탭과 제목 사이 28px. */
 .section-tabs { margin-top: 28px; }
+.section-tabs + .page-head { padding-top: 28px; }
+/* 좁은 화면에서는 탭을 접지 않고 한 줄로 두고 옆으로 넘긴다. */
+@media (max-width: 760px) { .tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .tabs::-webkit-scrollbar { display: none; } .tabs a { flex: none; white-space: nowrap; } }
 .lang { position: relative; }
 .theme-btn { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--fg-2); cursor: pointer; transition: color 0.15s, border-color 0.15s; }
 .theme-btn:hover { color: var(--fg); border-color: var(--border-2); }
@@ -265,7 +269,7 @@ a.tag:hover { border-color: var(--fg-3); color: var(--fg); }
 .titleblock .wide { grid-column: 1 / -1; }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 20px; }
 .subnav { position: sticky; top: 60px; z-index: 20; display: flex; gap: 2px; flex-wrap: wrap; border-bottom: 1px solid var(--border); margin-top: 32px; padding: 8px 0; font-size: 0.875rem; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); }
-.subnav a { text-decoration: none; color: var(--fg-2); padding: 4px 10px; border-radius: 8px; }
+.subnav a { text-decoration: none; color: var(--fg-2); padding: 5px 10px; border-radius: 8px; }
 .subnav a:hover { color: var(--fg); background: var(--bg-3); }
 .original { border-left: 2px solid var(--border-2); padding-left: 14px; color: var(--fg-2); }
 .original .src { display: block; font-size: 0.8125rem; color: var(--fg-3); margin-bottom: 2px; }
@@ -1205,3 +1209,13 @@ button.linklike { background: none; border: 0; padding: 0; font: inherit; color:
 /* 아주 좁은 화면에서는 언어 버튼에 지구본과 화살표만 남긴다. 로고, 언어, 밝기 버튼이 한 줄에 들어가게 하려는 것이고, 언어 이름은 버튼의 이름표(aria-label)에 남아 있다. */
 @media (max-width: 430px) { .lang-btn span { display: none; } }
 .nums { font-variant-numeric: tabular-nums; }
+
+/* 누르는 곳은 보이는 크기가 작아도 32px 넘게 잡힌다. 꼬리표는 모양을 두고 누르는 영역만 위아래로 넓힌다. */
+a.tag, .chip, .cq-starters a { position: relative; }
+a.tag::after, .chip::after { content: ''; position: absolute; inset: -5px 0; }
+.path-steps a { width: 32px; height: 32px; }
+/* 본문으로 건너뛰기: Tab을 처음 누르면 보인다. */
+.skip { position: absolute; left: 16px; top: -48px; z-index: 50; height: var(--ctl); display: inline-flex; align-items: center; padding: 0 16px; border-radius: var(--r); background: var(--fg); color: var(--bg); text-decoration: none; font-weight: 500; font-size: 0.9rem; }
+.skip:focus { top: 10px; }
+/* 아주 좁은 화면에서는 로고의 뒷부분을 줄여 로고, 언어, 밝기 버튼을 한 줄에 둔다. */
+@media (max-width: 360px) { .brand-sep, .brand-b { display: none; } }

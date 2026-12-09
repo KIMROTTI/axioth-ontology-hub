@@ -1391,6 +1391,7 @@ M.update({
 
 # 질문 보드 화면 (/make/board)
 M.update({
+ "nav.skip": ["Skip to content", "跳到正文", "本文へ移動", "본문으로 건너뛰기"],
  "nav.theme.toDark": ["Switch to dark", "切换到深色", "ダークに切り替え", "어두운 화면으로"],
  "nav.theme.toLight": ["Switch to light", "切换到浅色", "ライトに切り替え", "밝은 화면으로"],
  "nav.make.board": ["Question board", "问题看板", "質問ボード", "질문 보드"],

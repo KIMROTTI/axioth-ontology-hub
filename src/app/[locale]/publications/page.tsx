@@ -32,8 +32,8 @@ export default async function Publications({ params, searchParams }: Props) {
   const page = Math.min(pages, Math.max(1, Number(sp.page) || 1));
   return (
     <div className="wrap">
-      <div style={{ paddingTop: 28 }}><CatalogueTabs locale={locale} t={t} current="publications" /></div>
-      <div className="page-head" style={{ paddingTop: 28 }}><h1>{t('nav.publications')}</h1><p>{t('publications.lede')}</p></div>
+      <CatalogueTabs locale={locale} t={t} current="publications" />
+      <div className="page-head"><h1>{t('nav.publications')}</h1><p>{t('publications.lede')}</p></div>
       <form className="filters" role="search">
         <label style={{ flex: '1 1 260px' }}>{t('search.label')}<input type="search" name="q" defaultValue={sp.q || ''} placeholder={t('publications.placeholder')} /></label>
         <label>{t('field.kind')}<select name="kind" defaultValue={sp.kind || ''}><option value="">{t('filter.all')}</option><option value="paper">{t('kind.paper')}</option><option value="standard">{t('kind.standard')}</option></select></label>

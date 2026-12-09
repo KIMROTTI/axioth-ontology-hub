@@ -79,7 +79,7 @@ export async function CatalogueTabs({ locale, t, current }: { locale: Locale; t:
     ['tools', t('nav.tools'), repos],
   ] as const;
   return (
-    <nav className="tabs" aria-label={t('nav.sectionTabs')}>
+    <nav className="tabs section-tabs" aria-label={t('nav.sectionTabs')}>
       {tabs.map(([path, label, n]) => (
         <Link key={path} href={`/${locale}/${path}`} aria-current={path === current ? 'page' : undefined}>{label}<span className="mono">{n.toLocaleString(locale)}</span></Link>
       ))}

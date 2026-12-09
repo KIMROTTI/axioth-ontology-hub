@@ -1,5 +1,5 @@
 import SiteAnalytics from '@/components/SiteAnalytics';
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
@@ -17,6 +17,11 @@ import { CONTACT_EMAIL, REPO_URL, SITE_NAME, SITE_URL } from '@/lib/site';
 type Props = { children: React.ReactNode; params: Promise<{ locale: string }> };
 
 // 네 언어의 경로를 빌드할 때 미리 만든다. 검색어처럼 요청마다 달라지는 값이 없는 화면(홈, 학습 등)은 정적으로 제공된다.
+// 브라우저 주소창의 색을 화면 바탕색에 맞춘다(기기의 밝기 설정을 따른다).
+export const viewport: Viewport = {
+  themeColor: [{ media: '(prefers-color-scheme: light)', color: '#ffffff' }, { media: '(prefers-color-scheme: dark)', color: '#0a0a0a' }],
+};
+
 export function generateStaticParams() {
   return LOCALES.map((locale) => ({ locale }));
 }
@@ -71,6 +76,7 @@ export default async function LocaleLayout({ children, params }: Props) {
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Sans+JP:wght@400;500;600;700&display=swap" />
       </head>
       <body>
+        <a className="skip" href="#main">{t('nav.skip')}</a>
         <header className="site-head">
           <div className="wrap">
             <Link className="brand" href={`/${locale}`} aria-label="Axioth Ontology Hub">
@@ -90,7 +96,7 @@ export default async function LocaleLayout({ children, params }: Props) {
             <ThemeToggle toDark={t('nav.theme.toDark')} toLight={t('nav.theme.toLight')} />
           </div>
         </header>
-        <main>{children}</main>
+        <main id="main">{children}</main>
         <footer className="site-foot">
           <div className="wrap">
             <p className="brand" style={{ marginBottom: 14 }}><span className="brand-a">axioth</span><span className="brand-sep" aria-hidden="true">/</span><span className="brand-b">Ontology Hub</span></p>

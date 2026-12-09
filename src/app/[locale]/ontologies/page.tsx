@@ -61,8 +61,8 @@ export default async function Ontologies({ params, searchParams }: Props) {
         mainEntity: { '@type': 'ItemList', numberOfItems: list.length, itemListElement: list.slice((page - 1) * PER, page * PER).map(({ r }, i) => ({ '@type': 'ListItem', position: (page - 1) * PER + i + 1, name: r.name, url: abs(`/${locale}/ontologies/${r.slug}`) })) },
       }} />
       <JsonLd data={breadcrumb([['Axioth Ontology Hub', `/${locale}`], [t('nav.ontologies'), `/${locale}/ontologies`]])} />
-      <div style={{ paddingTop: 28 }}><CatalogueTabs locale={locale} t={t} current="ontologies" /></div>
-      <div className="page-head" style={{ paddingTop: 28 }}>
+      <CatalogueTabs locale={locale} t={t} current="ontologies" />
+      <div className="page-head">
         <h1>{t('nav.ontologies')}</h1>
         <p>{t('ontologies.lede')}</p>
       </div>

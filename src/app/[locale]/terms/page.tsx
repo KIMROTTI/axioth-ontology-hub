@@ -64,8 +64,8 @@ export default async function Terms({ params, searchParams }: Props) {
     <div className="wrap">
       <JsonLd data={breadcrumb([['Axioth Ontology Hub', `/${locale}`], [t('terms.title'), `/${locale}/terms`]])} />
       <JsonLd data={{ '@context': 'https://schema.org', '@type': 'WebPage', name: t('terms.title'), description: t('terms.lede'), url: abs(`/${locale}/terms`), potentialAction: { '@type': 'SearchAction', target: abs(`/${locale}/terms?q={q}`), 'query-input': 'required name=q' } }} />
-      <div style={{ paddingTop: 28 }}><CatalogueTabs locale={locale} t={t} current="terms" /></div>
-      <div className="page-head" style={{ paddingTop: 28 }}>
+      <CatalogueTabs locale={locale} t={t} current="terms" />
+      <div className="page-head">
         <h1>{t('terms.title')}</h1>
         <p>{t('terms.lede')}</p>
       </div>

@@ -30,8 +30,8 @@ export default async function Tools({ params, searchParams }: Props) {
   const page = Math.min(pages, Math.max(1, Number(sp.page) || 1));
   return (
     <div className="wrap">
-      <div style={{ paddingTop: 28 }}><CatalogueTabs locale={locale} t={t} current="tools" /></div>
-      <div className="page-head" style={{ paddingTop: 28 }}><h1>{t('nav.tools')}</h1><p>{t('tools.lede')}</p></div>
+      <CatalogueTabs locale={locale} t={t} current="tools" />
+      <div className="page-head"><h1>{t('nav.tools')}</h1><p>{t('tools.lede')}</p></div>
       <p className="notice">{t('tools.scope')}{cat.repos && Object.keys(cat.repos).length > 0 ? ` ${t('repo.note')}` : ''}</p>
       <form className="filters" role="search">
         <label style={{ flex: '1 1 260px' }}>{t('search.label')}<input type="search" name="q" defaultValue={sp.q || ''} placeholder={t('tools.placeholder')} /></label>
