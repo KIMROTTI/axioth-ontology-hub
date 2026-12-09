@@ -88,8 +88,8 @@ export async function CatalogueTabs({ locale, t, current }: { locale: Locale; t:
 }
 
 // 만들기 도구 세 화면을 작업 순서대로 오가는 탭. 순서대로 써야 하는 것은 아니지만 권하는 순서라서 번호를 붙인다.
-export function MakeSteps({ locale, t, current }: { locale: Locale; t: T; current: 'questions' | 'from-data' | 'check' }) {
-  const tabs = [['questions', t('nav.make.questions')], ['from-data', t('dt.title')], ['check', t('lab.title')]] as const;
+export function MakeSteps({ locale, t, current }: { locale: Locale; t: T; current: 'questions' | 'from-data' | 'check' | 'board' }) {
+  const tabs = [['questions', t('nav.make.questions')], ['from-data', t('dt.title')], ['check', t('lab.title')], ['board', t('qb.title')]] as const;
   return (
     <nav className="tabs section-tabs" aria-label={t('nav.make')}>
       {tabs.map(([k, label], i) => <Link key={k} href={`/${locale}/make/${k}`} aria-current={k === current ? 'page' : undefined}><span className="mono">{i + 1}</span>{label}</Link>)}

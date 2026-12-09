@@ -1343,6 +1343,42 @@ M.update({
  "dt.keyTag": ["key", "键", "キー", "키"],
  "dt.test_code": ["{title}: {n} values outside the code list", "{title}：{n} 个值不在代码表中", "{title}：コード表にない値 {n} 件", "{title}: 코드 목록에 없는 값 {n}개"],
 })
+# 질문 보드 화면 (/make/board)
+M.update({
+ "nav.make.board": ["Question board", "问题看板", "質問ボード", "질문 보드"],
+ "nav.make.boardNote": ["See scope and progress through your questions", "用问题查看范围和进度", "質問で範囲と進み具合を見る", "질문으로 범위와 진척 보기"],
+ "qb.title": ["Question board", "问题看板", "質問ボード", "질문 보드"],
+ "qb.lede": ["See an ontology's scope and progress through its competency questions: which can be answered, which concepts are still missing, and which terms no question reaches.", "通过能力问题查看本体的范围和进度：哪些问题已能回答，还缺哪些概念，哪些术语没有任何问题用到。", "コンピテンシー質問からオントロジーの範囲と進み具合を見ます。答えられる質問、まだない概念、どの質問も使わない用語がわかります。", "역량 질문으로 온톨로지의 범위와 진척을 봅니다. 답할 수 있는 질문, 아직 없는 개념, 어떤 질문도 쓰지 않는 용어가 보입니다."],
+ "qb.exampleTab": ["Example: a library", "示例：图书馆", "例：図書館", "예시: 도서관"],
+ "qb.mineTab": ["With my files", "用我的文件", "自分のファイルで", "내 파일로 보기"],
+ "qb.exampleNote": ["A small library ontology with eight questions. Open the Map and Scope tabs to see where it is full and where it is empty.", "一个小型图书馆本体和八个问题。打开“地图”和“范围”标签，看看哪里已经充实、哪里还空着。", "小さな図書館オントロジーと 8 つの質問です。「地図」と「範囲」のタブで、埋まっている所と空いている所を見てください。", "작은 도서관 온톨로지와 질문 여덟 개입니다. 지도와 범위 탭을 열어 어디가 차 있고 어디가 비었는지 보세요."],
+ "qb.need": ["Add a question file (JSON), its queries (.rq) and your ontology (Turtle). Constraints (SHACL) and data (R2RML mappings, sample data) are optional.", "请添加问题文件（JSON）、对应的查询（.rq）和本体（Turtle）。约束（SHACL）和数据（R2RML 映射、示例数据）可选。", "質問ファイル (JSON)、そのクエリ (.rq)、オントロジー (Turtle) を入れてください。制約 (SHACL) とデータ (R2RML マッピング、サンプルデータ) は任意です。", "질문 파일(JSON), 그 질의(.rq), 온톨로지(Turtle)를 넣으세요. 제약(SHACL)과 데이터(R2RML 매핑, 예시 데이터)는 선택입니다."],
+ "qb.privacy": ["Files are read in this browser only. Nothing is uploaded.", "文件只在此浏览器中读取，不会上传。", "ファイルはこのブラウザの中だけで読みます。アップロードしません。", "파일은 이 브라우저 안에서만 읽습니다. 어디에도 올리지 않습니다."],
+ "qb.pickFiles": ["Choose files", "选择文件", "ファイルを選ぶ", "파일 고르기"],
+ "qb.pickFolder": ["Choose a folder", "选择文件夹", "フォルダーを選ぶ", "폴더 고르기"],
+ "qb.drop": ["or drop files here", "或把文件拖到这里", "またはここにドロップ", "또는 여기에 끌어다 놓기"],
+ "qb.file": ["File", "文件", "ファイル", "파일"],
+ "qb.role": ["Used as", "用途", "使い方", "쓰임"],
+ "qb.role_questions": ["questions", "问题", "質問", "질문"],
+ "qb.role_query": ["query", "查询", "クエリ", "질의"],
+ "qb.role_ontology": ["ontology", "本体", "オントロジー", "온톨로지"],
+ "qb.role_shapes": ["constraints", "约束", "制約", "제약"],
+ "qb.role_data": ["data", "数据", "データ", "데이터"],
+ "qb.role_ignore": ["not used", "不使用", "使わない", "쓰지 않음"],
+ "qb.count": ["Files in use: {n}", "使用中的文件：{n}", "使うファイル: {n}", "쓰는 파일 {n}개"],
+ "qb.skipped": ["{n} skipped: too large, or not JSON, SPARQL or Turtle.", "已跳过 {n} 个：文件过大，或不是 JSON、SPARQL、Turtle。", "{n} 件を飛ばしました。大きすぎるか、JSON・SPARQL・Turtle ではありません。", "{n}개는 건너뛰었습니다. 너무 크거나 JSON, SPARQL, Turtle이 아닙니다."],
+ "qb.build": ["Build the board", "生成看板", "ボードを作る", "보드 만들기"],
+ "qb.clear": ["Clear", "清空", "クリア", "비우기"],
+ "qb.download": ["Download the board (one HTML file)", "下载看板（单个 HTML 文件）", "ボードをダウンロード (HTML 1 ファイル)", "보드 내려받기 (HTML 파일 하나)"],
+ "qb.errNoQuestions": ["No question file. It is a JSON array of questions, each with an id.", "没有问题文件。它是一个 JSON 数组，每个问题都有 id。", "質問ファイルがありません。id を持つ質問の JSON 配列です。", "질문 파일이 없습니다. id가 있는 질문들의 JSON 배열입니다."],
+ "qb.errNoOntology": ["No ontology file (Turtle).", "没有本体文件（Turtle）。", "オントロジーのファイル (Turtle) がありません。", "온톨로지 파일(Turtle)이 없습니다."],
+ "qb.errRead": ["Could not read it: {detail}", "无法读取：{detail}", "読めませんでした: {detail}", "읽지 못했습니다: {detail}"],
+ "qb.boardFrame": ["Question board", "问题看板", "質問ボード", "질문 보드"],
+ "qb.cliTitle": ["Run it in your repository", "在你的仓库中运行", "自分のリポジトリで実行する", "내 저장소에서 돌리기"],
+ "qb.cliNote": ["The same board from the command line: for CI, and to compare before and after a change. Nothing leaves your computer.", "在命令行生成同样的看板：用于 CI，也可比较修改前后。任何内容都不会离开你的电脑。", "同じボードをコマンドラインで作れます。CI 用や、変更の前後の比較に。何も外に出ません。", "같은 보드를 명령줄에서 만듭니다. CI에서 돌리거나, 고치기 전과 후를 견줄 때 씁니다. 아무것도 컴퓨터 밖으로 나가지 않습니다."],
+ "qb.formatLink": ["Question file format and the command-line tool", "问题文件格式与命令行工具", "質問ファイルの形式とコマンドラインツール", "질문 파일 형식과 명령줄 도구"],
+})
+
 for code, v in DOMAINS.items():
     M[f"domain.{code}"] = v
 

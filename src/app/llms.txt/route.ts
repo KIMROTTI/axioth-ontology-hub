@@ -31,6 +31,7 @@ How to read the data:
 - [Starter kits](${u('/kits')}): what each field's ontologies usually build on
 - [Analyse your own ontology](${u('/make/check')}): analyse a Turtle file in the browser: check borrowed IRIs, quality checklist, alignment candidates (SSSOM), documentation export, SPARQL, format conversion
 - [Competency questions](${u('/make/questions')}): draft the questions an ontology must answer, turn them into SPARQL tests and SHACL shapes
+- [Question board](${u('/make/board')}): see an ontology's scope and progress through its competency questions: which are answerable, which concepts are missing, which terms no question reaches. Computed in the browser from your files, or from the command line
 - [Persistent IRIs](${u('/blog/persistent-iris')}): how to give an ontology lasting, versioned IRIs
 - [Design patterns](${u('/blog/ontology-design-patterns')}): n-ary relations, relations over time, roles, part-whole, quantities with units and code lists, each with Turtle
 - [Real-world uses](${u('/cases')}): public cases built with ontologies and why they mattered

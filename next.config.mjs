@@ -12,6 +12,8 @@ const nextConfig = {
     '/api/mcp': ['./data/terms/**/*', './data/term-index.json', './data/term-index-labels/**/*', './data/labels/**/*'],
     '/api/lab': ['./data/terms/**/*', './data/similarity-index.json'],
     '/api/cq': ['./data/terms/**/*', './data/label-df.json'],
+    // 질문 보드 화면은 명령줄 도구의 스타일·스크립트와 예제(도서관)를 읽어 예시 보드를 만든다.
+    '/[locale]/make/board': ['./packages/axioth/src/cq/board.css', './packages/axioth/src/cq/board-client.js', './packages/axioth/test/fixtures/library/**/*'],
   },
   // 따로 있던 글 화면을 블로그로 옮겼다. 옛 주소는 영구 이동(308)으로 넘겨 링크와 검색 색인을 잇는다.
   async redirects() {

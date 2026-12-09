@@ -223,6 +223,7 @@ The catalogue holds 2,628 entries: 862 from LOV, 713 from Bioregistry, 644 from 
 | `content/learn.ts`, `content/learn-more.ts`, `content/learn-extra.ts`, `content/glossary.ts` | Course lessons and glossary (Korean and English). `learn.ts` sets the lesson order, prerequisites and starting routes |
 | `content/reading.ts` | Further reading below the lesson list, with details taken from the Crossref and DataCite records of each DOI |
 | `content/walks.ts` | Code-along steps for the lessons: the lines written into the side panel and what each one changes. The graph, inferences and query results are computed from that code by `src/lib/walk.ts`, with queries run by the small SPARQL engine in `src/lib/sparql.ts` (OPTIONAL, FILTER, UNION, aggregates, property paths, ASK, CONSTRUCT) |
+| `src/app/[locale]/make/board/`, `src/components/QuestionBoard.tsx` | The question board page: an example board built from the tool's library fixture, and the same board from your own files, computed in the browser |
 | `packages/axioth/` | `axioth cq`, a command-line question board: reads a project's competency questions, queries, ontology and constraints, and reports which questions are answerable, which concepts are still missing and which terms no question reaches. Runs locally, sends nothing ([README](packages/axioth/README.md), Korean) |
 | `docs/adr/` | Decision records: what was decided and why (Korean) |
 | `docs/data-sources.md` | Every data source: status, what it returned, API keys, and how fields are assigned (Korean) |
