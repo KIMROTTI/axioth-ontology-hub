@@ -1,15 +1,16 @@
 /* 브랜딩 시안 "살아 있는 지도"의 모양. 이 화면에서만 쓴다. 첫 화면은 화면의 밝기 설정과 상관없이 어둡다. */
-.lm { position: relative; height: 340vh; background: #070708; color: #ededed; }
-.lm-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+/* 장면 셋을 위아래로 쌓는다. 스크롤하면 페이지가 그대로 내려간다(화면을 붙잡아 두지 않는다). */
+.lm { background: #070708; color: #ededed; }
+.lm-scene { position: relative; min-height: 100vh; min-height: 100svh; overflow: hidden; display: flex; align-items: flex-end; }
+.lm-scene + .lm-scene { border-top: 1px solid rgba(255, 255, 255, 0.08); }
 .lm-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 /* 글이 놓이는 아래쪽과 왼쪽을 어둡게 눌러 글자가 점 위에서도 읽히게 한다. */
 .lm-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to top, #070708 0%, rgba(7, 7, 8, 0.86) 22%, rgba(7, 7, 8, 0) 58%), linear-gradient(to right, rgba(7, 7, 8, 0.7) 0%, rgba(7, 7, 8, 0) 46%), linear-gradient(to bottom, rgba(7, 7, 8, 0.75) 0, rgba(7, 7, 8, 0) 120px); }
-.lm-tip { position: absolute; left: 0; top: 0; max-width: 260px; padding: 6px 10px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(12, 12, 14, 0.86); backdrop-filter: blur(8px); font-size: 12px; line-height: 1.4; color: #a1a1a1; pointer-events: none; opacity: 0; transition: opacity 0.15s; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lm-tip { position: absolute; left: 0; top: 0; max-width: 260px; padding: 6px 10px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(12, 12, 14, 0.86); backdrop-filter: blur(8px); font-size: 12px; line-height: 1.4; color: #a1a1a1; pointer-events: none; opacity: 0; transition: opacity 0.15s; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: 2; }
 .lm-tip strong { color: #fff; font-weight: 500; }
-.lm-copy { position: absolute; left: 0; right: 0; bottom: 104px; pointer-events: none; }
-.lm-beat { position: absolute; left: 24px; right: 24px; bottom: 0; max-width: 620px; opacity: 0; transform: translateY(14px); transition: opacity 0.45s ease, transform 0.6s cubic-bezier(0.16, 1, 0.3, 1); visibility: hidden; }
-.lm-beat[data-on='true'] { opacity: 1; transform: none; visibility: visible; pointer-events: auto; transition-delay: 0.12s; }
-@media (min-width: 1208px) { .lm-beat { left: calc((100% - var(--w)) / 2 + 24px); } }
+/* 글은 지도 위에 얹되, 글이 없는 자리에서는 지도의 점을 누를 수 있어야 한다. */
+.lm-copy { position: relative; z-index: 1; width: 100%; padding-top: 160px; padding-bottom: 104px; pointer-events: none; }
+.lm-copy > * { pointer-events: auto; max-width: 620px; }
 .lm-eyebrow { font-family: var(--mono); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #8a8a8f; margin: 0 0 18px; display: flex; align-items: center; gap: 10px; }
 .lm-eyebrow::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: rgb(50, 145, 255); box-shadow: 0 0 0 4px rgba(50, 145, 255, 0.18); }
 .lm-title { margin: 0; font-size: clamp(2.5rem, 6.4vw, 5.25rem); font-weight: 600; letter-spacing: -0.045em; line-height: 0.98; color: #fff; }
@@ -29,19 +30,15 @@ h2.lm-title { font-size: clamp(2rem, 4.6vw, 3.75rem); line-height: 1.04; }
 .lm-btn { height: 46px; padding: 0 18px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.18); color: #fff; background: rgba(255, 255, 255, 0.04); }
 .lm-btn:hover { border-color: rgba(255, 255, 255, 0.5); }
 .lm-btn.primary { background: #fff; color: #0a0a0a; border-color: #fff; }
-.lm-foot { position: absolute; left: 0; right: 0; bottom: 34px; display: flex; align-items: center; justify-content: space-between; pointer-events: none; }
-.lm-steps { display: inline-flex; gap: 6px; }
-.lm-steps i { width: 22px; height: 2px; border-radius: 1px; background: rgba(255, 255, 255, 0.18); transition: background 0.3s, width 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
-.lm-steps i[data-on='true'] { background: #fff; width: 44px; }
-.lm-scroll { font-family: var(--mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8a8a8f; display: inline-flex; align-items: center; gap: 10px; transition: opacity 0.3s; }
-.lm-scroll[data-hide='true'] { opacity: 0; }
+.lm-scroll { position: absolute; left: 0; right: 0; bottom: 34px; margin: 0; display: flex; justify-content: flex-end; pointer-events: none; font-family: var(--mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8a8a8f; }
+.lm-scroll span { display: inline-flex; align-items: center; gap: 10px; }
 .lm-scroll b { font-weight: 400; animation: lm-nudge 1.8s ease-in-out infinite; }
 @keyframes lm-nudge { 0%, 100% { transform: translateY(-2px); } 50% { transform: translateY(3px); } }
-@media (max-width: 860px) { .lm-copy { bottom: 84px; } .lm-body { font-size: 1rem; } .lm-shade { background: linear-gradient(to top, #070708 0%, rgba(7, 7, 8, 0.92) 34%, rgba(7, 7, 8, 0) 66%), linear-gradient(to bottom, rgba(7, 7, 8, 0.75) 0, rgba(7, 7, 8, 0) 110px); } }
-@media (prefers-reduced-motion: reduce) { .lm-beat { transition: opacity 0.2s; transform: none; } .lm-scroll b { animation: none; } }
+@media (max-width: 860px) { .lm-copy { padding-bottom: 84px; } .lm-body { font-size: 1rem; } .lm-shade { background: linear-gradient(to top, #070708 0%, rgba(7, 7, 8, 0.92) 34%, rgba(7, 7, 8, 0) 66%), linear-gradient(to bottom, rgba(7, 7, 8, 0.75) 0, rgba(7, 7, 8, 0) 110px); } }
+@media (prefers-reduced-motion: reduce) { .lm-scroll b { animation: none; } }
 
 /* 이 화면에서는 머리말을 지도 위에 띄우고 어둡게 한다. */
-body:has(.lm) .site-head { position: fixed; left: 0; right: 0; background: transparent; backdrop-filter: none; border-bottom-color: transparent; color-scheme: dark;
+body:has(.lm) .site-head { position: absolute; left: 0; right: 0; background: transparent; backdrop-filter: none; border-bottom-color: transparent; color-scheme: dark;
   --bg: #0c0c0e; --bg-2: #141416; --bg-3: rgba(255, 255, 255, 0.08); --fg: #f2f2f2; --fg-2: #a1a1a6; --fg-3: #77777d; --border: rgba(255, 255, 255, 0.14); --border-2: rgba(255, 255, 255, 0.28); }
 .lm-after { padding: 72px 0 96px; }
 .lm-after p { max-width: 60ch; }

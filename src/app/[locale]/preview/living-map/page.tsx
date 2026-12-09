@@ -15,11 +15,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 const KO: LivingMapText = {
   beats: [
-    { eyebrow: 'Axioth Ontology Hub', title: ['공개 온톨로지', '{count}개의 지도'], body: '점 하나가 온톨로지 하나, 선 하나가 재사용 관계입니다. 점에 커서를 올리면 이어진 온톨로지가 보입니다.' },
+    { eyebrow: 'Axioth Ontology Hub', title: ['공개 온톨로지', '{count}개의 지도'], body: '점 하나가 온톨로지 하나, 선 하나가 재사용 관계입니다. 점을 가리키면 이어진 온톨로지가 보입니다.' },
     { eyebrow: '01 · 모이는 곳', title: ['모두가 빌려 쓰는 어휘는', '한곳에 모입니다'], body: '{hubs}처럼 많이 재사용되는 온톨로지일수록 크게 그렸습니다. 새 온톨로지는 대개 이 위에 섭니다.' },
     { eyebrow: '02 · 하나를 열면', title: ['{prefix}', '{deg}개와 이어져 있습니다'], body: '점을 누르면 그 온톨로지의 클래스와 속성, 관련 논문과 저장소가 나옵니다.' },
   ],
-  search: '이름, 접두어, IRI로 찾기', searchLabel: '온톨로지 찾기', go: '찾기', scroll: '스크롤해서 들어가기', openOne: '{prefix} 열기', openMap: '전체 지도 열기', links: '연결 {n}개',
+  search: '이름, 접두어, IRI로 찾기', searchLabel: '온톨로지 찾기', go: '찾기', scroll: '아래로', openOne: '{prefix} 열기', openMap: '전체 지도 열기', links: '연결 {n}개',
 };
 const EN: LivingMapText = {
   beats: [
@@ -27,7 +27,7 @@ const EN: LivingMapText = {
     { eyebrow: '01 · Where they meet', title: ['The vocabularies everyone', 'borrows sit together'], body: 'The more an ontology is reused, like {hubs}, the larger its dot. New ontologies usually stand on these.' },
     { eyebrow: '02 · Open one', title: ['{prefix}', 'is linked to {deg} others'], body: 'Select a dot to see its classes and properties, and the papers and repositories around it.' },
   ],
-  search: 'Find by name, prefix or IRI', searchLabel: 'Find an ontology', go: 'Search', scroll: 'Scroll to go in', openOne: 'Open {prefix}', openMap: 'Open the full map', links: '{n} links',
+  search: 'Find by name, prefix or IRI', searchLabel: 'Find an ontology', go: 'Search', scroll: 'Scroll', openOne: 'Open {prefix}', openMap: 'Open the full map', links: '{n} links',
 };
 
 export default async function Preview({ params }: Props) {
