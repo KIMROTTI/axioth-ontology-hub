@@ -124,3 +124,9 @@ body:has(.lm) .site-head { position: absolute; left: 0; right: 0; background: tr
 .hn-stat:hover .go span { transform: translateX(3px); }
 @media (max-width: 860px) { .hn-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hn-stat:nth-child(odd) { border-left: 0; padding-left: 0; } .hn-stat:nth-child(n + 3) { border-top: 1px solid var(--border); } }
 .hn [id] { scroll-margin-top: 24px; }
+
+/* 사례 카드: 왼쪽에 작은 그림, 오른쪽에 글. 좁은 화면에서는 그림이 위로 간다. */
+.hn .hn-cases .cell-link { flex-direction: row; gap: 24px; align-items: flex-start; }
+.hn-case-art { flex: none; width: 120px; height: 96px; }
+.hn-case-text { display: flex; flex-direction: column; min-width: 0; align-self: stretch; flex: 1; }
+@media (max-width: 520px) { .hn .hn-cases .cell-link { flex-direction: column; gap: 16px; } }

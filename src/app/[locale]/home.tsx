@@ -74,6 +74,66 @@ function Art({ kind }: { kind: 'find' | 'connect' | 'read' | 'ask' }) {
 }
 
 
+// 사례 카드 옆의 작은 그림. 그 사례가 한 일을 한눈에 보여 준다. 실제 로고를 흉내 내지 않고 하는 일을 그린다.
+//   schema-org-search: 검색 결과 한 건에 별점과 가격이 붙은 모양
+//   wikidata: 누구나 점과 선을 보태는 그래프 (새로 보탠 것은 파란 점선)
+//   gene-ontology: 서로 다른 종(모양이 다른 셋)이 같은 용어 하나를 가리키는 모양
+//   cellxgene: 연구실 세 곳의 표가 한 장의 점 그림으로 합쳐지는 모양
+function CaseArt({ slug }: { slug: string }) {
+  const line = 'var(--border-2)', fg = 'var(--fg)', blue = '#0070f3', amber = '#f5a623';
+  const star = 'M0 -6.5L1.9 -2.1 6.6 -1.7 3 1.4 4.1 6 0 3.5 -4.1 6 -3 1.4 -6.6 -1.7 -1.9 -2.1Z';
+  let body = null;
+  if (slug === 'schema-org-search')
+    body = (
+      <>
+        <rect x="6" y="8" width="108" height="80" rx="8" fill="none" stroke={line} strokeWidth="1.5" />
+        <rect x="16" y="19" width="34" height="5" rx="2.5" fill={line} />
+        <rect x="16" y="30" width="72" height="8" rx="4" fill={blue} />
+        {[0, 1, 2, 3, 4].map((i) => <path key={i} d={star} transform={`translate(${23 + i * 15} 54)`} fill={i < 4 ? amber : 'none'} stroke={amber} strokeWidth="1.2" strokeLinejoin="round" />)}
+        <rect x="16" y="68" width="38" height="12" rx="6" fill={fg} />
+        <rect x="60" y="71" width="40" height="6" rx="3" fill={line} />
+      </>
+    );
+  else if (slug === 'wikidata')
+    body = (
+      <>
+        <path d="M60 48L24 22M60 48L26 74M60 48L96 70M24 22L26 74" stroke={fg} strokeWidth="1.5" fill="none" />
+        <path d="M60 48L94 22" stroke={blue} strokeWidth="1.5" strokeDasharray="4 3" fill="none" />
+        <circle cx="60" cy="48" r="10" fill={fg} />
+        {[[24, 22], [26, 74], [96, 70]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="7" fill="var(--bg)" stroke={fg} strokeWidth="1.5" />)}
+        <circle cx="94" cy="22" r="9" fill={blue} />
+        <path d="M94 17.5v9M89.5 22h9" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" />
+      </>
+    );
+  else if (slug === 'gene-ontology')
+    body = (
+      <>
+        <path d="M30 18C56 18 54 48 76 48M30 48H76M30 78C56 78 54 48 76 48" stroke={line} strokeWidth="1.5" fill="none" />
+        <circle cx="20" cy="18" r="9" fill="var(--bg)" stroke={fg} strokeWidth="1.5" />
+        <rect x="11" y="39" width="18" height="18" rx="4" fill="var(--bg)" stroke={fg} strokeWidth="1.5" />
+        <path d="M20 68L30 86H10Z" fill="var(--bg)" stroke={fg} strokeWidth="1.5" strokeLinejoin="round" />
+        <rect x="74" y="38" width="40" height="20" rx="10" fill={blue} />
+        <rect x="83" y="45" width="22" height="6" rx="3" fill="#fff" />
+      </>
+    );
+  else if (slug === 'cellxgene')
+    body = (
+      <>
+        {[8, 38, 68].map((y, i) => (
+          <g key={y}>
+            <rect x="6" y={y} width="30" height="20" rx="4" fill="var(--bg)" stroke={fg} strokeWidth="1.5" />
+            <rect x="11" y={y + 5} width="14" height="3" rx="1.5" fill={[blue, amber, '#e5484d'][i]} /><rect x="11" y={y + 12} width="20" height="3" rx="1.5" fill={line} />
+            <path d={`M38 ${y + 10}L54 48`} stroke={line} strokeWidth="1.5" fill="none" />
+          </g>
+        ))}
+        <rect x="54" y="12" width="60" height="72" rx="8" fill="none" stroke={fg} strokeWidth="1.5" />
+        {[[66, 28, 0], [74, 34, 0], [68, 40, 1], [78, 25, 2], [96, 34, 1], [102, 42, 0], [92, 44, 2], [100, 30, 1], [72, 62, 2], [80, 70, 1], [86, 62, 0], [78, 58, 2], [98, 66, 0]].map(([x, y, c]) => <circle key={`${x}${y}`} cx={x} cy={y} r="3" fill={[blue, amber, '#e5484d'][c]} />)}
+      </>
+    );
+  if (!body) return null;
+  return <svg className="hn-case-art" viewBox="0 0 120 96" aria-hidden="true">{body}</svg>;
+}
+
 export async function Home({ params }: { params: Promise<{ locale: string }> }) {
   const { locale, t, cat } = await pageContext(params);
   const lang = locale === 'ko' ? 'ko' : 'en';
@@ -174,9 +234,12 @@ export async function Home({ params }: { params: Promise<{ locale: string }> }) 
           <div className="cells hn-cases" lang={lang}>
             {examples.slice(0, 4).map((x) => (
               <Link key={x.slug} className="cell-link" href={L(`/cases#${x.slug}`)}>
-                <h3>{x.name}</h3>
-                <p>{x.meaning}</p>
-                <p className="go tags"><span className="tag">{x.kind}</span><span className="tag">{x.who}</span></p>
+                <CaseArt slug={x.slug} />
+                <div className="hn-case-text">
+                  <h3>{x.name}</h3>
+                  <p>{x.meaning}</p>
+                  <p className="go tags"><span className="tag">{x.kind}</span><span className="tag">{x.who}</span></p>
+                </div>
               </Link>
             ))}
           </div>
