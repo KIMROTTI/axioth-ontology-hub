@@ -37,6 +37,7 @@ export function blockRenderer({ locale, t, cat }: { locale: Locale; t: T; cat: C
     if ('art' in b) return <WhyArt key={i} name={b.art} t={ART_TEXT[locale]} />;
     if ('fig' in b) return <BlogFigure key={i} name={b.fig} locale={locale} />;
     if ('h' in b) return <h2 key={i} id={b.id}>{b.h}</h2>;
+    if ('h3' in b) return <h3 key={i} id={b.id}>{b.h3}</h3>;
     // 질문별 짧은 답. 같은 내용을 FAQPage 구조화 데이터로도 낸다(화면에 보이는 글과 같아야 한다).
     if ('qa' in b) return (
       <section key={i} id="short-answers" aria-labelledby="short-answers-h">

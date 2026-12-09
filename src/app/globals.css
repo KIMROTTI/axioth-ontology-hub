@@ -419,6 +419,7 @@ a.chip:hover { border-color: var(--fg); }
 .track li.on { background: var(--fg); }
 .prose { max-width: 720px; }
 .prose h2 { margin: 44px 0 12px; }
+.prose > h3 { margin: 28px 0 8px; font-size: 1.125rem; }
 .prose p, .prose li { font-size: 1.0625rem; line-height: 1.75; }
 .prose ul { padding-left: 1.2em; max-width: 66ch; }
 .prose .demo .label { font-size: 0.75rem; }

@@ -6,6 +6,7 @@ import { MCP_PAGE } from './pages-mcp';
 
 export type PageBlock =
   | { h: string; id?: string }
+  | { h3: string; id?: string }
   | { p: string }
   | { ul: string[] }
   | { key: string }
