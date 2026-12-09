@@ -681,6 +681,8 @@ table.triples thead th { position: sticky; top: 0; }
   .site-head .nav { order: 3; flex: 1 0 100%; flex-wrap: wrap; }
   .site-head .nav a { white-space: nowrap; }
   .site-head .lang { margin-left: auto; }
+  /* 밝기 버튼은 언어 버튼 바로 옆에 붙인다. 줄 사이 간격(24px)을 그대로 두면 좁은 화면에서 혼자 다음 줄로 떨어진다. */
+  .site-head .theme-btn { margin-left: -16px; }
   .subnav { top: 96px; flex-wrap: nowrap; overflow-x: auto; }
   .subnav a { white-space: nowrap; }
   .tray { border-radius: 14px; }
@@ -1188,3 +1190,6 @@ button.linklike { background: none; border: 0; padding: 0; font: inherit; color:
 .dt-adv-kind { font-size: 0.72rem; font-weight: 600; border-radius: 4px; padding: 2px 7px; white-space: nowrap; text-align: center; background: var(--accent-soft); color: var(--accent); }
 .dt-adv-kind.event, .dt-adv-kind.time, .dt-adv-kind.role, .dt-adv-kind.selfref { background: var(--bg-3); color: var(--fg-2); }
 @media (max-width: 720px) { .dt-advice li { grid-template-columns: minmax(0, 1fr); } }
+
+/* 아주 좁은 화면에서는 언어 버튼에 지구본과 화살표만 남긴다. 로고, 언어, 밝기 버튼이 한 줄에 들어가게 하려는 것이고, 언어 이름은 버튼의 이름표(aria-label)에 남아 있다. */
+@media (max-width: 430px) { .lang-btn span { display: none; } }

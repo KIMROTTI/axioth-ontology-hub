@@ -1,0 +1,229 @@
+import Link from 'next/link';
+import LayerArt from '@/components/LayerArt';
+import LivingMap, { type LivingMapText } from '@/components/LivingMap';
+import { ONTO_RELATIONS } from '@/lib/catalog';
+import { domainColor } from '@/lib/domains';
+import { formatDate } from '@/lib/i18n';
+import { abs, JsonLd, PUBLISHER, SITE_NAME } from '@/lib/site';
+import { domainLabel, pageContext } from '@/lib/view';
+import { EXAMPLES } from '../../../content/examples';
+import { LESSONS } from '../../../content/learn';
+import { READING } from '../../../content/reading';
+import './home.css';
+
+// 홈 화면.
+//   히어로: 살아 있는 지도(src/components/LivingMap.tsx). 점 하나가 온톨로지, 선 하나가 재사용 관계다.
+//   그 아래: 할 수 있는 것 → 숫자 → 분야 → 사례 → 왜 온톨로지인가 → 배우기.
+//           지도를 본 사람에게 "여기서 뭘 할 수 있나"를 먼저 답하고, "왜 필요한가"는 배우기 바로 앞에 둔다.
+//   숫자: 히어로 제목과 같은 수(온톨로지 수)는 되풀이하지 않는다.
+// 문구는 messages의 hm.* 에 네 언어로 있다. 사례와 수업은 한국어와 영어로만 있어서 그 밖의 언어에서는 영어로 나온다.
+
+// 세 가지 쓰임을 한눈에 보여 주는 작은 그림. 색은 테마 변수를 따른다.
+function Art({ kind }: { kind: 'find' | 'connect' | 'read' | 'ask' }) {
+  const line = 'var(--border-2)', fg = 'var(--fg)';
+  if (kind === 'find')
+    return (
+      <svg className="cell-art" viewBox="0 0 240 120" aria-hidden="true">
+        <rect x="8" y="8" width="224" height="26" rx="6" fill="none" stroke={fg} strokeWidth="1.5" />
+        <circle cx="24" cy="21" r="5" fill="none" stroke={fg} strokeWidth="1.5" /><path d="M28 25l5 5" stroke={fg} strokeWidth="1.5" />
+        <rect x="42" y="17" width="70" height="8" rx="4" fill={fg} />
+        {[0, 1, 2].map((i) => (
+          <g key={i} transform={`translate(8 ${48 + i * 24})`}>
+            <circle cx="6" cy="8" r="4" fill={['#0070f3', '#f5a623', '#e5484d'][i]} />
+            <rect x="20" y="4" width={[120, 90, 140][i]} height="8" rx="4" fill={line} />
+            <rect x={[176, 190, 164][i]} y="4" width={[48, 34, 60][i]} height="8" rx="4" fill={i === 0 ? fg : line} />
+          </g>
+        ))}
+      </svg>
+    );
+  // 질문 목록 옆에 근거 수가 붙고, 아래에 답이 공리로 바뀌는 모양.
+  if (kind === 'ask')
+    return (
+      <svg className="cell-art" viewBox="0 0 240 120" aria-hidden="true">
+        {[0, 1, 2].map((i) => (
+          <g key={i} transform={`translate(8 ${10 + i * 24})`}>
+            <rect x="0" y="0" width="14" height="14" rx="3" fill={i < 2 ? fg : 'none'} stroke={fg} strokeWidth="1.5" />
+            {i < 2 && <path d="M3.5 7.5l2.5 2.5 4.5-5" stroke="var(--bg)" strokeWidth="1.6" fill="none" />}
+            <rect x="24" y="3" width={[118, 96, 132][i]} height="8" rx="4" fill={i < 2 ? fg : line} />
+            <rect x={[176, 154, 190][i]} y="1" width="34" height="12" rx="6" fill="none" stroke={i === 0 ? '#0070f3' : line} strokeWidth="1.5" />
+          </g>
+        ))}
+        <path d="M8 90H232" stroke={line} strokeWidth="1.5" strokeDasharray="4 4" />
+        <rect x="8" y="98" width="66" height="14" rx="5" fill="var(--bg)" stroke={fg} strokeWidth="1.5" />
+        <path d="M82 105h18m-5-4l5 4-5 4" stroke={fg} strokeWidth="1.5" fill="none" />
+        <rect x="108" y="98" width="88" height="14" rx="5" fill="#0070f3" />
+      </svg>
+    );
+  if (kind === 'connect')
+    return (
+      <svg className="cell-art" viewBox="0 0 240 120" aria-hidden="true">
+        <path d="M50 60L110 30M50 60L110 90M110 30L190 60M110 90L190 60" stroke={fg} strokeWidth="1.5" fill="none" />
+        <path d="M110 30L110 90M50 60L190 60" stroke={line} strokeWidth="1.5" strokeDasharray="4 4" fill="none" />
+        <circle cx="50" cy="60" r="11" fill={fg} /><circle cx="110" cy="30" r="8" fill="var(--bg)" stroke={fg} strokeWidth="1.5" />
+        <circle cx="110" cy="90" r="8" fill="var(--bg)" stroke={fg} strokeWidth="1.5" /><circle cx="190" cy="60" r="11" fill="#0070f3" />
+      </svg>
+    );
+  return (
+    <svg className="cell-art" viewBox="0 0 240 120" aria-hidden="true">
+      <path d="M120 28V46M60 46H180M60 46V62M120 46V62M180 46V62M60 78V92M40 92H80M40 92V98M80 92V98" stroke={line} strokeWidth="1.5" fill="none" />
+      <rect x="92" y="8" width="56" height="20" rx="6" fill={fg} />
+      {[32, 92, 152].map((x) => <rect key={x} x={x} y="62" width="56" height="16" rx="5" fill="var(--bg)" stroke={fg} strokeWidth="1.5" />)}
+      <rect x="18" y="98" width="44" height="14" rx="5" fill="var(--bg)" stroke={line} strokeWidth="1.5" /><rect x="68" y="98" width="44" height="14" rx="5" fill="var(--bg)" stroke={line} strokeWidth="1.5" />
+    </svg>
+  );
+}
+
+
+export async function Home({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale, t, cat } = await pageContext(params);
+  const lang = locale === 'ko' ? 'ko' : 'en';
+  const lessons = LESSONS[lang], examples = EXAMPLES[lang];
+  const parsed = cat.resources.filter((r) => r.check.status === 'parsed').length;
+  const relations = cat.relations.filter((r) => ONTO_RELATIONS.includes(r.type)).length;
+  // 미분류는 분야가 아니므로 세지 않는다.
+  const byDomain = new Map<string, number>();
+  for (const r of cat.resources) if (r.domain !== 'unclassified') byDomain.set(r.domain, (byDomain.get(r.domain) || 0) + 1);
+  const domains = [...byDomain].sort((a, b) => b[1] - a[1]);
+  const max = domains[0]?.[1] || 1;
+  const n = (v: number) => v.toLocaleString(locale);
+  const L = (path: string) => `/${locale}${path}`;
+  const date = formatDate(cat.generatedAt, locale);
+  const ways = [['find', '/ontologies'], ['connect', '/make/check'], ['read', '/ontologies/prov-o'], ['ask', '/make/questions']] as const;
+  // 히어로의 문구. 브라우저에서 값을 끼워 넣는 자리({n}, {prefix})는 그대로 남겨 넘긴다.
+  const hero: LivingMapText = {
+    eyebrow: t('hm.pill', { date }), title: t('hm.title', { count: cat.resources.length }).split('|'), body: t('hm.body'),
+    search: t('hm.search'), searchLabel: t('hm.searchLabel'), go: t('hm.go'), scroll: t('hm.scroll'),
+    links: t('hm.links', { n: '{n}' }), linked: t('hm.linked', { n: '{n}' }), neighbours: t('hm.neighbours'), open: t('hm.open', { prefix: '{prefix}' }),
+    back: t('hm.back'), picked: t('hm.picked'), fields: t('hm.fields'),
+  };
+  // 히어로의 범례: 온톨로지가 많은 분야 여섯 개. 색은 지도와 같은 규칙이다.
+  const legend = domains.slice(0, 6).map(([code, count]) => ({ code, label: domainLabel(t, code), count, color: domainColor(code) }));
+
+  return (
+    <div className="hn">
+      <JsonLd data={{
+        '@context': 'https://schema.org', '@type': 'WebSite', name: SITE_NAME, url: abs(`/${locale}`), inLanguage: locale, description: t('site.description'), publisher: PUBLISHER,
+        potentialAction: { '@type': 'SearchAction', target: { '@type': 'EntryPoint', urlTemplate: abs(`/${locale}/ontologies?q={search_term_string}`) }, 'query-input': 'required name=search_term_string' },
+      }} />
+      <JsonLd data={{
+        '@context': 'https://schema.org', '@type': 'DataCatalog', name: SITE_NAME, url: abs(`/${locale}`), description: t('site.description'), dateModified: cat.generatedAt.slice(0, 10), publisher: PUBLISHER,
+        keywords: ['ontology', 'vocabulary', 'RDF', 'OWL', 'SKOS', 'SHACL', 'knowledge graph', 'linked data'],
+      }} />
+      <LivingMap locale={locale} text={hero} count={cat.resources.length} legend={legend} />
+
+      {/* 1. 할 수 있는 것 */}
+      <section className="section">
+        <div className="wrap">
+          <h2>{t('hm.ways')}</h2>
+          <p className="section-note">{t('hm.waysNote')}</p>
+          <div className="cells hn-ways">
+            {ways.map(([k, path]) => (
+              <Link key={k} className="cell-link" href={L(path)}>
+                <Art kind={k} />
+                <h3>{t(`way.${k}.title`)}</h3>
+                <p>{t(`hm.way.${k}`)}</p>
+                <p className="go">{t(`way.${k}.link`)} <span aria-hidden="true">→</span></p>
+              </Link>
+            ))}
+          </div>
+          <p className="hn-aside">{t('hm.mcp')} <Link href={L('/mcp')}>{t('hm.mcpLink')} →</Link></p>
+        </div>
+      </section>
+
+      {/* 2. 숫자: 히어로에 없는 것만. 숫자마다 무엇을 센 것인지 한 줄로 말하고, 그것을 볼 수 있는 화면으로 간다. */}
+      <section className="section">
+        <div className="wrap">
+          <h2>{t('hm.stats')}</h2>
+          <p className="section-note">{t('hm.statsNote', { date })}</p>
+          <div className="hn-stats">
+            {([['parsed', parsed, '/ontologies'], ['relations', relations, '/map'], ['publications', cat.publications.length, '/publications'], ['fields', domains.length, '#fields']] as const).map(([k, value, path]) => (
+              <Link key={k} className="hn-stat" href={path.startsWith('#') ? path : L(path)}>
+                <span className="v">{n(value)}</span>
+                <span className="k">{t(`hm.fig.${k}.name`)}</span>
+                <span className="d">{t(`hm.fig.${k}.desc`)}</span>
+                <span className="go">{t(`hm.fig.${k}.link`)} <span aria-hidden="true">→</span></span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 3. 분야 */}
+      <section className="section" id="fields">
+        <div className="wrap">
+          <h2>{t('home.domains')}</h2>
+          <p className="section-note">{t('hm.fieldsNote')}</p>
+          <div className="hn-bars">
+            {domains.slice(0, 10).map(([d, count]) => (
+              <Link key={d} className="hbar" href={L(`/ontologies?domain=${d}`)}>
+                <span>{domainLabel(t, d)}</span>
+                <span className="track"><i style={{ width: `${Math.max(3, (count / max) * 100)}%`, background: domainColor(d) }} /></span>
+                <span className="n">{n(count)}</span>
+              </Link>
+            ))}
+          </div>
+          <p className="hn-more"><Link className="hn-btn" href={L('/ontologies')}>{t('hm.allFields', { n: domains.length })} <span aria-hidden="true">→</span></Link></p>
+        </div>
+      </section>
+
+      {/* 4. 사례 */}
+      <section className="section">
+        <div className="wrap">
+          <h2>{t('examples.title')}</h2>
+          <p className="section-note">{t('examples.lede')}</p>
+          <div className="cells hn-cases" lang={lang}>
+            {examples.slice(0, 4).map((x) => (
+              <Link key={x.slug} className="cell-link" href={L(`/cases#${x.slug}`)}>
+                <h3>{x.name}</h3>
+                <p>{x.meaning}</p>
+                <p className="go tags"><span className="tag">{x.kind}</span><span className="tag">{x.who}</span></p>
+              </Link>
+            ))}
+          </div>
+          <p className="hn-more"><Link className="hn-btn" href={L('/cases')}>{t('hm.allCases', { n: examples.length })} <span aria-hidden="true">→</span></Link></p>
+        </div>
+      </section>
+
+      {/* 5. 왜 온톨로지인가: 글 왼쪽, 그림 오른쪽 (히어로와 같은 방향) */}
+      <section className="section">
+        <div className="wrap">
+          <h2>{t('home.layers.title')}</h2>
+          <p className="section-note">{t('home.layers.lede')}</p>
+          <div className="layers hn-layers">
+            <LayerArt label={t('home.layers.alt')} />
+            <ol className="layer-list">
+              {([['apps', '/make/check'], ['onto', '/ontologies'], ['data', '/learn/tables-to-graphs']] as const).map(([k, path]) => (
+                <li key={k} className={k === 'onto' ? 'on' : undefined}>
+                  <h3>{t(`layer.${k}.title`)}</h3>
+                  <p>{t(`layer.${k}.body`)}</p>
+                  <Link href={L(path)}>{t(`layer.${k}.link`)} →</Link>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      {/* 6. 배우기 */}
+      <section className="section hn-last">
+        <div className="wrap">
+          <h2>{t('learn.title')}</h2>
+          <p className="section-note">{t('learn.lede')}</p>
+          <div className="cells" lang={lang} style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))' }}>
+            {lessons.slice(0, 6).map((l, i) => (
+              <Link key={l.slug} className="cell-link" href={L(`/learn/${l.slug}`)}>
+                <span className="label">{String(i + 1).padStart(2, '0')}</span>
+                <h3 style={{ marginTop: 8 }}>{l.title}</h3>
+                <p>{l.summary}</p>
+              </Link>
+            ))}
+          </div>
+          <p className="hn-more">
+            <Link className="hn-btn primary" href={L('/learn')}>{t('hm.allLessons', { n: lessons.length })} <span aria-hidden="true">→</span></Link>
+            <Link className="hn-btn" href={L('/learn#reading')}>{t('hm.reading', { n: READING.reduce((a, g) => a + g.items.length, 0) })}</Link>
+          </p>
+        </div>
+      </section>
+    </div>
+  );
+}
