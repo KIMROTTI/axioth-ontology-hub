@@ -19,17 +19,12 @@ export type LivingMapText = {
   links: string; linked: string; neighbours: string; open: string; back: string; picked: string;
 };
 
-// 밝기마다 그리는 방식이 다르다.
-//   어두운 화면: 빛나는 점. 연결이 많을수록 크고 밝고, 큰 점 둘레가 번진다.
-//   밝은 화면: 고른 점묘. 모든 점을 거의 같은 작은 크기로 찍는다(cap). 큰 온톨로지는 크기가 아니라 이름표와 약간의 진하기로 구분한다.
-//             밝은 바탕에서는 크기가 제각각인 동그라미가 한곳에 뭉치면 채운 점이든 고리든 징그럽게 보인다.
+// 지도는 언제나 어두운 바탕 위에 빛나는 점으로 그린다. 밝은 바탕에서는 작은 점 수천 개가 뭉친 모습이
+// 색과 크기를 어떻게 바꿔도 불편하게 보였다(검은 점, 옅은 파랑, 고리, 고른 점묘를 차례로 해 보았다).
+// 그래서 밝은 화면에서는 지도를 페이지 오른쪽의 어두운 창 안에 넣고, 어두운 화면에서는 히어로 전체에 채운다.
 //   ink 점·선·이름표의 바탕색 / pick 고른 점과 그 선 / near 이웃 점 / nearLabel 이웃 이름 / strong 고른 점의 이름
-//   line 선의 진하기 / glow 큰 점 둘레의 번짐 / size 점 크기의 배수 / cap 점 반지름의 한도(px, 0이면 없음)
-//   dim, lift 점의 가장 옅은 값과 연결 수로 더해지는 값
-const PALETTE = {
-  dark: { ink: '255,255,255', pick: '50,145,255', near: 'rgba(150,200,255,0.95)', nearLabel: 'rgba(190,220,255,0.9)', strong: '#fff', line: 0.05, glow: 0.05, size: 1, cap: 0, dim: 0.28, lift: 0.62 },
-  light: { ink: '23,23,23', pick: '0,112,243', near: 'rgba(0,112,243,0.9)', nearLabel: 'rgba(0,84,190,0.95)', strong: '#0050b3', line: 0.05, glow: 0, size: 0.9, cap: 2.1, dim: 0.42, lift: 0.3 },
-};
+//   line 선의 진하기 / glow 큰 점 둘레의 번짐 / dim, lift 점의 가장 옅은 값과 연결 수로 더해지는 값
+const c = { ink: '255,255,255', pick: '50,145,255', near: 'rgba(150,200,255,0.95)', nearLabel: 'rgba(190,220,255,0.9)', strong: '#fff', line: 0.05, glow: 0.05, dim: 0.28, lift: 0.62 };
 const ease = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.pow(1 - t, 4));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const fill = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ''));
@@ -65,8 +60,10 @@ export default function LivingMap({ locale, text, count }: { locale: string; tex
     let m: Model | null = null, W = 0, H = 0, raf = 0, alive = true, visible = false, started = 0, hover = -1, ready = false;
     let ox = new Float32Array(0), oy = new Float32Array(0), vx = new Float32Array(0), vy = new Float32Array(0), sx = new Float32Array(0), sy = new Float32Array(0), al = new Float32Array(0);
     const cam = { x: 0, y: 0, s: 1, ax: 0.5, ay: 0.5 }, mouse = { x: -9999, y: -9999, on: false };
-    let c = PALETTE[isDark() ? 'dark' : 'light'];
-    const retheme = () => { c = PALETTE[isDark() ? 'dark' : 'light']; };
+    // 밝은 화면에서는 지도가 창 안에 들어간다. 창의 크기는 CSS가 정하고, 여기서는 카메라만 그에 맞춘다.
+    let framed = !isDark();
+    const retheme = () => { framed = !isDark(); box.dataset.framed = String(framed); };
+    box.dataset.framed = String(framed);
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     mq.addEventListener('change', retheme); window.addEventListener('themechange', retheme);
 
@@ -77,22 +74,24 @@ export default function LivingMap({ locale, text, count }: { locale: string; tex
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     // 카메라가 향할 곳. 고른 점이 없으면 전체 지도, 있으면 그 점과 이웃이 화면에 들어오는 배율.
-    // 넓은 화면에서는 글이 가운데 폭(.wrap)의 왼쪽에, 지도의 중심이 그 폭의 오른쪽에 온다. 화면이 아무리 넓어도 둘이 나란히 선다.
-    // 좁은 화면에서는 지도를 위쪽 가운데에 두고 글을 아래에 놓는다.
+    //   창 안(밝은 화면): 캔버스가 곧 창이므로 그 가운데가 중심이다.
+    //   전체(어두운 화면, 넓음): 글이 가운데 폭(.wrap)의 왼쪽에, 지도의 중심이 그 폭의 오른쪽에 온다. 화면이 아무리 넓어도 둘이 나란히 선다.
+    //   전체(어두운 화면, 좁음): 지도를 위쪽 가운데에 두고 글을 아래에 놓는다.
     const target = (mm: Model) => {
-      const wide = W >= 860, i = picked.current;
+      const wide = !framed && W >= 860, i = picked.current;
       const wrap = Math.min(W - 48, 1160), left = (W - wrap) / 2;
-      const ax = wide ? (left + wrap * 0.76) / W : 0.5, ay = wide ? 0.5 : 0.3;
-      // 전체 지도는 히어로의 높이에 맞춘다. 너비에 맞추면 넓은 화면에서 지도가 납작하게 작아진다.
+      const ax = framed ? 0.5 : wide ? (left + wrap * 0.76) / W : 0.5, ay = framed || wide ? 0.5 : 0.3;
+      // 전체 지도는 높이에 맞춘다. 너비에 맞추면 넓은 화면에서 지도가 납작하게 작아진다.
       const fit = Math.min(H / (mm.bounds.y1 - mm.bounds.y0), (wide ? wrap * 0.95 : W) / (mm.bounds.x1 - mm.bounds.x0));
-      if (i < 0) return { x: (mm.bounds.x0 + mm.bounds.x1) / 2 + (wide ? 260 : 0), y: (mm.bounds.y0 + mm.bounds.y1) / 2 - (wide ? 260 : 120), s: fit * (wide ? 1.9 : 1.5), ax, ay, fit };
+      // 전체를 볼 때는 점이 몰려 있는 쪽으로 조금 옮겨 잡는다.
+      if (i < 0) return { x: (mm.bounds.x0 + mm.bounds.x1) / 2 + (framed ? 330 : wide ? 260 : 0), y: (mm.bounds.y0 + mm.bounds.y1) / 2 - (framed ? 300 : wide ? 260 : 120), s: fit * (framed ? 1.55 : wide ? 1.9 : 1.5), ax, ay, fit };
       const n = mm.nodes[i];
       // 이웃의 대부분(거리 순으로 70%)이 화면 반지름 안에 오도록 배율을 잡는다. 이웃이 없으면 넉넉히 들어간다.
-      const far = n.near.map((j) => Math.hypot(mm.nodes[j].x - n.x, mm.nodes[j].y - n.y)).sort((a, c) => a - c);
+      const far = n.near.map((j) => Math.hypot(mm.nodes[j].x - n.x, mm.nodes[j].y - n.y)).sort((a, c2) => a - c2);
       const reach = far.length ? far[Math.floor((far.length - 1) * 0.7)] : 0;
-      const radius = wide ? Math.min(wrap * 0.24, H * 0.4) : Math.min(W, H) * 0.26;
-      const s = Math.min(fit * 26, Math.max(fit * 4, reach > 0 ? radius / reach : fit * 12));
-      return { x: n.x, y: n.y, s, ax, ay, fit };
+      const radius = framed ? Math.min(W, H) * 0.4 : wide ? Math.min(wrap * 0.24, H * 0.4) : Math.min(W, H) * 0.26;
+      const s2 = Math.min(fit * 26, Math.max(fit * 4, reach > 0 ? radius / reach : fit * 12));
+      return { x: n.x, y: n.y, s: s2, ax, ay, fit };
     };
 
     const draw = (now: number) => {
@@ -156,14 +155,13 @@ export default function LivingMap({ locale, text, count }: { locale: string; tex
         ctx.stroke();
       }
       // 점: 연결이 많을수록 크고 밝다. 색은 고른 점과 이웃에만 쓴다.
-      const grow = Math.pow(Math.max(1, zoom), 0.42) * c.size;
-      // 점의 반지름. 밝은 화면에서는 한도를 둬서 큰 점이 생기지 않게 한다(들어가면 한도도 함께 커진다).
-      const radius = (deg: number) => { const r = (0.7 + Math.sqrt(deg) * 0.34) * grow; return c.cap ? Math.min(r, c.cap * grow / c.size) : r; };
+      const grow = Math.pow(Math.max(1, zoom), 0.42);
+      const radius = (deg: number) => (0.7 + Math.sqrt(deg) * 0.34) * grow;
       for (let i = 0; i < nodes.length; i++) {
         const x = sx[i], y = sy[i];
         if (x < -20 || x > W + 20 || y < -20 || y > H + 20) continue;
         const n = nodes[i], r = radius(n.deg), hot = i === focus || i === chosen, warm = lit.has(i);
-        if ((c.glow && n.deg > 60) || hot) { ctx.fillStyle = hot ? `rgba(${c.pick},0.14)` : `rgba(${c.ink},${c.glow * al[i]})`; ctx.beginPath(); ctx.arc(x, y, r * 2.6, 0, 6.2832); ctx.fill(); }
+        if (n.deg > 60 || hot) { ctx.fillStyle = hot ? `rgba(${c.pick},0.14)` : `rgba(${c.ink},${c.glow * al[i]})`; ctx.beginPath(); ctx.arc(x, y, r * 2.6, 0, 6.2832); ctx.fill(); }
         ctx.fillStyle = hot ? `rgb(${c.pick})` : warm ? c.near : `rgba(${c.ink},${(c.dim + Math.min(c.lift, n.deg / 46)) * al[i]})`;
         ctx.beginPath(); ctx.arc(x, y, hot ? r + 1.5 : r, 0, 6.2832); ctx.fill();
       }
@@ -182,9 +180,7 @@ export default function LivingMap({ locale, text, count }: { locale: string; tex
         ctx.fillText(n.prefix, x0, sy[i]);
       };
       for (const i of [chosen, best]) if (i >= 0) label(i, true);
-      // 이름을 다는 기준은 화면에서의 크기가 아니라 연결 수다. 밝은 화면에서는 점 크기가 거의 같기 때문이다. 들어갈수록 더 많이 단다.
-      const enough = 200 / Math.pow(Math.max(1, zoom), 1.25);
-      for (const i of labelled) if (nodes[i].deg >= enough || (lit.has(i) && nodes[i].deg > 30)) label(i);
+      for (const i of labelled) if (radius(nodes[i].deg) > 5.2 || (lit.has(i) && nodes[i].deg > 30)) label(i);
       if (chosen >= 0 && zoom > 3.5) { let shown = 0; for (const j of nodes[chosen].near) { if (shown > 60) break; if (!named.has(j)) { label(j); shown++; } } }
 
       // 커서 아래의 점 이름
@@ -194,7 +190,7 @@ export default function LivingMap({ locale, text, count }: { locale: string; tex
           const strong = document.createElement('strong');
           strong.textContent = nodes[best].name;
           tp.replaceChildren(strong, ` · ${fill(text.links, { n: nodes[best].deg })}`);
-          tp.style.transform = `translate(${Math.max(8, Math.min(W - 280, sx[best] + 14))}px, ${sy[best] + 16}px)`; tp.style.opacity = '1';
+          tp.style.transform = `translate(${cv.offsetLeft + Math.max(8, Math.min(W - 200, sx[best] + 14))}px, ${cv.offsetTop + sy[best] + 16}px)`; tp.style.opacity = '1';
         } else tp.style.opacity = '0';
       }
       cv.style.cursor = best >= 0 ? 'pointer' : chosen >= 0 ? 'zoom-out' : 'default';
@@ -236,7 +232,6 @@ export default function LivingMap({ locale, text, count }: { locale: string; tex
   const neighbours = model && node ? [...node.near].sort((a, c) => model.nodes[c].deg - model.nodes[a].deg).slice(0, 8) : [];
   return (
     <section className="lm" ref={hero} data-picked={sel >= 0}>
-      <div className="lm-grid" aria-hidden="true" />
       <canvas ref={canvas} className="lm-canvas" aria-hidden="true" />
       <div className="lm-shade" aria-hidden="true" />
       <div ref={tip} className="lm-tip" aria-hidden="true" />

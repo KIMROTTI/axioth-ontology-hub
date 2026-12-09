@@ -1,9 +1,12 @@
 /* 브랜딩 시안 "살아 있는 지도"의 모양. 이 화면에서만 쓴다. 색은 사이트의 변수를 따르므로 밝은 화면과 어두운 화면에 각각 맞는다. */
 /* 히어로 한 화면. 스크롤하면 페이지가 그대로 내려가고, 그 아래로 보통의 정보 섹션이 이어진다. */
 .lm { position: relative; min-height: 100vh; min-height: 100svh; overflow: hidden; display: flex; align-items: center; background: var(--bg); color: var(--fg); --lm-line: color-mix(in srgb, var(--fg) 16%, transparent); --lm-soft: color-mix(in srgb, var(--fg) 5%, transparent); }
-/* 옅은 모눈. 가장자리로 갈수록 사라진다. 밝은 화면에서는 도면의 바탕이 되고, 어두운 화면에서는 거의 보이지 않는다. */
-.lm-grid { position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 48px 48px; background-position: center; -webkit-mask-image: radial-gradient(ellipse 70% 62% at 62% 50%, #000 20%, transparent 78%); mask-image: radial-gradient(ellipse 70% 62% at 62% 50%, #000 20%, transparent 78%); }
 .lm-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* 밝은 화면: 지도를 가운데 폭의 오른쪽에 놓인 어두운 창 안에 넣는다. 페이지와 글은 밝고 지도만 어둡다. */
+.lm[data-framed='true'] .lm-canvas { inset: auto; left: calc(50% + 24px); top: 50%; width: min(556px, 50% - 48px); height: min(640px, 100% - 200px); transform: translateY(-46%); border-radius: 18px; background: #0a0a0a; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 30px 80px -30px rgba(0, 0, 0, 0.45); }
+.lm[data-framed='true'] .lm-shade, .lm[data-framed='true'] .lm-copy::before { display: none; }
+.lm[data-framed='true'] .lm-panel { max-width: min(540px, 50% - 24px); }
+.lm[data-framed='true'] .lm-tip { --bg: #0c0c0e; --fg: #f2f2f2; --fg-2: #a1a1a6; --lm-line: rgba(255, 255, 255, 0.16); }
 /* 위아래 가장자리만 바탕색으로 풀어 머리말과 다음 섹션으로 이어지게 한다. 글 둘레는 .lm-copy가 따로 비운다. */
 .lm-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 80%, transparent) 0, transparent 110px), linear-gradient(to top, var(--bg) 0, transparent 140px); }
 .lm-tip { position: absolute; left: 0; top: 0; max-width: 260px; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--lm-line); background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); font-size: 12px; line-height: 1.4; color: var(--fg-2); pointer-events: none; opacity: 0; transition: opacity 0.15s; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: 2; }
@@ -50,6 +53,7 @@ h2.lm-title { font-size: clamp(2rem, 4.6vw, 3.75rem); line-height: 1.04; }
 @keyframes lm-nudge { 0%, 100% { transform: translateY(-2px); } 50% { transform: translateY(3px); } }
 /* 좁은 화면: 지도를 위에, 글을 아래에. */
 @media (max-width: 860px) { .lm { align-items: flex-end; } .lm-copy { padding-top: 300px; padding-bottom: 84px; } .lm-copy::before { left: -24px; right: -24px; width: auto; top: 220px; background: linear-gradient(to top, var(--bg) 0%, color-mix(in srgb, var(--bg) 92%, transparent) 62%, transparent 100%); } .lm-body { font-size: 1rem; } }
+@media (max-width: 860px) { .lm[data-framed='true'] .lm-canvas { left: 24px; right: 24px; top: 84px; width: auto; height: 300px; transform: none; } .lm[data-framed='true'] .lm-copy { padding-top: 412px; } .lm[data-framed='true'] .lm-panel { max-width: none; } }
 @media (prefers-reduced-motion: reduce) { .lm-scroll b { animation: none; } .lm-panel { transform: none; transition: opacity 0.2s; } }
 
 /* 이 화면에서는 머리말을 지도 위에 띄운다. 색은 사이트의 밝기를 그대로 따른다. */
