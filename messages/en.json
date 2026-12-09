@@ -1017,6 +1017,8 @@
   "nav.questions": "Questions",
   "nav.sectionTabs": "Ontology catalogue sections",
   "nav.terms": "Terms",
+  "nav.theme.toDark": "Switch to dark",
+  "nav.theme.toLight": "Switch to light",
   "nav.tools": "Repositories",
   "nav.tools.note": "Where the definition files are maintained",
   "note.aberowl_mirror": "This is the copy mirrored by AberOWL, not a file fetched from the publisher.",

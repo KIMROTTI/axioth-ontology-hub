@@ -960,6 +960,8 @@
   "nav.questions": "역량 질문",
   "nav.sectionTabs": "온톨로지 카탈로그 구획",
   "nav.terms": "용어",
+  "nav.theme.toDark": "어두운 화면으로",
+  "nav.theme.toLight": "밝은 화면으로",
   "nav.tools": "저장소",
   "nav.tools.note": "정의 파일이 관리되는 곳",
   "note.aberowl_mirror": "발행처에서 직접 받은 파일이 아니라 AberOWL이 미러링한 사본입니다.",

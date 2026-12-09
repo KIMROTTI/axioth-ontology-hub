@@ -960,6 +960,8 @@
   "nav.questions": "質問づくり",
   "nav.sectionTabs": "オントロジーカタログの区分",
   "nav.terms": "用語",
+  "nav.theme.toDark": "ダークに切り替え",
+  "nav.theme.toLight": "ライトに切り替え",
   "nav.tools": "リポジトリ",
   "nav.tools.note": "定義ファイルが管理されている場所",
   "note.aberowl_mirror": "これは AberOWL がミラーしている複製であり、提供元から直接取得したファイルではありません。",

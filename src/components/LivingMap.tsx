@@ -9,6 +9,7 @@
 // 움직임을 줄이도록 설정한 기기에서는 퍼지는 장면과 흔들림을 빼고 카메라를 바로 옮긴다. 화면에 보일 때만 그린다.
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { isDark } from '@/components/ThemeToggle';
 
 type RawMap = { nodes: [string, string, string, number, number, number, number, number, number][]; rel: [number, number, number][] };
 type Node = { slug: string; prefix: string; name: string; deg: number; x: number; y: number; delay: number; near: number[] };
@@ -18,7 +19,11 @@ export type LivingMapText = {
   links: string; linked: string; neighbours: string; open: string; back: string; picked: string;
 };
 
-const ACCENT = '50, 145, 255';
+// 밝기마다의 색: 점과 선의 잉크, 강조색, 고른 점의 이웃 색, 이름표의 가장 진한 색.
+const PALETTE = {
+  dark: { ink: '255,255,255', accent: '50,145,255', near: 'rgba(150,200,255,0.95)', nearLabel: 'rgba(190,220,255,0.9)', strong: '#fff', line: 0.05, glow: 0.05 },
+  light: { ink: '23,23,23', accent: '0,112,243', near: 'rgba(0,112,243,0.8)', nearLabel: 'rgba(0,90,200,0.95)', strong: '#000', line: 0.075, glow: 0.035 },
+};
 const ease = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.pow(1 - t, 4));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const fill = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ''));
@@ -53,6 +58,10 @@ export default function LivingMap({ locale, text, count }: { locale: string; tex
     let m: Model | null = null, W = 0, H = 0, raf = 0, alive = true, visible = false, started = 0, hover = -1, ready = false;
     let ox = new Float32Array(0), oy = new Float32Array(0), vx = new Float32Array(0), vy = new Float32Array(0), sx = new Float32Array(0), sy = new Float32Array(0), al = new Float32Array(0);
     const cam = { x: 0, y: 0, s: 1, ax: 0.5, ay: 0.5 }, mouse = { x: -9999, y: -9999, on: false };
+    let c = PALETTE[isDark() ? 'dark' : 'light'];
+    const retheme = () => { c = PALETTE[isDark() ? 'dark' : 'light']; };
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    mq.addEventListener('change', retheme); window.addEventListener('themechange', retheme);
 
     const size = () => {
       const r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -110,7 +119,7 @@ export default function LivingMap({ locale, text, count }: { locale: string; tex
       // 선: 한 번에 그린다. 들어갈수록 조금 진해진다.
       const linesIn = moving ? Math.min(1, Math.max(0, (t - 1.1) / 1.2)) : 1;
       ctx.lineWidth = 0.6;
-      ctx.strokeStyle = `rgba(255,255,255,${(0.05 + Math.min(0.07, (zoom - 1) * 0.012)) * linesIn})`;
+      ctx.strokeStyle = `rgba(${c.ink},${(c.line + Math.min(0.07, (zoom - 1) * 0.012)) * linesIn})`;
       ctx.beginPath();
       // 들어간 뒤에는 화면 밖 멀리까지 뻗는 긴 선이 수천 개라 느려진다. 양쪽 끝이 화면 가까이에 있는 선만 그린다.
       const inside = (i: number) => sx[i] > -400 && sx[i] < W + 400 && sy[i] > -400 && sy[i] < H + 400;
@@ -123,7 +132,7 @@ export default function LivingMap({ locale, text, count }: { locale: string; tex
       const lit = new Set<number>();
       for (const who of best === chosen ? [chosen] : [chosen, best]) {
         if (who < 0) continue;
-        ctx.strokeStyle = `rgba(${ACCENT},${who === chosen ? 0.5 : 0.4})`; ctx.lineWidth = 1;
+        ctx.strokeStyle = `rgba(${c.accent},${who === chosen ? 0.5 : 0.4})`; ctx.lineWidth = 1;
         ctx.beginPath();
         for (const j of nodes[who].near) { lit.add(j); ctx.moveTo(sx[who], sy[who]); ctx.lineTo(sx[j], sy[j]); }
         ctx.stroke();
@@ -134,8 +143,8 @@ export default function LivingMap({ locale, text, count }: { locale: string; tex
         const x = sx[i], y = sy[i];
         if (x < -20 || x > W + 20 || y < -20 || y > H + 20) continue;
         const n = nodes[i], r = (0.7 + Math.sqrt(n.deg) * 0.34) * grow, hot = i === focus || i === chosen, warm = lit.has(i);
-        if (n.deg > 60 || hot) { ctx.fillStyle = hot ? `rgba(${ACCENT},0.16)` : `rgba(255,255,255,${0.05 * al[i]})`; ctx.beginPath(); ctx.arc(x, y, r * 2.6, 0, 6.2832); ctx.fill(); }
-        ctx.fillStyle = hot ? `rgb(${ACCENT})` : warm ? 'rgba(150,200,255,0.95)' : `rgba(255,255,255,${(0.28 + Math.min(0.62, n.deg / 46)) * al[i]})`;
+        if (n.deg > 60 || hot) { ctx.fillStyle = hot ? `rgba(${c.accent},0.16)` : `rgba(${c.ink},${c.glow * al[i]})`; ctx.beginPath(); ctx.arc(x, y, r * 2.6, 0, 6.2832); ctx.fill(); }
+        ctx.fillStyle = hot ? `rgb(${c.accent})` : warm ? c.near : `rgba(${c.ink},${(0.28 + Math.min(0.62, n.deg / 46)) * al[i]})`;
         ctx.beginPath(); ctx.arc(x, y, hot ? r + 1.5 : r, 0, 6.2832); ctx.fill();
       }
       // 이름표: 화면에서 충분히 큰 점, 고른 점, 들어간 뒤의 이웃.
@@ -143,7 +152,7 @@ export default function LivingMap({ locale, text, count }: { locale: string; tex
       const label = (i: number) => {
         const n = nodes[i], r = (0.7 + Math.sqrt(n.deg) * 0.34) * grow;
         if (al[i] < 0.95 || sx[i] < 0 || sx[i] > W || sy[i] < 0 || sy[i] > H) return;
-        ctx.fillStyle = i === focus || i === chosen ? '#fff' : lit.has(i) ? 'rgba(190,220,255,0.9)' : `rgba(255,255,255,${Math.min(0.62, 0.2 + r * 0.045)})`;
+        ctx.fillStyle = i === focus || i === chosen ? c.strong : lit.has(i) ? c.nearLabel : `rgba(${c.ink},${Math.min(0.62, 0.2 + r * 0.045)})`;
         ctx.fillText(n.prefix, sx[i] + r + 5, sy[i]);
       };
       const named = new Set<number>();
@@ -193,7 +202,7 @@ export default function LivingMap({ locale, text, count }: { locale: string; tex
       run();
     }).catch(() => { /* 지도를 받지 못해도 글과 검색은 그대로 쓸 수 있다. */ });
 
-    return () => { alive = false; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); cv.removeEventListener('pointermove', move); cv.removeEventListener('pointerleave', leave); cv.removeEventListener('click', click); window.removeEventListener('keydown', key); };
+    return () => { alive = false; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); cv.removeEventListener('pointermove', move); cv.removeEventListener('pointerleave', leave); cv.removeEventListener('click', click); window.removeEventListener('keydown', key); mq.removeEventListener('change', retheme); window.removeEventListener('themechange', retheme); };
   }, [pick, text.links]);
 
   const node = model && sel >= 0 ? model.nodes[sel] : null;

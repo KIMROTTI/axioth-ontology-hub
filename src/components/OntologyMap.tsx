@@ -118,7 +118,9 @@ export default function OntologyMap({ locale, mode, strings, labels }: { locale:
     ro.observe(el);
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     mq.addEventListener('change', schedule);
-    return () => { ro.disconnect(); mq.removeEventListener('change', schedule); cancelAnimationFrame(frame.current); frame.current = 0; };
+    // 머리말의 버튼으로 밝기를 바꿨을 때도 다시 그린다.
+    window.addEventListener('themechange', schedule);
+    return () => { ro.disconnect(); mq.removeEventListener('change', schedule); window.removeEventListener('themechange', schedule); cancelAnimationFrame(frame.current); frame.current = 0; };
   }, [fit, schedule]);
   useEffect(() => { fit(); }, [fit]);
 

@@ -1345,6 +1345,8 @@ M.update({
 })
 # 질문 보드 화면 (/make/board)
 M.update({
+ "nav.theme.toDark": ["Switch to dark", "切换到深色", "ダークに切り替え", "어두운 화면으로"],
+ "nav.theme.toLight": ["Switch to light", "切换到浅色", "ライトに切り替え", "밝은 화면으로"],
  "nav.make.board": ["Question board", "问题看板", "質問ボード", "질문 보드"],
  "nav.make.boardNote": ["See scope and progress through your questions", "用问题查看范围和进度", "質問で範囲と進み具合を見る", "질문으로 범위와 진척 보기"],
  "qb.title": ["Question board", "问题看板", "質問ボード", "질문 보드"],

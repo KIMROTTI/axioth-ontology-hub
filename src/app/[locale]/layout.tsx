@@ -6,6 +6,7 @@ import { Suspense } from 'react';
 import '../globals.css';
 import { CompareTray } from '@/components/Compare';
 import LangSwitch from '@/components/LangSwitch';
+import ThemeToggle from '@/components/ThemeToggle';
 import NavMenu from '@/components/NavMenu';
 import { getCatalog } from '@/lib/catalog';
 import { formatDate, getT, isLocale } from '@/lib/i18n';
@@ -61,8 +62,10 @@ export default async function LocaleLayout({ children, params }: Props) {
     { href: `/${locale}/tools`, label: t('nav.tools'), note: t('nav.tools.note') },
   ];
   return (
-    <html lang={locale} data-scroll-behavior="smooth">
+    <html lang={locale} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
+        {/* 고른 밝기를 첫 그림 전에 적용한다. 늦으면 밝은 화면이 잠깐 보였다가 어두워진다. */}
+        <script dangerouslySetInnerHTML={{ __html: "try{var t=localStorage.getItem('theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}" }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Sans+JP:wght@400;500;600;700&display=swap" />
@@ -84,6 +87,7 @@ export default async function LocaleLayout({ children, params }: Props) {
               <NavMenu label={t('nav.learnMenu')} items={learn} />
             </nav>
             <Suspense><LangSwitch locale={locale} label={t('nav.language')} /></Suspense>
+            <ThemeToggle toDark={t('nav.theme.toDark')} toLight={t('nav.theme.toLight')} />
           </div>
         </header>
         <main>{children}</main>

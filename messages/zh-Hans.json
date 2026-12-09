@@ -960,6 +960,8 @@
   "nav.questions": "能力问题",
   "nav.sectionTabs": "本体目录分区",
   "nav.terms": "术语",
+  "nav.theme.toDark": "切换到深色",
+  "nav.theme.toLight": "切换到浅色",
   "nav.tools": "代码仓库",
   "nav.tools.note": "定义文件的维护位置",
   "note.aberowl_mirror": "这是 AberOWL 镜像的副本，并非直接从发布方获取的文件。",

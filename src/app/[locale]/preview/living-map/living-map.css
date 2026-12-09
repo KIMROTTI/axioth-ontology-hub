@@ -1,11 +1,11 @@
-/* 브랜딩 시안 "살아 있는 지도"의 모양. 이 화면에서만 쓴다. 첫 화면은 화면의 밝기 설정과 상관없이 어둡다. */
+/* 브랜딩 시안 "살아 있는 지도"의 모양. 이 화면에서만 쓴다. 색은 사이트의 변수를 따르므로 밝은 화면과 어두운 화면에 각각 맞는다. */
 /* 히어로 한 화면. 스크롤하면 페이지가 그대로 내려가고, 그 아래로 보통의 정보 섹션이 이어진다. */
-.lm { position: relative; min-height: 100vh; min-height: 100svh; overflow: hidden; display: flex; align-items: flex-end; background: #070708; color: #ededed; }
+.lm { position: relative; min-height: 100vh; min-height: 100svh; overflow: hidden; display: flex; align-items: flex-end; background: var(--bg); color: var(--fg); --lm-line: color-mix(in srgb, var(--fg) 16%, transparent); --lm-soft: color-mix(in srgb, var(--fg) 5%, transparent); }
 .lm-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 /* 글이 놓이는 아래쪽과 왼쪽을 어둡게 눌러 글자가 점 위에서도 읽히게 한다. */
-.lm-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to top, #070708 0%, rgba(7, 7, 8, 0.86) 22%, rgba(7, 7, 8, 0) 58%), linear-gradient(to right, rgba(7, 7, 8, 0.7) 0%, rgba(7, 7, 8, 0) 46%), linear-gradient(to bottom, rgba(7, 7, 8, 0.75) 0, rgba(7, 7, 8, 0) 120px); }
-.lm-tip { position: absolute; left: 0; top: 0; max-width: 260px; padding: 6px 10px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(12, 12, 14, 0.86); backdrop-filter: blur(8px); font-size: 12px; line-height: 1.4; color: #a1a1a1; pointer-events: none; opacity: 0; transition: opacity 0.15s; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: 2; }
-.lm-tip strong { color: #fff; font-weight: 500; }
+.lm-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to top, var(--bg) 0%, color-mix(in srgb, var(--bg) 86%, transparent) 22%, transparent 58%), linear-gradient(to right, color-mix(in srgb, var(--bg) 70%, transparent) 0%, transparent 46%), linear-gradient(to bottom, color-mix(in srgb, var(--bg) 75%, transparent) 0, transparent 120px); }
+.lm-tip { position: absolute; left: 0; top: 0; max-width: 260px; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--lm-line); background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); font-size: 12px; line-height: 1.4; color: var(--fg-2); pointer-events: none; opacity: 0; transition: opacity 0.15s; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: 2; }
+.lm-tip strong { color: var(--fg); font-weight: 500; }
 /* 글은 지도 위에 얹되, 글이 없는 자리에서는 지도의 점을 누를 수 있어야 한다. */
 .lm-copy { position: relative; z-index: 1; width: 100%; padding-top: 160px; padding-bottom: 104px; pointer-events: none; }
 /* 글 묶음 둘(소개, 고른 온톨로지)이 같은 자리에서 바뀐다. 높이는 보이는 쪽이 정한다. */
@@ -14,39 +14,38 @@
 .lm-panel[data-on='true'] { opacity: 1; visibility: visible; transform: none; pointer-events: auto; transition: opacity 0.4s ease 0.12s, transform 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.12s, visibility 0s; }
 .lm-title.small { font-size: clamp(1.75rem, 3.6vw, 3rem); line-height: 1.08; letter-spacing: -0.035em; }
 .lm-near { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 20px 0 0; }
-.lm-near-label { font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #8a8a8f; margin-right: 6px; }
-.lm-near button { font-family: var(--mono); font-size: 12px; height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.04); color: #d6e6ff; cursor: pointer; transition: border-color 0.2s, background 0.2s, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
-.lm-near button:hover { border-color: rgba(50, 145, 255, 0.8); background: rgba(50, 145, 255, 0.14); }
+.lm-near-label { font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg-3); margin-right: 6px; }
+.lm-near button { font-family: var(--mono); font-size: 12px; height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--lm-line); background: color-mix(in srgb, var(--bg) 60%, transparent); color: var(--fg); cursor: pointer; transition: border-color 0.2s, background 0.2s, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+.lm-near button:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--bg)); }
 .lm-near button:active { transform: scale(0.96); }
 button.lm-btn { font-family: inherit; }
 .lm-btn .back { transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
 .lm-btn:hover .back { transform: translateX(-3px); }
-.lm-eyebrow { font-family: var(--mono); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #8a8a8f; margin: 0 0 18px; display: flex; align-items: center; gap: 10px; }
-.lm-eyebrow::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: rgb(50, 145, 255); box-shadow: 0 0 0 4px rgba(50, 145, 255, 0.18); }
-.lm-title { margin: 0; font-size: clamp(2.5rem, 6.4vw, 5.25rem); font-weight: 600; letter-spacing: -0.045em; line-height: 0.98; color: #fff; }
+.lm-eyebrow { font-family: var(--mono); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--fg-3); margin: 0 0 18px; display: flex; align-items: center; gap: 10px; }
+.lm-eyebrow::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent); }
+.lm-title { margin: 0; font-size: clamp(2.5rem, 6.4vw, 5.25rem); font-weight: 600; letter-spacing: -0.045em; line-height: 0.98; color: var(--fg); }
 .lm-title span { display: block; }
 h2.lm-title { font-size: clamp(2rem, 4.6vw, 3.75rem); line-height: 1.04; }
-.lm-body { margin: 22px 0 0; max-width: 46ch; font-size: 1.0625rem; line-height: 1.6; color: #a1a1a6; }
-.lm-search { display: flex; margin: 28px 0 0; max-width: 520px; height: 52px; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 10px; background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(10px); transition: border-color 0.2s, background 0.2s; }
-.lm-search:focus-within { border-color: rgba(255, 255, 255, 0.5); background: rgba(255, 255, 255, 0.08); }
-.lm-search input { flex: 1; min-width: 0; border: 0; background: none; color: #fff; font: inherit; font-size: 1rem; padding: 0 16px; outline: none; }
-.lm-search input::placeholder { color: #77777d; }
+.lm-body { margin: 22px 0 0; max-width: 46ch; font-size: 1.0625rem; line-height: 1.6; color: var(--fg-2); }
+.lm-search { display: flex; margin: 28px 0 0; max-width: 520px; height: 52px; border: 1px solid var(--lm-line); border-radius: 10px; background: color-mix(in srgb, var(--bg) 70%, transparent); backdrop-filter: blur(10px); transition: border-color 0.2s, background 0.2s; }
+.lm-search:focus-within { border-color: var(--fg); background: color-mix(in srgb, var(--bg) 88%, transparent); }
+.lm-search input { flex: 1; min-width: 0; border: 0; background: none; color: var(--fg); font: inherit; font-size: 1rem; padding: 0 16px; outline: none; }
+.lm-search input::placeholder { color: var(--fg-3); }
 .lm-search button, .lm-btn { display: inline-flex; align-items: center; gap: 8px; border: 0; cursor: pointer; font: inherit; font-size: 0.9375rem; font-weight: 500; text-decoration: none; transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), background 0.2s, border-color 0.2s; }
-.lm-search button { margin: 5px; padding: 0 16px; border-radius: 7px; background: #fff; color: #0a0a0a; }
+.lm-search button { margin: 5px; padding: 0 16px; border-radius: 7px; background: var(--fg); color: var(--bg); }
 .lm-search button span, .lm-btn span { transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
 .lm-search button:hover span, .lm-btn:hover span { transform: translateX(3px); }
 .lm-search button:active, .lm-btn:active { transform: scale(0.97); }
 .lm-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 28px 0 0; }
-.lm-btn { height: 46px; padding: 0 18px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.18); color: #fff; background: rgba(255, 255, 255, 0.04); }
-.lm-btn:hover { border-color: rgba(255, 255, 255, 0.5); }
-.lm-btn.primary { background: #fff; color: #0a0a0a; border-color: #fff; }
-.lm-scroll { position: absolute; left: 0; right: 0; bottom: 34px; margin: 0; display: flex; justify-content: flex-end; pointer-events: none; font-family: var(--mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8a8a8f; }
+.lm-btn { height: 46px; padding: 0 18px; border-radius: 8px; border: 1px solid var(--lm-line); color: var(--fg); background: color-mix(in srgb, var(--bg) 60%, transparent); }
+.lm-btn:hover { border-color: var(--fg); }
+.lm-btn.primary { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.lm-scroll { position: absolute; left: 0; right: 0; bottom: 34px; margin: 0; display: flex; justify-content: flex-end; pointer-events: none; font-family: var(--mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--fg-3); }
 .lm-scroll span { display: inline-flex; align-items: center; gap: 10px; }
 .lm-scroll b { font-weight: 400; animation: lm-nudge 1.8s ease-in-out infinite; }
 @keyframes lm-nudge { 0%, 100% { transform: translateY(-2px); } 50% { transform: translateY(3px); } }
-@media (max-width: 860px) { .lm-copy { padding-bottom: 84px; } .lm-body { font-size: 1rem; } .lm-shade { background: linear-gradient(to top, #070708 0%, rgba(7, 7, 8, 0.92) 34%, rgba(7, 7, 8, 0) 66%), linear-gradient(to bottom, rgba(7, 7, 8, 0.75) 0, rgba(7, 7, 8, 0) 110px); } }
+@media (max-width: 860px) { .lm-copy { padding-bottom: 84px; } .lm-body { font-size: 1rem; } .lm-shade { background: linear-gradient(to top, var(--bg) 0%, color-mix(in srgb, var(--bg) 92%, transparent) 34%, transparent 66%), linear-gradient(to bottom, color-mix(in srgb, var(--bg) 75%, transparent) 0, transparent 110px); } }
 @media (prefers-reduced-motion: reduce) { .lm-scroll b { animation: none; } .lm-panel { transform: none; transition: opacity 0.2s; } }
 
-/* 이 화면에서는 머리말을 지도 위에 띄우고 어둡게 한다. */
-body:has(.lm) .site-head { position: absolute; left: 0; right: 0; background: transparent; backdrop-filter: none; border-bottom-color: transparent; color-scheme: dark;
-  --bg: #0c0c0e; --bg-2: #141416; --bg-3: rgba(255, 255, 255, 0.08); --fg: #f2f2f2; --fg-2: #a1a1a6; --fg-3: #77777d; --border: rgba(255, 255, 255, 0.14); --border-2: rgba(255, 255, 255, 0.28); }
+/* 이 화면에서는 머리말을 지도 위에 띄운다. 색은 사이트의 밝기를 그대로 따른다. */
+body:has(.lm) .site-head { position: absolute; left: 0; right: 0; background: transparent; backdrop-filter: none; border-bottom-color: transparent; }
