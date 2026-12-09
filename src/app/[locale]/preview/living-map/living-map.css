@@ -38,10 +38,12 @@ button.lm-btn { font-family: inherit; }
 h2.lm-title { font-size: clamp(2rem, 4.6vw, 3.75rem); line-height: 1.08; }
 /* 한 낱말만 다음 줄로 떨어지지 않게 줄을 고르게 나눈다. */
 .lm-body { margin: 20px 0 0; max-width: 30em; font-size: 1.1rem; line-height: 1.65; color: var(--fg-2); text-wrap: balance; }
-.lm-search { display: flex; margin: 28px 0 0; max-width: 500px; height: 46px; border: 1px solid var(--lm-line); border-radius: 8px; background: color-mix(in srgb, var(--bg) 70%, transparent); backdrop-filter: blur(10px); transition: border-color 0.2s, background 0.2s; }
-.lm-search:focus-within { border-color: var(--fg); background: color-mix(in srgb, var(--bg) 88%, transparent); }
+/* 테두리와 안내 글자는 흰 바탕에서도 또렷해야 한다. 상자 안은 바탕색으로 거의 채워 뒤의 점이 비치지 않게 한다. */
+.lm-search { display: flex; margin: 28px 0 0; max-width: 500px; height: 46px; border: 1px solid color-mix(in srgb, var(--fg) 32%, transparent); border-radius: 8px; background: color-mix(in srgb, var(--bg) 94%, transparent); backdrop-filter: blur(10px); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); transition: border-color 0.2s, box-shadow 0.2s; }
+.lm-search:hover { border-color: color-mix(in srgb, var(--fg) 55%, transparent); }
+.lm-search:focus-within { border-color: var(--fg); box-shadow: 0 0 0 3px color-mix(in srgb, var(--fg) 10%, transparent); }
 .lm-search input { flex: 1; min-width: 0; border: 0; background: none; color: var(--fg); font: inherit; font-size: 0.9375rem; padding: 0 14px; outline: none; }
-.lm-search input::placeholder { color: var(--fg-3); }
+.lm-search input::placeholder { color: var(--fg-2); opacity: 1; }
 .lm-search button, .lm-btn { display: inline-flex; align-items: center; gap: 8px; border: 0; cursor: pointer; font: inherit; font-size: 0.9375rem; font-weight: 500; text-decoration: none; transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), background 0.2s, border-color 0.2s; }
 .lm-search button { margin: 4px; padding: 0 14px; border-radius: 5px; background: var(--fg); color: var(--bg); font-size: 0.875rem; }
 .lm-search button span, .lm-btn span { transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
