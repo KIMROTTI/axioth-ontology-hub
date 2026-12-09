@@ -21,19 +21,15 @@ export type LivingMapText = {
 
 // 밝기마다 그리는 방식이 다르다.
 //   어두운 화면: 빛나는 점. 연결이 많을수록 크고 밝고, 큰 점 둘레가 번진다.
-//   밝은 화면: 도면. 작은 점은 가늘고 옅게 찍고, 연결이 많은 온톨로지는 채우지 않고 속이 빈 고리로 그린다.
-//             채운 점이 밝은 바탕에서 뭉치면 얼룩이나 벌레처럼 보이기 때문이다.
+//   밝은 화면: 고른 점묘. 모든 점을 거의 같은 작은 크기로 찍는다(cap). 큰 온톨로지는 크기가 아니라 이름표와 약간의 진하기로 구분한다.
+//             밝은 바탕에서는 크기가 제각각인 동그라미가 한곳에 뭉치면 채운 점이든 고리든 징그럽게 보인다.
 //   ink 점·선·이름표의 바탕색 / pick 고른 점과 그 선 / near 이웃 점 / nearLabel 이웃 이름 / strong 고른 점의 이름
-//   line 선의 진하기 / glow 큰 점 둘레의 번짐 / size 점 크기의 배수 / dim, lift 점의 가장 옅은 값과 연결 수로 더해지는 값
-//   밝은 화면에서는 dim을 높이고 lift를 낮춘다: 가장자리의 연결 적은 점도 흰 바탕에서 보여야 하고,
-//   가운데 무리의 점이 그보다 훨씬 진해지면 검은 덩어리가 된다.
-//   ring 이 연결 수부터 고리로 그린다(0이면 고리를 쓰지 않는다) / paper 고리 안을 채우는 바탕색
+//   line 선의 진하기 / glow 큰 점 둘레의 번짐 / size 점 크기의 배수 / cap 점 반지름의 한도(px, 0이면 없음)
+//   dim, lift 점의 가장 옅은 값과 연결 수로 더해지는 값
 const PALETTE = {
-  dark: { ink: '255,255,255', pick: '50,145,255', near: 'rgba(150,200,255,0.95)', nearLabel: 'rgba(190,220,255,0.9)', strong: '#fff', line: 0.05, glow: 0.05, size: 1, dim: 0.28, lift: 0.62, ring: 0, paper: '#0a0a0a' },
-  light: { ink: '23,23,23', pick: '0,112,243', near: 'rgba(0,112,243,0.9)', nearLabel: 'rgba(0,84,190,0.95)', strong: '#0050b3', line: 0.055, glow: 0, size: 0.9, dim: 0.46, lift: 0.1, ring: 40, paper: '#ffffff' },
+  dark: { ink: '255,255,255', pick: '50,145,255', near: 'rgba(150,200,255,0.95)', nearLabel: 'rgba(190,220,255,0.9)', strong: '#fff', line: 0.05, glow: 0.05, size: 1, cap: 0, dim: 0.28, lift: 0.62 },
+  light: { ink: '23,23,23', pick: '0,112,243', near: 'rgba(0,112,243,0.9)', nearLabel: 'rgba(0,84,190,0.95)', strong: '#0050b3', line: 0.05, glow: 0, size: 0.9, cap: 2.1, dim: 0.42, lift: 0.3 },
 };
-// 고리의 반지름은 같은 연결 수의 어두운 화면 점에 이 값을 곱한 것이다.
-const RING = 0.9;
 const ease = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.pow(1 - t, 4));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const fill = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ''));
@@ -161,18 +157,12 @@ export default function LivingMap({ locale, text, count }: { locale: string; tex
       }
       // 점: 연결이 많을수록 크고 밝다. 색은 고른 점과 이웃에만 쓴다.
       const grow = Math.pow(Math.max(1, zoom), 0.42) * c.size;
+      // 점의 반지름. 밝은 화면에서는 한도를 둬서 큰 점이 생기지 않게 한다(들어가면 한도도 함께 커진다).
+      const radius = (deg: number) => { const r = (0.7 + Math.sqrt(deg) * 0.34) * grow; return c.cap ? Math.min(r, c.cap * grow / c.size) : r; };
       for (let i = 0; i < nodes.length; i++) {
         const x = sx[i], y = sy[i];
         if (x < -20 || x > W + 20 || y < -20 || y > H + 20) continue;
-        const n = nodes[i], r = (0.7 + Math.sqrt(n.deg) * 0.34) * grow, hot = i === focus || i === chosen, warm = lit.has(i);
-        // 밝은 화면의 큰 온톨로지: 속이 빈 고리. 아주 큰 것은 바깥에 옅은 고리를 하나 더 두른다.
-        if (c.ring && n.deg >= c.ring && !hot) {
-          const R = (r / c.size) * RING;
-          ctx.fillStyle = c.paper; ctx.strokeStyle = warm ? c.near : `rgba(${c.ink},${0.78 * al[i]})`; ctx.lineWidth = 1.25;
-          ctx.beginPath(); ctx.arc(x, y, R, 0, 6.2832); ctx.fill(); ctx.stroke();
-          if (n.deg >= 150) { ctx.strokeStyle = `rgba(${c.ink},${0.2 * al[i]})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, R + 4.5, 0, 6.2832); ctx.stroke(); }
-          continue;
-        }
+        const n = nodes[i], r = radius(n.deg), hot = i === focus || i === chosen, warm = lit.has(i);
         if ((c.glow && n.deg > 60) || hot) { ctx.fillStyle = hot ? `rgba(${c.pick},0.14)` : `rgba(${c.ink},${c.glow * al[i]})`; ctx.beginPath(); ctx.arc(x, y, r * 2.6, 0, 6.2832); ctx.fill(); }
         ctx.fillStyle = hot ? `rgb(${c.pick})` : warm ? c.near : `rgba(${c.ink},${(c.dim + Math.min(c.lift, n.deg / 46)) * al[i]})`;
         ctx.beginPath(); ctx.arc(x, y, hot ? r + 1.5 : r, 0, 6.2832); ctx.fill();
@@ -183,16 +173,18 @@ export default function LivingMap({ locale, text, count }: { locale: string; tex
       const placed: number[][] = [], named = new Set<number>();
       const label = (i: number, always = false) => {
         if (named.has(i)) return;
-        const n = nodes[i], big = c.ring && n.deg >= c.ring, r = big ? ((0.7 + Math.sqrt(n.deg) * 0.34) * grow / c.size) * RING : (0.7 + Math.sqrt(n.deg) * 0.34) * grow;
+        const n = nodes[i], r = radius(n.deg);
         if (al[i] < 0.95 || sx[i] < 0 || sx[i] > W || sy[i] < 0 || sy[i] > H) return;
         const x0 = sx[i] + r + 5, y0 = sy[i] - 7, x1 = x0 + n.prefix.length * 6.5 + 4, y1 = sy[i] + 7;
         if (!always && placed.some((b) => x0 < b[2] && x1 > b[0] && y0 < b[3] && y1 > b[1])) return;
         placed.push([x0, y0, x1, y1]); named.add(i);
-        ctx.fillStyle = i === focus || i === chosen ? c.strong : lit.has(i) ? c.nearLabel : `rgba(${c.ink},${Math.min(0.7, 0.26 + r * 0.045)})`;
+        ctx.fillStyle = i === focus || i === chosen ? c.strong : lit.has(i) ? c.nearLabel : `rgba(${c.ink},${Math.min(0.7, 0.3 + Math.sqrt(n.deg) * 0.03)})`;
         ctx.fillText(n.prefix, x0, sy[i]);
       };
       for (const i of [chosen, best]) if (i >= 0) label(i, true);
-      for (const i of labelled) { const r = (0.7 + Math.sqrt(nodes[i].deg) * 0.34) * grow; if (r > 5.2 || (c.ring && nodes[i].deg >= 100) || (lit.has(i) && nodes[i].deg > 30)) label(i); }
+      // 이름을 다는 기준은 화면에서의 크기가 아니라 연결 수다. 밝은 화면에서는 점 크기가 거의 같기 때문이다. 들어갈수록 더 많이 단다.
+      const enough = 200 / Math.pow(Math.max(1, zoom), 1.25);
+      for (const i of labelled) if (nodes[i].deg >= enough || (lit.has(i) && nodes[i].deg > 30)) label(i);
       if (chosen >= 0 && zoom > 3.5) { let shown = 0; for (const j of nodes[chosen].near) { if (shown > 60) break; if (!named.has(j)) { label(j); shown++; } } }
 
       // 커서 아래의 점 이름
