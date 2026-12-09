@@ -300,7 +300,7 @@ export default function DataToOntology({ s, locale }: { s: S; locale: string }) 
                 <h3>{s.ownQuery}</h3>
                 <textarea className="dt-sql mono" style={{ minHeight: 120 }} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`PREFIX : <${draft.ns}>\nSELECT ?s ?p ?o WHERE { ?s ?p ?o } LIMIT 20`} spellCheck={false} />
                 <p><button type="button" className="btn ghost sm" onClick={runCustom}>{s.run}</button></p>
-                {outcome && (outcome.kind === 'error' ? <p className="notice">{outcome.message}</p> : outcome.kind === 'select' ? (
+                {outcome && (outcome.kind === 'error' ? <p className="notice warn">{outcome.message}</p> : outcome.kind === 'select' ? (
                   <div className="table-scroll"><table><thead><tr>{outcome.vars.map((v) => <th key={v}>{v}</th>)}</tr></thead><tbody>{outcome.rows.map((r, i) => <tr key={i}>{outcome.vars.map((v) => <td key={v} className="mono small">{r[v]}</td>)}</tr>)}</tbody></table></div>
                 ) : outcome.kind === 'ask' ? <p>{String(outcome.value)}</p> : <pre className="mono small">{outcome.ntriples}</pre>)}
               </div>

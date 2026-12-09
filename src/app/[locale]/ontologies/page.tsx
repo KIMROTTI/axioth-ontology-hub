@@ -91,7 +91,7 @@ export default async function Ontologies({ params, searchParams }: Props) {
       )}
       <p className="small muted" aria-live="polite">{t('search.count', { count: list.length })}</p>
       {list.length === 0 && similar.length > 0 ? (
-        <p className="notice" style={{ marginTop: 12 }}>{t('search.noNameMatch')}</p>
+        <p className="notice warn" style={{ marginTop: 12 }}>{t('search.noNameMatch')}</p>
       ) : list.length === 0 ? (
         <div className="empty"><strong>{t('search.noResults')}</strong><p style={{ margin: '6px 0 0' }}>{t('search.noResultsHelp')}</p></div>
       ) : (

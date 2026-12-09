@@ -77,7 +77,7 @@ export default async function PublicationDetail({ params }: Props) {
 
       <section className="section">
         <h2>{t('detail.similar')}</h2>
-        <p className="notice">{t('similar.caution')}</p>
+        <p className="notice warn">{t('similar.caution')}</p>
         {sim.ontologies.length + sim.publications.length === 0 ? <p className="empty">{t('similar.none')}</p> : (
           <ul className="rows">
             {sim.ontologies.map((s) => { const o = cat.bySlug.get(s.id)!; return <li key={s.id}><div><Link href={`/${locale}/ontologies/${s.id}`} lang="en">{o.name}</Link><span className="prefix">{o.prefix}</span><br /><span className="small muted">{t('similar.shared')} <span className="mono" lang="en">{s.shared.join(', ')}</span></span></div><div className="side"><span className="mono">{s.score.toFixed(2)}</span></div></li>; })}

@@ -227,7 +227,7 @@ export default function FactoryMonitor({ s, locale }: { s: S; locale: string }) 
   };
   const downloadNt = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ONTO.ntriples], { type: 'application/n-triples' })); a.download = 'factory-ontology-excerpt.nt'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
 
-  if (failed) return <p className="notice">{s.loadError}</p>;
+  if (failed) return <p className="notice warn">{s.loadError}</p>;
   const measured = seen.filter((e) => e.kind === 'measure').length;
   const notable = seen.filter((e) => e.kind !== 'measure');
 

@@ -188,7 +188,7 @@ a.brand:hover .brand-b { color: var(--fg); }
 .page-head { padding: 48px 0 8px; }
 .page-head p { margin-top: 10px; color: var(--fg-2); font-size: 1.05rem; }
 .crumbs { font-size: 0.8667rem; margin-bottom: 12px; color: var(--fg-2); }
-.cols { display: grid; gap: 40px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.cols { display: grid; gap: 40px; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
 .cells { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; background: var(--bg); }
 .cells > * { padding: 20px; min-width: 0; margin: 0 -1px -1px 0; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); }
 .cells.tight > * { padding: 14px 16px; }
@@ -258,8 +258,10 @@ a.tag:hover { border-color: var(--fg-3); color: var(--fg); }
 .filters .btn { height: 40px; }
 .pager { display: flex; gap: 12px; align-items: center; margin-top: 20px; }
 .empty { padding: 32px; border: 1px dashed var(--border-2); border-radius: var(--r); color: var(--fg-2); text-align: center; }
-.empty p { margin-left: auto; margin-right: auto; }
-.notice { border: 1px solid var(--border); border-left: 3px solid var(--warn); background: var(--bg-2); border-radius: 8px; padding: 10px 14px; margin: 0 0 20px; font-size: 0.875rem; color: var(--fg-2); max-width: 86ch; }
+.empty p { margin: 14px auto 0; }
+/* 보통 안내는 무채색이다. 주황 줄은 확인이 필요한 것(.notice.warn)에만 쓴다. */
+.notice.warn { border-left-color: var(--warn); }
+.notice { border: 1px solid var(--border); border-left: 3px solid var(--border-2); background: var(--bg-2); border-radius: 8px; padding: 10px 14px; margin: 0 0 20px; font-size: 0.875rem; color: var(--fg-2); max-width: 86ch; }
 
 /* 상세: 표제란 */
 .titleblock { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; background: var(--bg); margin: 24px 0 0; }
@@ -594,8 +596,8 @@ a.chip:hover { border-color: var(--fg); }
 .faq dt { font-weight: 600; margin-bottom: 4px; }
 .faq dd { margin: 0; color: var(--fg-2); max-width: 78ch; font-size: 0.9333rem; }
 /* 붙여 넣는 칸: 화면의 주인공. 역량 질문의 목적 칸과 같은 카드 모양이고, 칸 전체가 파일을 받는다. */
-.lab-input { margin-top: 28px; border: 1px solid var(--border-2); border-radius: 12px; background: var(--bg); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 28px rgba(0, 0, 0, 0.06); transition: border-color 0.15s, box-shadow 0.15s, background 0.15s; }
-.lab-input:focus-within { border-color: var(--fg-3); box-shadow: 0 0 0 4px var(--accent-soft), 0 8px 28px rgba(0, 0, 0, 0.06); }
+.lab-input { margin-top: 28px; border: 1px solid var(--border-2); border-radius: 12px; background: var(--bg); transition: border-color 0.15s, box-shadow 0.15s, background 0.15s; }
+.lab-input:focus-within { border-color: var(--fg-3); box-shadow: 0 0 0 4px var(--accent-soft); }
 .lab-input.over { border-color: var(--accent); border-style: dashed; background: var(--accent-soft); }
 .lab-input textarea { display: block; width: 100%; min-height: 220px; padding: 18px 20px 8px; border: 0; outline: none; background: transparent; resize: vertical; font-family: var(--mono); font-size: 0.8125rem; line-height: 1.6; color: var(--fg); white-space: pre; overflow-wrap: normal; overflow-x: auto; }
 .lab-input textarea::placeholder { color: var(--fg-3); }
@@ -720,8 +722,8 @@ table.triples thead th { position: sticky; top: 0; }
 .cq { margin-top: 28px; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 /* 목적 입력: 화면의 주인공. 글 칸이 넓고, 설정과 버튼은 칸 안 아래 줄에 있다. */
-.cq-form { margin-top: 28px; border: 1px solid var(--border-2); border-radius: 12px; background: var(--bg); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 28px rgba(0, 0, 0, 0.06); transition: border-color 0.15s, box-shadow 0.15s; }
-.cq-form:focus-within { border-color: var(--fg-3); box-shadow: 0 0 0 4px var(--accent-soft), 0 8px 28px rgba(0, 0, 0, 0.06); }
+.cq-form { margin-top: 28px; border: 1px solid var(--border-2); border-radius: 12px; background: var(--bg); transition: border-color 0.15s, box-shadow 0.15s; }
+.cq-form:focus-within { border-color: var(--fg-3); box-shadow: 0 0 0 4px var(--accent-soft); }
 .cq-prompt { display: block; }
 .cq-form textarea { display: block; width: 100%; border: 0; outline: none; background: transparent; resize: none; padding: 18px 20px 8px; min-height: 104px; font-family: var(--sans); font-size: 1.0625rem; line-height: 1.6; color: var(--fg); }
 .cq-form textarea::placeholder { color: var(--fg-3); }
@@ -1219,3 +1221,7 @@ a.tag::after, .chip::after { content: ''; position: absolute; inset: -5px 0; }
 .skip:focus { top: 10px; }
 /* 아주 좁은 화면에서는 로고의 뒷부분을 줄여 로고, 언어, 밝기 버튼을 한 줄에 둔다. */
 @media (max-width: 360px) { .brand-sep, .brand-b { display: none; } }
+
+/* 블로그의 표지 그림은 흰 바탕의 선 그림이다. 어두운 화면에서는 뒤집어 바탕에 맞춘다(색상은 되돌린다). */
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) :is(.blog-lead img, .blog-card img, .blog-cover) { filter: invert(0.93) hue-rotate(180deg); } }
+:root[data-theme='dark'] :is(.blog-lead img, .blog-card img, .blog-cover) { filter: invert(0.93) hue-rotate(180deg); }

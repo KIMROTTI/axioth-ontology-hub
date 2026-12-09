@@ -78,7 +78,7 @@ export function QueryTab({ quads, prefixes, s }: { quads: N3Quad[]; prefixes: Re
       </div>
       <pre className="mono lab-code">{`SELECT * WHERE {\n  ${v(subj, 's')} ${v(pred, 'p')} ${v(obj, 'o')} .\n}`}</pre>
       <div aria-live="polite">
-        {bad ? <p className="notice">{s.qBad}</p> : (
+        {bad ? <p className="notice warn">{s.qBad}</p> : (
           <>
             <p className="small muted" style={{ margin: '12px 0 8px' }}>{s.qCount.replace('{count}', results.length.toLocaleString()).replace('{total}', store.size.toLocaleString())}{results.length > 200 ? ` ${s.qLimit}` : ''}</p>
             {results.length === 0 ? <p className="empty">{s.qNone}</p> : (
@@ -216,9 +216,9 @@ export function SparqlTab({ quads, prefixes, s }: { quads: N3Quad[]; prefixes: R
         <label className="cq-reason"><input type="checkbox" checked={reason} onChange={(e) => setReason(e.target.checked)} /> {s.reasonToggle}</label>
       </div>
       {inferred !== null && <p className="small muted">{s.reasonAdded.replace('{count}', inferred.toLocaleString())}</p>}
-      {loadError && <p className="notice" role="alert">{loadError}</p>}
+      {loadError && <p className="notice warn" role="alert">{loadError}</p>}
       <div aria-live="polite">
-        {out?.kind === 'error' && <p className="notice mono" role="alert">{out.message}</p>}
+        {out?.kind === 'error' && <p className="notice warn mono" role="alert">{out.message}</p>}
         {out?.kind === 'ask' && <p className="lab-ask"><strong>ASK → {String(out.value)}</strong> <span className="small muted">{out.ms} ms</span></p>}
         {out?.kind === 'select' && (
           <>

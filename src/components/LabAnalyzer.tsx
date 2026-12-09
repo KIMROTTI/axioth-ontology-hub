@@ -168,7 +168,7 @@ function AlignPanel({ res, s }: { res: Result; s: S }) {
       <p className="section-note">{s.alNote}</p>
       {state === 'idle' && <button type="button" className="btn ghost" onClick={find}>{s.alFind.replace('{count}', String(Math.min(own.length, 300)))}</button>}
       {state === 'loading' && <p className="muted">{s.alLoading}</p>}
-      {state === 'error' && <p className="notice">{s.hubError}</p>}
+      {state === 'error' && <p className="notice warn">{s.hubError}</p>}
       {Array.isArray(state) && (state.length === 0 ? <p className="empty">{s.alNone}</p> : (
         <>
           <div className="table-scroll" style={{ marginTop: 12 }}>
@@ -360,7 +360,7 @@ export default function LabAnalyzer({ locale, s, autoSample, load: loadSlug, url
       <p className="small muted cq-privacy">{s.privacy}</p>
 
       <div ref={out} aria-live="polite">
-        {error && <p className="notice" style={{ marginTop: 20 }}>{error}</p>}
+        {error && <p className="notice warn" style={{ marginTop: 20 }}>{error}</p>}
         {loaded && parsed && <p className="notice" style={{ marginTop: 20 }}>{s.loadedFrom.replace('{name}', loaded)}</p>}
         {fromUrl && parsed && <p className="notice" style={{ marginTop: 20 }}>{s.loadedUrl.split('{url}')[0]}<a href={fromUrl} rel="noopener noreferrer" className="mono" style={{ wordBreak: 'break-all' }}>{fromUrl}</a>{s.loadedUrl.split('{url}')[1]}</p>}
         {parsed && (
@@ -379,7 +379,7 @@ export default function LabAnalyzer({ locale, s, autoSample, load: loadSlug, url
         {parsed && tab === 'query' && <QueryTab quads={parsed.quads} prefixes={parsed.prefixes} s={s} />}
         {parsed && tab === 'sparql' && <SparqlTab quads={parsed.quads} prefixes={parsed.prefixes} s={s} />}
         {parsed && tab === 'convert' && <ConvertTab quads={parsed.quads} prefixes={parsed.prefixes} s={s} />}
-        {tab === 'analyze' && noTerms !== null && <p className="notice" style={{ marginTop: 20 }}>{s.noTerms.replace('{count}', noTerms.toLocaleString(locale))}</p>}
+        {tab === 'analyze' && noTerms !== null && <p className="notice warn" style={{ marginTop: 20 }}>{s.noTerms.replace('{count}', noTerms.toLocaleString(locale))}</p>}
         {tab === 'analyze' && res && (
           <>
             <section className="section" style={{ paddingTop: 40 }}>
@@ -447,7 +447,7 @@ export default function LabAnalyzer({ locale, s, autoSample, load: loadSlug, url
               <h2>{s.contact}</h2>
               <p className="section-note">{s.contactNote}</p>
               {hub === 'loading' && <p className="muted">{s.comparing}</p>}
-              {hub === 'error' && <p className="notice">{s.hubError}</p>}
+              {hub === 'error' && <p className="notice warn">{s.hubError}</p>}
               {hub && typeof hub === 'object' && (
                 <>
                   <h3 style={{ marginTop: 18 }}>{s.reuse}</h3>
@@ -474,7 +474,7 @@ export default function LabAnalyzer({ locale, s, autoSample, load: loadSlug, url
                       <ul className="small mono" style={{ margin: '6px 0 0', paddingLeft: 18 }}>{unmatched.slice(0, 40).map(([ns, x]) => <li key={ns}>{ns} <span className="muted">{x.count}</span></li>)}</ul>
                     </details>
                   )}
-                  <p className="notice" style={{ marginTop: 28 }}>{s.caution}</p>
+                  <p className="notice warn" style={{ marginTop: 28 }}>{s.caution}</p>
                   <div className="cols">
                     <div>
                       <h3>{s.simOntologies}</h3>

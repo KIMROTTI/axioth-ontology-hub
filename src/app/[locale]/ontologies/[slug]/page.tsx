@@ -99,7 +99,7 @@ export default async function OntologyDetail({ params }: Props) {
         <h1 lang="en">{r.name}</h1>
         {locale !== 'en' && r.names?.[locale] && <p className="small muted" lang={locale} style={{ margin: '4px 0 0' }}>{r.names[locale]} <a href={`https://www.wikidata.org/wiki/${r.wikidata}`} rel="noopener noreferrer" className="muted">(Wikidata)</a></p>}
       </div>
-      {isFlagged(r) && <p className="notice">{or(t, `status.${r.status}.note`, r.status)}{r.replacedBy && <> <Link href={`/${locale}/ontologies/${r.replacedBy}`}>{t('status.replacedBy', { name: name(r.replacedBy) })}</Link></>}</p>}
+      {isFlagged(r) && <p className="notice warn">{or(t, `status.${r.status}.note`, r.status)}{r.replacedBy && <> <Link href={`/${locale}/ontologies/${r.replacedBy}`}>{t('status.replacedBy', { name: name(r.replacedBy) })}</Link></>}</p>}
       <Description r={r} t={t} locale={locale} />
 
       <dl className="titleblock">
@@ -217,7 +217,7 @@ export default async function OntologyDetail({ params }: Props) {
       {!terms && (
         <section className="section" id="graph">
           <h2>{t('detail.graph')}</h2>
-          <p className="notice">{c.status === 'failed' ? t('graph.failed', { error: c.error || '' }) : t('graph.notChecked')}</p>
+          <p className="notice warn">{c.status === 'failed' ? t('graph.failed', { error: c.error || '' }) : t('graph.notChecked')}</p>
         </section>
       )}
 
@@ -284,7 +284,7 @@ export default async function OntologyDetail({ params }: Props) {
 
       <section className="section" id="similar">
         <h2>{t('detail.similar')}</h2>
-        <p className="notice">{t('similar.caution')}</p>
+        <p className="notice warn">{t('similar.caution')}</p>
         {sim.ontologies.length === 0 && sim.publications.length === 0 ? <p className="empty">{t('similar.none')}</p> : (
           <div className="cols">
             <div>

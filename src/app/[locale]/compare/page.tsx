@@ -19,7 +19,7 @@ export default async function Compare({ params, searchParams }: Props) {
   const ids = [...new Set(((await searchParams).ids || '').split(',').map((s) => s.trim()).filter(Boolean))];
   const rs = ids.map((i) => cat.bySlug.get(i)).filter(Boolean).slice(0, 4) as Resource[];
   if (rs.length < 2) {
-    return <div className="wrap"><div className="page-head"><h1>{t('resource.compare')}</h1></div><div className="empty"><strong>{t('compare.empty')}</strong><p style={{ margin: '6px 0 0' }}><Link href={`/${locale}/ontologies`}>{t('way.find.link')}</Link></p></div></div>;
+    return <div className="wrap"><div className="page-head"><h1>{t('resource.compare')}</h1></div><div className="empty"><strong>{t('compare.empty')}</strong><p><Link className="btn ghost" href={`/${locale}/ontologies`}>{t('way.find.link')} <span aria-hidden="true">→</span></Link></p></div></div>;
   }
   const index = await getSimilarityIndex();
   const vec = new Map(index.docs.map((d) => [d.id, d.vec]));

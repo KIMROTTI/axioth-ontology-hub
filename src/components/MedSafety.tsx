@@ -156,7 +156,7 @@ export default function MedSafety({ s, locale }: { s: S; locale: string }) {
     );
   };
 
-  if (failed) return <p className="notice">{s.loadError}</p>;
+  if (failed) return <p className="notice warn">{s.loadError}</p>;
   const newCount = alerts.filter((a) => a.status === 'new').length;
   const highOpen = open.filter((a) => ruleOf(a.m.rule).severity === 'high').length;
   const activeOrders = [...orders.values()].filter((o) => o.stoppedAt == null).length;
