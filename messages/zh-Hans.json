@@ -1022,6 +1022,8 @@
   "qb.role_shapes": "约束",
   "qb.skipped": "已跳过 {n} 个：文件过大，或不是 JSON、SPARQL、Turtle。",
   "qb.title": "问题看板",
+  "qb.withPublic": "与公开本体比较。",
+  "qb.withPublicNote": "把类和属性的名称发送到 Axioth，查找同名的公开术语。不发送其他内容。默认关闭。",
   "reading.hubs": "核心类",
   "reading.hubsNote": "子类关系和属性连接最多的类。",
   "reading.kind.book": "书籍",

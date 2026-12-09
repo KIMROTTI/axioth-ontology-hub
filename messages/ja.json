@@ -1022,6 +1022,8 @@
   "qb.role_shapes": "制約",
   "qb.skipped": "{n} 件を飛ばしました。大きすぎるか、JSON・SPARQL・Turtle ではありません。",
   "qb.title": "質問ボード",
+  "qb.withPublic": "公開オントロジーと見比べる。",
+  "qb.withPublicNote": "クラスとプロパティの名前を Axioth に送り、同じ名前の公開用語を探します。ほかは送りません。既定ではオフです。",
   "reading.hubs": "中心となるクラス",
   "reading.hubsNote": "サブクラス関係とプロパティの接続が最も多いクラス。",
   "reading.kind.book": "書籍",

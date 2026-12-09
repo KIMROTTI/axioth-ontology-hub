@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } fro
 import { analyze } from '../../packages/axioth/src/cq/analyze.mjs';
 import { boardDocument } from '../../packages/axioth/src/cq/board-html.mjs';
 import { loadData, loadOntology, loadShapes } from '../../packages/axioth/src/cq/ontology.mjs';
+import { publicMatches } from '../../packages/axioth/src/cq/public-terms.mjs';
 import { termsInSparql } from '../../packages/axioth/src/cq/sparql-terms.mjs';
 
 type S = Record<string, string>;
@@ -38,6 +39,8 @@ export default function QuestionBoard({ s, lang, css, client, example }: { s: S;
   const [skipped, setSkipped] = useState(0);
   const [built, setBuilt] = useState<{ html: string } | { error: string } | null>(null);
   const [over, setOver] = useState(false);
+  const [withPublic, setWithPublic] = useState(false);
+  const [busy, setBusy] = useState(false);
   const frame = useRef<HTMLIFrameElement>(null);
   const folder = useRef<HTMLInputElement>(null);
 
@@ -67,7 +70,8 @@ export default function QuestionBoard({ s, lang, css, client, example }: { s: S;
     setBuilt(null);
   }, []);
 
-  const build = useCallback(() => {
+  const build = useCallback(async () => {
+    setBusy(true);
     try {
       const of = (role: Role) => items.filter((x) => x.role === role);
       const file = of('questions')[0];
@@ -78,11 +82,15 @@ export default function QuestionBoard({ s, lang, css, client, example }: { s: S;
       const queries = Object.fromEntries(of('query').map((x) => [x.name, x.text]));
       const data = loadData(named(of('data')));
       const result = analyze({ questions, queries, ontology: loadOntology(named(of('ontology'))), shapes: loadShapes(named(of('shapes')), termsInSparql), data: data.iris, dataRelations: data.relations } as Parameters<typeof analyze>[0]);
-      setBuilt({ html: boardDocument(result, { css, client, lang, queries }) });
+      // 켰을 때만 용어 이름을 서버에 보낸다(같은 사이트의 /api/v1/align). 그 밖의 것은 브라우저를 떠나지 않는다.
+      const found = withPublic ? await publicMatches(result, { endpoint: '/api/v1/align' }) : undefined;
+      setBuilt({ html: boardDocument(result, { css, client, lang, queries, publicMatches: found }) });
     } catch (e) {
       setBuilt({ error: fill(s.errRead, { detail: e instanceof Error ? e.message : String(e) }) });
+    } finally {
+      setBusy(false);
     }
-  }, [items, s, css, client, lang]);
+  }, [items, s, css, client, lang, withPublic]);
 
   const html = mode === 'example' ? example : built && 'html' in built ? built.html : null;
   const download = useMemo(() => (html ? URL.createObjectURL(new Blob([html], { type: 'text/html' })) : null), [html]);
@@ -145,8 +153,12 @@ export default function QuestionBoard({ s, lang, css, client, example }: { s: S;
                   ))}</tbody>
                 </table>
               </div>
+              <label className="small" style={{ display: 'flex', gap: 8, alignItems: 'flex-start', margin: '0 0 12px', maxWidth: '66ch' }}>
+                <input type="checkbox" checked={withPublic} onChange={(e) => { setWithPublic(e.target.checked); setBuilt(null); }} style={{ marginTop: 4 }} />
+                <span>{s.withPublic} <span className="muted">{s.withPublicNote}</span></span>
+              </label>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                <button type="button" className="btn" disabled={!ready} onClick={build}>{s.build}</button>
+                <button type="button" className="btn" disabled={!ready || busy} onClick={() => void build()}>{s.build}</button>
                 <button type="button" className="btn ghost" onClick={() => { setItems([]); setSkipped(0); setBuilt(null); }}>{s.clear}</button>
                 <span className="muted small">{fill(s.count, { n: items.filter((x) => x.role !== 'ignore').length })}</span>
               </div>
