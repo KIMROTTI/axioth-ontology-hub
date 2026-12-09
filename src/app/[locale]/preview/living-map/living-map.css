@@ -72,3 +72,41 @@ h2.lm-title { font-size: clamp(2rem, 4.6vw, 3.75rem); line-height: 1.08; }
 
 /* 이 화면에서는 머리말을 지도 위에 띄운다. 색은 사이트의 밝기를 그대로 따른다. */
 body:has(.lm) .site-head { position: absolute; left: 0; right: 0; background: transparent; backdrop-filter: none; border-bottom-color: transparent; }
+
+/* ---------- 히어로 아래의 섹션 (home-next.tsx) ---------- */
+/* 섹션 사이는 한 가지 간격으로. 제목은 히어로의 크기에 맞춰 조금 키운다. */
+.hn .section { padding: 104px 0 0; }
+.hn .section.hn-last { padding-bottom: 112px; }
+.hn .section h2 { font-size: clamp(1.5rem, 2.5vw, 1.9rem); letter-spacing: -0.03em; line-height: 1.2; }
+.hn .section-note { margin: 8px 0 28px; max-width: 46em; font-size: 1rem; }
+/* 칸마다 글 길이가 달라도 마지막 줄(가는 곳, 꼬리표)은 칸의 맨 아래에 맞춘다. */
+.hn .cell-link { display: flex; flex-direction: column; }
+.hn .cell-link .go { margin-top: auto; padding-top: 16px; color: var(--fg); font-weight: 500; }
+.hn .cell-link .go span { display: inline-block; transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+.hn .cell-link:hover .go span { transform: translateX(3px); }
+.hn .cells p { font-size: 0.9375rem; line-height: 1.6; }
+.hn .cells > * { padding: 24px; }
+.hn-ways { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.hn-aside { margin: 16px 0 0; color: var(--fg-2); font-size: 0.9375rem; }
+.hn-aside a { font-weight: 500; }
+/* 분야 막대: 넓은 화면에서는 두 줄로 나눠 폭을 다 쓴다. */
+.hn-bars { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 56px; }
+.hn-bars .hbar { grid-template-columns: minmax(150px, 38%) 1fr auto; padding: 7px 0; font-size: 0.9375rem; }
+@media (max-width: 760px) { .hn-bars { grid-template-columns: 1fr; } }
+/* 사례: 두 칸씩, 설명을 자르지 않는다. */
+.hn-cases { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.hn-cases h3 { font-size: 1.0625rem; }
+.hn-cases .go.tags { display: flex; flex-wrap: wrap; gap: 6px; font-weight: 400; }
+@media (max-width: 760px) { .hn-cases { grid-template-columns: 1fr; } }
+/* 왜 온톨로지인가: 글을 왼쪽, 그림을 오른쪽에. */
+.hn-layers { grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); padding: 20px 20px 20px 36px; }
+.hn-layers > :first-child { order: 2; }
+@media (max-width: 860px) { .hn-layers { grid-template-columns: 1fr; padding: 12px 16px 20px; } .hn-layers > :first-child { order: 0; } }
+/* 섹션을 닫는 버튼 */
+.hn-more { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 0; }
+.hn-btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border: 1px solid var(--border-2); border-radius: 8px; background: var(--bg); color: var(--fg); font-size: 0.9rem; font-weight: 500; text-decoration: none; transition: border-color 0.2s, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+.hn-btn:hover { border-color: var(--fg); }
+.hn-btn:active { transform: scale(0.97); }
+.hn-btn.primary { background: var(--fg); border-color: var(--fg); color: var(--bg); }
+.hn-btn span { transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+.hn-btn:hover span { transform: translateX(3px); }

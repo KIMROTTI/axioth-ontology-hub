@@ -3,7 +3,7 @@ import LivingMap, { type LivingMapText } from '@/components/LivingMap';
 import { formatDate, isLocale } from '@/lib/i18n';
 import { domainColor } from '@/lib/domains';
 import { domainLabel, pageContext } from '@/lib/view';
-import { HomeView } from '../../home-view';
+import { HomeNext } from '../../home-next';
 import './living-map.css';
 
 // 브랜딩 시안: 홈의 첫 화면(히어로)을 "살아 있는 지도"로 바꾼 모습. 지금 홈은 그대로 두고 이 주소에서만 본다. 검색에는 올리지 않는다.
@@ -27,7 +27,7 @@ const EN: LivingMapText = {
   links: '{n} links', linked: 'Linked to {n} ontologies by reuse.', neighbours: 'Linked to', open: 'Open {prefix}', back: 'Whole map', picked: 'Selected', fields: 'Fields',
 };
 
-// 첫 화면만 새 방향으로 바꾸고, 그 아래의 정보 섹션은 지금 홈과 같다(home-view.tsx).
+// 히어로는 살아 있는 지도이고, 그 아래의 섹션은 지금 홈의 것을 다시 짠 것이다(home-next.tsx).
 export default async function Preview({ params }: Props) {
   const { locale, cat, t } = await pageContext(params);
   // 범례: 온톨로지가 많은 분야 여섯 개. 미분류는 분야가 아니므로 뺀다. 색은 지도와 같은 규칙이다.
@@ -36,5 +36,5 @@ export default async function Preview({ params }: Props) {
   const legend = [...byDomain].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([code, n]) => ({ code, label: domainLabel(t, code), count: n, color: domainColor(code) }));
   const base = locale === 'ko' ? KO : EN;
   const text = { ...base, eyebrow: base.eyebrow.replace('{date}', formatDate(cat.generatedAt, locale)) };
-  return <HomeView params={params} hero={<LivingMap locale={locale} text={text} count={cat.resources.length} legend={legend} />} />;
+  return <HomeNext params={params} hero={<LivingMap locale={locale} text={text} count={cat.resources.length} legend={legend} />} />;
 }

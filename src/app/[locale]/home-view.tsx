@@ -12,7 +12,7 @@ import { abs, JsonLd, PUBLISHER, SITE_NAME } from '@/lib/site';
 import { domainLabel, pageContext } from '@/lib/view';
 
 // 세 가지 쓰임을 한눈에 보여 주는 작은 그림. 색은 테마 변수를 따른다.
-function Art({ kind }: { kind: 'find' | 'connect' | 'read' | 'ask' }) {
+export function Art({ kind }: { kind: 'find' | 'connect' | 'read' | 'ask' }) {
   const line = 'var(--border-2)', fg = 'var(--fg)';
   if (kind === 'find')
     return (
