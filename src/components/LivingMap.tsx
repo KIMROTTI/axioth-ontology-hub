@@ -25,13 +25,15 @@ export type LivingMapText = {
 //             채운 점이 밝은 바탕에서 뭉치면 얼룩이나 벌레처럼 보이기 때문이다.
 //   ink 점·선·이름표의 바탕색 / pick 고른 점과 그 선 / near 이웃 점 / nearLabel 이웃 이름 / strong 고른 점의 이름
 //   line 선의 진하기 / glow 큰 점 둘레의 번짐 / size 점 크기의 배수 / dim, lift 점의 가장 옅은 값과 연결 수로 더해지는 값
+//   밝은 화면에서는 dim을 높이고 lift를 낮춘다: 가장자리의 연결 적은 점도 흰 바탕에서 보여야 하고,
+//   가운데 무리의 점이 그보다 훨씬 진해지면 검은 덩어리가 된다.
 //   ring 이 연결 수부터 고리로 그린다(0이면 고리를 쓰지 않는다) / paper 고리 안을 채우는 바탕색
 const PALETTE = {
   dark: { ink: '255,255,255', pick: '50,145,255', near: 'rgba(150,200,255,0.95)', nearLabel: 'rgba(190,220,255,0.9)', strong: '#fff', line: 0.05, glow: 0.05, size: 1, dim: 0.28, lift: 0.62, ring: 0, paper: '#0a0a0a' },
-  light: { ink: '23,23,23', pick: '0,112,243', near: 'rgba(0,112,243,0.9)', nearLabel: 'rgba(0,84,190,0.95)', strong: '#0050b3', line: 0.034, glow: 0, size: 0.6, dim: 0.16, lift: 0.3, ring: 40, paper: '#ffffff' },
+  light: { ink: '23,23,23', pick: '0,112,243', near: 'rgba(0,112,243,0.9)', nearLabel: 'rgba(0,84,190,0.95)', strong: '#0050b3', line: 0.055, glow: 0, size: 0.9, dim: 0.46, lift: 0.1, ring: 40, paper: '#ffffff' },
 };
 // 고리의 반지름은 같은 연결 수의 어두운 화면 점에 이 값을 곱한 것이다.
-const RING = 0.95;
+const RING = 0.9;
 const ease = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.pow(1 - t, 4));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const fill = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ''));
