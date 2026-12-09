@@ -100,7 +100,7 @@ export default function QuestionBoard({ s, lang, css, tokens, client, example }:
       const named = (xs: Item[]) => xs.map((x) => ({ name: x.name, text: x.text }));
       const queries = Object.fromEntries(of('query').map((x) => [x.name, x.text]));
       const data = loadData(named(of('data')));
-      const result = analyze({ questions, queries, ontology: loadOntology(named(of('ontology'))), shapes: loadShapes(named(of('shapes')), termsInSparql), data: data.iris, dataRelations: data.relations } as Parameters<typeof analyze>[0]);
+      const result = analyze({ lang, questions, queries, ontology: loadOntology(named(of('ontology'))), shapes: loadShapes(named(of('shapes')), termsInSparql), data: data.iris, dataRelations: data.relations } as Parameters<typeof analyze>[0]);
       // 켰을 때만 용어 이름을 서버에 보낸다(같은 사이트의 /api/v1/align). 그 밖의 것은 브라우저를 떠나지 않는다.
       const found = withPublic ? await publicMatches(result, { endpoint: '/api/v1/align' }) : undefined;
       setBuilt({ data: boardData(result, { lang, queries, publicMatches: found }) });

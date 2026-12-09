@@ -37,6 +37,7 @@ async function exampleBoard(lang: 'ko' | 'en') {
   const file = async (name: string) => [{ name, text: await read(`${dir}/${name}`) }];
   const data = loadData(await file('sample-data.ttl'));
   const result = analyze({
+    lang,
     questions: JSON.parse(await read(`${dir}/${lang === 'ko' ? 'questions.json' : 'questions.en.json'}`)), queries,
     ontology: loadOntology(await file('library.ttl')), shapes: loadShapes(await file('shapes.ttl'), termsInSparql), data: data.iris, dataRelations: data.relations,
   } as Parameters<typeof analyze>[0]);
