@@ -35,7 +35,7 @@ const KEYS = ['language', 'purpose', 'purposePlaceholder', 'count', 'finding', '
   'err_not_configured', 'err_rate_limited', 'err_upstream_limit', 'err_upstream_error', 'err_bad_output', 'err_purpose_too_short', 'err_no_sources', 'err_forbidden', 'err_expired', 'err_too_large', 'err_purpose_too_long', 'err_purpose_invalid', 'err_paused', 'err_busy', 'err_daily_limit', 'err_site_limit', 'err_invalid_body',
   'panelToggle', 'panelToggleNote', 'panelPropose', 'panelProposing', 'panelTitle', 'panelNote', 'panelRole', 'panelConcerns', 'panelRemove', 'panelAdd', 'panelRepropose', 'panelStart', 'panelDrafting', 'panelDiscussing', 'panelCost',
   'dg_class', 'dg_class_note', 'dc_occurrent', 'dc_occurrent_hint', 'dc_rigid', 'dc_rigid_hint',
-  'voiceFrom', 'voiceSupport', 'voiceObject', 'voiceModerator', 'discussionTitle', 'discussionNote', 'issuesNote', 'draftsTitle', 'err_panel_invalid'];
+  'voiceFrom', 'voiceSupport', 'voiceObject', 'voiceModerator', 'discussionTitle', 'discussionNote', 'issuesNote', 'draftsTitle', 'err_panel_invalid', 'toBoard', 'toBoardNote', 'exportQuestions', 'lint_longQuestion', 'lint_twoQuestions', 'lint_vagueTerm', 'lint_notCheckable', 'lint_nearDuplicate'];
 
 // 세 단계를 한눈에: 목적 문장 → 질문마다 근거 수 → 고른 질문을 검토지로. 홈 화면 그림과 같은 선과 색.
 function HowArt({ n }: { n: number }) {
@@ -86,7 +86,7 @@ function HowArt({ n }: { n: number }) {
 export default async function Questions({ params }: Props) {
   const { locale, t } = await pageContext(params);
   // 화면에서 값을 끼워 넣는 문구는 자리표시자를 그대로 넘긴다.
-  const keep = Object.fromEntries(['count', 'total', 'read', 'model', 'date', 'have', 'pass', 'applied', 'scoping', 'validating', 'a', 'b', 'd', 'r'].map((k) => [k, `{${k}}`]));
+  const keep = Object.fromEntries(['count', 'total', 'read', 'model', 'date', 'have', 'pass', 'applied', 'scoping', 'validating', 'a', 'b', 'd', 'r', 'detail'].map((k) => [k, `{${k}}`]));
   const s = Object.fromEntries(KEYS.map((k) => [k, t(`cq.${k}`, keep)]));
   const types = Object.fromEntries(CQ_TYPES.map((k) => [k, t(`cq.type.${k}`)]));
   const sheets = Object.fromEntries(await Promise.all(LOCALES.map(async (l) => {

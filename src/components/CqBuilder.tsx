@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Parser } from 'n3';
 import { keyOf } from '../../scripts/ingest/names.mjs';
 import { axioms, consequence, designQuestions, localName, shaclShapes, type DesignGroup } from '@/lib/cqdesign';
+import { lint } from '../../packages/axioth/src/cq/scope.mjs';
 import { infer, makeStore, passed, runQuery, validateShacl, type Outcome, type ShaclReport } from '@/lib/rdfrun';
 import { ciWorkflow } from '@/lib/cqci';
 import { SAMPLE_EVENT } from '@/components/CqSamples';
@@ -413,6 +414,45 @@ export default function CqBuilder({ locale, s, types, sheets, starters, children
   const evidence = (q: Question) => (q.tier === 'none' ? out.s.tier_none : specific(q).map((c) => `${c.label} ${c.count}/${read}`).join('; '));
   const today = () => new Date().toISOString().slice(0, 10);
   const basisLine = () => fill(out.s.sheetBasis, { read, model: last?.model ?? '', date: (last?.at ?? '').slice(0, 10) });
+  // ---- 질문 보드로 넘기기 (ADR 0014) ----
+  // 남긴 질문을 보드와 명령줄 도구가 읽는 꼴로 만든다. 전제(asks)는 질문에 맞춘 개념에서 온다: 클래스는 from, 속성은 via.
+  const boardQuestions = () => kept.map((q, i) => ({
+    id: `Q${i + 1}`, question: q.question.replace(/\s+/g, ' ').trim(),
+    ...(q.priority && { priority: q.priority }),
+    asks: specific(q).map((c) => (c.kind === 'class' ? { from: localName(c.label, c.kind) } : { via: localName(c.label, c.kind) })),
+    ...(tests[q.n]?.query ? { file: `q${i + 1}.rq` } : { implemented: false }),
+  }));
+  const questionsFile = () => JSON.stringify(boardQuestions(), null, 2) + '\n';
+  // 온톨로지는 붙여 넣은 내 초안이 있으면 그것, 없으면 뼈대. 내 초안으로 넘기면 보드가 "질문은 요구하는데 초안에 없는 개념"을 보여 준다.
+  const toBoard = () => {
+    const role = (name: string, text: string, r: string) => ({ path: name, name, text, role: r });
+    const sh = shapes();
+    const items = [
+      role('questions.json', questionsFile(), 'questions'),
+      mineText.trim() ? role('my-ontology.ttl', mineText, 'ontology') : role('skeleton.ttl', turtle(), 'ontology'),
+      ...(sh.count ? [role('shapes.ttl', sh.turtle, 'shapes')] : []),
+      ...kept.flatMap((q, i) => (tests[q.n]?.query ? [role(`q${i + 1}.rq`, tests[q.n].query, 'query')] : [])),
+    ];
+    try {
+      localStorage.setItem('axioth:board:handoff', JSON.stringify({ at: new Date().toISOString(), purpose: (plan?.purpose ?? purpose).replace(/\s+/g, ' ').trim(), count: kept.length, items }));
+      window.location.assign(`/${locale === 'ko' ? 'ko' : locale}/make/board#from-questions`);
+    } catch { setError(s.failed ?? ''); }
+  };
+  // 질문 글에서 볼 것. 보드와 같은 규칙이며 한국어와 영어 질문에서만 본다.
+  const wording = useMemo(() => {
+    const language = last?.language ?? lang;
+    const by = new Map<number, { code: string; detail?: string }[]>();
+    if (language !== 'ko' && language !== 'en') return by;
+    const asked = questions.filter((q) => q.keep && q.question.trim());
+    for (const x of lint(asked.map((q) => ({ id: String(q.n), question: q.question }))) as { id: string; code: string; detail?: string }[]) {
+      const n = Number(x.id);
+      // 겹치는 질문은 화면의 번호로 가리킨다.
+      const detail = x.code === 'nearDuplicate' ? String(asked.findIndex((q) => String(q.n) === x.detail) + 1) : x.detail;
+      by.set(n, [...(by.get(n) || []), { code: x.code, detail }]);
+    }
+    return by;
+  }, [questions, last?.language, lang]);
+
   const save = (name: string, mime: string, text: string) => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([text], { type: mime }));
@@ -635,6 +675,9 @@ ${designQs.length ? `<h2>${esc(out.s.designTitle)}</h2><p class="small">${esc(ou
                       <input type="checkbox" checked={q.keep} onChange={(e) => patch(q.n, { keep: e.target.checked })} aria-label={s.keep} />
                       <AutoText value={q.question} onChange={(v) => patch(q.n, { question: v })} label={s.colQuestion} title={s.editHint} />
                     </div>
+                    {q.keep && wording.get(q.n)?.length ? (
+                      <ul className="cq-lint">{wording.get(q.n)!.map((x) => <li key={x.code}>{fill(s[`lint_${x.code}`] ?? x.code, { detail: x.detail ?? '' })}</li>)}</ul>
+                    ) : null}
                     <div className="side">
                       <span className="tag">{types[q.type] || q.type}</span>
                       {q.role && <span className={`tag cq-role ${q.role}`} title={q.layer ? s[`layer_${q.layer}_note`] : undefined}>{s[`role_${q.role}`]}{q.layer ? ` · ${s[`layer_${q.layer}`]}` : ''}</span>}
@@ -876,6 +919,10 @@ ${designQs.length ? `<h2>${esc(out.s.designTitle)}</h2><p class="small">${esc(ou
             <section ref={exportBox} id="cq-export" className="cq-stage cq-export-stage">
               <h2>{s.exportTitle} <span className="cq-stage-meta">{fill(s.kept, { count: kept.length, total: questions.length })}</span></h2>
               <p className="small muted">{s.exportNote}</p>
+              <div className="cq-to-board">
+                <button type="button" className="btn" disabled={!kept.length} onClick={toBoard}>{s.toBoard} <span aria-hidden="true">→</span></button>
+                <p className="small muted">{s.toBoardNote}</p>
+              </div>
               <div className="cq-export">
               <button type="button" className="btn" disabled={!kept.length} onClick={() => window.open(URL.createObjectURL(new Blob([printable()], { type: 'text/html;charset=utf-8' })), '_blank')}>{s.exportPrint}</button>
               <button type="button" className="btn ghost" disabled={!kept.length} onClick={() => save('competency-questions-review.md', 'text/markdown;charset=utf-8', markdown())}>Markdown</button>
@@ -884,6 +931,7 @@ ${designQs.length ? `<h2>${esc(out.s.designTitle)}</h2><p class="small">${esc(ou
               <button type="button" className="btn ghost" disabled={!shapes().count} onClick={() => save('competency-questions-shapes.ttl', 'text/turtle;charset=utf-8', shapes().turtle)}>{s.exportShacl}</button>
               <button type="button" className="btn ghost" disabled={!Object.values(tests).some((t) => t.query)} onClick={() => save('competency-questions-tests.rq', 'application/sparql-query;charset=utf-8', sparqlFile())}>{s.exportTests}</button>
               <button type="button" className="btn ghost" disabled={!Object.values(tests).some((t) => t.query)} title={s.exportCiNote} onClick={() => save('competency-questions.yml', 'text/yaml;charset=utf-8', ciWorkflow(today()))}>{s.exportCi}</button>
+              <button type="button" className="btn ghost" disabled={!kept.length} onClick={() => save('questions.json', 'application/json', questionsFile())}>{s.exportQuestions}</button>
               <button type="button" className="btn ghost" onClick={() => save('competency-questions-record.json', 'application/json', record())}>{s.exportRecord}</button>
               </div>
               <div className="cq-ask">

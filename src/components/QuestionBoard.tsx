@@ -18,6 +18,7 @@ type Role = 'questions' | 'query' | 'ontology' | 'shapes' | 'data' | 'ignore';
 type Item = { path: string; name: string; text: string; role: Role };
 const ROLES: Role[] = ['questions', 'query', 'ontology', 'shapes', 'data', 'ignore'];
 const MAX_BYTES = 5_000_000;
+const HANDOFF = 'axioth:board:handoff';
 const SKIP_DIR = /(^|\/)(node_modules|\.git|\.venv|venv|dist|build|__pycache__|\.next)\//;
 
 // 질문 파일은 id가 있는 객체들의 배열이다 ({ questions: [...] } 꼴도 받는다).
@@ -55,8 +56,11 @@ function Board({ data, css }: { data: Data; css: string }) {
   return <div ref={host} className="qb-board" />;
 }
 
-export default function QuestionBoard({ s, lang, css, tokens, client, example }: { s: S; lang: 'ko' | 'en'; css: string; tokens: string; client: string; example: Data }) {
+export default function QuestionBoard({ s, lang, locale, css, tokens, client, example }: { s: S; lang: 'ko' | 'en'; locale: string; css: string; tokens: string; client: string; example: Data }) {
   const [mode, setMode] = useState<'example' | 'mine'>('example');
+  // 역량 질문 화면에서 넘겨받은 것 (ADR 0014). 브라우저 저장소로 오며 서버를 거치지 않는다.
+  const [handoff, setHandoff] = useState<{ purpose: string; count: number } | null>(null);
+  const [auto, setAuto] = useState(false);
   const [items, setItems] = useState<Item[]>([]);
   const [skipped, setSkipped] = useState(0);
   const [built, setBuilt] = useState<{ data: Data } | { error: string } | null>(null);
@@ -109,13 +113,28 @@ export default function QuestionBoard({ s, lang, css, tokens, client, example }:
       const result = analyze({ lang, questions, queries, ontology: loadOntology(named(of('ontology'))), shapes: loadShapes(named(of('shapes')), termsInSparql), data: data.iris, dataRelations: data.relations } as Parameters<typeof analyze>[0]);
       // 켰을 때만 용어 이름을 서버에 보낸다(같은 사이트의 /api/v1/align). 그 밖의 것은 브라우저를 떠나지 않는다.
       const found = withPublic ? await publicMatches(result, { endpoint: '/api/v1/align' }) : undefined;
-      setBuilt({ data: boardData(result, { lang, queries, publicMatches: found }) });
+      setBuilt({ data: boardData(result, { lang, queries, publicMatches: found, scope: handoff?.purpose ? { purpose: handoff.purpose } : undefined }) });
     } catch (e) {
       setBuilt({ error: fill(s.errRead, { detail: e instanceof Error ? e.message : String(e) }) });
     } finally {
       setBusy(false);
     }
-  }, [items, s, lang, withPublic]);
+  }, [items, s, lang, withPublic, handoff]);
+
+  // 넘겨받은 것이 있으면 파일 목록에 채우고 바로 보드를 만든다.
+  useEffect(() => {
+    try {
+      const h = JSON.parse(localStorage.getItem(HANDOFF) || 'null') as { purpose?: string; count?: number; items?: Item[] } | null;
+      if (!h || !Array.isArray(h.items) || !h.items.length) return;
+      const ok = h.items.filter((x) => x && typeof x.name === 'string' && typeof x.text === 'string' && ROLES.includes(x.role));
+      setItems(ok.map((x) => ({ path: x.name, name: x.name, text: x.text, role: x.role })));
+      setHandoff({ purpose: String(h.purpose || ''), count: Number(h.count) || 0 });
+      setMode('mine');
+      setAuto(true);
+    } catch { /* 저장소를 못 쓰면 넘겨받지 않은 것으로 본다 */ }
+  }, []);
+  useEffect(() => { if (auto && items.length) { setAuto(false); void build(); } }, [auto, items, build]);
+  const forget = () => { try { localStorage.removeItem(HANDOFF); } catch { /* 무시 */ } setHandoff(null); setItems([]); setBuilt(null); setMode('example'); };
 
   const data = mode === 'example' ? example : built && 'data' in built ? built.data : null;
   // 내려받는 파일은 명령줄 도구가 만드는 것과 같은 문서다.
@@ -136,7 +155,17 @@ export default function QuestionBoard({ s, lang, css, tokens, client, example }:
 
       {mode === 'example' && <p className="muted small" style={{ margin: '0 0 20px' }}>{s.exampleNote}</p>}
 
-      {mode === 'mine' && (
+      {mode === 'mine' && handoff && (
+        <p className="notice" style={{ display: 'flex', gap: '6px 16px', flexWrap: 'wrap', alignItems: 'center' }}>
+          <span>{fill(s.fromQuestions, { n: handoff.count })}</span>
+          <a href={`/${locale}/make/questions`}>{s.backToQuestions} →</a>
+          <button type="button" className="qb-link" onClick={forget}>{s.forget}</button>
+        </p>
+      )}
+      {mode === 'mine' && (handoff ? (
+        // 넘겨받았을 때는 파일 목록을 접어 두고 보드를 바로 보인다.
+        <details className="qb-files">
+          <summary>{fill(s.count, { n: items.filter((x) => x.role !== 'ignore').length })}</summary>
         <div className="qb-panel">
           <p style={{ margin: '0 0 2px' }}>{s.need}</p>
           <p className="muted small" style={{ margin: '0 0 14px' }}>{s.privacy}</p>
@@ -174,7 +203,46 @@ export default function QuestionBoard({ s, lang, css, tokens, client, example }:
           )}
           {built && 'error' in built && <p role="alert" className="small" style={{ color: 'var(--danger)', margin: '12px 0 0' }}>{built.error}</p>}
         </div>
-      )}
+        </details>
+      ) : (
+        <div className="qb-panel">
+          <p style={{ margin: '0 0 2px' }}>{s.need}</p>
+          <p className="muted small" style={{ margin: '0 0 14px' }}>{s.privacy}</p>
+          <div className={`qb-drop${over ? ' over' : ''}`} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={drop}>
+            <label className="qb-btn">{s.pickFiles}<input type="file" multiple accept=".json,.rq,.sparql,.ttl,.owl,.rdf,.nt" hidden onChange={(e) => { void add([...(e.target.files || [])]); e.target.value = ''; }} /></label>
+            <label className="qb-btn">{s.pickFolder}<input ref={folder} type="file" multiple hidden onChange={(e) => { void add([...(e.target.files || [])]); e.target.value = ''; }} /></label>
+            <span className="muted small">{s.drop}</span>
+          </div>
+          {skipped > 0 && <p className="muted small" style={{ margin: '8px 0 0' }}>{fill(s.skipped, { n: skipped })}</p>}
+          {items.length > 0 && (
+            <>
+              <div className="table-scroll" style={{ margin: '14px 0', maxHeight: 300, overflowY: 'auto' }}>
+                <table>
+                  <thead><tr><th>{s.file}</th><th>{s.role}</th></tr></thead>
+                  <tbody>{items.map((x) => (
+                    <tr key={x.path}>
+                      <td className="mono small">{x.path}</td>
+                      <td><select className="qb-select" aria-label={`${x.path}: ${s.role}`} value={x.role} onChange={(e) => { const role = e.target.value as Role; setItems((old) => old.map((o) => (o.path === x.path ? { ...o, role } : o))); setBuilt(null); }}>
+                        {ROLES.map((r) => <option key={r} value={r}>{s[`role_${r}`]}</option>)}
+                      </select></td>
+                    </tr>
+                  ))}</tbody>
+                </table>
+              </div>
+              <label className="small" style={{ display: 'flex', gap: 8, alignItems: 'flex-start', margin: '0 0 14px', maxWidth: '66ch' }}>
+                <input type="checkbox" checked={withPublic} onChange={(e) => { setWithPublic(e.target.checked); setBuilt(null); }} style={{ marginTop: 4 }} />
+                <span>{s.withPublic} <span className="muted">{s.withPublicNote}</span></span>
+              </label>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                <button type="button" className="qb-btn primary" disabled={!ready || busy} onClick={() => void build()}>{s.build}</button>
+                <button type="button" className="qb-btn" onClick={() => { setItems([]); setSkipped(0); setBuilt(null); }}>{s.clear}</button>
+                <span className="muted small">{fill(s.count, { n: items.filter((x) => x.role !== 'ignore').length })}</span>
+              </div>
+            </>
+          )}
+          {built && 'error' in built && <p role="alert" className="small" style={{ color: 'var(--danger)', margin: '12px 0 0' }}>{built.error}</p>}
+        </div>
+      ))}
 
       {data && <Board data={data} css={css} />}
     </div>

@@ -61,7 +61,7 @@ export default async function Board({ params }: Props) {
         <h1>{t('qb.title')}</h1>
         <p>{t('qb.lede')}</p>
       </div>
-      <QuestionBoard s={s} lang={lang} css={css} tokens={tokens} client={client} example={example} />
+      <QuestionBoard s={s} lang={lang} locale={locale} css={css} tokens={tokens} client={client} example={example} />
       <section style={{ marginTop: 40 }}>
         <h2>{t('qb.cliTitle')}</h2>
         <p className="muted" style={{ margin: '6px 0 10px' }}>{t('qb.cliNote')}</p>

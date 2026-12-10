@@ -1225,3 +1225,12 @@ a.tag::after, .chip::after { content: ''; position: absolute; inset: -5px 0; }
 /* 블로그의 표지 그림은 흰 바탕의 선 그림이다. 어두운 화면에서는 뒤집어 바탕에 맞춘다(색상은 되돌린다). */
 @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) :is(.blog-lead img, .blog-card img, .blog-cover) { filter: invert(0.93) hue-rotate(180deg); } }
 :root[data-theme='dark'] :is(.blog-lead img, .blog-card img, .blog-cover) { filter: invert(0.93) hue-rotate(180deg); }
+
+/* 역량 질문 화면: 질문 글에서 볼 것, 질문 보드로 넘기기 (ADR 0014) */
+.cq-lint { list-style: none; margin: 4px 0 0 30px; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: 0.8125rem; color: var(--warn); }
+.cq-lint li::before { content: '· '; }
+.cq-to-board { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 16px; padding: 0 0 16px; border-bottom: 1px solid var(--border); }
+.cq-to-board p { margin: 0; flex: 1 1 280px; }
+.qb-files { margin: 0 0 20px; }
+.qb-files > summary { cursor: pointer; color: var(--fg-2); font-size: 0.875rem; padding: 6px 0; }
+.qb-files[open] > summary { margin-bottom: 8px; }
