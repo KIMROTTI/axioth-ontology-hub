@@ -1,15 +1,17 @@
-// 공급망 리스크 추론 데모(Chainsight)의 모형과 계산.
-// 가상의 전자 회사 공급망을 RDF로 만들고, 사건이 났을 때의 영향은 SPARQL로 계산하고, 대응안은 SHACL로 검증한다.
-// 회사, 공급처, 부품, 수치는 모두 지어낸 것이다. 지역 이름만 실제다. 같은 입력에는 늘 같은 결과가 나온다(무작위 없음).
-import { makeStore, validateShacl, type Store } from './rdfrun';
-
+// 공급망 리스크 추론 데모(Chainsight)의 모형: 가상의 전자 회사 공급망, 질의, 정책, 대응안.
+// 용어는 허브가 수집한 CoyPu 온톨로지(https://schema.coypu.org/global#, CC BY 4.0)의 것을 쓰고, 거기 없는 것만 이 데모의 이름공간(ex:)에 둔다.
+// 이 파일은 다른 것을 불러오지 않는다. 빌드 스크립트(scripts/build/scm-precompute.mjs)가 이 모형으로 질의와 검증을 돌려 결과를 content/sim/scm-results.json 에 저장하고,
+// 화면은 그 결과만 읽는다(브라우저에서 추론 엔진을 내려받지 않는다).
+// 회사, 공급처, 부품, 수치는 모두 지어낸 것이다. 지역 이름과 좌표만 실제다. 같은 입력에는 늘 같은 결과가 나온다(무작위 없음).
 export const EX = 'https://example.org/scm/';
+export const COY = 'https://schema.coypu.org/global#';
 const rnd = (seed: string) => { let h = 2166136261; for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return ((h >>> 0) % 10000) / 10000; };
 const pick = <T,>(xs: T[], seed: string) => xs[Math.floor(rnd(seed) * xs.length)];
 
 export const REGIONS = [
-  { id: 'TW-HSZ', name: 'Hsinchu, Taiwan' }, { id: 'TW-TNN', name: 'Tainan, Taiwan' }, { id: 'KR-GG', name: 'Gyeonggi, Korea' }, { id: 'JP-KM', name: 'Kumamoto, Japan' },
-  { id: 'CN-SZ', name: 'Shenzhen, China' }, { id: 'VN-BN', name: 'Bac Ninh, Vietnam' }, { id: 'MY-PG', name: 'Penang, Malaysia' }, { id: 'DE-DD', name: 'Dresden, Germany' }, { id: 'US-AZ', name: 'Arizona, USA' },
+  { id: 'TW-HSZ', name: 'Hsinchu, Taiwan', lat: 24.8, lon: 120.97 }, { id: 'TW-TNN', name: 'Tainan, Taiwan', lat: 22.99, lon: 120.21 }, { id: 'KR-GG', name: 'Gyeonggi, Korea', lat: 37.3, lon: 127.2 },
+  { id: 'JP-KM', name: 'Kumamoto, Japan', lat: 32.8, lon: 130.71 }, { id: 'CN-SZ', name: 'Shenzhen, China', lat: 22.54, lon: 114.06 }, { id: 'VN-BN', name: 'Bac Ninh, Vietnam', lat: 21.19, lon: 106.07 },
+  { id: 'MY-PG', name: 'Penang, Malaysia', lat: 5.41, lon: 100.33 }, { id: 'DE-DD', name: 'Dresden, Germany', lat: 51.05, lon: 13.74 }, { id: 'US-AZ', name: 'Arizona, USA', lat: 33.45, lon: -112.07 },
 ];
 // 부품 종류와, 그 종류를 만드는 곳이 몰려 있는 지역(앞쪽일수록 비중이 크다).
 const CATS: { id: string; name: string; regions: string[]; price: number }[] = [
@@ -94,20 +96,23 @@ export type EventId = (typeof EVENTS)[number]['id'];
 /** 심각도별 복구 일수(이 데모가 정한 값). */
 export const RECOVERY = [0, 3, 7, 14, 21, 35];
 
-const PFX = `@prefix ex: <${EX}> .\n@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n@prefix owl: <http://www.w3.org/2002/07/owl#> .\n@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n@prefix sh: <http://www.w3.org/ns/shacl#> .\n`;
+const PFX = `@prefix ex: <${EX}> .\n@prefix coy: <${COY}> .\n@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n@prefix owl: <http://www.w3.org/2002/07/owl#> .\n@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n@prefix sh: <http://www.w3.org/ns/shacl#> .\n`;
+/** CoyPu에서 가져다 쓰는 용어(허브의 /ontologies/coypu 에 있다). */
+export const BORROWED = [
+  { term: 'coy:Supplier', kind: 'class', as: 'supplier' }, { term: 'coy:Factory', kind: 'class', as: 'site' }, { term: 'coy:Region', kind: 'class', as: 'region' },
+  { term: 'coy:Material', kind: 'class', as: 'component' }, { term: 'coy:Product', kind: 'class', as: 'product' }, { term: 'coy:Disaster', kind: 'class', as: 'event' },
+  { term: 'coy:hasFactory', kind: 'property', as: 'operates' }, { term: 'coy:isLocatedIn', kind: 'property', as: 'locatedIn' }, { term: 'coy:isUsedIn', kind: 'property', as: 'usedIn' },
+  { term: 'coy:hasImpactOn', kind: 'property', as: 'impact' }, { term: 'coy:hasEventType', kind: 'property', as: 'eventType' }, { term: 'coy:hasLatitude', kind: 'property', as: 'lat' }, { term: 'coy:hasLongitude', kind: 'property', as: 'lon' },
+] as const;
+/** CoyPu에 없어 이 데모가 더한 것: 공급 한 건(몫, 납기, 인증), 재고와 사용량, 대응안과 결정. */
 export const ONTOLOGY = `${PFX}
-ex:Region a owl:Class . ex:Supplier a owl:Class . ex:Site a owl:Class . ex:Component a owl:Class . ex:Module a owl:Class . ex:Product a owl:Class .
-ex:Supply a owl:Class ; rdfs:comment "One site's supply of one component: share, lead time, qualification." .
-ex:RiskEvent a owl:Class . ex:Response a owl:Class . ex:Decision a owl:Class .
+ex:Module rdfs:subClassOf coy:Product ; rdfs:comment "A sub-assembly: used in a product, and components are used in it." .
+ex:Supply a owl:Class ; rdfs:comment "One factory's supply of one component: share, lead time, qualification." .
+ex:Response a owl:Class . ex:Decision a owl:Class .
 ex:SwitchSupplier rdfs:subClassOf ex:Response . ex:SpotBuy rdfs:subClassOf ex:Response . ex:AirFreight rdfs:subClassOf ex:Response .
 ex:Reallocate rdfs:subClassOf ex:Response . ex:Reprioritize rdfs:subClassOf ex:Response . ex:QualificationWaiver rdfs:subClassOf ex:Response .
-
-ex:operates a owl:ObjectProperty ; rdfs:domain ex:Supplier ; rdfs:range ex:Site .
-ex:locatedIn a owl:ObjectProperty ; rdfs:domain ex:Site ; rdfs:range ex:Region .
-ex:fromSite a owl:ObjectProperty ; rdfs:domain ex:Supply ; rdfs:range ex:Site .
-ex:component a owl:ObjectProperty ; rdfs:domain ex:Supply ; rdfs:range ex:Component .
-ex:uses a owl:ObjectProperty, owl:TransitiveProperty ; rdfs:comment "Product uses module, module uses component; transitive." .
-ex:affectsRegion a owl:ObjectProperty ; rdfs:domain ex:RiskEvent ; rdfs:range ex:Region .
+ex:fromSite a owl:ObjectProperty ; rdfs:domain ex:Supply ; rdfs:range coy:Factory .
+ex:component a owl:ObjectProperty ; rdfs:domain ex:Supply ; rdfs:range coy:Material .
 ex:share a owl:DatatypeProperty ; rdfs:range xsd:decimal . ex:leadTimeDays a owl:DatatypeProperty ; rdfs:range xsd:integer .
 ex:qualification a owl:DatatypeProperty . ex:onHandUnits a owl:DatatypeProperty ; rdfs:range xsd:integer .
 ex:dailyUsage a owl:DatatypeProperty ; rdfs:range xsd:integer . ex:unitPriceUSD a owl:DatatypeProperty ; rdfs:range xsd:decimal .
@@ -115,42 +120,35 @@ ex:dailyRevenueMUSD a owl:DatatypeProperty ; rdfs:range xsd:decimal . ex:severit
 
 export function dataTurtle(): string {
   const L: string[] = [PFX];
-  for (const r of REGIONS) L.push(`ex:${r.id} a ex:Region ; rdfs:label "${r.name}" .`);
+  for (const r of REGIONS) L.push(`ex:${r.id} a coy:Region ; rdfs:label "${r.name}" ; coy:hasLatitude ${r.lat} ; coy:hasLongitude ${r.lon} .`);
   const sup = new Map<string, string>();
-  for (const s of MODEL.sites) { sup.set(s.supplier, s.supplierName); L.push(`ex:${s.id} a ex:Site ; rdfs:label "${s.supplierName} ${s.id}" ; ex:locatedIn ex:${s.region} .`, `ex:${s.supplier} ex:operates ex:${s.id} .`); }
-  for (const [id, n] of sup) L.push(`ex:${id} a ex:Supplier ; rdfs:label "${n}" .`);
-  for (const c of MODEL.components) L.push(`ex:${c.id} a ex:Component ; rdfs:label "${c.name}" ; ex:onHandUnits ${c.onHand} ; ex:dailyUsage ${c.use} ; ex:unitPriceUSD ${c.price} .`);
+  for (const s of MODEL.sites) { sup.set(s.supplier, s.supplierName); L.push(`ex:${s.id} a coy:Factory ; rdfs:label "${s.supplierName} ${s.id}" ; coy:isLocatedIn ex:${s.region} .`, `ex:${s.supplier} coy:hasFactory ex:${s.id} .`); }
+  for (const [id, n] of sup) L.push(`ex:${id} a coy:Supplier ; rdfs:label "${n}" .`);
+  for (const c of MODEL.components) L.push(`ex:${c.id} a coy:Material ; rdfs:label "${c.name}" ; ex:onHandUnits ${c.onHand} ; ex:dailyUsage ${c.use} ; ex:unitPriceUSD ${c.price} .`);
   for (const s of MODEL.supplies) L.push(`ex:${s.id} a ex:Supply ; ex:component ex:${s.component} ; ex:fromSite ex:${s.site} ; ex:share ${s.share.toFixed(1)} ; ex:leadTimeDays ${s.lead} ; ex:qualification "${s.qual}" .`);
-  for (const p of MODEL.products) L.push(`ex:${p.id} a ex:Product ; rdfs:label "${p.name}" ; ex:dailyRevenueMUSD ${p.rev.toFixed(1)} .`);
-  for (const m of MODEL.modules) L.push(`ex:${m.id} a ex:Module ; rdfs:label "${m.name}" ; ex:uses ${m.uses.map((u) => `ex:${u}`).join(', ')} .`, `ex:${m.product} ex:uses ex:${m.id} .`);
-  for (const e of EVENTS) L.push(`ex:${e.id} a ex:RiskEvent ; ex:severity ${e.severity} ; ex:affectsRegion ${e.regions.map((r) => `ex:${r}`).join(', ')} .`);
+  for (const p of MODEL.products) L.push(`ex:${p.id} a coy:Product ; rdfs:label "${p.name}" ; ex:dailyRevenueMUSD ${p.rev.toFixed(1)} .`);
+  for (const m of MODEL.modules) { L.push(`ex:${m.id} a ex:Module ; rdfs:label "${m.name}" ; coy:isUsedIn ex:${m.product} .`); for (const u of m.uses) L.push(`ex:${u} coy:isUsedIn ex:${m.id} .`); }
+  for (const e of EVENTS) L.push(`ex:${e.id} a coy:Disaster ; coy:hasEventType "${e.kind}" ; ex:severity ${e.severity} ; coy:hasImpactOn ${e.regions.map((r) => `ex:${r}`).join(', ')} .`);
   return L.join('\n');
 }
-export async function loadStore(): Promise<{ store: Store; ontology: number }> {
-  const store = await makeStore(ONTOLOGY);
-  const ontology = store.size;
-  store.load(dataTurtle(), { format: 'text/turtle' });
-  return { store, ontology };
-}
-
-const Q = `PREFIX ex: <${EX}>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\nPREFIX xsd: <http://www.w3.org/2001/XMLSchema#>\n`;
+const Q = `PREFIX ex: <${EX}>\nPREFIX coy: <${COY}>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\nPREFIX xsd: <http://www.w3.org/2001/XMLSchema#>\n`;
 export type Params = { event: EventId; severity: number; buffer: number; logistics: number };
 /** 다섯 단계의 질의. 사건 → 지역 → 사업장 → 부품 → 제품, 그리고 수치 계산. */
 export function queries(p: Params) {
   const E = `ex:${p.event}`;
   return {
-    hop1: `${Q}# 1. 사건이 닿는 지역\nSELECT ?region ?label WHERE { ${E} ex:affectsRegion ?region . ?region rdfs:label ?label }`,
-    hop2: `${Q}# 2. 그 지역의 사업장\nSELECT ?site ?label ?region WHERE { ${E} ex:affectsRegion ?region . ?site ex:locatedIn ?region ; rdfs:label ?label }`,
-    hop3: `${Q}# 3. 그 사업장이 지금 대는 부품과, 그 부품 공급에서 차지하는 몫\nSELECT ?c (SUM(?sh) AS ?affected) (MAX(?ld) AS ?lead) WHERE {\n  ${E} ex:affectsRegion ?region . ?site ex:locatedIn ?region .\n  ?s a ex:Supply ; ex:fromSite ?site ; ex:component ?c ; ex:share ?sh ; ex:leadTimeDays ?ld . FILTER(?sh > 0)\n} GROUP BY ?c`,
-    hop4: `${Q}# 4. 그 부품을 쓰는 제품 (uses는 이행 관계: 제품 → 모듈 → 부품)\nSELECT DISTINCT ?c ?product WHERE {\n  ${E} ex:affectsRegion ?region . ?site ex:locatedIn ?region .\n  ?s a ex:Supply ; ex:fromSite ?site ; ex:component ?c ; ex:share ?sh . FILTER(?sh > 0)\n  ?product a ex:Product ; ex:uses+ ?c .\n}`,
+    hop1: `${Q}# 1. 사건이 닿는 지역\nSELECT ?region ?label WHERE { ${E} coy:hasImpactOn ?region . ?region rdfs:label ?label }`,
+    hop2: `${Q}# 2. 그 지역의 사업장\nSELECT ?site ?label ?region WHERE { ${E} coy:hasImpactOn ?region . ?site coy:isLocatedIn ?region ; rdfs:label ?label }`,
+    hop3: `${Q}# 3. 그 사업장이 지금 대는 부품과, 그 부품 공급에서 차지하는 몫\nSELECT ?c (SUM(?sh) AS ?affected) (MAX(?ld) AS ?lead) WHERE {\n  ${E} coy:hasImpactOn ?region . ?site coy:isLocatedIn ?region .\n  ?s a ex:Supply ; ex:fromSite ?site ; ex:component ?c ; ex:share ?sh ; ex:leadTimeDays ?ld . FILTER(?sh > 0)\n} GROUP BY ?c`,
+    hop4: `${Q}# 4. 그 부품이 들어가는 제품 (부품 → 모듈 → 제품을 coy:isUsedIn+ 로 끝까지 따라간다)\nSELECT DISTINCT ?c ?product WHERE {\n  ${E} coy:hasImpactOn ?region . ?site coy:isLocatedIn ?region .\n  ?s a ex:Supply ; ex:fromSite ?site ; ex:component ?c ; ex:share ?sh . FILTER(?sh > 0)\n  ?c coy:isUsedIn+ ?product . ?product a coy:Product .\n}`,
     hop5: `${Q}# 5. 계산: 재고 일수, 공급이 끊기는 기간, 생산이 서는 일수, 매출 손실
 SELECT ?c ?cl ?product ?pl ?affected ?cover ?outage ?lossDays ?lossMUSD WHERE {
   { SELECT ?c (SUM(?sh) AS ?affected) (MAX(?ld) AS ?lead) WHERE {
-      ${E} ex:affectsRegion ?region . ?site ex:locatedIn ?region .
+      ${E} coy:hasImpactOn ?region . ?site coy:isLocatedIn ?region .
       ?s a ex:Supply ; ex:fromSite ?site ; ex:component ?c ; ex:share ?sh ; ex:leadTimeDays ?ld . FILTER(?sh > 0)
     } GROUP BY ?c }
   ?c rdfs:label ?cl ; ex:onHandUnits ?onHand ; ex:dailyUsage ?use .
-  ?product a ex:Product ; ex:uses+ ?c ; rdfs:label ?pl ; ex:dailyRevenueMUSD ?rev .
+  ?c coy:isUsedIn+ ?product . ?product a coy:Product ; rdfs:label ?pl ; ex:dailyRevenueMUSD ?rev .
   BIND(xsd:double(?onHand) / xsd:double(?use) + ${p.buffer} AS ?cover)               # 재고 일수 + 안전재고 추가분 (소수 자릿수가 넘치지 않게 배정밀도로 계산)
   BIND(${RECOVERY[p.severity]} + ${p.logistics} AS ?outage)                           # 복구 일수 + 물류 지연
   BIND(IF(?outage > ?cover, ?outage - ?cover, 0) AS ?lossDays)                        # 재고가 버티지 못하는 날
@@ -161,10 +159,10 @@ SELECT ?c ?cl ?product ?pl ?affected ?cover ?outage ?lossDays ?lossMUSD WHERE {
 export type Row = { c: string; cl: string; product: string; pl: string; affected: number; cover: number; outage: number; lossDays: number; loss: number };
 export type Impact = { regions: { id: string; label: string }[]; sites: { id: string; label: string; region: string }[]; components: string[]; rows: Row[]; byProduct: { product: string; pl: string; loss: number; lossDays: number; stockout: number; c: string; cl: string }[]; total: number; firstStockout: Row | null; ms: number; q: ReturnType<typeof queries> };
 const loc = (iri: string) => iri.replace(EX, '');
-export function impact(store: Store, p: Params, patch?: (r: Row) => Row): Impact {
+export type QueryFn = (sparql: string) => Map<string, { value: string }>[];
+export function impact(run: QueryFn, p: Params, patch?: (r: Row) => Row): Impact {
   const t0 = performance.now();
   const q = queries(p);
-  const run = (s: string) => store.query(s) as Map<string, { value: string }>[];
   const regions = run(q.hop1).map((r) => ({ id: loc(r.get('region')!.value), label: r.get('label')!.value }));
   const sites = run(q.hop2).map((r) => ({ id: loc(r.get('site')!.value), label: r.get('label')!.value, region: loc(r.get('region')!.value) }));
   const components = run(q.hop3).map((r) => loc(r.get('c')!.value));
@@ -202,7 +200,9 @@ ex:WaiverShape a sh:NodeShape ; sh:targetClass ex:QualificationWaiver ;
   sh:property [ sh:path ex:targetInAffectedRegion ; sh:hasValue false ; sh:severity sh:Violation ; sh:message "inRegion" ] .`;
 
 /** 손실이 나는 부품마다 여섯 가지 대응안을 만들고, SHACL로 걸러, 줄어드는 손실로 순위를 매긴다. */
-export async function responses(im: Impact, p: Params, signed: Set<string>): Promise<{ list: Candidate[]; error?: string }> {
+export type Violation = { focus: string; message: string; severity: string };
+/** 대응안을 만들고, validate가 돌려준 위반으로 판정을 매긴다. validate는 SHACL 검증기다(빌드 때는 rdf-validate-shacl). */
+export async function responses(im: Impact, p: Params, signed: Set<string>, validate: (data: string, shapes: string) => Promise<Violation[]>): Promise<{ list: Candidate[]; turtle: string }> {
   const affectedSites = new Set(im.sites.map((s) => s.id));
   const siteById = new Map(MODEL.sites.map((s) => [s.id, s]));
   const crit = [...new Map(im.rows.filter((r) => r.lossDays > 0).map((r) => [r.c, r])).values()].sort((a, b) => b.loss - a.loss).slice(0, 8);
@@ -232,12 +232,10 @@ export async function responses(im: Impact, p: Params, signed: Set<string>): Pro
   const ttl = PFX + list.map((c) => `ex:${c.id} a ex:${c.kind} ; ex:costUSD ${c.cost} ; ex:outageDays ${crit.find((r) => r.c === c.c)!.outage}` +
     (c.target ? ` ; ex:targetQualification "${c.qual}" ; ex:targetInAffectedRegion ${c.inRegion} ; ex:leadTimeDays ${c.lead}` : '') +
     (c.donorAfter != null ? ` ; ex:donorCoverAfter ${c.donorAfter}` : '') + (c.kind === 'QualificationWaiver' ? ` ; ex:signedOff ${signed.has(c.id)}` : '') + ' .').join('\n');
-  const report = await validateShacl(ttl, SHAPES);
-  if ('error' in report) return { list, error: report.error };
-  for (const v of report.results) { const c = list.find((x) => x.id === loc(v.focus)); if (!c) continue; c.reasons.push(v.message); if (v.severity === 'Violation') c.verdict = 'blocked'; else if (c.verdict !== 'blocked') c.verdict = 'approval'; }
+  for (const v of await validate(ttl, SHAPES)) { const c = list.find((x) => x.id === loc(v.focus)); if (!c) continue; c.reasons.push(v.message); if (v.severity === 'Violation') c.verdict = 'blocked'; else if (c.verdict !== 'blocked') c.verdict = 'approval'; }
   const order = { allowed: 0, approval: 1, blocked: 2 };
   list.sort((a, b) => order[a.verdict] - order[b.verdict] || b.avoided - a.avoided || a.cost - b.cost);
-  return { list };
+  return { list, turtle: ttl };
 }
 /** 실행한 대응안을 영향 계산에 반영한다. */
 export const applyAll = (done: Candidate[]) => (r: Row): Row => {
@@ -248,16 +246,12 @@ export const applyAll = (done: Candidate[]) => (r: Row): Row => {
   }
   return x;
 };
-/** 결정을 그래프에 남긴다(누가, 무엇을, 어떤 판정에서). */
-export function record(store: Store, c: Candidate, n: number, by: string) {
-  store.update(`PREFIX ex: <${EX}> INSERT DATA { ex:DEC-${n} a ex:Decision ; ex:response "${c.id}" ; ex:kind ex:${c.kind} ; ex:component ex:${c.c} ; ex:verdict "${c.verdict}" ; ex:decidedBy "${by}" ; ex:costUSD ${c.cost} . }`);
+
+/** 부품별 행에서 제품별 영향과 합계를 낸다(제품의 손실은 가장 크게 막는 부품 하나가 정한다). */
+export function summarize(rows: Row[]) {
+  const m = new Map<string, Row>();
+  for (const r of rows) if (!m.has(r.product) || r.loss > m.get(r.product)!.loss) m.set(r.product, r);
+  const byProduct = [...m.values()].filter((r) => r.loss > 0).map((r) => ({ product: r.product, pl: r.pl, loss: r.loss, lossDays: r.lossDays, stockout: r.cover, c: r.c, cl: r.cl })).sort((a, b) => b.loss - a.loss);
+  const hit = rows.filter((r) => r.lossDays > 0).sort((a, b) => a.cover - b.cover)[0];
+  return { byProduct, total: byProduct.reduce((n, r) => n + r.loss, 0), first: hit ? { c: hit.c, cl: hit.cl, pl: hit.pl, cover: hit.cover } : null };
 }
-/** 문서 검색(낱말이 겹치는 글 찾기). 계산은 하지 않는다. */
-export const NOTES = [
-  { id: 'N-1', title: 'Supplier risk memo, Q4', text: 'Several suppliers operate fabs in Hsinchu and Tainan, Taiwan. Earthquake exposure is considered high. Inventory should be reviewed regularly.' },
-  { id: 'N-2', title: 'Business continuity policy', text: 'In a supply disruption, purchasing and legal must be consulted before changing suppliers. Only qualified suppliers may be used.' },
-  { id: 'N-3', title: 'Logistics review', text: 'Air freight from Taiwan takes two days; sea freight takes eleven. Costs rise sharply after an earthquake.' },
-  { id: 'N-4', title: 'Product roadmap', text: 'Nova 12 and Nova 12 Lite share the same application processor family.' },
-  { id: 'N-5', title: 'Flood response notes, Japan', text: 'The Kumamoto flood closed two sensor lines for a week.' },
-];
-export const search = (q: string) => { const ws = q.toLowerCase().split(/\W+/).filter((w) => w.length > 3); return NOTES.map((n) => ({ n, score: ws.filter((w) => n.text.toLowerCase().includes(w) || n.title.toLowerCase().includes(w)).length })).filter((x) => x.score > 0).sort((a, b) => b.score - a.score); };
