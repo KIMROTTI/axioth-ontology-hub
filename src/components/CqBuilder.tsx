@@ -734,9 +734,15 @@ ${designQs.length ? `<h2>${esc(out.s.designTitle)}</h2><p class="small">${esc(ou
               <span className="small muted">{s.moreNote}</span>
             </div>
 
+            {/* 다음: 질문을 고른 직후가 가장 가고 싶은 때다. 아래의 단계들은 필요할 때 펴서 쓴다. */}
+            <div className="make-next">
+              <div><strong>{fill(s.kept, { count: kept.length, total: questions.length })}</strong><p className="small muted">{s.toBoardNote}</p></div>
+              <button type="button" className="btn" disabled={!kept.length} onClick={toBoard}>{s.toBoard} <span aria-hidden="true">→</span></button>
+            </div>
+
             {discussion && (
-              <section className="cq-stage cq-discussion">
-                <h2>{s.discussionTitle} <span className="cq-stage-meta">{discussion.personas.map((p) => p.role).join(' · ')}</span></h2>
+              <details className="cq-stage cq-discussion">
+                <summary><h2>{s.discussionTitle} <span className="cq-stage-meta">{discussion.personas.map((p) => p.role).join(' · ')}</span></h2></summary>
                 <p className="small muted">{s.discussionNote}</p>
                 {discussion.notes.length > 0 && (
                   <ul className="cq-notes" lang={last.language}>
@@ -761,7 +767,7 @@ ${designQs.length ? `<h2>${esc(out.s.designTitle)}</h2><p class="small">${esc(ou
                     </div>
                   ))}
                 </details>
-              </section>
+              </details>
             )}
 
             {(() => {
@@ -769,8 +775,8 @@ ${designQs.length ? `<h2>${esc(out.s.designTitle)}</h2><p class="small">${esc(ou
               if (!cov.rows.length) return null;
               const nameOf = (slug: string) => last.sources.find((o) => o.slug === slug)?.name ?? plan?.ontologies.find((o) => o.slug === slug)?.name ?? slug;
               return (
-                <section className="cq-stage cq-rank">
-                  <h2>{s.rankTitle} <span className="cq-stage-meta">{fill(s.rankMeta, { count: kept.length })}</span></h2>
+                <details className="cq-stage cq-rank">
+                  <summary><h2>{s.rankTitle} <span className="cq-stage-meta">{fill(s.rankMeta, { count: kept.length })}</span></h2></summary>
                   <p className="small muted">{s.rankNote}</p>
                   <p className="cq-rank-combo">{fill(s.rankCombo, { have: cov.comboCovered, total: cov.total })}{' '}
                     {cov.combo.map((x, i) => <span key={x.slug}>{i > 0 && ' + '}<a href={`/${locale}/ontologies/${x.slug}`} target="_blank" rel="noopener" lang="en">{nameOf(x.slug)}</a> <span className="small muted">(+{x.gain})</span></span>)}
@@ -789,13 +795,13 @@ ${designQs.length ? `<h2>${esc(out.s.designTitle)}</h2><p class="small">${esc(ou
                       </tbody>
                     </table>
                   </div>
-                </section>
+                </details>
               );
             })()}
 
             {designQs.length > 0 && (
-              <section className="cq-stage cq-design">
-                <h2>{s.designTitle} <span className="cq-stage-meta">{fill(s.designCount, { count: answered, total: designQs.length })}</span></h2>
+              <details className="cq-stage cq-design">
+                <summary><h2>{s.designTitle} <span className="cq-stage-meta">{fill(s.designCount, { count: answered, total: designQs.length })}</span> <span className="tag">{s.optional}</span></h2></summary>
                 <p className="small muted">{s.designNote}</p>
                 {GROUPS.map((g) => {
                   // 상위 범주와 메타속성은 같은 클래스들에 대한 두 결정이므로 클래스마다 한 줄에 함께 묻는다.
@@ -850,11 +856,11 @@ ${designQs.length ? `<h2>${esc(out.s.designTitle)}</h2><p class="small">${esc(ou
                     </details>
                   );
                 })}
-              </section>
+              </details>
             )}
 
-            <section className="cq-stage cq-verify">
-              <h2>{s.mineTitle}</h2>
+            <details className="cq-stage cq-verify">
+              <summary><h2>{s.mineTitle} <span className="tag">{s.optional}</span></h2></summary>
               <p className="small muted">{s.mineNote}</p>
               <textarea rows={6} spellCheck={false} value={mineText} placeholder={s.minePlaceholder} onChange={(e) => { setMineText(e.target.value); readMine(e.target.value); setTestRuns({}); setShacl(null); }} aria-label={s.mineTitle} />
               {mine && <p className="small muted">{fill(s.mineRead, { count: mine.count })}</p>}
@@ -914,25 +920,26 @@ ${designQs.length ? `<h2>${esc(out.s.designTitle)}</h2><p class="small">${esc(ou
                 </div>
               ))}
               {!shapes().count && <p className="small muted">{s.shaclNone}</p>}
-            </section>
+            </details>
 
             <section ref={exportBox} id="cq-export" className="cq-stage cq-export-stage">
               <h2>{s.exportTitle} <span className="cq-stage-meta">{fill(s.kept, { count: kept.length, total: questions.length })}</span></h2>
               <p className="small muted">{s.exportNote}</p>
-              <div className="cq-to-board">
-                <button type="button" className="btn" disabled={!kept.length} onClick={toBoard}>{s.toBoard} <span aria-hidden="true">→</span></button>
-                <p className="small muted">{s.toBoardNote}</p>
-              </div>
               <div className="cq-export">
               <button type="button" className="btn" disabled={!kept.length} onClick={() => window.open(URL.createObjectURL(new Blob([printable()], { type: 'text/html;charset=utf-8' })), '_blank')}>{s.exportPrint}</button>
-              <button type="button" className="btn ghost" disabled={!kept.length} onClick={() => save('competency-questions-review.md', 'text/markdown;charset=utf-8', markdown())}>Markdown</button>
-              <button type="button" className="btn ghost" disabled={!kept.length} onClick={() => save('competency-questions.csv', 'text/csv;charset=utf-8', csv())}>CSV</button>
-              <button type="button" className="btn ghost" disabled={!kept.length} onClick={() => save('competency-questions-skeleton.ttl', 'text/turtle;charset=utf-8', turtle())}>{s.exportTurtle}</button>
-              <button type="button" className="btn ghost" disabled={!shapes().count} onClick={() => save('competency-questions-shapes.ttl', 'text/turtle;charset=utf-8', shapes().turtle)}>{s.exportShacl}</button>
-              <button type="button" className="btn ghost" disabled={!Object.values(tests).some((t) => t.query)} onClick={() => save('competency-questions-tests.rq', 'application/sparql-query;charset=utf-8', sparqlFile())}>{s.exportTests}</button>
-              <button type="button" className="btn ghost" disabled={!Object.values(tests).some((t) => t.query)} title={s.exportCiNote} onClick={() => save('competency-questions.yml', 'text/yaml;charset=utf-8', ciWorkflow(today()))}>{s.exportCi}</button>
               <button type="button" className="btn ghost" disabled={!kept.length} onClick={() => save('questions.json', 'application/json', questionsFile())}>{s.exportQuestions}</button>
-              <button type="button" className="btn ghost" onClick={() => save('competency-questions-record.json', 'application/json', record())}>{s.exportRecord}</button>
+                <details className="cq-formats">
+                  <summary className="btn ghost">{s.moreFormats}</summary>
+                  <div>
+                  <button type="button" className="btn ghost" disabled={!kept.length} onClick={() => save('competency-questions-review.md', 'text/markdown;charset=utf-8', markdown())}>Markdown</button>
+                  <button type="button" className="btn ghost" disabled={!kept.length} onClick={() => save('competency-questions.csv', 'text/csv;charset=utf-8', csv())}>CSV</button>
+                  <button type="button" className="btn ghost" disabled={!kept.length} onClick={() => save('competency-questions-skeleton.ttl', 'text/turtle;charset=utf-8', turtle())}>{s.exportTurtle}</button>
+                  <button type="button" className="btn ghost" disabled={!shapes().count} onClick={() => save('competency-questions-shapes.ttl', 'text/turtle;charset=utf-8', shapes().turtle)}>{s.exportShacl}</button>
+                  <button type="button" className="btn ghost" disabled={!Object.values(tests).some((t) => t.query)} onClick={() => save('competency-questions-tests.rq', 'application/sparql-query;charset=utf-8', sparqlFile())}>{s.exportTests}</button>
+                  <button type="button" className="btn ghost" disabled={!Object.values(tests).some((t) => t.query)} title={s.exportCiNote} onClick={() => save('competency-questions.yml', 'text/yaml;charset=utf-8', ciWorkflow(today()))}>{s.exportCi}</button>
+                  <button type="button" className="btn ghost" onClick={() => save('competency-questions-record.json', 'application/json', record())}>{s.exportRecord}</button>
+                  </div>
+                </details>
               </div>
               <div className="cq-ask">
                 <h3>{out.s.sheetMissing}</h3>

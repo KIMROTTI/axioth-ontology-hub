@@ -147,13 +147,14 @@ export default function QuestionBoard({ s, lang, locale, css, tokens, client, ex
   return (
     <div className="qb">
       <div className="qb-bar">
-        <div className="qb-seg" role="tablist">
-          {(['example', 'mine'] as const).map((m) => <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => setMode(m)}>{m === 'example' ? s.exampleTab : s.mineTab}</button>)}
-        </div>
+        {/* 예시와 내 것은 탭이 아니라 다른 상태다: 지금 무엇을 보고 있는지 글로 말하고, 바꾸는 버튼을 하나 둔다. */}
+        <p className="qb-state">
+          {mode === 'example' ? <><span className="tag">{s.exampleTab}</span><span>{s.viewingExample}</span></> : !handoff && <span className="tag">{s.mineTab}</span>}
+          <button type="button" className="btn ghost sm" onClick={() => setMode(mode === 'example' ? 'mine' : 'example')}>{mode === 'example' ? s.useMine : s.viewExample}</button>
+        </p>
         {download && <a className="qb-link" href={download} download="question-board.html">{s.download} ↓</a>}
       </div>
 
-      {mode === 'example' && <p className="muted small" style={{ margin: '0 0 20px' }}>{s.exampleNote}</p>}
 
       {mode === 'mine' && handoff && (
         <p className="notice" style={{ display: 'flex', gap: '6px 16px', flexWrap: 'wrap', alignItems: 'center' }}>
@@ -177,7 +178,9 @@ export default function QuestionBoard({ s, lang, locale, css, tokens, client, ex
           {skipped > 0 && <p className="muted small" style={{ margin: '8px 0 0' }}>{fill(s.skipped, { n: skipped })}</p>}
           {items.length > 0 && (
             <>
-              <div className="table-scroll" style={{ margin: '14px 0', maxHeight: 300, overflowY: 'auto' }}>
+              <details className="qb-roles" open={!ready}>
+              <summary>{s.checkRoles} · {items.length}</summary>
+              <div className="table-scroll" style={{ margin: '10px 0 14px', maxHeight: 300, overflowY: 'auto' }}>
                 <table>
                   <thead><tr><th>{s.file}</th><th>{s.role}</th></tr></thead>
                   <tbody>{items.map((x) => (
@@ -190,6 +193,7 @@ export default function QuestionBoard({ s, lang, locale, css, tokens, client, ex
                   ))}</tbody>
                 </table>
               </div>
+              </details>
               <label className="small" style={{ display: 'flex', gap: 8, alignItems: 'flex-start', margin: '0 0 14px', maxWidth: '66ch' }}>
                 <input type="checkbox" checked={withPublic} onChange={(e) => { setWithPublic(e.target.checked); setBuilt(null); }} style={{ marginTop: 4 }} />
                 <span>{s.withPublic} <span className="muted">{s.withPublicNote}</span></span>
@@ -216,7 +220,9 @@ export default function QuestionBoard({ s, lang, locale, css, tokens, client, ex
           {skipped > 0 && <p className="muted small" style={{ margin: '8px 0 0' }}>{fill(s.skipped, { n: skipped })}</p>}
           {items.length > 0 && (
             <>
-              <div className="table-scroll" style={{ margin: '14px 0', maxHeight: 300, overflowY: 'auto' }}>
+              <details className="qb-roles" open={!ready}>
+              <summary>{s.checkRoles} · {items.length}</summary>
+              <div className="table-scroll" style={{ margin: '10px 0 14px', maxHeight: 300, overflowY: 'auto' }}>
                 <table>
                   <thead><tr><th>{s.file}</th><th>{s.role}</th></tr></thead>
                   <tbody>{items.map((x) => (
@@ -229,6 +235,7 @@ export default function QuestionBoard({ s, lang, locale, css, tokens, client, ex
                   ))}</tbody>
                 </table>
               </div>
+              </details>
               <label className="small" style={{ display: 'flex', gap: 8, alignItems: 'flex-start', margin: '0 0 14px', maxWidth: '66ch' }}>
                 <input type="checkbox" checked={withPublic} onChange={(e) => { setWithPublic(e.target.checked); setBuilt(null); }} style={{ marginTop: 4 }} />
                 <span>{s.withPublic} <span className="muted">{s.withPublicNote}</span></span>

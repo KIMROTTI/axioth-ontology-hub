@@ -107,11 +107,18 @@ export function MakeSteps({ locale, t, current }: { locale: Locale; t: T; curren
 // 화면의 정의: 언제 쓰나, 넣는 것, 얻는 것. 네 화면이 같은 꼴로 적어 서로 무엇이 다른지 보이게 한다.
 // next: 이 화면 다음에 흔히 가는 화면.
 export function MakeDefinition({ locale, t, page, next }: { locale: Locale; t: T; page: MakePage; next?: MakePage }) {
-  return (
+  const rows = (
     <dl className="make-def">
       {(['when', 'in', 'out'] as const).map((k) => <div key={k}><dt>{t(`make.def.${k}`)}</dt><dd>{t(`make.${page}.${k}`)}</dd></div>)}
       {next && <div><dt>{t('make.def.next')}</dt><dd><Link href={`/${locale}/make/${next}`}>{t(MAKE_TITLE[next])} →</Link></dd></div>}
     </dl>
+  );
+  // 넓은 화면에서는 펴 두고, 좁은 화면에서는 접어 둔다: 휴대폰에서 정의가 입력칸을 첫 화면 밖으로 밀어내지 않게 한다.
+  return (
+    <>
+      <div className="make-def-wide">{rows}</div>
+      <details className="make-def-narrow"><summary>{t('make.def.summary')}</summary>{rows}</details>
+    </>
   );
 }
 

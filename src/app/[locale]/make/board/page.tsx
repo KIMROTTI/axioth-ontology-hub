@@ -63,12 +63,12 @@ export default async function Board({ params }: Props) {
       </div>
       <MakeDefinition locale={locale} t={t} page="board" next="check" />
       <QuestionBoard s={s} lang={lang} locale={locale} css={css} tokens={tokens} client={client} example={example} />
-      <section style={{ marginTop: 40 }}>
-        <h2>{t('qb.cliTitle')}</h2>
+      <details className="make-aside">
+        <summary><h2>{t('qb.cliTitle')}</h2></summary>
         <p className="muted" style={{ margin: '6px 0 10px' }}>{t('qb.cliNote')}</p>
         <pre className="lab-code" lang="en"><code>{'node packages/axioth/bin/axioth.mjs cq --config axioth.cq.json --out board.html\nnode packages/axioth/bin/axioth.mjs cq --config axioth.cq.json --compare cq-baseline.json --md'}</code></pre>
         <p style={{ marginTop: 10 }}><a href={tool} rel="noopener noreferrer">{t('qb.formatLink')} →</a></p>
-      </section>
+      </details>
     </div>
   );
 }

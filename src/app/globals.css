@@ -1247,3 +1247,44 @@ a.tag::after, .chip::after { content: ''; position: absolute; inset: -5px 0; }
 .make-def dt { font-size: 0.8125rem; color: var(--fg-2); margin-bottom: 4px; }
 .make-def dd { margin: 0; font-size: 0.9375rem; line-height: 1.55; }
 @media (max-width: 760px) { .make-def > div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--border); } .make-def > div { padding-right: 0; } }
+
+/* ---- 만들기 화면의 공통 뼈대 ---- */
+/* 정의: 넓은 화면에서는 펴고, 좁은 화면에서는 접는다. */
+.make-def-narrow { display: none; margin: 12px 0 8px; }
+.make-def-narrow > summary { cursor: pointer; color: var(--fg-2); font-size: 0.9rem; padding: 8px 0; }
+.make-def-narrow .make-def { margin-top: 4px; }
+@media (max-width: 760px) { .make-def-wide { display: none; } .make-def-narrow { display: block; } }
+/* 다음: 결과가 생기면 갈 곳을 버튼 하나로 알린다. */
+.make-next { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin: 24px 0 0; padding: 16px 20px; border: 1px solid var(--border-2); border-radius: var(--r-l); background: var(--bg-2); }
+.make-next p { margin: 2px 0 0; max-width: 60ch; }
+/* 접히는 단계: 닫혀 있으면 제목과 요약 한 줄만 보인다. */
+details.cq-stage > summary { cursor: pointer; list-style: none; display: flex; align-items: baseline; gap: 10px; }
+details.cq-stage > summary::-webkit-details-marker { display: none; }
+details.cq-stage > summary::before { content: '+'; flex: none; width: 20px; height: 20px; display: inline-grid; place-items: center; border: 1px solid var(--border-2); border-radius: var(--r-s); color: var(--fg-2); font-size: 0.875rem; line-height: 1; align-self: center; }
+details.cq-stage[open] > summary::before { content: '−'; }
+details.cq-stage > summary h2 { margin: 0; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+details.cq-stage > summary:hover h2 { text-decoration: underline; text-decoration-color: var(--border-2); text-underline-offset: 4px; }
+details.cq-stage[open] > summary { margin-bottom: 10px; }
+details.cq-stage { margin-top: 0; padding: 18px 0; border-top: 1px solid var(--border); }
+.make-next + details.cq-stage, .make-next + * + details.cq-stage { margin-top: 32px; }
+details.cq-stage .tag { font-weight: 400; font-size: 0.8125rem; }
+/* 내보내기의 다른 형식 */
+.cq-formats { position: relative; }
+.cq-formats > summary { list-style: none; cursor: pointer; }
+.cq-formats > summary::-webkit-details-marker { display: none; }
+.cq-formats > div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.cq-formats[open] { flex: 1 0 100%; }
+
+/* 점검 화면: 지금 보는 것이 예시인지 내 것인지 */
+.qb-state { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0; font-size: 0.9rem; color: var(--fg-2); }
+.qb-roles > summary { cursor: pointer; color: var(--fg-2); font-size: 0.875rem; padding: 10px 0 2px; }
+/* 화면 아래의 덧붙임(명령줄 등): 접어 둔다. */
+.make-aside { margin-top: 48px; padding: 16px 0; border-top: 1px solid var(--border); }
+.make-aside > summary { cursor: pointer; }
+.make-aside > summary h2 { display: inline; font-size: 1rem; }
+
+.qb { margin-top: 24px; }
+.qb-state { flex: 1 1 420px; }
+.qb-state > span:not(.tag) { flex: 0 1 auto; }
+.qb-bar { align-items: center; flex-wrap: wrap; gap: 10px 20px; }
+.qb-state { max-width: none; }
