@@ -75,8 +75,15 @@ h2.lm-title { font-size: clamp(2rem, 4.6vw, 3.75rem); line-height: 1.08; }
 @media (max-width: 860px) { .lm { align-items: flex-end; } .lm-copy { padding-top: 300px; padding-bottom: 84px; } .lm-copy::before { left: -24px; right: -24px; width: auto; top: 220px; background: linear-gradient(to top, var(--bg) 0%, color-mix(in srgb, var(--bg) 92%, transparent) 62%, transparent 100%); } .lm-body { font-size: 1rem; } }
 @media (prefers-reduced-motion: reduce) { .lm-scroll b { animation: none; } .lm-panel { transform: none; transition: opacity 0.2s; } }
 
-/* 이 화면에서는 머리말을 지도 위에 띄운다. 색은 사이트의 밝기를 그대로 따른다. */
-body:has(.lm) .site-head { position: absolute; left: 0; right: 0; background: transparent; backdrop-filter: none; border-bottom-color: transparent; }
+/* 이 화면에서는 머리말을 지도 위에 띄우고, 스크롤해도 따라오게 한다.
+   맨 위에서는 투명하게 두고, 내려가기 시작하면 다른 화면처럼 반투명 바탕과 밑줄이 생긴다. */
+body:has(.lm) .site-head { position: fixed; left: 0; right: 0; }
+@supports (animation-timeline: scroll()) {
+  body:has(.lm) .site-head { animation: lm-head linear both; animation-timeline: scroll(root); animation-range: 0 120px; }
+  @keyframes lm-head {
+    from { background: transparent; backdrop-filter: none; border-bottom-color: transparent; }
+  }
+}
 
 /* ---------- 히어로 아래의 섹션 ---------- */
 /* 섹션 사이는 한 가지 간격으로. 제목은 히어로의 크기에 맞춰 조금 키운다. */
