@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { LessonExample } from '@/components/LearnTutor';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Fragment } from 'react';
@@ -87,6 +88,7 @@ export default async function LessonPage({ params }: Props) {
           })}</p>
         )}
       </div>
+      <LessonExample lang={lang} s={Object.fromEntries(['pick', 'copy', 'copied', 'openChatGPT', 'openClaude', 'inExample', 'practice'].map((k) => [k, t(`lt.${k}`)]))} lesson={{ slug: l.slug, title: l.title, url: abs(`/${lang}/learn/${l.slug}`) }} />
       {WALKS[lang][l.slug]
         ? <CodeAlong slug={l.slug} lang={lang}><article className="prose" lang={lang}>{l.blocks.map(render)}</article></CodeAlong>
         : <article className="prose" lang={lang}>{l.blocks.map(render)}</article>}

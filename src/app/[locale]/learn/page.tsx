@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import LearnTutor from '@/components/LearnTutor';
+import { LESSONS_WITH_EXAMPLE } from '../../../../content/learn-tutor';
 import Link from 'next/link';
 import { GLOSSARY } from '../../../../content/glossary';
 import { LESSONS, PARTS, PATHS } from '../../../../content/learn';
@@ -17,9 +19,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return pageMeta({ locale, path: '/learn', title: t('learn.title'), description: t('learn.lede'), locales: WRITTEN_LOCALES });
 }
 
+const TUTOR_KEYS = ['title', 'pick', 'mode', 'modeConcepts', 'modeCode', 'copy', 'copied', 'openChatGPT', 'openClaude', 'showPrompt', 'inExample', 'practice'];
+
 export default async function Learn({ params }: Props) {
   const { locale, t } = await pageContext(params);
   const lang = locale === 'ko' ? 'ko' : 'en';
+  const tutorText = Object.fromEntries(TUTOR_KEYS.map((k) => [k, t(`lt.${k}`)]));
   const termCount = GLOSSARY[lang].reduce((n, g) => n + g.entries.length, 0);
   return (
     <div className="wrap">
@@ -30,6 +35,7 @@ export default async function Learn({ params }: Props) {
       <JsonLd data={breadcrumb([['Axioth Ontology Hub', `/${locale}`], [t('learn.title'), `/${locale}/learn`]])} />
       <div className="page-head"><h1>{t('learn.title')}</h1><p>{t('learn.lede')}</p><p className="small" style={{ marginTop: 8 }}><Link href={`/${locale}/blog/why-ontology`}>{PAGE_NAV[locale].why} →</Link></p></div>
       {locale !== lang && <p className="notice">{t('translation.fallback', { language: LOCALE_NAMES[lang] })}</p>}
+      <LearnTutor lang={lang} s={tutorText} lessonUrls={LESSONS_WITH_EXAMPLE.map((slug) => abs(`/${lang}/learn/${slug}`))} />
       <p className="gloss-strip">
         <span><strong>{t('glossary.title')}</strong> · {t('glossary.terms', { count: termCount })}</span>
         <span className="muted">{t('learn.part.glossary.note')}</span>

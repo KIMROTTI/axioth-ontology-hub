@@ -1515,6 +1515,19 @@ M.update({
  "dt.step1Note": ["CREATE TABLE statements with foreign keys. A few INSERT rows help.", "带外键的 CREATE TABLE 语句。附上几行 INSERT 更好。", "外部キーつきの CREATE TABLE 文。INSERT を数行添えると確かめやすくなります。", "외래키가 있는 CREATE TABLE 문을 넣으세요. INSERT 몇 줄이 있으면 더 좋습니다."],
  # 홈의 숫자를 한 문장으로. {…} 자리에 숫자가 링크로 들어간다.
  "hm.statement": ["Every term of {parsed} ontologies has been read, with {relations} relations between them and {publications} papers and standards linked, across {fields} fields.", "已完整读取 {parsed} 个本体的全部术语，连接了它们之间的 {relations} 条关系和 {publications} 篇论文与标准，可按 {fields} 个领域浏览。", "{parsed} 件のオントロジーの用語をすべて読み、そのあいだの関係 {relations} 件と論文・標準 {publications} 件をつなぎました。{fields} の分野に分けて見られます。", "온톨로지 {parsed}개의 용어를 모두 읽었고, 그 사이의 관계 {relations}개와 논문·표준 {publications}건을 이었습니다. {fields}개 분야로 나눠 볼 수 있습니다."],
+ # AI와 같이 배우기 (ADR 0016)
+ "lt.title": ["Learn with an AI tutor", "跟 AI 老师一起学", "AI の先生と学ぶ", "AI와 같이 배우기"],
+ "lt.pick": ["Example ontology", "示例本体", "例のオントロジー", "예시 온톨로지"],
+ "lt.mode": ["What to learn", "学什么", "学ぶ内容", "배울 것"],
+ "lt.modeConcepts": ["Concepts first", "先学概念", "概念から", "개념부터"],
+ "lt.modeCode": ["Hands-on with rdflib and owlrl", "用 rdflib 和 owlrl 动手", "rdflib と owlrl で手を動かす", "rdflib·owlrl로 실습"],
+ "lt.copy": ["Copy the prompt", "复制提示词", "プロンプトをコピー", "프롬프트 복사"],
+ "lt.copied": ["Copied", "已复制", "コピーしました", "복사했습니다"],
+ "lt.openChatGPT": ["Copy and open ChatGPT", "复制并打开 ChatGPT", "コピーして ChatGPT を開く", "복사하고 ChatGPT 열기"],
+ "lt.openClaude": ["Copy and open Claude", "复制并打开 Claude", "コピーして Claude を開く", "복사하고 Claude 열기"],
+ "lt.showPrompt": ["See the prompt", "查看提示词", "プロンプトを見る", "프롬프트 보기"],
+ "lt.inExample": ["In your example", "用你选的示例来看", "選んだ例で見ると", "고른 예시로 보면"],
+ "lt.practice": ["Practise this lesson with an AI", "和 AI 练习这节课", "このレッスンを AI と練習する", "이 수업을 AI와 연습하기"],
 })
 
 for i, loc in enumerate(["en", "zh-Hans", "ja", "ko"]):
