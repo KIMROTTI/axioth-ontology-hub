@@ -1234,3 +1234,16 @@ a.tag::after, .chip::after { content: ''; position: absolute; inset: -5px 0; }
 .qb-files { margin: 0 0 20px; }
 .qb-files > summary { cursor: pointer; color: var(--fg-2); font-size: 0.875rem; padding: 6px 0; }
 .qb-files[open] > summary { margin-bottom: 8px; }
+
+/* 만들기의 탭: 두 갈래(시작, 점검)를 이름과 함께 나눠 보인다 (ADR 0015) */
+.make-tabs { gap: 2px 14px; }
+.make-group { display: inline-flex; align-items: center; gap: 2px; }
+.make-group + .make-group { padding-left: 14px; border-left: 1px solid var(--border-2); }
+.make-group-name { font-size: 0.8125rem; color: var(--fg-2); padding: 0 8px 0 6px; white-space: nowrap; }
+/* 화면의 정의: 언제 쓰나, 넣는 것, 얻는 것, 다음 */
+.make-def { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 0; margin: 20px 0 8px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.make-def > div { padding: 14px 20px 14px 0; }
+.make-def > div + div { padding-left: 20px; border-left: 1px solid var(--border); }
+.make-def dt { font-size: 0.8125rem; color: var(--fg-2); margin-bottom: 4px; }
+.make-def dd { margin: 0; font-size: 0.9375rem; line-height: 1.55; }
+@media (max-width: 760px) { .make-def > div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--border); } .make-def > div { padding-right: 0; } }

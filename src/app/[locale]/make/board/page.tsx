@@ -4,7 +4,7 @@ import type { Metadata } from 'next';
 import QuestionBoard from '@/components/QuestionBoard';
 import { getT, isLocale } from '@/lib/i18n';
 import { abs, breadcrumb, JsonLd, pageMeta, PUBLISHER, REPO_URL } from '@/lib/site';
-import { MakeSteps, pageContext } from '@/lib/view';
+import { MakeDefinition, MakeSteps, pageContext } from '@/lib/view';
 import en from '../../../../../messages/en.json';
 import { analyze } from '../../../../../packages/axioth/src/cq/analyze.mjs';
 import { boardData } from '../../../../../packages/axioth/src/cq/board-html.mjs';
@@ -61,6 +61,7 @@ export default async function Board({ params }: Props) {
         <h1>{t('qb.title')}</h1>
         <p>{t('qb.lede')}</p>
       </div>
+      <MakeDefinition locale={locale} t={t} page="board" next="check" />
       <QuestionBoard s={s} lang={lang} locale={locale} css={css} tokens={tokens} client={client} example={example} />
       <section style={{ marginTop: 40 }}>
         <h2>{t('qb.cliTitle')}</h2>

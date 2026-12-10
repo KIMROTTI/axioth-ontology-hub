@@ -6,7 +6,7 @@ import { CQ_TYPES } from '@/lib/cq';
 import { getT, isLocale } from '@/lib/i18n';
 import { LOCALE_NAMES, LOCALES } from '@/lib/locales';
 import { breadcrumb, JsonLd, pageMeta } from '@/lib/site';
-import { MakeSteps, pageContext } from '@/lib/view';
+import { MakeDefinition, MakeSteps, pageContext } from '@/lib/view';
 
 type Props = { params: Promise<{ locale: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -101,6 +101,7 @@ export default async function Questions({ params }: Props) {
         <h1>{t('cq.title')}</h1>
         <p>{t('cq.lede')}</p>
       </div>
+      <MakeDefinition locale={locale} t={t} page="questions" next="board" />
       <CqBuilder
         locale={locale} s={s} types={types} sheets={sheets}
         starters={{ label: SAMPLE_TEXT[locale].starters, title: SAMPLE_TEXT[locale].tryTitle, items: Object.values(SAMPLES).map((v) => ({ title: v[locale].title, purpose: v[locale].purpose })) }}

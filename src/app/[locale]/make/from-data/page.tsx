@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import DataToOntology from '@/components/DataToOntology';
 import { getT, isLocale } from '@/lib/i18n';
 import { abs, breadcrumb, JsonLd, pageMeta, PUBLISHER } from '@/lib/site';
-import { graphStrings, MakeSteps, pageContext } from '@/lib/view';
+import { graphStrings, MakeDefinition, MakeSteps, pageContext } from '@/lib/view';
 import en from '../../../../../messages/en.json';
 
 type Props = { params: Promise<{ locale: string }> };
@@ -32,6 +32,7 @@ export default async function FromData({ params }: Props) {
         <h1>{t('dt.title')}</h1>
         <p>{t('dt.lede')}</p>
       </div>
+      <MakeDefinition locale={locale} t={t} page="from-data" next="board" />
       <DataToOntology s={s} locale={locale} />
     </div>
   );

@@ -1446,6 +1446,54 @@ for code, v in DOMAINS.items():
 
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "messages")
 os.makedirs(root, exist_ok=True)
+# 만들기 화면의 이름과 정의 (ADR 0015). 앞에서 정한 같은 키를 여기서 덮어쓴다: 네 화면의 이름을 한자리에서 본다.
+#   시작하기: 질문에서 / 데이터에서      점검하기: 질문으로 / 파일을
+#   화면마다 "언제 쓰나, 넣는 것, 얻는 것"을 같은 꼴로 적는다.
+M.update({
+ "make.group.start": ["Start", "开始", "始める", "시작"],
+ "make.group.check": ["Check", "检查", "確かめる", "점검"],
+ "make.def.when": ["When to use it", "何时使用", "使うとき", "언제 쓰나"],
+ "make.def.in": ["You bring", "你提供", "入れるもの", "넣는 것"],
+ "make.def.out": ["You get", "你得到", "得られるもの", "얻는 것"],
+ "make.def.next": ["Next", "下一步", "次へ", "다음"],
+
+ "cq.title": ["Start from questions", "从问题开始", "質問から始める", "질문에서 시작하기"],
+ "nav.make.questions": ["Start from questions", "从问题开始", "質問から始める", "질문에서 시작하기"],
+ "nav.make.questionsNote": ["No ontology yet: decide what it must answer", "还没有本体：先确定它要回答什么", "オントロジーがまだないとき：何に答えるかを決める", "온톨로지가 아직 없을 때: 무엇에 답할지 정합니다"],
+ "cq.lede": ["Decide first which questions the ontology must answer. Once the questions are fixed, the concepts it needs follow from them.", "先确定本体必须回答哪些问题。问题定了，需要的概念也就定了。", "オントロジーが答えるべき質問を先に決めます。質問が決まれば、必要な概念も決まります。", "온톨로지가 답해야 할 질문부터 정합니다. 질문이 정해지면 필요한 개념이 정해집니다."],
+ "make.questions.when": ["You have no ontology yet, or have not decided what goes in it.", "还没有本体，或还没决定要包含什么。", "オントロジーがまだない、または何を入れるか決めていないとき。", "아직 온톨로지가 없거나, 무엇을 담을지 정하지 못했을 때."],
+ "make.questions.in": ["A paragraph on what the ontology is for.", "一段说明本体用途的文字。", "オントロジーを何に使うかを書いた一段落。", "온톨로지를 어디에 쓸지 적은 글 한 문단."],
+ "make.questions.out": ["A list of competency questions, the concepts each one needs, and a skeleton ontology.", "能力问题列表、每个问题需要的概念，以及本体骨架。", "コンピテンシー質問の一覧、質問ごとに必要な概念、オントロジーの骨組み。", "역량 질문 목록, 질문마다 필요한 개념, 뼈대 온톨로지."],
+
+ "dt.title": ["Start from data", "从数据开始", "データから始める", "데이터에서 시작하기"],
+ "nav.make.fromData": ["A database exists already: draw a draft ontology out of it", "已经有数据库：从中得出本体草稿", "データベースがすでにあるとき：そこから下書きを作る", "데이터베이스가 이미 있을 때: 거기서 초안을 뽑습니다"],
+ "dt.lede": ["Draw a draft ontology out of the structure of a database you already have. Everything runs in your browser.", "从已有数据库的结构中得出本体草稿。全部在浏览器中运行。", "すでにあるデータベースの構造からオントロジーの下書きを作ります。すべてブラウザーで動きます。", "이미 있는 데이터베이스의 구조에서 온톨로지 초안을 뽑습니다. 모두 브라우저에서 돌아갑니다."],
+ "make.from-data.when": ["You have a database but no ontology.", "有数据库，但没有本体。", "データベースはあるがオントロジーがないとき。", "데이터베이스는 있는데 온톨로지는 없을 때."],
+ "make.from-data.in": ["A SQL schema and a few sample rows.", "SQL 模式和几行示例数据。", "SQL スキーマと数行のサンプル。", "SQL 스키마와 샘플 몇 줄."],
+ "make.from-data.out": ["A draft ontology, a mapping that turns the database into RDF (R2RML), the sample rows converted, and question tests.", "本体草稿、把数据库转成 RDF 的映射（R2RML）、转换后的示例数据，以及问题测试。", "オントロジーの下書き、データベースを RDF に変える対応づけ（R2RML）、変換したサンプル、質問のテスト。", "온톨로지 초안, 데이터베이스를 RDF로 바꾸는 매핑(R2RML), 변환한 샘플, 질문 테스트."],
+
+ "qb.title": ["Check against questions", "用问题检查", "質問で確かめる", "질문으로 점검하기"],
+ "nav.make.board": ["Check against questions", "用问题检查", "質問で確かめる", "질문으로 점검하기"],
+ "nav.make.boardNote": ["Questions and a draft exist: see what is missing and where the scope ends", "已有问题和草稿：看缺什么、范围到哪里", "質問と下書きがあるとき：足りないものと範囲の端を見る", "질문과 초안이 있을 때: 빠진 것과 범위의 끝을 봅니다"],
+ "qb.lede": ["See, question by question, whether the ontology can answer, and settle where its scope ends. The result is a question board.", "逐个问题查看本体能否回答，并确定范围到哪里为止。结果是一张问题看板。", "質問ごとにオントロジーが答えられるかを見て、範囲をどこまでにするか決めます。結果は質問ボードです。", "질문 하나하나에 온톨로지가 답할 수 있는지 보고, 범위를 어디까지로 할지 정합니다. 결과물이 질문 보드입니다."],
+ "make.board.when": ["You have questions and a draft ontology, and want to know what is missing and what is left over.", "已有问题和本体草稿，想知道缺什么、多了什么。", "質問とオントロジーの下書きがあり、足りないものと余るものを知りたいとき。", "질문과 온톨로지 초안이 있고, 무엇이 빠졌고 무엇이 남는지 알고 싶을 때."],
+ "make.board.in": ["The questions and the ontology. Queries, constraints and data if you have them.", "问题和本体。如有查询、约束和数据也可一并提供。", "質問とオントロジー。クエリ、制約、データがあれば加えます。", "질문과 온톨로지. 질의, 제약, 데이터는 있으면 더합니다."],
+ "make.board.out": ["A question board: which questions can be answered, which concepts are missing, the edge of the scope, and terms no question touches.", "一张问题看板：哪些问题能回答、缺哪些概念、范围的边缘，以及没有问题涉及的术语。", "質問ボード：答えられる質問、足りない概念、範囲の端、どの質問も触れない用語。", "질문 보드: 답할 수 있는 질문, 빠진 개념, 범위의 가장자리, 어떤 질문도 닿지 않는 용어."],
+ "cq.toBoard": ["Check these questions", "用这些问题检查", "この質問で確かめる", "이 질문으로 점검하기"],
+
+ "lab.title": ["Inspect a file", "查看文件", "ファイルを調べる", "파일 살펴보기"],
+ "nav.make.checkNote": ["Someone's ontology, or your own before release: read its structure and quality", "别人的本体，或发布前自己的本体：读它的结构和质量", "人のオントロジー、または公開前の自分のファイル：構造と品質を読む", "남의 온톨로지나 내보내기 전의 내 파일: 구조와 품질을 읽습니다"],
+ "lab.lede": ["Open one ontology file and read its structure and quality. The file is analysed in your browser.", "打开一个本体文件，读它的结构和质量。文件在浏览器中分析。", "オントロジーのファイルをひとつ開き、構造と品質を読みます。ファイルはブラウザーで解析します。", "온톨로지 파일 하나를 열어 구조와 품질을 읽습니다. 파일은 브라우저에서 분석합니다."],
+ "make.check.when": ["You were handed someone's ontology for the first time, or are about to release your own.", "第一次拿到别人的本体，或准备发布自己的本体。", "人のオントロジーを初めて受け取ったとき、または自分のファイルを公開する前。", "남이 만든 온톨로지를 처음 받았거나, 내 파일을 내보내기 전에."],
+ "make.check.in": ["An ontology file (Turtle), or the address of a public one.", "一个本体文件（Turtle），或公开文件的地址。", "オントロジーのファイル（Turtle）、または公開ファイルのアドレス。", "온톨로지 파일(Turtle), 또는 공개 파일의 주소."],
+ "make.check.out": ["A reading at a glance, the class hierarchy and graph, quality checks, and where it overlaps public ontologies.", "一目了然的概览、类层次和图、质量检查，以及与公开本体重叠之处。", "ひと目でわかる要約、クラスの階層とグラフ、品質の点検、公開オントロジーと重なるところ。", "한눈에 읽기, 클래스 계층과 그래프, 품질 점검, 공개 온톨로지와 겹치는 곳."],
+
+ # 홈과 다른 화면에서 이 화면들을 가리키는 말도 같은 이름으로 맞춘다.
+ "way.ask.link": ["Start from questions", "从问题开始", "質問から始める", "질문에서 시작하기"],
+ "way.connect.link": ["Inspect a file", "查看文件", "ファイルを調べる", "파일 살펴보기"],
+ "layer.apps.link": ["Inspect a file", "查看文件", "ファイルを調べる", "파일 살펴보기"],
+})
+
 for i, loc in enumerate(["en", "zh-Hans", "ja", "ko"]):
     with open(os.path.join(root, f"{loc}.json"), "w", encoding="utf-8") as f:
         json.dump({k: v[i] for k, v in sorted(M.items())}, f, ensure_ascii=False, indent=2)

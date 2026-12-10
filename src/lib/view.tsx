@@ -87,14 +87,31 @@ export async function CatalogueTabs({ locale, t, current }: { locale: Locale; t:
   );
 }
 
-// 만들기 도구 세 화면을 작업 순서대로 오가는 탭. 순서대로 써야 하는 것은 아니지만 권하는 순서라서 번호를 붙인다.
-export function MakeSteps({ locale, t, current }: { locale: Locale; t: T; current: 'questions' | 'from-data' | 'check' | 'board' }) {
-  // 질문 보드는 질문을 만든 바로 다음 단계다: 만든 질문으로 범위를 본다.
-  const tabs = [['questions', t('nav.make.questions')], ['board', t('qb.title')], ['from-data', t('dt.title')], ['check', t('lab.title')]] as const;
+// 만들기의 네 화면을 오가는 탭 (ADR 0015). 순서가 아니라 두 갈래다: 시작하는 두 길(질문에서, 데이터에서)과 점검하는 두 길(질문으로, 파일을).
+const MAKE_PAGES = [['start', ['questions', 'from-data']], ['check', ['board', 'check']]] as const;
+const MAKE_TITLE = { questions: 'cq.title', 'from-data': 'dt.title', board: 'qb.title', check: 'lab.title' } as const;
+type MakePage = keyof typeof MAKE_TITLE;
+export function MakeSteps({ locale, t, current }: { locale: Locale; t: T; current: MakePage }) {
   return (
-    <nav className="tabs section-tabs" aria-label={t('nav.make')}>
-      {tabs.map(([k, label], i) => <Link key={k} href={`/${locale}/make/${k}`} aria-current={k === current ? 'page' : undefined}><span className="mono">{i + 1}</span>{label}</Link>)}
+    <nav className="tabs section-tabs make-tabs" aria-label={t('nav.make')}>
+      {MAKE_PAGES.map(([group, pages]) => (
+        <span key={group} className="make-group">
+          <span className="make-group-name">{t(`make.group.${group}`)}</span>
+          {pages.map((k) => <Link key={k} href={`/${locale}/make/${k}`} aria-current={k === current ? 'page' : undefined}>{t(MAKE_TITLE[k])}</Link>)}
+        </span>
+      ))}
     </nav>
+  );
+}
+
+// 화면의 정의: 언제 쓰나, 넣는 것, 얻는 것. 네 화면이 같은 꼴로 적어 서로 무엇이 다른지 보이게 한다.
+// next: 이 화면 다음에 흔히 가는 화면.
+export function MakeDefinition({ locale, t, page, next }: { locale: Locale; t: T; page: MakePage; next?: MakePage }) {
+  return (
+    <dl className="make-def">
+      {(['when', 'in', 'out'] as const).map((k) => <div key={k}><dt>{t(`make.def.${k}`)}</dt><dd>{t(`make.${page}.${k}`)}</dd></div>)}
+      {next && <div><dt>{t('make.def.next')}</dt><dd><Link href={`/${locale}/make/${next}`}>{t(MAKE_TITLE[next])} →</Link></dd></div>}
+    </dl>
   );
 }
 
