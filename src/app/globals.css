@@ -1745,3 +1745,10 @@ pre.ak-code { min-height: 0; margin: 0; }
 .ph-pct { font-variant-numeric: tabular-nums; font-weight: 600; }
 .ph-tree { padding: 12px 10px; gap: 12px; }
 .ph-tree .ak-fine { padding: 0 10px 4px; }
+
+/* OpenCat(공공데이터 목록): 흰 머리줄, 짙은 파랑 강조, 각진 모서리. */
+.th-opencat { --a: #1d4ed8; --a-soft: #e0e9ff; --bg: #f3f5f9; --rad: 4px; --rad-s: 3px; }
+.th-opencat .ak-logo { border-radius: 4px; background: #facc15; color: #1e3a8a; }
+.th-opencat .ak-topnav nav a[aria-current="page"] { background: var(--a-soft); color: var(--a); }
+.oc-filters { justify-content: flex-start; }
+.oc-filters .ak-fine { margin-left: auto; }
