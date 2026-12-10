@@ -1372,11 +1372,11 @@ nav.tags .tag:hover { text-decoration-color: var(--fg); }
 /* 사례: 직접 만든 데모의 목록과, 네 단계로 보여 주는 사례 화면 (ADR 0017) */
 .demos { margin-top: 8px; }
 .demo-cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 32px 24px; }
-.demo-cards a { display: block; text-decoration: none; color: var(--fg); }
+.demo-cards > li > a { display: block; text-decoration: none; color: var(--fg); }
 .demo-shot { display: block; aspect-ratio: 16 / 10; overflow: hidden; border: 1px solid var(--border); border-radius: var(--r-l); background: var(--bg-2); transition: border-color 0.2s, box-shadow 0.2s; }
 .demo-shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top left; transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
-.demo-cards a:hover .demo-shot { border-color: var(--border-2); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.08); }
-.demo-cards a:hover .demo-shot img { transform: scale(1.025); }
+.demo-cards > li > a:hover .demo-shot { border-color: var(--border-2); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.08); }
+.demo-cards > li > a:hover .demo-shot img { transform: scale(1.025); }
 .demo-meta { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 14px; }
 .demo-cards h3 { font-size: 1.0625rem; letter-spacing: -0.01em; margin: 0; }
 .demo-domain { font-size: 0.8125rem; color: var(--fg-3); white-space: nowrap; }
@@ -1922,5 +1922,5 @@ pre.ak-code { min-height: 0; margin: 0; }
 .th-plant .pc > h2:first-child, .th-plant .pc-kpi { margin-top: 0; }
 .th-plant button.ak-tag { border: 0; font-family: inherit; cursor: pointer; }
 @media (max-width: 900px) { .pl-floor, .pl-split { grid-template-columns: minmax(0, 1fr); } .ak-bar { height: auto; min-height: 48px; padding-block: 6px; flex-wrap: wrap; } }
-.demo-uses { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0 0; font-size: 0.8125rem; color: var(--fg-3); max-width: none; }
+.demo-cards .demo-uses { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0 0; font-size: 0.8125rem; line-height: 1.4; color: var(--fg-3); max-width: none; overflow: visible; -webkit-line-clamp: unset; }
 .demo-uses > span:first-child { margin-right: 2px; }
