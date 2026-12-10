@@ -1,12 +1,13 @@
 // AI와 같이 배우기 (ADR 0016).
 //   예시 온톨로지: 작은 분야 셋. 배우는 사람이 하나를 골라, 그 온톨로지 하나를 끝까지 키워 간다.
 //   프롬프트: ChatGPT나 Claude에 붙여 넣으면 그 온톨로지로 한 번에 한 개념씩 가르치는 선생이 된다.
-//   수업 속 예시: 수업마다 "고른 예시로 보면"에 넣을 짧은 글과 코드. 분야의 역할 낱말로 틀에서 만든다.
+//   예시를 고르지 않을 수도 있다: 그때는 배우는 사람이 자기 분야로 작은 온톨로지를 직접 쓰며 시작한다.
 // 모두 순수 함수와 데이터다. 언어 모델을 부르지 않는다: 프롬프트를 만들 뿐이고, 보내는 것은 배우는 사람이 한다.
 
 export type Lang = 'ko' | 'en';
 export type ExampleId = 'library' | 'clinic' | 'shop';
-export type Mode = 'concepts' | 'code';
+/** 고른 것. none은 예시 없이 자기 분야로 배우는 것이다. */
+export type Choice = ExampleId | 'none';
 
 /** 분야가 달라도 같은 자리에 놓이는 역할. 넓은 것(A) 아래에 좁은 것(B)이 있고, 다른 것(C)이 속성(p)으로 A에 이어진다. */
 type Roles = {
@@ -73,53 +74,6 @@ ex:${r.b1} a ex:${r.B} ; ex:${r.d} "${r.value}" .
 `;
 }
 
-// ---- 수업 속 예시 ----
-// 1부(기초) 여섯 수업에 대해, 그 수업의 개념을 고른 분야로 보여 주는 한 문장과 코드.
-type Snippet = { note: string; code: string };
-const IN_LESSON: Record<string, (r: Roles, lang: Lang) => Snippet> = {
-  'what-is-an-ontology': (r, lang) => {
-    const s = r.say[lang];
-    return {
-      note: lang === 'ko' ? `"${s.C}", "${s.A}", "${s.p}"가 무엇을 뜻하는지 사람과 프로그램이 같이 읽도록 적어 둔 것이 이 분야의 온톨로지입니다.` : `The ontology of this domain writes down what "${s.C}", "${s.A}" and "${s.p}" mean, so people and programs read them the same way.`,
-      code: `ex:${r.C} a owl:Class .\nex:${r.A} a owl:Class .\nex:${r.p} a owl:ObjectProperty ; rdfs:domain ex:${r.C} ; rdfs:range ex:${r.A} .`,
-    };
-  },
-  triples: (r, lang) => ({
-    note: lang === 'ko' ? `한 줄이 사실 하나입니다. 주어는 ex:${r.c1}, 서술어는 ex:${r.p}, 목적어는 ex:${r.b1}입니다.` : `One line is one fact. The subject is ex:${r.c1}, the predicate ex:${r.p}, the object ex:${r.b1}.`,
-    code: `ex:${r.c1} ex:${r.p} ex:${r.b1} .\nex:${r.b1} ex:${r.d} "${r.value}" .`,
-  }),
-  'classes-and-properties': (r, lang) => {
-    const s = r.say[lang];
-    return {
-      note: lang === 'ko' ? `${s.B}은(는) ${s.A}의 한 종류이고, "${s.p}"는 ${s.C}에서 ${s.A}(으)로 가는 속성입니다.` : `A ${s.B} is a kind of ${s.A}, and "${s.p}" is a property from ${s.C} to ${s.A}.`,
-      code: `ex:${r.B} rdfs:subClassOf ex:${r.A} .\nex:${r.p} rdfs:domain ex:${r.C} ; rdfs:range ex:${r.A} .`,
-    };
-  },
-  languages: (r, lang) => {
-    const s = r.say[lang];
-    return {
-      note: lang === 'ko' ? `같은 분야를 세 언어가 나눠 적습니다. RDFS는 종류와 속성을, OWL은 역방향 같은 성질을, SHACL은 "${s.B}에는 ${s.d}이(가) 있어야 한다" 같은 규칙을 적습니다.` : `Three languages share the work. RDFS says what kinds and properties there are, OWL adds characteristics such as an inverse, and SHACL states rules such as "a ${s.B} must have a ${s.d}".`,
-      code: `ex:${r.B} rdfs:subClassOf ex:${r.A} .            # RDFS\nex:${r.pInv} owl:inverseOf ex:${r.p} .       # OWL\n# SHACL: sh:targetClass ex:${r.B} ; sh:path ex:${r.d} ; sh:minCount 1`,
-    };
-  },
-  reasoning: (r, lang) => ({
-    note: lang === 'ko' ? `적지 않은 사실 둘이 따라 나옵니다. ex:${r.b1} 은 ${r.B}이므로 ${r.A}입니다. ex:${r.c1} 은 ${r.p}의 주어이므로 ${r.C}입니다.` : `Two facts follow that nobody wrote. ${r.b1} is a ${r.B}, so it is a ${r.A}; ${r.c1} is the subject of ${r.p}, so it is a ${r.C}.`,
-    code: `# written\nex:${r.b1} a ex:${r.B} .\nex:${r.c1} ex:${r.p} ex:${r.b1} .\n# inferred (RDFS)\nex:${r.b1} a ex:${r.A} .\nex:${r.c1} a ex:${r.C} .`,
-  }),
-  'query-and-reuse': (r, lang) => {
-    const s = r.say[lang];
-    return {
-      note: lang === 'ko' ? `역량 질문 "${s.question}"를 질의로 적으면 이렇습니다. ${s.d}처럼 흔한 속성은 새로 만들기 전에 공개 어휘에 있는지 먼저 찾습니다.` : `The competency question "${s.question}" written as a query. For a common property such as ${s.d}, look in public vocabularies before coining your own.`,
-      code: `PREFIX ex: <https://example.org/${r.ns}/>\nSELECT ?x WHERE { ex:${r.c1} ex:${r.p} ?x }`,
-    };
-  },
-};
-export const LESSONS_WITH_EXAMPLE = Object.keys(IN_LESSON);
-export function inLesson(slug: string, id: ExampleId, lang: Lang): Snippet | null {
-  const make = IN_LESSON[slug];
-  return make ? make(EXAMPLES[id].roles, lang) : null;
-}
-
 // ---- 프롬프트 ----
 // 규칙은 "남지 않는 공부"를 막는 것들이다: 한 번에 하나, 열 줄 이내를 배우는 사람이 직접 쓰기, 돌리기 전에 맞혀 보기,
 // 온톨로지 하나를 계속 키우기, 선생은 답을 쓰는 사람이 아니라 채점하는 사람, 다음 날 말로 설명하기.
@@ -150,95 +104,77 @@ const RULES: Record<Lang, string[]> = {
   ],
 };
 
-const LADDER: Record<Mode, Record<Lang, string[]>> = {
-  concepts: {
-    ko: [
-      '온톨로지가 무엇인가: 이 분야에서 무엇을 약속해 적는가',
-      '트리플: 주어, 서술어, 목적어로 사실 하나 적기',
-      '클래스와 속성: 종류, 하위 종류, 정의역과 치역',
-      'RDF, RDFS, OWL, SHACL이 각각 맡는 일',
-      '추론: 적지 않은 사실이 왜 따라 나오는가',
-      '질의와 재사용: 역량 질문을 SPARQL로 적고, 공개 어휘를 가져다 쓰기',
-    ],
-    en: [
-      'What an ontology is: what this domain agrees to write down',
-      'Triples: writing one fact as subject, predicate, object',
-      'Classes and properties: kinds, sub-kinds, domain and range',
-      'What RDF, RDFS, OWL and SHACL each do',
-      'Reasoning: why facts follow that nobody wrote',
-      'Querying and reuse: a competency question as SPARQL, and borrowing public vocabularies',
-    ],
-  },
-  code: {
-    ko: [
-      'rdflib로 이 온톨로지를 읽고, 트리플 하나를 SPARQL로 꺼낸다',
-      'owlrl의 RDFS 추론을 돌린다. 이미 있는 rdfs:subClassOf 한 줄이 무엇을 만들지, 몇 줄이 생길지 먼저 맞힌다',
-      'rdfs:domain이 만드는 추론을 본다. 예상하지 못한 타입이 붙는 까닭을 설명한다',
-      'owl:inverseOf와 owl:TransitiveProperty를 더하고 OWL RL 추론을 돌린다',
-      '역량 질문 하나를 SPARQL로 쓰고, 답이 안 나오는 것을 확인한 뒤, 추론을 돌리거나 공리 한 줄을 더해 답이 나오게 한다',
-    ],
-    en: [
-      'Load this ontology with rdflib and fetch one triple with SPARQL',
-      'Run owlrl RDFS reasoning. Predict first what the rdfs:subClassOf line already there will produce, and how many lines appear',
-      'Watch what rdfs:domain infers. Explain why a type you did not expect is added',
-      'Add owl:inverseOf and owl:TransitiveProperty, then run OWL RL reasoning',
-      'Write one competency question as SPARQL, see that it returns nothing, then apply reasoning or add one axiom so that it does',
-    ],
-  },
+// 배우는 순서. 사이트의 1부 여섯 수업과 같다.
+export const LADDER_SLUGS = ['what-is-an-ontology', 'triples', 'classes-and-properties', 'languages', 'reasoning', 'query-and-reuse'];
+const LADDER: Record<Lang, string[]> = {
+  ko: [
+    '온톨로지가 무엇인가: 이 분야에서 무엇을 약속해 적는가',
+    '트리플: 주어, 서술어, 목적어로 사실 하나 적기',
+    '클래스와 속성: 종류, 하위 종류, 정의역과 치역',
+    'RDF, RDFS, OWL, SHACL이 각각 맡는 일',
+    '추론: 적지 않은 사실이 왜 따라 나오는가',
+    '질의와 재사용: 역량 질문을 SPARQL로 적고, 공개 어휘를 가져다 쓰기',
+  ],
+  en: [
+    'What an ontology is: what this domain agrees to write down',
+    'Triples: writing one fact as subject, predicate, object',
+    'Classes and properties: kinds, sub-kinds, domain and range',
+    'What RDF, RDFS, OWL and SHACL each do',
+    'Reasoning: why facts follow that nobody wrote',
+    'Querying and reuse: a competency question as SPARQL, and borrowing public vocabularies',
+  ],
 };
 
 export type PromptOptions = {
-  example: ExampleId; mode: Mode; lang: Lang;
-  /** 수업 하나만 연습할 때: 그 수업의 제목과 주소 */ lesson?: { title: string; url: string };
-  /** 사이트의 수업 주소들 (개념 순서에 맞춰 여섯 개). 선생이 읽을거리로 권한다. */ lessonUrls?: string[];
+  example: Choice; lang: Lang;
+  /** 사이트의 수업 주소들 (순서에 맞춰 여섯 개). 선생이 읽을거리로 권한다. */ lessonUrls?: string[];
 };
 
 /** ChatGPT나 Claude에 붙여 넣을 글. */
-export function tutorPrompt({ example, mode, lang, lesson, lessonUrls = [] }: PromptOptions): string {
-  const x = EXAMPLES[example], s = x.roles.say[lang];
-  const steps = LADDER[mode][lang];
+export function tutorPrompt({ example, lang, lessonUrls = [] }: PromptOptions): string {
   const rules = RULES[lang].map((r, i) => `${i + 1}. ${r}`).join('\n');
+  const order = LADDER[lang].map((t, i) => `${i + 1}. ${t}${lessonUrls[i] ? (lang === 'ko' ? ` (읽을거리: ${lessonUrls[i]})` : ` (reading: ${lessonUrls[i]})`) : ''}`).join('\n');
+  const x = example === 'none' ? null : EXAMPLES[example];
+  const s = x?.roles.say[lang];
   if (lang === 'ko') return [
-    `너는 온톨로지를 가르치는 선생이다. 나는 배우는 사람이다. 분야는 "${x.name.ko}"(${x.blurb.ko})이고, 아래 온톨로지 하나를 끝까지 키워 가며 배운다.`,
+    x ? `너는 온톨로지를 가르치는 선생이다. 나는 배우는 사람이다. 분야는 "${x.name.ko}"(${x.blurb.ko})이고, 아래 온톨로지 하나를 끝까지 키워 가며 배운다.`
+      : '너는 온톨로지를 가르치는 선생이다. 나는 배우는 사람이다. 분야는 내가 정한다. 그 분야의 작은 온톨로지 하나를 내가 직접 쓰고, 그것을 끝까지 키워 가며 배운다.',
     '',
     '## 지킬 것',
     rules,
     '',
     '## 우리가 키울 온톨로지',
-    '```turtle',
-    seed(example).trim(),
-    '```',
-    `여기서 ${s.C}, ${s.A}, ${s.B}이(가) 클래스이고, "${s.p}"는 ${s.C}에서 ${s.A}(으)로 가는 속성이다.`,
+    ...(x && s ? ['```turtle', seed(example as ExampleId).trim(), '```', `여기서 ${s.C}, ${s.A}, ${s.B}이(가) 클래스이고, "${s.p}"는 ${s.C}에서 ${s.A}(으)로 가는 속성이다.`]
+      : ['아직 없다. 먼저 내가 잘 아는 분야를 하나 묻는다. 그 분야에서 클래스 셋(하나는 다른 하나의 하위 종류)과 둘을 잇는 속성 하나를 내가 고르게 하고, 그것을 Turtle 열 줄 이내로 내가 쓰게 한다. 그 뒤로는 그 온톨로지만 쓴다.']),
     '',
-    lesson ? '## 이번에 배울 것' : '## 순서',
-    lesson
-      ? `이번에는 수업 하나만 한다: "${lesson.title}" (${lesson.url}). 이 수업의 개념을 위 온톨로지로 연습하게 해 준다.`
-      : steps.map((t, i) => `${i + 1}. ${t}${mode === 'concepts' && lessonUrls[i] ? ` (읽을거리: ${lessonUrls[i]})` : ''}`).join('\n'),
-    ...(mode === 'code' && !lesson ? ['', '파이썬은 rdflib과 owlrl을 쓴다. 설치가 안 되어 있으면 먼저 설치 명령을 알려 준다.'] : []),
+    '## 순서',
+    order,
+    '',
+    '연습은 Turtle과 SPARQL로 한다. 내가 파이썬으로 하고 싶다고 하면 rdflib과 owlrl을 쓴다.',
     '',
     '## 시작',
-    lesson ? '내가 이 수업에서 이미 아는 것을 한 문장으로 말하게 하고, 거기서부터 시작한다.' : `1번부터 시작한다. 먼저 내가 "${s.question}" 같은 질문에 답하려면 무엇을 적어 두어야 할지 내 생각을 묻고, 내 답을 기다린다.`,
+    x && s ? `1번부터 시작한다. 먼저 내가 "${s.question}" 같은 질문에 답하려면 무엇을 적어 두어야 할지 내 생각을 묻고, 내 답을 기다린다.`
+      : '내가 잘 아는 분야가 무엇인지 묻고, 내 답을 기다린다.',
   ].join('\n');
   return [
-    `You are a tutor teaching ontologies and I am the learner. The domain is "${x.name.en}" (${x.blurb.en}). We grow the one ontology below from start to finish.`,
+    x ? `You are a tutor teaching ontologies and I am the learner. The domain is "${x.name.en}" (${x.blurb.en}). We grow the one ontology below from start to finish.`
+      : 'You are a tutor teaching ontologies and I am the learner. I choose the domain. I write a small ontology for it myself, and we grow that one ontology from start to finish.',
     '',
     '## Rules',
     rules,
     '',
     '## The ontology we grow',
-    '```turtle',
-    seed(example).trim(),
-    '```',
-    `Here ${s.C}, ${s.A} and ${s.B} are classes, and "${s.p}" is a property from ${s.C} to ${s.A}.`,
+    ...(x && s ? ['```turtle', seed(example as ExampleId).trim(), '```', `Here ${s.C}, ${s.A} and ${s.B} are classes, and "${s.p}" is a property from ${s.C} to ${s.A}.`]
+      : ['There is none yet. First ask me for a domain I know well. Have me pick three classes in it (one a sub-kind of another) and one property joining two of them, and have me write that in ten lines of Turtle or fewer. From then on we use only that ontology.']),
     '',
-    lesson ? '## This session' : '## Order',
-    lesson
-      ? `This time we do one lesson only: "${lesson.title}" (${lesson.url}). Have me practise its concept on the ontology above.`
-      : steps.map((t, i) => `${i + 1}. ${t}${mode === 'concepts' && lessonUrls[i] ? ` (reading: ${lessonUrls[i]})` : ''}`).join('\n'),
-    ...(mode === 'code' && !lesson ? ['', 'We use Python with rdflib and owlrl. If they are not installed, give me the install command first.'] : []),
+    '## Order',
+    order,
+    '',
+    'We practise in Turtle and SPARQL. If I say I want Python, we use rdflib and owlrl.',
     '',
     '## Start',
-    lesson ? 'Have me say in one sentence what I already know about this lesson, and start from there.' : `Start with step 1. First ask what I think has to be written down to answer a question such as "${s.question}", and wait for my reply.`,
+    x && s ? `Start with step 1. First ask what I think has to be written down to answer a question such as "${s.question}", and wait for my reply.`
+      : 'Ask which domain I know well, and wait for my reply.',
     '',
     'Reply in the language I write in.',
   ].join('\n');

@@ -1518,16 +1518,13 @@ M.update({
  # AI와 같이 배우기 (ADR 0016)
  "lt.title": ["Learn with an AI tutor", "跟 AI 老师一起学", "AI の先生と学ぶ", "AI와 같이 배우기"],
  "lt.pick": ["Example ontology", "示例本体", "例のオントロジー", "예시 온톨로지"],
- "lt.mode": ["What to learn", "学什么", "学ぶ内容", "배울 것"],
- "lt.modeConcepts": ["Concepts first", "先学概念", "概念から", "개념부터"],
- "lt.modeCode": ["Hands-on with rdflib and owlrl", "用 rdflib 和 owlrl 动手", "rdflib と owlrl で手を動かす", "rdflib·owlrl로 실습"],
+ "lt.none": ["No example", "不选示例", "例を選ばない", "선택 없음"],
+ "lt.noneNote": ["Start from a domain you know", "从你熟悉的领域开始", "自分のよく知る分野で始める", "내가 아는 분야로 시작한다"],
  "lt.copy": ["Copy the prompt", "复制提示词", "プロンプトをコピー", "프롬프트 복사"],
  "lt.copied": ["Copied", "已复制", "コピーしました", "복사했습니다"],
  "lt.openChatGPT": ["Copy and open ChatGPT", "复制并打开 ChatGPT", "コピーして ChatGPT を開く", "복사하고 ChatGPT 열기"],
  "lt.openClaude": ["Copy and open Claude", "复制并打开 Claude", "コピーして Claude を開く", "복사하고 Claude 열기"],
  "lt.showPrompt": ["See the prompt", "查看提示词", "プロンプトを見る", "프롬프트 보기"],
- "lt.inExample": ["In your example", "用你选的示例来看", "選んだ例で見ると", "고른 예시로 보면"],
- "lt.practice": ["Practise this lesson with an AI", "和 AI 练习这节课", "このレッスンを AI と練習する", "이 수업을 AI와 연습하기"],
 })
 
 for i, loc in enumerate(["en", "zh-Hans", "ja", "ko"]):
