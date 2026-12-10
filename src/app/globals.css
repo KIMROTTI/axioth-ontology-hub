@@ -1715,3 +1715,18 @@ pre.ak-code { min-height: 0; margin: 0; }
 .mk-h { font-size: 1.125rem; margin: 0 0 4px; }
 @media (max-width: 900px) { .mk-row { grid-template-columns: minmax(0, 1fr); } .mk-side { align-items: flex-start; flex-direction: row; flex-wrap: wrap; } }
 .ak-table td.ak-mono { white-space: nowrap; }
+
+/* Factbase(공개 지식 그래프): 위쪽에 짙은 청록 머리줄, 흰 바탕. */
+.th-factbase { --a: #0f766e; --a-soft: #e6f4f1; --bg: #f8fafb; --side: #134e4a; --side-ink: #cfe7e3; --side-ink2: #8fbfb8; --side-on: rgba(255, 255, 255, 0.12); --side-on-ink: #fff; --side-line: #134e4a; --rad: 8px; }
+.th-factbase .ak-logo { background: #fff; color: #134e4a; }
+.th-factbase nav a[aria-current="page"] .ak-ico { color: #fff; }
+.th-factbase .ak-avatar { background: rgba(255, 255, 255, 0.16); color: #fff; }
+.fb-boxes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.fb-boxes article { padding: 16px; border-right: 1px solid var(--line); min-width: 0; }
+.fb-boxes article:last-child { border-right: 0; }
+.fb-boxes h3 { font-size: 1rem; margin: 2px 0 8px; }
+.fb-ed { font-size: 0.75rem; color: var(--ink3); }
+.fb-boxes .ak-dl > div { grid-template-columns: 5.5rem minmax(0, 1fr); font-size: 0.8125rem; }
+.fb-conds { display: flex; flex-direction: column; gap: 8px; }
+.fb-conds > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; }
+@media (max-width: 900px) { .fb-boxes { grid-template-columns: minmax(0, 1fr); } .fb-boxes article { border-right: 0; border-bottom: 1px solid var(--line); } }

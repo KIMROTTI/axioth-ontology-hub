@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { EXAMPLES, FLOWS } from '../../../../content/examples';
 import CaseFlow from '@/components/CaseFlow';
-import { TEXT as SNIPPET } from '../../../../content/demos/snippet';
+import { DEMO_CARDS } from '../../../../content/demos';
 import { norm } from '@/lib/catalog';
 import { getT, isLocale } from '@/lib/i18n';
 import { abs, breadcrumb, JsonLd, pageMeta, PUBLISHER, WRITTEN_LOCALES } from '@/lib/site';
@@ -53,7 +53,7 @@ export default async function Examples({ params, searchParams }: Props) {
         <ul className="demo-cards">
           {[
             { path: 'plant-monitor', img: 'plant', title: t('fac.title'), domain: t('cases.plantDomain'), text: t('pc.purpose') },
-            { path: 'rich-results', img: 'rich', title: SNIPPET[lang].product, domain: SNIPPET[lang].domain, text: SNIPPET[lang].purpose },
+            ...DEMO_CARDS.map((d) => ({ path: d.path, img: d.img, title: d.text[lang].product, domain: d.text[lang].domain, text: d.text[lang].purpose })),
             { path: 'medication-safety', img: 'med', title: t('sim.title'), domain: t('cases.medDomain'), text: t('cases.medPurpose') },
           ].map((d) => (
             <li key={d.path}>
