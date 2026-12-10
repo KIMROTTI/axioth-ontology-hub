@@ -1596,7 +1596,7 @@ nav.tags .tag:hover { text-decoration-color: var(--fg); }
 /* 사례 앱의 공통 부품(ak). 앱마다 아래 변수만 바꿔 생김새를 달리한다. 밝기 설정과 무관하게 앱의 색을 쓴다. */
 .ak { --a: #4f46e5; --a-soft: #eef2ff; --a-ink: #fff; --bg: #f6f7f9; --panel: #fff; --ink: #111827; --ink2: #4b5563; --ink3: #8a93a3; --line: #e5e7eb; --line2: #d1d5db;
   --side: #fff; --side-ink: #374151; --side-ink2: #8a93a3; --side-on: #f3f4f6; --side-on-ink: #111827; --side-line: #e5e7eb;
-  --red: #dc2626; --red-soft: #fee2e2; --amber: #b45309; --amber-soft: #fef3c7; --green: #15803d; --green-soft: #dcfce7; --rad: 10px; --rad-s: 6px;
+  --red: #dc2626; --red-soft: #fee2e2; --amber: #b45309; --amber-soft: #fef3c7; --green: #15803d; --green-soft: #dcfce7; --chip: #f1f3f5; --rad: 10px; --rad-s: 6px;
   display: grid; background: var(--bg); color: var(--ink); font-size: 14px; line-height: 1.5; color-scheme: light; }
 .ak-side { grid-template-columns: 240px minmax(0, 1fr); }
 .ak-top { grid-template-rows: auto minmax(0, 1fr); }
@@ -1628,12 +1628,13 @@ nav.tags .tag:hover { text-decoration-color: var(--fg); }
 .ak-pagehead h1 { font-size: 1.375rem; }
 .ak-bar-r { display: flex; align-items: center; gap: 8px; }
 .ak-close { width: 32px; height: 32px; display: grid; place-items: center; border-radius: var(--rad-s); color: var(--ink2) !important; text-decoration: none; font-size: 1.25rem; line-height: 1; flex: none; }
-.ak-close:hover { background: var(--side-on); }
+.ak-close:hover { background: var(--chip); }
 .ak-topnav { display: flex; align-items: center; gap: 20px; height: 56px; padding: 0 20px; background: var(--side); border-bottom: 1px solid var(--side-line); color: var(--side-ink); min-width: 0; }
 .ak-topnav .ak-brand { padding: 0; }
 .ak-topnav nav { display: flex; gap: 2px; flex: 1; min-width: 0; overflow-x: auto; }
 .ak-topnav .ak-group { flex-direction: row; margin: 0; gap: 2px; }
 .ak-topnav .ak-close { color: var(--side-ink) !important; }
+.ak-topnav .ak-close:hover { background: var(--side-on); }
 .ak-main { overflow-y: auto; min-width: 0; }
 .ak-page { padding: 24px; max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
 .ak-page > * { min-width: 0; }
@@ -1657,14 +1658,14 @@ nav.tags .tag:hover { text-decoration-color: var(--fg); }
 .ak-table tr.on td { background: var(--a-soft); }
 .ak-table .num { text-align: right; font-variant-numeric: tabular-nums; }
 .ak-scroll { overflow-x: auto; }
-.ak-tag { display: inline-flex; align-items: center; gap: 5px; font-size: 0.75rem; font-weight: 500; border-radius: 999px; padding: 2px 9px; background: var(--side-on); color: var(--ink2); white-space: nowrap; }
+.ak-tag { display: inline-flex; align-items: center; gap: 5px; font-size: 0.75rem; font-weight: 500; border-radius: 999px; padding: 2px 9px; background: var(--chip); color: var(--ink2); white-space: nowrap; }
 .ak-tag.red { background: var(--red-soft); color: var(--red); } .ak-tag.amber { background: var(--amber-soft); color: var(--amber); } .ak-tag.green { background: var(--green-soft); color: var(--green); } .ak-tag.accent { background: var(--a-soft); color: var(--a); }
 .ak-btn { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border-radius: var(--rad-s); border: 1px solid var(--line2); background: var(--panel); color: var(--ink); font: inherit; font-size: 0.875rem; font-weight: 500; cursor: pointer; white-space: nowrap; }
 .ak-btn:hover { background: color-mix(in srgb, var(--bg) 60%, var(--panel)); }
 .ak-btn.primary { background: var(--a); border-color: var(--a); color: var(--a-ink); }
 .ak-btn.primary:hover { filter: brightness(1.08); }
 .ak-btn:disabled { opacity: 0.45; cursor: default; }
-.ak-seg { display: inline-flex; background: var(--side-on); border-radius: var(--rad-s); padding: 3px; flex-wrap: wrap; }
+.ak-seg { display: inline-flex; background: var(--chip); border-radius: var(--rad-s); padding: 3px; flex-wrap: wrap; }
 .ak-seg button { border: 0; background: none; font: inherit; font-size: 0.8125rem; font-weight: 500; color: var(--ink2); padding: 5px 12px; border-radius: calc(var(--rad-s) - 2px); cursor: pointer; }
 .ak-seg button[aria-pressed="true"] { background: var(--panel); color: var(--ink); box-shadow: 0 1px 2px rgba(16, 24, 40, 0.1); }
 .ak-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
@@ -1673,7 +1674,7 @@ nav.tags .tag:hover { text-decoration-color: var(--fg); }
 .ak-stack { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 .ak-rows { list-style: none; margin: 0; padding: 6px; }
 .ak-rows button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border: 0; border-radius: var(--rad-s); background: none; color: var(--ink); font: inherit; font-size: 0.875rem; text-align: left; cursor: pointer; }
-.ak-rows button:hover { background: var(--side-on); }
+.ak-rows button:hover { background: var(--chip); }
 .ak-rows button[aria-pressed="true"] { background: var(--a-soft); }
 .ak-rows .t { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.35; }
 .ak-rows .t small { font-size: 0.75rem; color: var(--ink3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1740,7 +1741,7 @@ pre.ak-code { min-height: 0; margin: 0; }
 .ph-terms li:last-child { border-bottom: 0; }
 .ph-add { border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
 .ph-add .ak-rows { padding: 0; }
-.ph-bar { display: inline-block; width: 120px; height: 6px; border-radius: 999px; background: var(--side-on, #eee); background: #e5e7eb; vertical-align: 1px; overflow: hidden; }
+.ph-bar { display: inline-block; width: 120px; height: 6px; border-radius: 999px; background: #e5e7eb; vertical-align: 1px; overflow: hidden; }
 .ph-bar span { display: block; height: 100%; background: var(--a); border-radius: 999px; }
 .ph-pct { font-variant-numeric: tabular-nums; font-weight: 600; }
 .ph-tree { padding: 12px 10px; gap: 12px; }
@@ -1752,3 +1753,13 @@ pre.ak-code { min-height: 0; margin: 0; }
 .th-opencat .ak-topnav nav a[aria-current="page"] { background: var(--a-soft); color: var(--a); }
 .oc-filters { justify-content: flex-start; }
 .oc-filters .ak-fine { margin-left: auto; }
+
+/* Pressbox(뉴스룸): 검은 사이드바, 빨간 강조, 거의 각진 모서리. */
+.th-pressbox { --a: #dc2626; --a-soft: #fee2e2; --bg: #fafafa; --side: #0a0a0a; --side-ink: #bdbdbd; --side-ink2: #7a7a7a; --side-on: #1f1f1f; --side-on-ink: #fff; --side-line: #0a0a0a; --rad: 3px; --rad-s: 2px; }
+.th-pressbox .ak-logo { border-radius: 2px; }
+.th-pressbox .ak-user { border-top-color: #1f1f1f; }
+.pb-tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pb-tags button.ak-tag { border: 0; font-family: inherit; cursor: pointer; }
+.pb-add { height: 26px; padding: 0 6px; font-size: 0.75rem; }
+.pb-hero { padding: 20px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.pb-hero h2 { font-size: 1.5rem; letter-spacing: -0.02em; margin: 0; }
