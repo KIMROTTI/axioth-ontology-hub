@@ -535,7 +535,10 @@ async function olsSupplement(resources) {
     for (const o of d?._embedded?.ontologies || []) ids.set(o.ontologyId.toLowerCase(), o);
     if (!d || page >= d.page.totalPages - 1) break;
   }
-  const todo = resources.filter((r) => r.check.status !== 'parsed' && (ids.has((r.prefix || '').toLowerCase()) || ids.has(r.slug.toLowerCase())));
+  // 접두어만 같고 다른 온톨로지인 경우가 있다(TIB의 cco는 Common Core, OLS의 cco는 Cell Cycle; Polifonia의 ma와 OBO의 MA).
+  // OBO 온톨로지이거나, 이름공간이 OLS가 알려 준 기본 주소와 맞을 때만 OLS로 채운다.
+  const sameOntology = (r, o) => r.source === 'obo' || (r.namespace || '').startsWith('http://purl.obolibrary.org/obo/') || (o?.config?.baseUris || []).some((u) => r.namespace && (r.namespace.startsWith(u) || u.startsWith(r.namespace)));
+  const todo = resources.filter((r) => r.check.status !== 'parsed' && (ids.has((r.prefix || '').toLowerCase()) || ids.has(r.slug.toLowerCase())) && sameOntology(r, ids.get((r.prefix || '').toLowerCase()) || ids.get(r.slug.toLowerCase())));
   const stat = { candidates: todo.length, filled: 0, reused: 0, failed: 0 };
   if (USE_CACHE) await mkdir(path.join(CACHE, 'ols'), { recursive: true });
   const worker = async () => {
