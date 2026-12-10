@@ -1371,19 +1371,19 @@ nav.tags .tag:hover { text-decoration-color: var(--fg); }
 
 /* 사례: 직접 만든 데모의 목록과, 네 단계로 보여 주는 사례 화면 (ADR 0017) */
 .demos { margin-top: 8px; }
-.demo-rows { list-style: none; margin: 20px 0 0; padding: 0; border-top: 1px solid var(--border); }
-.demo-rows > li { border-bottom: 1px solid var(--border); }
-.demo-rows a { display: grid; grid-template-columns: 7rem minmax(0, 1fr) auto; gap: 12px 32px; align-items: start; padding: 24px 8px 24px 0; text-decoration: none; color: var(--fg); transition: background 0.2s, padding 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
-.demo-rows a:hover { background: var(--bg-2); padding-left: 12px; }
-.demo-domain { font-size: 0.875rem; color: var(--fg-3); padding-top: 5px; }
-.demo-rows h3 { font-size: 1.375rem; letter-spacing: -0.02em; margin: 0 0 6px; }
-.demo-rows p { margin: 0; color: var(--fg-2); max-width: 40em; }
-.demo-rows .demo-found { margin-top: 6px; color: var(--fg); font-size: 0.9375rem; }
-.demo-stages { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 0; margin: 12px 0 0; padding: 0; font-size: 0.8125rem; color: var(--fg-3); }
-.demo-stages li + li::before { content: '→'; margin: 0 8px; color: var(--border-2); }
-.demo-rows .go { font-size: 0.9375rem; font-weight: 500; white-space: nowrap; padding-top: 5px; }
+.demo-cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 32px 24px; }
+.demo-cards a { display: block; text-decoration: none; color: var(--fg); }
+.demo-shot { display: block; aspect-ratio: 16 / 10; overflow: hidden; border: 1px solid var(--border); border-radius: var(--r-l); background: var(--bg-2); transition: border-color 0.2s, box-shadow 0.2s; }
+.demo-shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top left; transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+.demo-cards a:hover .demo-shot { border-color: var(--border-2); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.08); }
+.demo-cards a:hover .demo-shot img { transform: scale(1.025); }
+.demo-meta { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 14px; }
+.demo-cards h3 { font-size: 1.0625rem; letter-spacing: -0.01em; margin: 0; }
+.demo-domain { font-size: 0.8125rem; color: var(--fg-3); white-space: nowrap; }
+.demo-cards p { margin: 4px 0 0; color: var(--fg-2); font-size: 0.9375rem; line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { .demo-shot img { transition: none; } }
 .demos-others { margin-top: 72px; }
-@media (max-width: 720px) { .demo-rows a { grid-template-columns: minmax(0, 1fr); gap: 6px; } .demo-domain, .demo-rows .go { padding-top: 0; } }
+.demos-others + .notice { margin-top: 14px; }
 
 .pc { margin-top: 8px; scroll-margin-top: 80px; }
 .pc h2 { font-size: 1.125rem; margin: 40px 0 12px; letter-spacing: -0.01em; }

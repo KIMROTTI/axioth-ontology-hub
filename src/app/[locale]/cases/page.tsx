@@ -6,7 +6,7 @@ import { norm } from '@/lib/catalog';
 import { getT, isLocale } from '@/lib/i18n';
 import { abs, breadcrumb, JsonLd, pageMeta, PUBLISHER, WRITTEN_LOCALES } from '@/lib/site';
 import { LOCALE_NAMES } from '@/lib/locales';
-import { CaseTabs, Pager, pageContext, qs } from '@/lib/view';
+import { Pager, pageContext, qs } from '@/lib/view';
 
 type SP = { q?: string; page?: string };
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<SP> };
@@ -44,23 +44,19 @@ export default async function Examples({ params, searchParams }: Props) {
         itemListElement: cases.map((c, i) => ({ '@type': 'ListItem', position: i + 1, item: { '@type': 'CreativeWork', name: c.name, description: `${c.built} ${c.meaning}`, creator: c.who, url: abs(`/${lang}/cases#${c.slug}`), sameAs: c.links[0]?.url, inLanguage: lang } })),
       }} />
       <JsonLd data={breadcrumb([['Axioth Ontology Hub', `/${locale}`], [t('nav.cases'), `/${locale}/cases`]])} />
-      <CaseTabs locale={locale} t={t} current="real" />
       <div className="page-head"><h1>{t('examples.title')}</h1><p>{t('examples.lede')}</p></div>
       {locale !== lang && <p className="notice">{t('translation.fallback', { language: LOCALE_NAMES[lang] })}</p>}
       <section className="demos" aria-labelledby="demos-h">
         <h2 id="demos-h">{t('cases.demosTitle')}</h2>
         <p className="section-note">{t('cases.demosNote')}</p>
-        <ul className="demo-rows">
+        <ul className="demo-cards">
           {([['plant-monitor', 'fac.title', 'plant'], ['medication-safety', 'sim.title', 'med']] as const).map(([path, title, k]) => (
             <li key={path}>
               <Link href={`/${locale}/cases/${path}`}>
-                <span className="demo-domain">{t(`cases.${k}Domain`)}</span>
-                <div>
-                  <h3>{t(title)}</h3>
-                  <p>{t(k === 'plant' ? 'pc.purpose' : 'cases.medPurpose')}</p>
-                  <p className="demo-found">{t(`cases.${k}Found`)}</p>
-                </div>
-                <span className="go">{t('cases.open')} <span aria-hidden="true">→</span></span>
+                {/* 데모의 실제 화면을 찍은 그림(영어 화면, 밝은 바탕). */}
+                <span className="demo-shot"><img src={`/cases/${k}.webp`} alt="" width={1280} height={800} loading="lazy" /></span>
+                <span className="demo-meta"><h3>{t(title)}</h3><span className="demo-domain">{t(`cases.${k}Domain`)}</span></span>
+                <p>{t(k === 'plant' ? 'pc.purpose' : 'cases.medPurpose')}</p>
               </Link>
             </li>
           ))}

@@ -118,15 +118,6 @@ export function MakeDefinition({ locale, t, page, next }: { locale: Locale; t: T
 }
 
 // 사례 화면들(실제 활용 사례, 데모 두 개)을 오가는 탭.
-export function CaseTabs({ locale, t, current }: { locale: Locale; t: T; current: 'real' | 'med' | 'plant' }) {
-  const tabs = [['real', '', t('nav.cases.real')], ['med', '/medication-safety', t('sim.title')], ['plant', '/plant-monitor', t('fac.title')]] as const;
-  return (
-    <nav className="tabs section-tabs" aria-label={t('nav.cases')}>
-      {tabs.map(([k, path, label]) => <Link key={k} href={`/${locale}/cases${path}`} aria-current={k === current ? 'page' : undefined}>{label}</Link>)}
-    </nav>
-  );
-}
-
 // 분야별 기본 세트의 칩. 분야 안에서 몇 개의 온톨로지가 그것을 기반으로 삼는지 함께 적는다.
 export async function KitChips({ items, locale, t }: { items: { slug: string; users: number }[]; locale: Locale; t: T }) {
   const cat = await getCatalog();
