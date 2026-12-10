@@ -1649,6 +1649,7 @@ M.update({
 # 공장 사례를 앱 하나로 (ADR 0017)
 M.update({
  "pa.menu": ["Menu", "菜单", "メニュー", "메뉴"],
+ "pa.close": ["Close", "关闭", "閉じる", "닫기"],
  "pa.exit": ["Back to Axioth cases", "返回 Axioth 案例", "Axioth の事例へ戻る", "Axioth 사례로"],
  "pa.g_ops": ["Operations", "运行", "運用", "운영"],
  "pa.g_data": ["Data", "数据", "データ", "데이터"],

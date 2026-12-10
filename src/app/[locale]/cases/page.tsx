@@ -53,7 +53,7 @@ export default async function Examples({ params, searchParams }: Props) {
         <ul className="demo-rows">
           {([['plant-monitor', 'fac.title', 'plant'], ['medication-safety', 'sim.title', 'med']] as const).map(([path, title, k]) => (
             <li key={path}>
-              <Link href={`/${locale}/cases/${path}`} target={k === 'plant' ? '_blank' : undefined}>
+              <Link href={`/${locale}/cases/${path}`}>
                 <span className="demo-domain">{t(`cases.${k}Domain`)}</span>
                 <div>
                   <h3>{t(title)}</h3>

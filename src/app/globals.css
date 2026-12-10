@@ -1526,7 +1526,8 @@ nav.tags .tag:hover { text-decoration-color: var(--fg); }
 .pc-mapped .pc-table td:nth-child(3) { white-space: nowrap; }
 
 /* 사례 앱: 화면 전체를 쓰는 틀. 왼쪽에 메뉴, 위에 시계와 재생, 가운데만 굴러간다. */
-.pa { position: fixed; inset: 0; z-index: 100; display: grid; grid-template-columns: 232px minmax(0, 1fr); grid-template-rows: 56px minmax(0, 1fr); background: var(--bg); color: var(--fg); }
+.pa-scrim { position: fixed; inset: 0; z-index: 100; background: rgba(0, 0, 0, 0.86); animation: pa-fade 0.18s ease-out; }
+.pa { position: absolute; inset: 28px; border-radius: var(--r-l); overflow: hidden; box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5); animation: pa-in 0.22s cubic-bezier(0.16, 1, 0.3, 1); display: grid; grid-template-columns: 232px minmax(0, 1fr); grid-template-rows: 56px minmax(0, 1fr); background: var(--bg); color: var(--fg); }
 .pa-top { grid-column: 1 / -1; position: relative; display: flex; align-items: center; gap: 12px 20px; padding: 0 20px; border-bottom: 1px solid var(--border); background: var(--bg); min-width: 0; }
 .pa-brand { display: flex; align-items: center; gap: 10px; min-width: 0; white-space: nowrap; }
 .pa-brand strong { font-size: 0.9375rem; font-weight: 600; letter-spacing: -0.01em; }
@@ -1573,8 +1574,15 @@ nav.tags .tag:hover { text-decoration-color: var(--fg); }
   .pa-menu { display: block; }
   .pa-ws, .pa-brand .ms-sim { display: none; }
   .pa-top .ms-ctl { width: 100%; }
-  .pa-side { display: none; position: absolute; z-index: 2; top: 100%; left: 0; right: 0; bottom: 0; grid-row: 2; }
-  .pa-side.open { display: flex; position: fixed; top: 96px; }
+  .pa-side { display: none; grid-row: 2; grid-column: 1; z-index: 2; border-right: 0; }
+  .pa-side.open { display: flex; }
+  .pa-main { grid-row: 2; grid-column: 1; }
   .pa-page { padding: 20px 16px 48px; }
   .pa-split { grid-template-columns: minmax(0, 1fr); gap: 20px; }
 }
+@keyframes pa-fade { from { opacity: 0; } }
+@keyframes pa-in { from { opacity: 0; transform: translateY(8px) scale(0.985); } }
+@media (prefers-reduced-motion: reduce) { .pa-scrim, .pa { animation: none; } }
+.pa-close { flex: none; width: var(--ctl-s); height: var(--ctl-s); display: grid; place-items: center; border-radius: var(--r); color: var(--fg-2); text-decoration: none; font-size: 1.25rem; line-height: 1; }
+.pa-close:hover { background: var(--bg-3); color: var(--fg); }
+@media (max-width: 900px) { .pa { inset: 0; border-radius: 0; } .pa-close { position: absolute; top: 10px; right: 10px; } .pa-clock { margin-right: 40px; } }

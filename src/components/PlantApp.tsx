@@ -48,6 +48,9 @@ export default function PlantApp({ s, c, a, locale }: { s: S; c: S; a: S; locale
   // 앱이 화면 전체를 쓰는 동안 뒤의 문서는 굴러가지 않게 한다.
   useEffect(() => { const el = document.documentElement; const was = el.style.overflow; el.style.overflow = 'hidden'; return () => { el.style.overflow = was; }; }, []);
   const go = (p: Page) => { location.hash = `/${p}`; };
+  // 닫기: 바깥의 어두운 곳을 누르거나 Esc를 누르면 사례 목록으로 돌아간다.
+  const close = useCallback(() => { location.href = `/${locale}/cases`; }, [locale]);
+  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [close]);
   const [selAlert, setSelAlert] = useState<number | null>(null);
   const [selEquip, setSelEquip] = useState<string | null>(null);
   const [lastMs, setLastMs] = useState<number | null>(null);
@@ -282,7 +285,8 @@ export default function PlantApp({ s, c, a, locale }: { s: S; c: S; a: S; locale
   const ff = (text: string, v: Record<string, string | number>) => Object.entries(v).reduce((x, [k, y]) => x.replaceAll(`{${k}}`, String(y)), text ?? '');
 
   return (
-    <div className="pa">
+    <div className="pa-scrim" onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
+    <div className="pa" role="dialog" aria-modal="true" aria-label={s.title}>
       <header className="pa-top">
         <button type="button" className="pa-menu" aria-expanded={menu} aria-controls="pa-side" onClick={() => setMenu((x) => !x)}><span className="sr">{a.menu}</span><span aria-hidden="true">☰</span></button>
         <div className="pa-brand"><span className="pa-logo" aria-hidden="true" /><strong>{s.title}</strong><span className="pa-ws">{s.plant}</span><span className="ms-sim">{s.badge}</span></div>
@@ -293,6 +297,7 @@ export default function PlantApp({ s, c, a, locale }: { s: S; c: S; a: S; locale
           <span className="seg" role="group" aria-label={s.speed}>{SPEEDS.map((x) => <button key={x} type="button" aria-pressed={speed === x} onClick={() => setSpeed(x)}>{x}×</button>)}</span>
           <button type="button" className="btn ghost sm" disabled={!ready} onClick={boot}>{s.reset}</button>
         </div>
+        <a className="pa-close" href={`/${locale}/cases`} aria-label={a.close} title={a.close}><span aria-hidden="true">×</span></a>
         <div className="ms-progress" aria-hidden="true"><span style={{ width: `${(now / END) * 100}%` }} /></div>
       </header>
 
@@ -407,6 +412,7 @@ export default function PlantApp({ s, c, a, locale }: { s: S; c: S; a: S; locale
           <p className="ms-disclaimer small">{s.disclaimer}</p>
         </div>
       </div>
+    </div>
     </div>
   );
 }
