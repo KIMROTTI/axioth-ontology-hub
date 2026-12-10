@@ -1,7 +1,6 @@
 'use client';
-// 공장 사례: 목적 하나를 두고 데이터가 들어와 문제를 찾기까지를 네 단계로 보여 준다.
+// 공장 사례 앱의 화면 조각: 데이터 소스, 단위와 어휘, 정합성 검사, 근무 리포트, 타임라인.
 import { useEffect, useMemo, useState } from 'react';
-import FactoryMonitor from './FactoryMonitor';
 import { ALIGN, END, EQUIPMENT, INMA, ONTO, PROPS, RULES, SAREF, UNITS, clock, ontoLabel, sym } from '@/lib/factory';
 import {
   BATCHES, BATCH_EVENTS, CODES, FAULTS, MEASURES, code, gatewayLine, mapAsset, mapBatch, mapMeasure, mesLine, naive, peakIn, propOf, runChecks, siFormula, simulate,
@@ -9,53 +8,15 @@ import {
 } from '@/lib/factory-case';
 
 type S = Record<string, string>;
-const STAGES = ['data', 'check', 'run', 'found'] as const;
-type Stage = (typeof STAGES)[number];
 type Pick = { src: 'gateway'; i: number } | { src: 'mes'; i: number } | { src: 'asset'; key: string };
 const UNIT = 'http://qudt.org/vocab/unit/';
 const n1 = (v: number) => (Math.abs(v) >= 100 ? v.toFixed(0) : v.toFixed(1));
 const tail = (iri: string) => iri.replace(SAREF, 'saref:').replace(INMA, 's4inma:').replace('http://qudt.org/schema/qudt/', 'qudt:').replace('http://www.w3.org/2004/02/skos/core#', 'skos:');
 
-export default function PlantCase({ s, c, locale }: { s: S; c: S; locale: string }) {
-  const f = (text: string, v: Record<string, string | number>) => Object.entries(v).reduce((a, [x, y]) => a.replaceAll(`{${x}}`, String(y)), text ?? '');
-  const [stage, setStage] = useState<Stage>('data');
-  const [seenStages, setSeenStages] = useState<Set<Stage>>(new Set(['data']));
-  const go = (k: Stage, scroll = true) => {
-    setStage(k); setSeenStages((x) => new Set(x).add(k));
-    history.replaceState(null, '', `#${k}`);
-    if (scroll) document.getElementById('pc-top')?.scrollIntoView({ block: 'start' });
-  };
-  useEffect(() => { const h = location.hash.slice(1) as Stage; if (STAGES.includes(h)) go(h, false); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const Next = ({ to }: { to: Stage }) => <p className="pc-next"><button type="button" className="btn" onClick={() => go(to)}>{f(c.next, { stage: c[`st_${to}`] })}</button></p>;
-
-  return (
-    <div className="pc" id="pc-top">
-      <ul className="pc-facts">
-        {([['f_equipment', EQUIPMENT.length], ['f_sensors', PROPS.length], ['f_measures', MEASURES.length], ['f_triples', ONTO.sources.reduce((n, x) => n + x.triples, 0)]] as const).map(([k, n]) => {
-          const [pre, post] = c[k].split('{n}');
-          return <li key={k}>{pre}<strong>{n.toLocaleString(locale)}</strong>{post}</li>;
-        })}
-      </ul>
-      <div className="pc-steps" role="tablist" aria-label={c.stages}>
-        {STAGES.map((k, i) => (
-          <button key={k} type="button" role="tab" id={`pc-tab-${k}`} aria-selected={stage === k} aria-controls={`pc-${k}`} onClick={() => go(k, false)}>
-            <span className="pc-num" aria-hidden="true">{i + 1}</span>
-            <span className="pc-step-text"><strong>{c[`st_${k}`]}</strong><span>{c[`st_${k}_sub`]}</span></span>
-          </button>
-        ))}
-      </div>
-      <section id="pc-data" role="tabpanel" aria-labelledby="pc-tab-data" hidden={stage !== 'data'}><DataStage s={s} c={c} f={f} locale={locale} /><Next to="check" /></section>
-      <section id="pc-check" role="tabpanel" aria-labelledby="pc-tab-check" hidden={stage !== 'check'}>{seenStages.has('check') && <CheckStage c={c} f={f} />}<Next to="run" /></section>
-      <section id="pc-run" role="tabpanel" aria-labelledby="pc-tab-run" hidden={stage !== 'run'}><FactoryMonitor s={s} locale={locale} sources={false} /><Next to="found" /></section>
-      <section id="pc-found" role="tabpanel" aria-labelledby="pc-tab-found" hidden={stage !== 'found'}>{seenStages.has('found') && <FoundStage s={s} c={c} f={f} />}</section>
-    </div>
-  );
-}
-
-type F = (text: string, v: Record<string, string | number>) => string;
+export type F = (text: string, v: Record<string, string | number>) => string;
 
 // ── 1. 데이터 ──
-function DataStage({ s, c, f, locale }: { s: S; c: S; f: F; locale: string }) {
+export function DataStage({ s, c, f, locale, part }: { s: S; c: S; f: F; locale: string; part: 'sources' | 'vocab' }) {
   const [src, setSrc] = useState<'gateway' | 'mes' | 'asset'>('gateway');
   const [tick, setTick] = useState(0);
   const [pick, setPick] = useState<Pick>({ src: 'gateway', i: MEASURES.findIndex((e) => propOf(e.prop).sensor === 'TS-02') });
@@ -67,6 +28,29 @@ function DataStage({ s, c, f, locale }: { s: S; c: S; f: F; locale: string }) {
   // 단위가 재는 양 가운데, 여기서 쓰는 다른 단위와 가장 많이 겹치는 것을 보여 준다.
   const kindOf = (u: string) => [...UNITS[u].kinds].sort((x, y) => used.filter((o) => UNITS[o].kinds.includes(y)).length - used.filter((o) => UNITS[o].kinds.includes(x)).length)[0];
   const downloadNt = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ONTO.ntriples], { type: 'application/n-triples' })); a.download = 'factory-ontology-excerpt.nt'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+  const Vocab = () => (
+    <>
+      <h2>{c.codes_title}</h2>
+      <p className="pc-note">{c.codes_note}</p>
+      <div className="pc-scroll"><table className="pc-table">
+        <thead><tr><th>{c.col_code}</th><th>{c.col_unit}</th><th>{c.col_kind}</th><th>{c.col_si}</th></tr></thead>
+        <tbody>{used.map((u) => (
+          <tr key={u}><td className="mono">{CODES[u.replace(UNIT, '')]}</td><td><a href={u} target="_blank" rel="noopener noreferrer" lang="en">{UNITS[u].label}</a> <span className="mono muted">unit:{u.replace(UNIT, '')}</span></td>
+            <td lang="en">{ontoLabel(kindOf(u))}</td><td className="mono">{siFormula(u)}</td></tr>
+        ))}</tbody>
+      </table></div>
+
+      <h2>{c.vocab_title}</h2>
+      <p className="pc-note">{f(s.sourcesLede, { count: ONTO.sources.reduce((n, x) => n + x.triples, 0), date: ONTO.retrieved })}</p>
+      <div className="pc-scroll"><table className="pc-table">
+        <thead><tr><th>{s.srcName}</th><th>{s.srcVersion}</th><th>{s.srcTriples}</th><th>SHA-256</th></tr></thead>
+        <tbody>{ONTO.sources.map((x) => <tr key={x.id}><td><a href={`/${locale}/ontologies/${x.hub}`}>{x.name}</a></td><td className="mono">{x.version || '—'}</td><td className="mono">{x.triples.toLocaleString(locale)} / {x.fileTriples.toLocaleString(locale)}</td><td className="mono muted" title={x.sha256}>{x.sha256.slice(0, 12)}…</td></tr>)}</tbody>
+      </table></div>
+      <p className="pc-note">{s.ownNote} <span className="mono" lang="en">ex:Vibration, ex:quantityKind, ex:bound, ex:start, ex:end, ex:locatedIn, ex:LimitAlert</span></p>
+      <p><button type="button" className="btn ghost sm" onClick={downloadNt}>{s.downloadNt}</button></p>
+    </>
+  );
+  if (part === 'vocab') return <Vocab />;
   return (
     <>
       <h2>{c.src_title}</h2>
@@ -116,30 +100,12 @@ function DataStage({ s, c, f, locale }: { s: S; c: S; f: F; locale: string }) {
         </div>
       </div>
 
-      <h2>{c.codes_title}</h2>
-      <p className="pc-note">{c.codes_note}</p>
-      <div className="pc-scroll"><table className="pc-table">
-        <thead><tr><th>{c.col_code}</th><th>{c.col_unit}</th><th>{c.col_kind}</th><th>{c.col_si}</th></tr></thead>
-        <tbody>{used.map((u) => (
-          <tr key={u}><td className="mono">{CODES[u.replace(UNIT, '')]}</td><td><a href={u} target="_blank" rel="noopener noreferrer" lang="en">{UNITS[u].label}</a> <span className="mono muted">unit:{u.replace(UNIT, '')}</span></td>
-            <td lang="en">{ontoLabel(kindOf(u))}</td><td className="mono">{siFormula(u)}</td></tr>
-        ))}</tbody>
-      </table></div>
-
-      <h2>{c.vocab_title}</h2>
-      <p className="pc-note">{f(s.sourcesLede, { count: ONTO.sources.reduce((n, x) => n + x.triples, 0), date: ONTO.retrieved })}</p>
-      <div className="pc-scroll"><table className="pc-table">
-        <thead><tr><th>{s.srcName}</th><th>{s.srcVersion}</th><th>{s.srcTriples}</th><th>SHA-256</th></tr></thead>
-        <tbody>{ONTO.sources.map((x) => <tr key={x.id}><td><a href={`/${locale}/ontologies/${x.hub}`}>{x.name}</a></td><td className="mono">{x.version || '—'}</td><td className="mono">{x.triples.toLocaleString(locale)} / {x.fileTriples.toLocaleString(locale)}</td><td className="mono muted" title={x.sha256}>{x.sha256.slice(0, 12)}…</td></tr>)}</tbody>
-      </table></div>
-      <p className="pc-note">{s.ownNote} <span className="mono" lang="en">ex:Vibration, ex:quantityKind, ex:bound, ex:start, ex:end, ex:locatedIn, ex:LimitAlert</span></p>
-      <p><button type="button" className="btn ghost sm" onClick={downloadNt}>{s.downloadNt}</button></p>
     </>
   );
 }
 
 // ── 2. 정합성 ──
-function CheckStage({ c, f }: { c: S; f: F }) {
+export function CheckStage({ c, f }: { c: S; f: F }) {
   const [faults, setFaults] = useState<Set<Fault>>(new Set());
   const [run, setRun] = useState<CheckRun | null>(null);
   useEffect(() => { let live = true; runChecks(faults).then((r) => { if (live) setRun(r); }); return () => { live = false; }; }, [faults]);
@@ -183,7 +149,7 @@ function CheckStage({ c, f }: { c: S; f: F }) {
 }
 
 // ── 4. 발견 ──
-function FoundStage({ s, c, f }: { s: S; c: S; f: F }) {
+export function FoundStage({ s, c, f }: { s: S; c: S; f: F }) {
   const [spans, setSpans] = useState<Span[] | null>(null);
   const [pct, setPct] = useState(0);
   const [failed, setFailed] = useState(false);
@@ -200,9 +166,6 @@ function FoundStage({ s, c, f }: { s: S; c: S; f: F }) {
   const holds = spans.filter((x) => x.rule === 'hold');
   const count = (r: string) => spans.filter((x) => x.rule === r).length;
   const falseAlarms = stats.reduce((n, x) => n + x.falseAlarm, 0), missed = stats.reduce((n, x) => n + x.missed, 0);
-  const W = 920, L = 84, R = 12, ROW = 46, TOP = 22;
-  const X = (t: number) => L + (t / END) * (W - L - R);
-  const H = TOP + EQUIPMENT.length * ROW + 6;
   const title = (x: Span) => (x.rule === 'hold' ? `${s.rule_hold} · ${x.m.batch}` : x.rule === 'limit' ? `${s.rule_limit} · ${propName(x.m.prop)}` : `${s[`rule_${x.rule}`]} · ${x.rule === 'silent' ? x.m.s : pOf(x.m.prop)?.sensor}`);
 
   return (
@@ -215,25 +178,7 @@ function FoundStage({ s, c, f }: { s: S; c: S; f: F }) {
       </dl>
 
       <h2>{c.tl_title}</h2>
-      <div className="pc-scroll">
-        <svg className="pc-tl" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={c.tl_title}>
-          {[0, 60, 120, 180, 240].map((t) => <g key={t}><line x1={X(t)} x2={X(t)} y1={TOP - 4} y2={H} className="grid" /><text x={X(t)} y={12} textAnchor={t === 0 ? 'start' : t === END ? 'end' : 'middle'} className="tick">{clock(t)}</text></g>)}
-          {EQUIPMENT.map((e, r) => {
-            const y = TOP + r * ROW;
-            return (
-              <g key={e.id}>
-                <text x={0} y={y + 20} className="row">{e.id}</text>
-                <line x1={L} x2={W - R} y1={y + ROW - 1} y2={y + ROW - 1} className="grid" />
-                {BATCHES.filter((b) => b.equip === e.id).map((b) => { const held = holds.some((h) => h.m.batch === b.batch); return <g key={b.batch}><rect x={X(b.start) + 1} width={Math.max(2, X(b.end ?? END) - X(b.start) - 2)} y={y + 28} height={10} rx={2} className={`batch${held ? ' held' : ''}`}><title>{`${b.batch} ${clock(b.start)}–${b.end != null ? clock(b.end) : ''}${held ? ` · ${s.rule_hold}` : ''}`}</title></rect><text x={X(b.start) + 5} y={y + 36.5} className={`lot${held ? ' held' : ''}`}>{b.batch.replace('LOT-', '')}</text></g>; })}
-                {main.filter((x) => x.m.eq === e.id).map((x) => <rect key={x.id} x={X(x.from)} width={Math.max(4, X(x.to ?? END) - X(x.from))} y={y + 8} height={14} rx={2} className={`span ${x.rule}${hot === x.id ? ' hot' : ''}`} onPointerEnter={() => setHot(x.id)} onPointerLeave={() => setHot(null)}><title>{`${title(x)} ${range(x)}`}</title></rect>)}
-              </g>
-            );
-          })}
-        </svg>
-      </div>
-      <ul className="pc-legend small">
-        <li><i className="limit" />{c.lg_limit}</li><li><i className="unit" />{c.lg_unit}</li><li><i className="silent" />{c.lg_silent}</li><li><i className="batch" />{c.lg_batch}</li><li><i className="batch held" />{c.lg_hold}</li>
-      </ul>
+      <Timeline s={s} c={c} hot={hot} setHot={setHot} held={new Set(holds.map((x) => x.m.batch!))} spans={main.map((x) => ({ id: x.id, rule: x.rule, eq: x.m.eq, from: x.from, to: x.to, title: `${title(x)} ${range(x)}` }))} />
 
       <h2>{c.fd_list}</h2>
       <ol className="pc-findings">
@@ -275,6 +220,39 @@ function FoundStage({ s, c, f }: { s: S; c: S; f: F }) {
         ))}
       </dl>
       <p className="pc-note">{c.limits}</p>
+    </>
+  );
+}
+
+// 설비마다 한 줄: 위에는 경고 구간, 아래에는 배치. now를 주면 그 시각까지만 그린다.
+export type TlSpan = { id: number; rule: string; eq: string; from: number; to: number | null; title: string };
+export function Timeline({ s, c, spans, held, now, hot, setHot }: { s: S; c: S; spans: TlSpan[]; held: Set<string>; now?: number; hot?: number | null; setHot?: (id: number | null) => void }) {
+  const W = 920, L = 84, R = 12, ROW = 46, TOP = 22;
+  const X = (t: number) => L + (t / END) * (W - L - R);
+  const H = TOP + EQUIPMENT.length * ROW + 6;
+  const lim = now ?? END;
+  return (
+    <>
+      <div className="pc-scroll">
+        <svg className="pc-tl" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={c.tl_title}>
+          {[0, 60, 120, 180, 240].map((t) => <g key={t}><line x1={X(t)} x2={X(t)} y1={TOP - 4} y2={H} className="grid" /><text x={X(t)} y={12} textAnchor={t === 0 ? 'start' : t === END ? 'end' : 'middle'} className="tick">{clock(t)}</text></g>)}
+          {EQUIPMENT.map((e, r) => {
+            const y = TOP + r * ROW;
+            return (
+              <g key={e.id}>
+                <text x={0} y={y + 20} className="row">{e.id}</text>
+                <line x1={L} x2={W - R} y1={y + ROW - 1} y2={y + ROW - 1} className="grid" />
+                {BATCHES.filter((b) => b.equip === e.id && b.start <= lim).map((b) => { const h = held.has(b.batch); const end = Math.min(b.end ?? END, lim); return <g key={b.batch}><rect x={X(b.start) + 1} width={Math.max(2, X(end) - X(b.start) - 2)} y={y + 28} height={10} rx={2} className={`batch${h ? ' held' : ''}`}><title>{`${b.batch} ${clock(b.start)}–${b.end != null ? clock(b.end) : ''}${h ? ` · ${s.rule_hold}` : ''}`}</title></rect>{X(end) - X(b.start) > 40 && <text x={X(b.start) + 5} y={y + 36.5} className={`lot${h ? ' held' : ''}`}>{b.batch.replace('LOT-', '')}</text>}</g>; })}
+                {spans.filter((x) => x.eq === e.id).map((x) => <rect key={x.id} x={X(x.from)} width={Math.max(4, X(Math.min(x.to ?? END, lim)) - X(x.from))} y={y + 8} height={14} rx={2} className={`span ${x.rule}${hot === x.id ? ' hot' : ''}`} onPointerEnter={() => setHot?.(x.id)} onPointerLeave={() => setHot?.(null)}><title>{x.title}</title></rect>)}
+              </g>
+            );
+          })}
+          {now != null && now < END && <line x1={X(now)} x2={X(now)} y1={TOP - 4} y2={H} className="now" />}
+        </svg>
+      </div>
+      <ul className="pc-legend small">
+        <li><i className="limit" />{c.lg_limit}</li><li><i className="unit" />{c.lg_unit}</li><li><i className="silent" />{c.lg_silent}</li><li><i className="batch" />{c.lg_batch}</li><li><i className="batch held" />{c.lg_hold}</li>
+      </ul>
     </>
   );
 }

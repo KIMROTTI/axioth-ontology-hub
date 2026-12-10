@@ -1,11 +1,13 @@
 'use client';
-// 공장 설비 모니터(시뮬레이션). 가공동의 오전 근무(08:00–12:00)를 재생하며, 측정·상태·배치 이벤트마다 SPARQL 규칙을 다시 실행한다.
+// 공장 설비 모니터: 사이드바와 상단 바를 가진 앱 하나로 뜬다(화면 전체).  가공동의 오전 근무(08:00–12:00)를 재생하며, 측정·상태·배치 이벤트마다 SPARQL 규칙을 다시 실행한다.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ALIGN, classChain, clock, END, EQUIPMENT, evaluate, EVENTS, EX, eventUpdate, fromSI, INMA, kindLink, newStore, ONTO, ontoLabel, PROPS, RULES, SAREF, SI_UNIT, stamp, sym, toSI, UNITS,
   type FEvent, type FMatch,
 } from '@/lib/factory';
 import type { Store } from '@/lib/rdfrun';
+import { BATCHES } from '@/lib/factory-case';
+import { CheckStage, DataStage, FoundStage, Timeline } from './PlantCase';
 
 type S = Record<string, string>;
 type Status = 'new' | 'ack' | 'dismissed' | 'resolved';
@@ -17,7 +19,11 @@ const fmt = (v: number, d = 1) => (Math.abs(v) >= 1000 ? Math.round(v).toLocaleS
 const sig = (v: number) => (Math.abs(v) >= 1000 ? Math.round(v).toLocaleString('en') : Math.abs(v) >= 10 ? v.toFixed(1) : Math.abs(v) >= 1 ? v.toFixed(2) : v.toFixed(4));
 const short = (iri: string) => iri.replace(SAREF, 'saref:').replace(INMA, 's4inma:').replace('http://qudt.org/vocab/unit/', 'unit:').replace('http://qudt.org/vocab/quantitykind/', 'quantitykind:').replace(EX, 'ex:');
 
-export default function FactoryMonitor({ s, locale, sources = true }: { s: S; locale: string; sources?: boolean }) {
+const NAV = [['g_ops', ['overview', 'equipment', 'alerts', 'batches', 'log']], ['g_data', ['sources', 'vocab', 'checks']], ['g_know', ['rules', 'report']]] as const;
+type Page = (typeof NAV)[number][1][number];
+const PAGES = NAV.flatMap((g) => g[1]) as readonly Page[];
+
+export default function PlantApp({ s, c, a, locale }: { s: S; c: S; a: S; locale: string }) {
   const f = (k: string, v: Record<string, string | number>) => Object.entries(v).reduce((a, [x, y]) => a.replaceAll(`{${x}}`, String(y)), s[k] ?? k);
   const store = useRef<Store | null>(null);
   const alertsRef = useRef<Alert[]>([]);
@@ -30,7 +36,18 @@ export default function FactoryMonitor({ s, locale, sources = true }: { s: S; lo
   const [speed, setSpeed] = useState(4);
   const [alerts, setAlertsState] = useState<Alert[]>([]);
   const [enabled, setEnabled] = useState<Record<string, boolean>>(() => Object.fromEntries(RULES.map((r) => [r.id, true])));
-  const [tab, setTab] = useState<'alerts' | 'equipment' | 'log' | 'rules' | 'sources'>('alerts');
+  const [page, setPage] = useState<Page>('overview');
+  const [menu, setMenu] = useState(false);
+  const main = useRef<HTMLDivElement>(null);
+  // 주소의 #/화면 이름을 따른다. 뒤로 가기가 화면 사이를 오간다.
+  useEffect(() => {
+    const read = () => { const h = location.hash.replace(/^#\/?/, '') as Page; setPage(PAGES.includes(h) ? h : 'overview'); setMenu(false); main.current?.scrollTo(0, 0); };
+    read(); addEventListener('hashchange', read);
+    return () => removeEventListener('hashchange', read);
+  }, []);
+  // 앱이 화면 전체를 쓰는 동안 뒤의 문서는 굴러가지 않게 한다.
+  useEffect(() => { const el = document.documentElement; const was = el.style.overflow; el.style.overflow = 'hidden'; return () => { el.style.overflow = was; }; }, []);
+  const go = (p: Page) => { location.hash = `/${p}`; };
   const [selAlert, setSelAlert] = useState<number | null>(null);
   const [selEquip, setSelEquip] = useState<string | null>(null);
   const [lastMs, setLastMs] = useState<number | null>(null);
@@ -230,96 +247,147 @@ export default function FactoryMonitor({ s, locale, sources = true }: { s: S; lo
   if (failed) return <p className="notice warn">{s.loadError}</p>;
   const measured = seen.filter((e) => e.kind === 'measure').length;
   const notable = seen.filter((e) => e.kind !== 'measure');
+  const now = Math.max(0, Math.min(t, END));
+  const heldNow = new Set(alerts.filter((x) => x.m.rule === 'hold' && x.status !== 'dismissed').map((x) => x.m.batch!));
+  const openAlert = (id: number, eq: string) => { setSelAlert(id); setSelEquip(eq); go('alerts'); };
+
+  const AlertsTable = ({ rows }: { rows: Alert[] }) => (
+    <div className="pc-scroll"><table className="ms-table">
+      <thead><tr><th>{s.colSeverity}</th><th>{s.colAlert}</th><th>{s.colStatus}</th><th><span className="sr">{s.colActions}</span></th></tr></thead>
+      <tbody>
+        {rows.map((x) => {
+          const r = ruleOf(x.m.rule);
+          const closed = x.status === 'resolved' || x.status === 'dismissed';
+          return (
+            <tr key={x.id} className={`${closed ? 'closed' : ''}${selAlert === x.id && page === 'alerts' ? ' sel' : ''}${x.status === 'new' ? ' fresh' : ''}`} onClick={() => (page === 'alerts' ? (setSelAlert(x.id), setSelEquip(x.m.eq)) : openAlert(x.id, x.m.eq))}>
+              <td><span className={`ms-sev ${r.severity}`}>{s[`sev_${r.severity}`]}</span></td>
+              <td className="ms-what"><strong>{s[`rule_${r.id}`]}</strong><span className="small muted"><span className="mono">{clock(x.at)}</span> · {alertTitle(x)}</span></td>
+              <td><span className={`ms-st ${x.status}`}>{s[`st_${x.status}`]}</span>{x.doneAt != null && closed && <span className="mono muted small"> {clock(x.doneAt)}</span>}</td>
+              <td className="ms-act" onClick={(e) => e.stopPropagation()}>
+                {x.status === 'new' && <button type="button" className="btn ghost sm" onClick={() => setStatus(x.id, 'ack')}>{s.ack}</button>}
+                {(x.status === 'new' || x.status === 'ack') && <button type="button" className="btn ghost sm" onClick={() => setStatus(x.id, 'dismissed')}>{r.id === 'hold' ? s.release : s.dismiss}</button>}
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table></div>
+  );
+  const Idle = () => (
+    <div className="ms-empty">
+      <p>{ready ? (t < 0 ? f('brief', { equipment: EQUIPMENT.length, sensors: PROPS.length, rules: RULES.length, triples: counts.ontology }) : s.noAlertsYet) : s.loading}</p>
+      {ready && t < 0 && <button type="button" className="btn" onClick={() => setPlaying(true)}>{s.start}</button>}
+    </div>
+  );
+  const ff = (text: string, v: Record<string, string | number>) => Object.entries(v).reduce((x, [k, y]) => x.replaceAll(`{${k}}`, String(y)), text ?? '');
 
   return (
-    <div className="ms fm">
-      <div className="ms-bar">
-        <div className="ms-ward"><strong>{s.plant}</strong><span className="ms-sim">{s.badge}</span></div>
-        <div className="ms-clock"><span className="small muted">{s.clockLabel}</span><span className="mono">{t < 0 ? '07:59' : clock(Math.min(t, END))}</span></div>
+    <div className="pa">
+      <header className="pa-top">
+        <button type="button" className="pa-menu" aria-expanded={menu} aria-controls="pa-side" onClick={() => setMenu((x) => !x)}><span className="sr">{a.menu}</span><span aria-hidden="true">☰</span></button>
+        <div className="pa-brand"><span className="pa-logo" aria-hidden="true" /><strong>{s.title}</strong><span className="pa-ws">{s.plant}</span><span className="ms-sim">{s.badge}</span></div>
+        <div className="pa-clock"><span className="mono">{t < 0 ? '07:59' : clock(now)}</span></div>
         <div className="ms-ctl">
           <button type="button" className="btn sm" disabled={!ready || t >= END} onClick={() => setPlaying((x) => !x)}>{playing ? s.pause : t < 0 ? s.start : s.play}</button>
           <button type="button" className="btn ghost sm" disabled={!ready || t >= END} onClick={() => { setPlaying(false); step(); }}>{s.step}</button>
           <span className="seg" role="group" aria-label={s.speed}>{SPEEDS.map((x) => <button key={x} type="button" aria-pressed={speed === x} onClick={() => setSpeed(x)}>{x}×</button>)}</span>
           <button type="button" className="btn ghost sm" disabled={!ready} onClick={boot}>{s.reset}</button>
         </div>
-        <div className="ms-progress" aria-hidden="true"><span style={{ width: `${(Math.max(0, Math.min(t, END)) / END) * 100}%` }} /></div>
-      </div>
+        <div className="ms-progress" aria-hidden="true"><span style={{ width: `${(now / END) * 100}%` }} /></div>
+      </header>
 
-      <dl className="ms-kpi">
-        <div><dt>{s.kpiRunning}</dt><dd>{running}<small> / {EQUIPMENT.length}</small></dd></div>
-        <div className={open.some((a) => ruleOf(a.m.rule).severity === 'high') ? 'hot' : undefined}><dt>{s.kpiOpen}</dt><dd>{open.length}</dd></div>
-        <div className={holds ? 'hot' : undefined}><dt>{s.kpiHolds}</dt><dd>{holds}</dd></div>
-        <div><dt>{s.kpiTriples}</dt><dd>{counts.total.toLocaleString(locale)}{lastMs != null && <small> · {f('kpiMs', { ms: lastMs.toFixed(1) })}</small>}</dd></div>
-      </dl>
-
-      <div className="ms-grid">
-        <aside className="ms-patients" aria-label={s.equipment}>
-          <h2>{s.equipment}</h2>
-          <ul>
-            {EQUIPMENT.map((e) => {
-              const ea = open.filter((a) => a.m.eq === e.id);
-              const st = stateOf(e.id);
-              return (
-                <li key={e.id}>
-                  <button type="button" aria-pressed={selEquip === e.id && selAlert == null} onClick={() => { setSelEquip(e.id); setSelAlert(null); }}>
-                    <span className={`ms-led ${t < 0 ? 'idle' : st === 'StartState' ? 'on' : 'off'}`} aria-hidden="true" />
-                    <span className="ms-pid">{e.id}<span className="small muted">{s[`kind_${e.kind}`]}</span></span>
-                    {ea.length > 0 && <span className={`ms-dot${ea.some((a) => ruleOf(a.m.rule).severity === 'high') ? ' high' : ''}`} aria-label={f('equipAlerts', { count: ea.length })}>{ea.length}</span>}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </aside>
-
-        <section className="ms-main">
-          <div className="ms-tabs" role="tablist">
-            {(['alerts', 'equipment', 'log', 'rules', 'sources'] as const).filter((k) => sources || k !== 'sources').map((k) => (
-              <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>
-                {s[`tab_${k}`]}{k === 'alerts' && newCount > 0 && <span className="ms-count">{newCount}</span>}{k === 'log' && <span className="ms-count dim">{notable.length}</span>}
-              </button>
-            ))}
+      <nav id="pa-side" className={`pa-side${menu ? ' open' : ''}`} aria-label={a.menu}>
+        {NAV.map(([g, items]) => (
+          <div key={g}>
+            <h2>{a[g]}</h2>
+            <ul>{items.map((p) => <li key={p}><a href={`#/${p}`} aria-current={page === p ? 'page' : undefined}>{a[`nav_${p}`]}{p === 'alerts' && newCount > 0 && <span className="ms-count">{newCount}</span>}{p === 'batches' && heldNow.size > 0 && <span className="ms-count">{heldNow.size}</span>}</a></li>)}</ul>
           </div>
+        ))}
+        <a className="pa-exit" href={`/${locale}/cases`}><span aria-hidden="true">←</span> {a.exit}</a>
+      </nav>
 
-          {tab === 'alerts' && (sorted.length === 0 ? (
-            <div className="ms-empty">
-              <p>{ready ? (t < 0 ? f('brief', { equipment: EQUIPMENT.length, sensors: PROPS.length, rules: RULES.length, triples: counts.ontology }) : s.noAlertsYet) : s.loading}</p>
-              {ready && t < 0 && <button type="button" className="btn" onClick={() => setPlaying(true)}>{s.start}</button>}
-            </div>
-          ) : (
-            <table className="ms-table">
-              <thead><tr><th>{s.colSeverity}</th><th>{s.colAlert}</th><th>{s.colStatus}</th><th><span className="sr">{s.colActions}</span></th></tr></thead>
-              <tbody>
-                {sorted.map((a) => {
-                  const r = ruleOf(a.m.rule);
-                  const closed = a.status === 'resolved' || a.status === 'dismissed';
-                  return (
-                    <tr key={a.id} className={`${closed ? 'closed' : ''}${selAlert === a.id ? ' sel' : ''}${a.status === 'new' ? ' fresh' : ''}`} onClick={() => { setSelAlert(a.id); setSelEquip(a.m.eq); }}>
-                      <td><span className={`ms-sev ${r.severity}`}>{s[`sev_${r.severity}`]}</span></td>
-                      <td className="ms-what"><strong>{s[`rule_${r.id}`]}</strong><span className="small muted"><span className="mono">{clock(a.at)}</span> · {alertTitle(a)}</span></td>
-                      <td><span className={`ms-st ${a.status}`}>{s[`st_${a.status}`]}</span>{a.doneAt != null && closed && <span className="mono muted small"> {clock(a.doneAt)}</span>}</td>
-                      <td className="ms-act" onClick={(e) => e.stopPropagation()}>
-                        {a.status === 'new' && <button type="button" className="btn ghost sm" onClick={() => setStatus(a.id, 'ack')}>{s.ack}</button>}
-                        {(a.status === 'new' || a.status === 'ack') && <button type="button" className="btn ghost sm" onClick={() => setStatus(a.id, 'dismissed')}>{r.id === 'hold' ? s.release : s.dismiss}</button>}
-                      </td>
-                    </tr>
-                  );
+      <div className="pa-main" ref={main}>
+        <div className="pa-page">
+          <h1>{a[`nav_${page}`]}</h1>
+
+          {page === 'overview' && (
+            <>
+              <p className="pa-lede">{a.purpose}</p>
+              <dl className="ms-kpi pa-kpi">
+                <div><dt>{s.kpiRunning}</dt><dd>{running}<small> / {EQUIPMENT.length}</small></dd></div>
+                <div className={open.some((x) => ruleOf(x.m.rule).severity === 'high') ? 'hot' : undefined}><dt>{s.kpiOpen}</dt><dd>{open.length}</dd></div>
+                <div className={holds ? 'hot' : undefined}><dt>{s.kpiHolds}</dt><dd>{holds}</dd></div>
+                <div><dt>{s.kpiTriples}</dt><dd>{counts.total.toLocaleString(locale)}{lastMs != null && <small> · {f('kpiMs', { ms: lastMs.toFixed(1) })}</small>}</dd></div>
+              </dl>
+              {t < 0 ? <Idle /> : (
+                <>
+                  <h2>{a.ov_timeline}</h2>
+                  <Timeline s={s} c={c} now={now} held={heldNow} spans={alerts.filter((x) => x.m.rule !== 'hold').map((x) => ({ id: x.id, rule: x.m.rule, eq: x.m.eq, from: x.at, to: x.doneAt ?? null, title: `${s[`rule_${x.m.rule}`]} · ${alertTitle(x)}` }))} />
+                  <div className="pa-h"><h2>{a.ov_open}</h2><a href="#/alerts">{a.ov_all}</a></div>
+                  {open.length === 0 ? <p className="muted">{a.ov_none}</p> : <AlertsTable rows={sorted.filter((x) => x.status === 'new' || x.status === 'ack').slice(0, 5)} />}
+                </>
+              )}
+              <div className="pa-h"><h2>{a.nav_equipment}</h2><a href="#/equipment">{a.ov_all}</a></div>
+              <ul className="pa-eq">
+                {EQUIPMENT.map((e) => {
+                  const ea = open.filter((x) => x.m.eq === e.id);
+                  const st = stateOf(e.id);
+                  return <li key={e.id}><button type="button" onClick={() => { setSelEquip(e.id); go('equipment'); }}><span className={`ms-led ${t < 0 ? 'idle' : st === 'StartState' ? 'on' : 'off'}`} aria-hidden="true" /><strong className="mono">{e.id}</strong><span className="small muted">{s[`kind_${e.kind}`]}</span>{ea.length > 0 && <span className={`ms-dot${ea.some((x) => ruleOf(x.m.rule).severity === 'high') ? ' high' : ''}`} aria-label={f('equipAlerts', { count: ea.length })}>{ea.length}</span>}</button></li>;
                 })}
-              </tbody>
-            </table>
+              </ul>
+            </>
+          )}
+
+          {page === 'equipment' && <div className="ms-tiles pa-tiles">{EQUIPMENT.map((e) => <EquipTile key={e.id} id={e.id} />)}</div>}
+
+          {page === 'alerts' && (sorted.length === 0 ? <Idle /> : (
+            <div className="pa-split">
+              <AlertsTable rows={sorted} />
+              <aside className="ms-detail pa-detail" aria-live="polite">
+                {cur ? (
+                  <>
+                    <div className="ms-detail-head">
+                      <span className={`ms-sev ${ruleOf(cur.m.rule).severity}`}>{s[`sev_${ruleOf(cur.m.rule).severity}`]}</span>
+                      <h3>{s[`rule_${cur.m.rule}`]}</h3>
+                      <p className="small muted">{alertTitle(cur)} · {f('raised', { time: clock(cur.at) })}</p>
+                    </div>
+                    <p className="small">{s[`rule_${cur.m.rule}_desc`]}</p>
+                    <h4>{s.why}</h4>
+                    <Evidence a={cur} />
+                    <hr />
+                    <EquipTile id={cur.m.eq} />
+                  </>
+                ) : <p className="small muted">{s.pickHint}</p>}
+              </aside>
+            </div>
           ))}
 
-          {tab === 'equipment' && <div className="ms-tiles">{EQUIPMENT.map((e) => <EquipTile key={e.id} id={e.id} />)}</div>}
+          {page === 'batches' && (
+            <div className="pc-scroll"><table className="pc-table">
+              <thead><tr><th>{a.b_batch}</th><th>{c.col_equip}</th><th>{a.b_window}</th><th>{a.b_state}</th><th>{a.b_quality}</th></tr></thead>
+              <tbody>{BATCHES.map((b) => {
+                const state = t < b.start ? 'notStarted' : b.end != null && t >= b.end ? 'done' : 'running';
+                const h = alerts.find((x) => x.m.rule === 'hold' && x.m.batch === b.batch && x.status !== 'dismissed');
+                return (
+                  <tr key={b.batch}><td className="mono">{b.batch}</td><td className="mono">{b.equip}</td><td className="mono">{clock(b.start)}–{b.end != null ? clock(b.end) : ''}</td><td>{a[`b_${state}`]}</td>
+                    <td>{h ? <button type="button" className="linklike" onClick={() => openAlert(h.id, h.m.eq)}><span className="ms-sev high">{a.b_hold}</span></button> : <span className="muted">{state === 'notStarted' ? '—' : a.b_ok}</span>}</td></tr>
+                );
+              })}</tbody>
+            </table></div>
+          )}
 
-          {tab === 'log' && (notable.length === 0 ? <p className="ms-empty">{s.noEvents}</p> : (
+          {page === 'log' && (notable.length === 0 ? <p className="ms-empty">{s.noEvents}</p> : (
             <>
               <p className="small muted ms-logsum">{f('measured', { count: measured })}</p>
               <ol className="ms-log">{[...notable].reverse().map((e, i) => <li key={i}><span className="mono muted">{clock(e.t)}</span><span className="mono">{'equip' in e ? e.equip : ''}</span><span className={`ms-kind ${e.kind}`}>{eventText(e)}</span></li>)}</ol>
             </>
           ))}
 
-          {tab === 'rules' && (
-            <ul className="ms-rules">
+          {(page === 'sources' || page === 'vocab') && <div className="pc"><DataStage s={s} c={c} f={ff} locale={locale} part={page} /></div>}
+          {page === 'checks' && <div className="pc"><CheckStage c={c} f={ff} /></div>}
+
+          {page === 'rules' && (
+            <ul className="ms-rules pa-rules">
               {RULES.map((r) => (
                 <li key={r.id}>
                   <div className="ms-rule-head">
@@ -335,45 +403,10 @@ export default function FactoryMonitor({ s, locale, sources = true }: { s: S; lo
             </ul>
           )}
 
-          {tab === 'sources' && (
-            <div className="ms-sources small">
-              <p>{f('sourcesLede', { count: ONTO.sources.reduce((n, x) => n + x.triples, 0), date: ONTO.retrieved })}</p>
-              <table className="ms-src-table">
-                <thead><tr><th>{s.srcName}</th><th>{s.srcVersion}</th><th>{s.srcTriples}</th><th>SHA-256</th></tr></thead>
-                <tbody>{ONTO.sources.map((x) => <tr key={x.id}><td><a href={`/${locale}/ontologies/${x.hub}`}>{x.name}</a><br /><a className="mono muted" href={x.url} target="_blank" rel="noopener noreferrer">{x.url}</a></td><td className="mono">{x.version || '—'}</td><td className="mono">{x.triples.toLocaleString(locale)} / {x.fileTriples.toLocaleString(locale)}</td><td className="mono muted" title={x.sha256}>{x.sha256.slice(0, 12)}…</td></tr>)}</tbody>
-              </table>
-              <p>{s.sourcesHow}</p>
-              <p><button type="button" className="btn ghost sm" onClick={downloadNt}>{s.downloadNt}</button></p>
-              <h3>{s.ownTitle}</h3>
-              <p className="muted">{s.ownNote}</p>
-              <ul className="mono">
-                <li>ex:Vibration rdfs:subClassOf saref:Property</li>
-                {Object.values(ALIGN).map((a) => <li key={a.cls}>{short(a.cls)} ex:quantityKind {short(a.qk)}</li>)}
-                <li>ex:bound, ex:start, ex:end, ex:locatedIn, ex:LimitAlert, ex:onEquipment, ex:from, ex:to</li>
-              </ul>
-              <p className="muted">{f('plantCount', { count: counts.plant })}</p>
-            </div>
-          )}
-        </section>
-
-        <aside className="ms-detail" aria-live="polite">
-          {cur ? (
-            <>
-              <div className="ms-detail-head">
-                <span className={`ms-sev ${ruleOf(cur.m.rule).severity}`}>{s[`sev_${ruleOf(cur.m.rule).severity}`]}</span>
-                <h3>{s[`rule_${cur.m.rule}`]}</h3>
-                <p className="small muted">{alertTitle(cur)} · {f('raised', { time: clock(cur.at) })}</p>
-              </div>
-              <p className="small">{s[`rule_${cur.m.rule}_desc`]}</p>
-              <h4>{s.why}</h4>
-              <Evidence a={cur} />
-              <hr />
-              <EquipTile id={cur.m.eq} />
-            </>
-          ) : selEquip ? <EquipTile id={selEquip} /> : <p className="small muted">{s.pickHint}</p>}
-        </aside>
+          {page === 'report' && <div className="pc"><FoundStage s={s} c={c} f={ff} /></div>}
+          <p className="ms-disclaimer small">{s.disclaimer}</p>
+        </div>
       </div>
-      <p className="ms-disclaimer small">{s.disclaimer}</p>
     </div>
   );
 }

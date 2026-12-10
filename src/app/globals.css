@@ -1524,3 +1524,57 @@ nav.tags .tag:hover { text-decoration-color: var(--fg); }
   .pc-checks .pc-ttl, .pc-hits { margin-left: 0; }
 }
 .pc-mapped .pc-table td:nth-child(3) { white-space: nowrap; }
+
+/* 사례 앱: 화면 전체를 쓰는 틀. 왼쪽에 메뉴, 위에 시계와 재생, 가운데만 굴러간다. */
+.pa { position: fixed; inset: 0; z-index: 100; display: grid; grid-template-columns: 232px minmax(0, 1fr); grid-template-rows: 56px minmax(0, 1fr); background: var(--bg); color: var(--fg); }
+.pa-top { grid-column: 1 / -1; position: relative; display: flex; align-items: center; gap: 12px 20px; padding: 0 20px; border-bottom: 1px solid var(--border); background: var(--bg); min-width: 0; }
+.pa-brand { display: flex; align-items: center; gap: 10px; min-width: 0; white-space: nowrap; }
+.pa-brand strong { font-size: 0.9375rem; font-weight: 600; letter-spacing: -0.01em; }
+.pa-logo { width: 20px; height: 20px; border-radius: 5px; background: var(--fg); box-shadow: inset 0 0 0 5px var(--fg), inset 0 0 0 7px var(--bg); flex: none; }
+.pa-ws { color: var(--fg-3); font-size: 0.875rem; overflow: hidden; text-overflow: ellipsis; }
+.pa-ws::before { content: '/'; margin-right: 10px; color: var(--border-2); }
+.pa-clock { margin-left: auto; }
+.pa-clock .mono { font-size: 1.125rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+.pa-menu { display: none; width: var(--ctl-s); height: var(--ctl-s); border: 1px solid var(--border); border-radius: var(--r); background: var(--bg); color: var(--fg); cursor: pointer; }
+.pa-side { display: flex; flex-direction: column; gap: 20px; padding: 20px 12px; border-right: 1px solid var(--border); background: var(--bg-2); overflow-y: auto; }
+.pa-side h2 { font-size: 0.75rem; font-weight: 500; color: var(--fg-3); margin: 0 10px 6px; }
+.pa-side ul { list-style: none; margin: 0; padding: 0; }
+.pa-side li a { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 34px; padding: 0 10px; border-radius: var(--r); color: var(--fg-2); text-decoration: none; font-size: 0.9375rem; }
+.pa-side li a:hover { background: var(--bg-3); color: var(--fg); }
+.pa-side li a[aria-current="page"] { background: var(--bg); color: var(--fg); font-weight: 500; box-shadow: 0 0 0 1px var(--border); }
+.pa-exit { margin-top: auto; padding: 10px; font-size: 0.875rem; color: var(--fg-2); text-decoration: none; }
+.pa-exit:hover { color: var(--fg); }
+.pa-main { overflow-y: auto; min-width: 0; }
+.pa-page { max-width: 1180px; padding: 28px 32px 56px; }
+.pa-page > h1 { font-size: 1.5rem; letter-spacing: -0.02em; margin: 0 0 20px; }
+.pa-page h2 { font-size: 1rem; margin: 36px 0 12px; }
+.pa-page .pc > h2:first-child, .pa-page .pc-kpi { margin-top: 0; }
+.pa-page p { max-width: none; }
+.pa-lede { color: var(--fg-2); margin: -8px 0 20px; max-width: 62ch !important; }
+.pa-kpi { border: 1px solid var(--border); border-radius: var(--r-l); overflow: hidden; }
+.pa-h { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin: 36px 0 12px; }
+.pa-h h2 { margin: 0; }
+.pa-h a { font-size: 0.875rem; color: var(--fg-2); }
+.pa-eq { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+.pa-eq button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--r); background: var(--bg); color: var(--fg); font: inherit; text-align: left; cursor: pointer; }
+.pa-eq button:hover { border-color: var(--border-2); }
+.pa-eq .small { flex: 1; }
+.pa-tiles { padding: 0; }
+.pa-split { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 0 24px; align-items: start; }
+.pa-detail { border: 1px solid var(--border); border-radius: var(--r-l); max-height: none; }
+.pa-rules { padding: 0; }
+.pa .ms-empty { border: 1px solid var(--border); border-radius: var(--r-l); margin-top: 20px; }
+.pa .ms-disclaimer { margin-top: 48px; padding: 0; color: var(--fg-3); }
+.pa .pc { margin-top: 0; }
+.pc-tl .now { stroke: var(--fg); stroke-width: 1; stroke-dasharray: 3 3; }
+@media (max-width: 900px) {
+  .pa { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .pa-top { flex-wrap: wrap; padding: 10px 12px; }
+  .pa-menu { display: block; }
+  .pa-ws, .pa-brand .ms-sim { display: none; }
+  .pa-top .ms-ctl { width: 100%; }
+  .pa-side { display: none; position: absolute; z-index: 2; top: 100%; left: 0; right: 0; bottom: 0; grid-row: 2; }
+  .pa-side.open { display: flex; position: fixed; top: 96px; }
+  .pa-page { padding: 20px 16px 48px; }
+  .pa-split { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+}

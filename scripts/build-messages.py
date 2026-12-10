@@ -1646,6 +1646,37 @@ M.update({
  "cases.medDomain": ["Healthcare", "医疗", "医療", "의료"],
 })
 
+# 공장 사례를 앱 하나로 (ADR 0017)
+M.update({
+ "pa.menu": ["Menu", "菜单", "メニュー", "메뉴"],
+ "pa.exit": ["Back to Axioth cases", "返回 Axioth 案例", "Axioth の事例へ戻る", "Axioth 사례로"],
+ "pa.g_ops": ["Operations", "运行", "運用", "운영"],
+ "pa.g_data": ["Data", "数据", "データ", "데이터"],
+ "pa.g_know": ["Judgement", "判断", "判断", "판단"],
+ "pa.nav_overview": ["Overview", "概览", "概要", "개요"],
+ "pa.nav_equipment": ["Equipment", "设备", "設備", "설비"],
+ "pa.nav_alerts": ["Alerts", "告警", "警告", "경고"],
+ "pa.nav_batches": ["Batches", "批次", "バッチ", "배치"],
+ "pa.nav_log": ["Event log", "事件记录", "イベント記録", "이벤트 기록"],
+ "pa.nav_sources": ["Data sources", "数据来源", "データソース", "데이터 소스"],
+ "pa.nav_vocab": ["Units and vocabularies", "单位与词表", "単位と語彙", "단위와 어휘"],
+ "pa.nav_checks": ["Consistency checks", "一致性检查", "整合性検査", "정합성 검사"],
+ "pa.nav_rules": ["Rules", "规则", "ルール", "규칙"],
+ "pa.nav_report": ["Shift report", "班次报告", "勤務レポート", "근무 리포트"],
+ "pa.ov_timeline": ["So far", "到目前为止", "ここまで", "지금까지"],
+ "pa.ov_open": ["Open alerts", "未关闭的告警", "開いている警告", "열린 경고"],
+ "pa.ov_none": ["No open alerts.", "没有未关闭的告警。", "開いている警告はありません。", "열린 경고가 없습니다."],
+ "pa.ov_all": ["See all", "查看全部", "すべて見る", "모두 보기"],
+ "pa.b_batch": ["Batch", "批次", "バッチ", "배치"],
+ "pa.b_window": ["Processing time", "加工时间", "加工時間", "가공 시간"],
+ "pa.b_state": ["State", "状态", "状態", "상태"],
+ "pa.b_quality": ["Quality", "质量", "品質", "품질"],
+ "pa.b_notStarted": ["Not started", "未开始", "開始前", "시작 전"],
+ "pa.b_running": ["In progress", "进行中", "進行中", "진행 중"],
+ "pa.b_done": ["Done", "已完成", "完了", "완료"],
+ "pa.b_hold": ["On hold", "保留", "出荷保留", "출하 보류"],
+ "pa.b_ok": ["No issue", "无异常", "異常なし", "이상 없음"],
+})
 for i, loc in enumerate(["en", "zh-Hans", "ja", "ko"]):
     with open(os.path.join(root, f"{loc}.json"), "w", encoding="utf-8") as f:
         json.dump({k: v[i] for k, v in sorted(M.items())}, f, ensure_ascii=False, indent=2)

@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
-import PlantCase from '@/components/PlantCase';
+import PlantApp from '@/components/PlantApp';
 import { getT, isLocale } from '@/lib/i18n';
 import { abs, breadcrumb, JsonLd, pageMeta, PUBLISHER } from '@/lib/site';
-import { CaseTabs, pageContext } from '@/lib/view';
+import { pageContext } from '@/lib/view';
 import en from '../../../../../messages/en.json';
 
 type Props = { params: Promise<{ locale: string }> };
@@ -22,17 +22,14 @@ export default async function PlantMonitor({ params }: Props) {
   const s = Object.fromEntries(KEYS.map((k) => [k, t(`fac.${k}`, KEEP)]));
   const PC = Object.keys(en).filter((k) => k.startsWith('pc.')).map((k) => k.slice(3));
   const PKEEP = Object.fromEntries(['n', 'stage', 'count', 'total', 'pass', 'triples', 'pct', 'unit', 'limitUnit'].map((k) => [k, `{${k}}`]));
+  const a = Object.fromEntries(Object.keys(en).filter((k) => k.startsWith('pa.')).map((k) => [k.slice(3), t(k as 'pa.menu')]));
+  a.purpose = t('pc.purpose');
   const c = Object.fromEntries(PC.map((k) => [k, t(`pc.${k}`, PKEEP)]));
   return (
     <div className="wrap">
       <JsonLd data={{ '@context': 'https://schema.org', '@type': 'WebApplication', name: t('fac.title'), description: t('pc.purpose'), url: abs(`/${locale}/cases/plant-monitor`), applicationCategory: 'BusinessApplication', operatingSystem: 'Any', isAccessibleForFree: true, publisher: PUBLISHER }} />
       <JsonLd data={breadcrumb([['Axioth Ontology Hub', `/${locale}`], [t('nav.cases'), `/${locale}/cases`], [t('fac.title'), `/${locale}/cases/plant-monitor`]])} />
-      <CaseTabs locale={locale} t={t} current="plant" />
-      <div className="page-head">
-        <h1>{t('fac.title')}</h1>
-        <p>{t('pc.purpose')}</p>
-      </div>
-      <PlantCase s={s} c={c} locale={locale} />
+      <PlantApp s={s} c={c} a={a} locale={locale} />
     </div>
   );
 }

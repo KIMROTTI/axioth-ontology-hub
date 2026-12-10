@@ -51,15 +51,14 @@ export default async function Examples({ params, searchParams }: Props) {
         <h2 id="demos-h">{t('cases.demosTitle')}</h2>
         <p className="section-note">{t('cases.demosNote')}</p>
         <ul className="demo-rows">
-          {([['plant-monitor', 'fac.title', 'plant', ['data', 'check', 'run', 'found']], ['medication-safety', 'sim.title', 'med', ['run']]] as const).map(([path, title, k, stages]) => (
+          {([['plant-monitor', 'fac.title', 'plant'], ['medication-safety', 'sim.title', 'med']] as const).map(([path, title, k]) => (
             <li key={path}>
-              <Link href={`/${locale}/cases/${path}`}>
+              <Link href={`/${locale}/cases/${path}`} target={k === 'plant' ? '_blank' : undefined}>
                 <span className="demo-domain">{t(`cases.${k}Domain`)}</span>
                 <div>
                   <h3>{t(title)}</h3>
                   <p>{t(k === 'plant' ? 'pc.purpose' : 'cases.medPurpose')}</p>
                   <p className="demo-found">{t(`cases.${k}Found`)}</p>
-                  <ol className="demo-stages">{stages.map((s2) => <li key={s2}>{t(`pc.st_${s2}`)}</li>)}</ol>
                 </div>
                 <span className="go">{t('cases.open')} <span aria-hidden="true">→</span></span>
               </Link>
