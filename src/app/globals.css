@@ -1996,3 +1996,8 @@ pre.ak-code { min-height: 0; margin: 0; }
 .th-med button.ak-tag { border: 0; font-family: inherit; cursor: pointer; }
 .th-med .ms-chain, .th-med .ms-term { font-size: 0.8125rem; }
 @media (max-width: 900px) { .md-board { grid-template-columns: minmax(0, 1fr); } .md-beds { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.fb-st .ak-input { height: 32px; max-width: 170px; }
+.fb-dep td { opacity: 0.5; } .fb-dep td:nth-child(3), .fb-dep td:last-child { opacity: 1; }
+.fb-ref { font-size: 0.8125rem; max-width: 220px; }
+.onto-demos { grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 320px)); margin-top: 16px; }
+.onto-demos h3 { font-size: 0.9375rem; }

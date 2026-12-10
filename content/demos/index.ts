@@ -11,7 +11,7 @@ type Card = { path: string; img: string; brand: string; uses: string[]; text: Re
 export const DEMO_CARDS: Card[] = [
   { path: 'supply-chain-risk', uses: ['coypu'], img: 'scm', brand: 'Chainsight', text: SCM },
   { path: 'rich-results', uses: ['schema-org'], img: 'rich', brand: 'Marklint', text: SNIPPET },
-  { path: 'knowledge-graph', uses: [], img: 'factbase', brand: 'Factbase', text: FACTBASE },
+  { path: 'knowledge-graph', uses: ['wikibase'], img: 'factbase', brand: 'Factbase', text: FACTBASE },
   { path: 'phenotype-matching', uses: ['hp'], img: 'pheno', brand: 'Phenomatch', text: PHENO },
   { path: 'data-catalogue', uses: ['dcat', 'dcterms'], img: 'opencat', brand: 'OpenCat', text: OPENCAT },
   { path: 'newsroom', uses: ['sport', 'cwork', 'bbccore'], img: 'pressbox', brand: 'Pressbox', text: PRESSBOX },
@@ -20,3 +20,12 @@ export const DEMO_CARDS: Card[] = [
 /** 메시지 파일로 문구를 두는 두 앱이 쓰는 온톨로지. */
 export const PLANT_USES = ['saref', 's4inma', 'qudt-unit', 'qudt-quantitykind'];
 export const MED_USES = ['hp', 'mondo', 'chebi'];
+
+/** 그 온톨로지를 쓴 데모들(온톨로지 상세 화면에서 쓴다). 공장과 투약은 제목이 메시지 파일에 있어 열쇠를 준다. */
+export function demosUsing(slug: string): { path: string; img: string; title?: Record<'ko' | 'en', string>; titleKey?: 'fac.title' | 'sim.title' }[] {
+  return [
+    ...(PLANT_USES.includes(slug) ? [{ path: 'plant-monitor', img: 'plant', titleKey: 'fac.title' as const }] : []),
+    ...DEMO_CARDS.filter((d) => d.uses.includes(slug)).map((d) => ({ path: d.path, img: d.img, title: { ko: d.text.ko.product, en: d.text.en.product } })),
+    ...(MED_USES.includes(slug) ? [{ path: 'medication-safety', img: 'med', titleKey: 'sim.title' as const }] : []),
+  ];
+}

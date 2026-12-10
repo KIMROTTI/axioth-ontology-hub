@@ -14,6 +14,7 @@ import { lineage, type LineageNode } from '@/lib/lineage';
 import { readiness } from '@/lib/readiness';
 import { SITE_URL } from '@/lib/site';
 import { Description, domainLabel, Ext, or, pageContext, graphStrings } from '@/lib/view';
+import { demosUsing } from '../../../../../content/demos';
 
 type Props = { params: Promise<{ locale: string; slug: string }> };
 const MAX_NODES = 110;
@@ -221,6 +222,16 @@ export default async function OntologyDetail({ params }: Props) {
         </section>
       )}
 
+      {demosUsing(r.slug).length > 0 && (
+        <section className="section" id="demos">
+          <h2>{t('cases.builtWith')}</h2>
+          <ul className="demo-cards onto-demos">
+            {demosUsing(r.slug).map((d) => (
+              <li key={d.path}><Link href={`/${locale}/cases/${d.path}`}><span className="demo-shot"><img src={`/cases/${d.img}.webp`} alt="" width={1280} height={800} loading="lazy" /></span><span className="demo-meta"><h3>{d.titleKey ? t(d.titleKey) : d.title![locale === 'ko' ? 'ko' : 'en']}</h3></span></Link></li>
+            ))}
+          </ul>
+        </section>
+      )}
       <section className="section" id="relations">
         <h2>{t('detail.relations')}</h2>
         <p className="section-note">{t('relations.note')}</p>

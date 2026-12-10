@@ -24,10 +24,10 @@
 | 앱 | 주소 | 사례 | 생김새 | 실제인 것 |
 |---|---|---|---|---|
 | Marklint | `/cases/rich-results` | Schema.org | 밝은 사이드바, 남보라 | 공식 Schema.org 파일에서 자른 유형 140개, 속성 413개 |
-| Factbase | `/cases/knowledge-graph` | Wikidata | 위쪽 청록 머리줄 | 없음(항목과 식별자는 손으로 적은 표본) |
+| Factbase | `/cases/knowledge-graph` | Wikidata | 위쪽 청록 머리줄 | Wikibase 시스템 온톨로지의 틀(항목과 값은 손으로 적은 표본) |
 | Phenomatch | `/cases/phenotype-matching` | Monarch, HPO | 짙은 남색 사이드바, 장밋빛 | 허브가 저장한 HPO 용어 500개와 상하 관계 |
 | OpenCat | `/cases/data-catalogue` | data.europa.eu | 흰 머리줄, 파랑, 각진 모서리 | 맞추는 쪽 용어(DCAT, Dublin Core) |
-| Pressbox | `/cases/newsroom` | BBC | 검은 사이드바, 빨강 | 없음(리그와 기사는 지어낸 것) |
+| Pressbox | `/cases/newsroom` | BBC | 검은 사이드바, 빨강 | BBC Sport, Creative Work, Core Concepts의 용어(리그와 기사는 지어낸 것) |
 
 ### 기준 앱: 공급망 리스크 관제 (Chainsight, `/cases/supply-chain-risk`)
 
@@ -49,6 +49,14 @@
 - 빌드 스크립트가 `src/lib`의 TypeScript를 그대로 쓰도록 작은 로더(`scripts/build/ts-loader.mjs`)를 뒀다. 브라우저용 Oxigraph 자리에 Node용을 끼운다.
 - 화면을 설비 감시 툴의 것으로 바꿨다: 설비 배치도(설비마다 상태등과 센서 값), 센서별 추세 차트(한계선, 경고 구간, 지금 시각), 배치 일정표(보류 표시), 경고 목록과 근거.
 - 용어는 전부터 허브가 수집한 SAREF, SAREF4INMA, QUDT의 원본 트리플이었다.
+
+### 세 앱을 더 같은 기준으로
+
+- **투약 안전 모니터**(`/cases/medication-safety`): 경고가 울린 구간 5개를 `scripts/build/med-precompute.mjs`가 빌드 때 SPARQL로 계산한다. 화면은 병상 현황판, 환자 차트(진단·소견·처방을 시간 줄에 놓고 경고가 걸린 처방 구간을 칠한다), 경고 작업 목록(근거 경로), 약물과 ChEBI 역할. 용어는 전부터 HPO, MONDO, ChEBI였다.
+- **Pressbox**(`/cases/newsroom`): 용어를 BBC가 공개한 Sport, Creative Work, Core Concepts 온톨로지로 바꿨다(`sport:Match`, `sport:homeCompetitor`, `sport:hasCompetedFor`, `cwork:about`, `cwork:mentions` 등). 화면은 기사 데스크(본문에서 찾은 이름을 태그로 제안), 독자가 보는 주제 페이지 미리보기, 커버리지 표. 태그는 사용자가 바꾸므로 규칙은 브라우저에서 바로 계산한다.
+- **Factbase**(`/cases/knowledge-graph`): 사실을 적는 틀을 Wikibase 시스템 온톨로지로 바꿨다. 진술마다 순위(우선, 보통, 폐기)와 출처가 있고, 문서와 질의는 가장 높은 순위만 쓴다. 틀린 사실은 지우지 않고 폐기 순위로 내린다. RDF 내보내기 화면이 Wikibase가 내보내는 모양(진술 노드, 순위, 지름길 트리플)을 보여 준다.
+
+사례 카드마다 쓰인 온톨로지를 References로 붙였고, 온톨로지 상세 화면에는 "이 온톨로지로 만든 데모"가 나온다(`content/demos/index.ts`의 `demosUsing`).
 
 남은 사례: Gene Ontology, CELLxGENE, Europeana, OpenCitations, UniProt, Getty, 미국 의회도서관, DBpedia, 국립중앙도서관.
 

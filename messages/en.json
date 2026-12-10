@@ -44,6 +44,7 @@
   "blog.rss": "RSS feed",
   "blog.title": "Blog",
   "blog.updated": "updated {date}",
+  "cases.builtWith": "Demos built with this ontology",
   "cases.demosNote": "One domain, one purpose. Data comes in, is checked, runs, and the problems come out, all in your browser.",
   "cases.demosTitle": "Demos built here",
   "cases.medDomain": "Healthcare",

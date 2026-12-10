@@ -1,7 +1,9 @@
 // 공개 지식 그래프 데모(Factbase)의 예시 데이터. 손으로 적은 작은 표본이며 Wikidata의 데이터를 옮긴 것이 아니다. 식별자(F…, P…)도 이 데모의 것이다.
+// 사실을 적는 틀(항목, 속성, 진술, 순위, 출처)은 허브가 수집한 Wikibase 시스템 온톨로지(http://wikiba.se/ontology#, CC0)의 것이다.
 export type Lang3 = 'ko' | 'en' | 'ja';
 export type Value = { item: string } | { text: string };
-export type Statement = { p: string; v: Value };
+export type Rank = 'preferred' | 'normal' | 'deprecated';
+export type Statement = { p: string; v: Value; rank?: Rank; ref?: string };
 export type Item = { id: string; label: Record<Lang3, string>; statements: Statement[] };
 export const PROPS: Record<string, { label: Record<Lang3, string>; kind: 'item' | 'date' }> = {
   P1: { label: { ko: '종류', en: 'instance of', ja: '分類' }, kind: 'item' },
@@ -30,14 +32,18 @@ export const ITEMS: Item[] = [
   I('F22', '윤동주', 'Yun Dong-ju', '尹東柱', [['P1', 'F1'], ['P5', '1917-12-30'], ['P6', '1845-02-16'], ['P2', 'F10']]),
   I('F23', '하늘과 바람과 별과 시', 'Sky, Wind and Stars', '空と風と星と詩', [['P1', 'F4'], ['P4', 'F11'], ['P8', '1948']]),
 ];
-export const FIX: Record<string, Statement[]> = {
-  F22: [{ p: 'P6', v: { text: '1945-02-16' } }],
-  F23: [{ p: 'P4', v: { item: 'F22' } }],
+// 바로잡는 법: 틀린 진술을 지우지 않고 순위를 낮추고, 출처를 붙인 옳은 진술을 더한다.
+export const FIX: Record<string, { deprecate: string; add: Statement }> = {
+  F22: { deprecate: 'P6', add: { p: 'P6', v: { text: '1945-02-16' }, rank: 'preferred', ref: 'National biography index (sample source)' } },
+  F23: { deprecate: 'P4', add: { p: 'P4', v: { item: 'F22' }, rank: 'preferred', ref: 'Library catalogue record (sample source)' } },
 };
 export const TEXT = {
   ko: {
     product: '공개 지식 그래프', domain: '공개 지식 그래프', badge: '데모, 예시 데이터', close: '닫기',
     purpose: '사실을 한 곳에 한 번 적으면 언어가 다른 문서들이 같은 값을 가져다 쓰고, 누구나 질의하고, 규칙에 어긋난 사실이 드러납니다.',
+    nav_rdf: 'RDF 내보내기', rank: '순위', ref: '출처', rank_preferred: '우선', rank_normal: '보통', rank_deprecated: '폐기', noRef: '출처 없음', best: '문서와 질의는 순위가 가장 높은 진술만 씁니다. 폐기한 진술은 기록으로 남습니다.',
+    rdf_note: '고른 항목을 Wikibase가 내보내는 모양의 RDF로 적은 것입니다. 진술마다 노드가 따로 있어 순위와 출처를 붙일 수 있고, 가장 높은 순위의 값은 지름길 트리플(fbt:)로 한 번 더 나옵니다.', rdf_terms: '쓰인 Wikibase 용어', rdf_hub: '허브에서 Wikibase 온톨로지 보기', term: '용어', count: '개수',
+    h_deprecated: '{item}의 {prop}: {a} 폐기',
     nav_items: '항목', nav_query: '질의', nav_checks: '제약 점검', nav_history: '변경 기록',
     statements: '사실', prop: '속성', value: '값', add: '사실 더하기', remove: '지우기', infobox: '세 언어 문서의 정보 상자', infoboxNote: '세 문서 모두 위의 사실을 읽어 옵니다. 값을 바꾸면 셋이 함께 바뀝니다.',
     usedBy: '이 항목을 가리키는 사실', none: '없습니다.',
@@ -52,6 +58,9 @@ export const TEXT = {
   en: {
     product: 'Open knowledge graph', domain: 'Open knowledge graph', badge: 'Demo, sample data', close: 'Close',
     purpose: 'Write a fact once in one place: articles in different languages read the same value, anyone can query it, and facts that break a rule show up.',
+    nav_rdf: 'RDF export', rank: 'Rank', ref: 'Reference', rank_preferred: 'preferred', rank_normal: 'normal', rank_deprecated: 'deprecated', noRef: 'no reference', best: 'Articles and queries read only the best-ranked statements. A deprecated statement stays on record.',
+    rdf_note: 'The chosen item written as RDF in the shape Wikibase exports. Each statement has its own node, so a rank and a reference can hang on it, and the best-ranked value appears once more as a shortcut triple (fbt:).', rdf_terms: 'Wikibase terms in use', rdf_hub: 'See the Wikibase ontology in the hub', term: 'Term', count: 'Count',
+    h_deprecated: '{prop} of {item}: {a} deprecated',
     nav_items: 'Items', nav_query: 'Query', nav_checks: 'Constraint checks', nav_history: 'History',
     statements: 'Statements', prop: 'Property', value: 'Value', add: 'Add a statement', remove: 'Remove', infobox: 'Infobox in three language editions', infoboxNote: 'All three read the statements above. Change a value and all three change.',
     usedBy: 'Statements pointing at this item', none: 'None.',
