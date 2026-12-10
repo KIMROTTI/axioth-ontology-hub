@@ -144,8 +144,8 @@ export function tutorPrompt({ example, lang, lessonUrls = [] }: PromptOptions): 
     rules,
     '',
     '## 우리가 키울 온톨로지',
-    ...(x && s ? ['```turtle', seed(example as ExampleId).trim(), '```', `여기서 ${s.C}, ${s.A}, ${s.B}이(가) 클래스이고, "${s.p}"는 ${s.C}에서 ${s.A}(으)로 가는 속성이다.`]
-      : ['아직 없다. 먼저 내가 잘 아는 분야를 하나 묻는다. 그 분야에서 클래스 셋(하나는 다른 하나의 하위 종류)과 둘을 잇는 속성 하나를 내가 고르게 하고, 그것을 Turtle 열 줄 이내로 내가 쓰게 한다. 그 뒤로는 그 온톨로지만 쓴다.']),
+    ...(x && s ? ['```turtle', seed(example as ExampleId).trim(), '```', `클래스: ${s.C}, ${s.A}, ${s.B}(${s.A}의 하위 종류). 속성: "${s.p}"(${s.C} → ${s.A}).`]
+      : ['아직 없다. 먼저 내가 잘 아는 분야를 하나 묻는다. 그 분야에서 종류 셋(하나는 다른 하나의 하위 종류)과 둘을 잇는 관계 하나를 내가 말로 먼저 고르게 한다. "클래스"와 "속성" 같은 용어는 처음 쓸 때 한 문장으로 풀어 준다. 고른 것을 Turtle 열 줄 이내로 옮기는 일은 내가 한다. 그 뒤로는 그 온톨로지만 쓴다.']),
     '',
     '## 순서',
     order,
@@ -165,7 +165,7 @@ export function tutorPrompt({ example, lang, lessonUrls = [] }: PromptOptions): 
     '',
     '## The ontology we grow',
     ...(x && s ? ['```turtle', seed(example as ExampleId).trim(), '```', `Here ${s.C}, ${s.A} and ${s.B} are classes, and "${s.p}" is a property from ${s.C} to ${s.A}.`]
-      : ['There is none yet. First ask me for a domain I know well. Have me pick three classes in it (one a sub-kind of another) and one property joining two of them, and have me write that in ten lines of Turtle or fewer. From then on we use only that ontology.']),
+      : ['There is none yet. First ask me for a domain I know well. Have me pick, in plain words first, three kinds of thing in it (one a sub-kind of another) and one relation joining two of them. Explain terms such as "class" and "property" in one sentence the first time you use them. I am the one who turns the picks into ten lines of Turtle or fewer. From then on we use only that ontology.']),
     '',
     '## Order',
     order,
