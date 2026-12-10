@@ -1124,7 +1124,7 @@ button.linklike { background: none; border: 0; padding: 0; font: inherit; color:
 .blog-lead h2 { font-size: clamp(1.5rem, 2.5vw, 1.9rem); line-height: 1.2; margin: 6px 0 10px; letter-spacing: -0.02em; }
 .blog-lead p { margin: 0 0 12px; max-width: 56ch; }
 .blog-flag { font-size: 0.8125rem; font-weight: 600; color: var(--accent); margin: 0 !important; }
-.blog-key { border: 1px solid var(--border); border-radius: var(--r); background: var(--bg-2); padding: 10px 14px; color: var(--fg); font-size: 0.9375rem; line-height: 1.6; }
+.blog-key { padding: 0; font-weight: 500; color: var(--fg); font-size: 0.9375rem; line-height: 1.6; }
 .blog-lead .btn { margin-top: 4px; }
 @media (max-width: 900px) { .blog-lead { grid-template-columns: minmax(0, 1fr); gap: 16px; } }
 .blog-list { list-style: none; margin: 8px 0 32px; padding: 0; display: grid; gap: 20px; }
@@ -1332,3 +1332,24 @@ table, .hbar .n, .figures dd, .tabs .mono, .rows .side { font-variant-numeric: t
 .prose > h3 { margin-top: 32px; margin-bottom: 6px; }
 /* 긴 글의 줄 길이 */
 .prose p, .prose li { max-width: 70ch; }
+
+/* ---- 목록과 상세 화면 다듬기 ---- */
+/* 목록의 꼬리표: 알약이 줄마다 대여섯 개씩 있으면 소음이다. 상태(됨, 확인 필요)만 알약으로 남기고 나머지는 글로 적는다. */
+.rows .tags { gap: 4px 14px; font-size: 0.8125rem; align-items: center; }
+.rows .tags .tag:not(.ok):not(.warn):not(.cand):not(.kw) { border: 0; background: none; padding: 0; border-radius: 0; }
+.rows .tags a.tag:not(.ok):not(.warn):hover { color: var(--fg); text-decoration: underline; text-decoration-color: var(--border-2); text-underline-offset: 3px; }
+.rows > li { padding: 20px 20px; }
+.rows h3 { font-size: 1.0625rem; }
+/* 사례 화면의 차례: 알약 열네 개 대신 글로 적은 목록 */
+nav.tags { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 8px 28px; font-size: 0.9375rem; margin: 8px 0 28px; }
+nav.tags .tag { border: 0; background: none; padding: 0; border-radius: 0; white-space: normal; color: var(--fg); text-decoration: underline; text-decoration-color: var(--border-2); text-underline-offset: 3px; }
+nav.tags .tag:hover { text-decoration-color: var(--fg); }
+/* 거르는 칸: 회색 상자를 걷어 낸다. 찾는 칸은 다른 입력칸과 같은 세기로 */
+.filters { padding: 0; border: 0; background: none; gap: 12px; margin: 24px 0 18px; }
+.filters select, .filters input { border-color: color-mix(in srgb, var(--fg) 32%, transparent); }
+.filters select:hover, .filters input:hover { border-color: color-mix(in srgb, var(--fg) 55%, transparent); }
+.filters input:focus, .filters select:focus { border-color: var(--fg); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--fg) 10%, transparent); }
+/* 상세 화면의 항목 표: 칸마다 테두리를 치면 빈 칸이 상자로 남는다. 테두리를 걷고 항목 위에 선 하나만 둔다. */
+.titleblock { border: 0; border-radius: 0; overflow: visible; background: none; gap: 0 32px; border-bottom: 1px solid var(--border); }
+.titleblock > div { padding: 14px 0; margin: 0; border-right: 0; border-bottom: 0; border-top: 1px solid var(--border); }
+.titleblock dd { font-size: 0.9375rem; }
