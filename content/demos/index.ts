@@ -14,7 +14,7 @@ export const DEMO_CARDS: Card[] = [
   { path: 'knowledge-graph', uses: [], img: 'factbase', brand: 'Factbase', text: FACTBASE },
   { path: 'phenotype-matching', uses: ['hp'], img: 'pheno', brand: 'Phenomatch', text: PHENO },
   { path: 'data-catalogue', uses: ['dcat', 'dcterms'], img: 'opencat', brand: 'OpenCat', text: OPENCAT },
-  { path: 'newsroom', uses: [], img: 'pressbox', brand: 'Pressbox', text: PRESSBOX },
+  { path: 'newsroom', uses: ['sport', 'cwork', 'bbccore'], img: 'pressbox', brand: 'Pressbox', text: PRESSBOX },
 ];
 
 /** 메시지 파일로 문구를 두는 두 앱이 쓰는 온톨로지. */

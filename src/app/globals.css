@@ -1754,15 +1754,50 @@ pre.ak-code { min-height: 0; margin: 0; }
 .oc-filters { justify-content: flex-start; }
 .oc-filters .ak-fine { margin-left: auto; }
 
-/* Pressbox(뉴스룸): 검은 사이드바, 빨간 강조, 거의 각진 모서리. */
+/* Pressbox(뉴스룸): 검은 사이드바, 빨간 강조, 거의 각진 모서리. 기사 데스크와, 독자가 보는 주제 페이지의 미리보기. */
 .th-pressbox { --a: #dc2626; --a-soft: #fee2e2; --bg: #fafafa; --side: #0a0a0a; --side-ink: #bdbdbd; --side-ink2: #7a7a7a; --side-on: #1f1f1f; --side-on-ink: #fff; --side-line: #0a0a0a; --rad: 3px; --rad-s: 2px; }
 .th-pressbox .ak-logo { border-radius: 2px; }
 .th-pressbox .ak-user { border-top-color: #1f1f1f; }
-.pb-tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.pb-tags button.ak-tag { border: 0; font-family: inherit; cursor: pointer; }
-.pb-add { height: 26px; padding: 0 6px; font-size: 0.75rem; }
-.pb-hero { padding: 20px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
-.pb-hero h2 { font-size: 1.5rem; letter-spacing: -0.02em; margin: 0; }
+.pb-desk { grid-template-columns: 300px minmax(0, 1.1fr) minmax(0, 1fr); }
+.pb-editor { padding: 28px 32px; align-self: stretch; }
+.pb-editor h2 { font-size: 1.625rem; line-height: 1.25; letter-spacing: -0.02em; margin: 6px 0 14px; }
+.pb-body { font-size: 1.0625rem; line-height: 1.75; color: var(--ink); max-width: 34em !important; }
+.pb-tagbox { display: flex; flex-direction: column; gap: 8px; }
+.pb-tagbox p, .pb-suggest p { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.875rem; }
+.pb-tagbox p .ak-btn, .pb-suggest p > span:last-child { margin-left: auto; display: inline-flex; gap: 6px; }
+.pb-tagbox .ak-btn, .pb-suggest .ak-btn { height: 28px; padding: 0 10px; font-size: 0.8125rem; }
+.pb-suggest { border-top: 1px dashed var(--line2); display: flex; flex-direction: column; gap: 8px; background: #fffdf5; }
+.pb-path { font-family: var(--mono); font-size: 0.75rem; color: var(--green); }
+.pb-group { font-size: 0.75rem; color: var(--ink3); padding: 12px 16px 0; }
+.pb-site { overflow: hidden; }
+.pb-chrome { display: flex; align-items: center; gap: 6px; padding: 9px 12px; background: #e9eaec; font-size: 0.75rem; color: var(--ink2); }
+.pb-chrome span { width: 9px; height: 9px; border-radius: 999px; background: #c4c7cc; }
+.pb-chrome em { font-style: normal; font-family: var(--mono); background: #fff; border-radius: 999px; padding: 3px 14px; margin-left: 8px; flex: 1; max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pb-chrome b { margin-left: auto; font-weight: 500; }
+.pb-site header { color: #fff; padding: 26px 28px 22px; }
+.pb-site header span { font-size: 0.75rem; opacity: 0.8; }
+.pb-site header h2 { font-size: 2rem; letter-spacing: -0.03em; margin: 2px 0 4px; line-height: 1.15; }
+.pb-site header p { opacity: 0.85; font-size: 0.9375rem; }
+.pb-cols { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 0 28px; padding: 22px 28px 28px; }
+.pb-cols h3 { font-size: 0.9375rem; margin: 0 0 10px; padding-bottom: 8px; border-bottom: 2px solid var(--ink); }
+.pb-cols aside h3:not(:first-child) { margin-top: 24px; }
+.pb-stories, .pb-fix, .pb-list { list-style: none; margin: 0; padding: 0; }
+.pb-stories li { border-bottom: 1px solid var(--line); }
+.pb-stories button { display: flex; flex-direction: column; gap: 4px; width: 100%; padding: 12px 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.pb-stories b { font-size: 1.0625rem; line-height: 1.35; }
+.pb-stories button:hover b { text-decoration: underline; }
+.pb-stories button > span { color: var(--ink2); font-size: 0.875rem; }
+.pb-stories small { color: var(--ink3); font-size: 0.75rem; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 2px; }
+.pb-fix button { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 2px 8px; width: 100%; padding: 9px 0; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); font: inherit; font-size: 0.875rem; cursor: pointer; text-align: left; }
+.pb-fix button span:nth-child(3) { text-align: right; }
+.pb-fix b { font-variant-numeric: tabular-nums; }
+.pb-fix small { grid-column: 1 / -1; color: var(--ink3); font-size: 0.75rem; }
+.pb-list button { width: 100%; padding: 7px 0; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); font: inherit; font-size: 0.875rem; text-align: left; cursor: pointer; }
+.pb-list button:hover, .pb-fix button:hover { color: var(--a); }
+.pb-cov { display: inline-flex; align-items: center; gap: 0; }
+.pb-cov span { height: 10px; background: var(--ink); } .pb-cov i { height: 10px; background: #86efac; } .pb-cov b { margin-left: 8px; font-variant-numeric: tabular-nums; }
+.pb-rules { margin: 0; padding: 14px 16px 14px 36px; font-size: 0.875rem; line-height: 1.7; }
+@media (max-width: 1100px) { .pb-desk { grid-template-columns: minmax(0, 1fr); } .pb-cols { grid-template-columns: minmax(0, 1fr); gap: 24px; } }
 
 /* Chainsight(공급망 리스크): 짙은 청회색 사이드바, 주황 강조. */
 .th-scm { --a: #ea580c; --a-soft: #ffedd5; --bg: #f4f5f7; --side: #16202b; --side-ink: #b9c3ce; --side-ink2: #7b8794; --side-on: rgba(255, 255, 255, 0.09); --side-on-ink: #fff; --side-line: #16202b; --rad: 8px; --rad-s: 6px; }
