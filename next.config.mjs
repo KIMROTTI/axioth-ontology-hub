@@ -5,7 +5,7 @@ const nextConfig = {
   outputFileTracingExcludes: { '/**': ['./data/full/**/*'] },
   outputFileTracingIncludes: {
     '/**': ['./data/catalog.json', './data/foundations.json', './data/similar.json', './data/similarity-index.json', './messages/*'],
-    '/[locale]/ontologies/[slug]': ['./data/terms/**/*', './data/history.json'],
+    '/[locale]/ontologies/[slug]': ['./data/terms/**/*', './data/history.json', './data/full-index.json'],
     '/api/terms/[slug]': ['./data/terms/**/*'],
     '/[locale]/terms': ['./data/terms/**/*', './data/term-index.json', './data/term-index-labels/**/*'],
     '/api/align': ['./data/terms/**/*', './data/term-index.json', './data/term-index-labels/**/*'],

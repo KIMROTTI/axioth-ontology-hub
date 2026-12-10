@@ -32,6 +32,18 @@ function findEx(r) {
   return best?.ex || null;
 }
 
+// 캐시에 적힌 "자체 용어" 표시는 그 추출에 쓴 이름공간 기준이라, 카탈로그의 이름공간과 다를 때가 있다(http와 https, 파일 머리에서 읽은 이름공간 등).
+// 수집이 실제로 자체 용어로 본 것은 화면용 파일(data/terms)에 남아 있으므로, 거기서 자체 용어의 이름공간을 다시 읽어 표시를 고친다.
+const nsOf = (iri) => { const m = iri.match(/^(.*[#/])([A-Za-z][A-Za-z0-9]*_)?(?=[^#/]*$)/); return m ? m[1] + (m[2] && /^\d/.test(iri.slice(m[0].length)) ? m[2] : '') : iri; };
+function fixOwn(r, ex) {
+  let shown;
+  try { shown = JSON.parse(readFileSync(path.join(ROOT, 'data/terms', r.slug + '.json'), 'utf8')); } catch { return ex; }
+  const spaces = new Set([...shown.classes, ...shown.properties].filter((x) => x.own).map((x) => nsOf(x.iri)));
+  if (!spaces.size) return ex;
+  const own = (x) => ({ ...x, own: spaces.has(nsOf(x.iri)) });
+  return { ...ex, classes: (ex.classes || []).map(own), properties: (ex.properties || []).map(own) };
+}
+
 // 형식: classes[iri] = [이름, [상위...], 표시], properties[iri] = [이름, 종류, [정의역], [치역], [상위], 표시]. 표시: 1 자체 용어, 2 폐기.
 const flags = (t) => (t.own === false ? 0 : 1) | (t.deprecated ? 2 : 0);
 const manifest = {};
@@ -39,8 +51,9 @@ let made = 0, missing = 0, bytes = 0, classes = 0, properties = 0, partials = 0;
 const big = [];
 for (const r of catalog.resources) {
   if (!r.stats) continue;
-  const ex = findEx(r);
+  let ex = findEx(r);
   if (!ex) { missing++; continue; }
+  if (r.stats.basis !== 'ols4' && ownCount(ex) !== (r.stats.classes || 0)) ex = fixOwn(r, ex);
   const out = { v: 1, slug: r.slug, classes: {}, properties: {} };
   for (const c of ex.classes || []) out.classes[c.iri] = [c.label || null, c.parents || [], flags(c)];
   for (const p of ex.properties || []) out.properties[p.iri] = [p.label || null, p.kind || 'property', p.domain || [], p.range || [], p.parents || [], flags(p)];
@@ -55,6 +68,8 @@ for (const r of catalog.resources) {
   made++; bytes += gz.length; classes += own; properties += out.counts.properties;
   if (gz.length > 2 * 1048576) big.push(r.slug + ' ' + (gz.length / 1048576).toFixed(1) + 'MB ' + own);
 }
+// 화면이 "이 온톨로지는 얼마나 알고 있나"를 적을 수 있게, 작은 목록을 배포 묶음에 들어가는 자리에 따로 둔다: [담긴 클래스, 전체 클래스, 일부만 담겼나].
+writeFileSync(path.join(ROOT, 'data/full-index.json'), JSON.stringify(Object.fromEntries(Object.entries(manifest).map(([s, f]) => [s, [f.classes, f.of, f.partial ? 1 : 0]]))));
 writeFileSync(path.join(OUT, 'manifest.json'), JSON.stringify({ made: new Date().toISOString().slice(0, 10), files: manifest }));
 console.log(made + ' files, ' + (bytes / 1048576).toFixed(1) + ' MB gzip, ' + classes.toLocaleString('en') + ' own classes, ' + properties.toLocaleString('en') + ' properties; ' + missing + ' ontologies with statistics but no cached parse; ' + partials + ' files hold only part of their ontology');
 console.log('over 2 MB: ' + (big.join('; ') || 'none'));

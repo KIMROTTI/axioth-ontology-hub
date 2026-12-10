@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -36,6 +38,9 @@ export default async function OntologyDetail({ params }: Props) {
   const r = cat.bySlug.get(slug);
   if (!r) notFound();
   const [terms, simAll] = await Promise.all([getTerms(slug), getSimilar()]);
+  // 자르지 않은 용어 파일이 온톨로지마다 얼마나 담고 있는지(없으면 안내에서 그 부분을 뺀다).
+  let fullIndex: Record<string, [number, number, number]> | null = null;
+  try { fullIndex = JSON.parse(await readFile(path.join(process.cwd(), 'data', 'full-index.json'), 'utf8')); } catch { /* 아직 만들지 않았다 */ }
   const sim = simAll[slug] || { ontologies: [], publications: [] };
   const out = cat.relations.filter((x) => x.from === slug && ONTO_RELATIONS.includes(x.type));
   const inc = cat.relations.filter((x) => x.to === slug && ONTO_RELATIONS.includes(x.type));
@@ -191,7 +196,13 @@ export default async function OntologyDetail({ params }: Props) {
             // 화면용 파일은 클래스 500개, 속성 300개까지만 담는다. 잘렸으면 그렇게 적고, 전체 관계를 읽는 길을 알려 준다.
             const shownC = terms!.classes.filter((x) => x.own && !x.deprecated).length, shownP = terms!.properties.filter((x) => x.own && !x.deprecated).length;
             const cut = (r.stats?.classes || 0) > shownC || (r.stats?.properties || 0) > shownP;
-            return cut ? <p className="notice">{t('detail.trimmed', { shown: (shownC + shownP).toLocaleString(locale), total: ((r.stats?.classes || 0) + (r.stats?.properties || 0)).toLocaleString(locale) })} <a className="mono" href={`/api/v1/relations?iri=${encodeURIComponent(terms!.classes.find((x) => x.own)?.iri || '')}`}>/api/v1/relations</a></p> : null;
+            if (!cut) return null;
+            const known = fullIndex?.[r.slug];
+            return (
+              <p className="notice">{t('detail.trimmed', { shown: (shownC + shownP).toLocaleString(locale), total: ((r.stats?.classes || 0) + (r.stats?.properties || 0)).toLocaleString(locale) })}{' '}
+                {known?.[2] ? t('detail.trimmedPartial', { known: known[0].toLocaleString(locale) }) : known ? <>{t('detail.trimmedApi')} <a className="mono" href={`/api/v1/relations?iri=${encodeURIComponent(terms!.classes.find((x) => x.own)?.iri || '')}`}>/api/v1/relations</a></> : null}
+              </p>
+            );
           })()}
           <p className="section-note">{t('tree.note')}</p>
           <ClassTree tree={tree} more={(count) => t('tree.more', { count })} />
