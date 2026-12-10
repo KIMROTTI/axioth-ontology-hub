@@ -32,12 +32,17 @@ button.lm-btn { font-family: inherit; }
 .lm-eyebrow::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent); }
 /* 줄간격은 1 위로 둔다. 한글은 받침 때문에 글자가 위아래로 꽉 차서 1 아래면 두 줄이 붙는다. */
 .lm-title { margin: 0; font-size: clamp(2.5rem, 5.2vw, 4.25rem); font-weight: 600; letter-spacing: -0.045em; line-height: 1.06; color: var(--fg); }
-/* 한글·일본어·중국어는 라틴 글자만큼 자간을 조이면 답답하다. */
-:lang(ko) .lm-title, :lang(ja) .lm-title, :lang(zh-Hans) .lm-title { letter-spacing: -0.035em; }
+/* 한글·일본어·중국어는 글자가 네모 칸을 꽉 채운다. 라틴 글자만큼 자간과 행간을 조이면 줄끼리 붙어 보인다. */
+:lang(ko) .lm-title, :lang(ja) .lm-title, :lang(zh-Hans) .lm-title { letter-spacing: -0.02em; }
+:lang(ko) h1.lm-title, :lang(ja) h1.lm-title, :lang(zh-Hans) h1.lm-title { line-height: 1.22; }
+:lang(ko) .lm-pill, :lang(ja) .lm-pill, :lang(zh-Hans) .lm-pill { margin-bottom: 20px; }
 .lm-title span { display: block; }
 h2.lm-title { font-size: clamp(2rem, 4.6vw, 3.75rem); line-height: 1.08; }
 /* 한 낱말만 다음 줄로 떨어지지 않게 줄을 고르게 나눈다. */
 .lm-body { margin: 20px 0 0; max-width: 30em; font-size: 1.1rem; line-height: 1.65; color: var(--fg-2); text-wrap: balance; }
+/* 문구에 |가 있으면 그 자리에서 줄을 나눈다. 좁은 화면에서는 이어 붙인다. */
+.lm-body span { display: block; }
+@media (max-width: 860px) { .lm-body span { display: inline; } }
 /* 테두리와 안내 글자는 흰 바탕에서도 또렷해야 한다. 상자 안은 바탕색으로 거의 채워 뒤의 점이 비치지 않게 한다. */
 .lm-search { display: flex; margin: 28px 0 0; max-width: 500px; height: 46px; border: 1px solid color-mix(in srgb, var(--fg) 32%, transparent); border-radius: 8px; background: color-mix(in srgb, var(--bg) 94%, transparent); backdrop-filter: blur(10px); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); transition: border-color 0.2s, box-shadow 0.2s; }
 .lm-search:hover { border-color: color-mix(in srgb, var(--fg) 55%, transparent); }

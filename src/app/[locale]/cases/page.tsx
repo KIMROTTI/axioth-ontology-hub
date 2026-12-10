@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { EXAMPLES, FLOWS } from '../../../../content/examples';
 import CaseFlow from '@/components/CaseFlow';
+import { TEXT as SNIPPET } from '../../../../content/demos/snippet';
 import { norm } from '@/lib/catalog';
 import { getT, isLocale } from '@/lib/i18n';
 import { abs, breadcrumb, JsonLd, pageMeta, PUBLISHER, WRITTEN_LOCALES } from '@/lib/site';
@@ -50,13 +51,17 @@ export default async function Examples({ params, searchParams }: Props) {
         <h2 id="demos-h">{t('cases.demosTitle')}</h2>
         <p className="section-note">{t('cases.demosNote')}</p>
         <ul className="demo-cards">
-          {([['plant-monitor', 'fac.title', 'plant'], ['medication-safety', 'sim.title', 'med']] as const).map(([path, title, k]) => (
-            <li key={path}>
-              <Link href={`/${locale}/cases/${path}`}>
+          {[
+            { path: 'plant-monitor', img: 'plant', title: t('fac.title'), domain: t('cases.plantDomain'), text: t('pc.purpose') },
+            { path: 'rich-results', img: 'rich', title: SNIPPET[lang].product, domain: SNIPPET[lang].domain, text: SNIPPET[lang].purpose },
+            { path: 'medication-safety', img: 'med', title: t('sim.title'), domain: t('cases.medDomain'), text: t('cases.medPurpose') },
+          ].map((d) => (
+            <li key={d.path}>
+              <Link href={`/${locale}/cases/${d.path}`}>
                 {/* 데모의 실제 화면을 찍은 그림(영어 화면, 밝은 바탕). */}
-                <span className="demo-shot"><img src={`/cases/${k}.webp`} alt="" width={1280} height={800} loading="lazy" /></span>
-                <span className="demo-meta"><h3>{t(title)}</h3><span className="demo-domain">{t(`cases.${k}Domain`)}</span></span>
-                <p>{t(k === 'plant' ? 'pc.purpose' : 'cases.medPurpose')}</p>
+                <span className="demo-shot"><img src={`/cases/${d.img}.webp`} alt="" width={1280} height={800} loading="lazy" /></span>
+                <span className="demo-meta"><h3>{d.title}</h3><span className="demo-domain">{d.domain}</span></span>
+                <p>{d.text}</p>
               </Link>
             </li>
           ))}

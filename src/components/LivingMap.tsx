@@ -263,7 +263,7 @@ export default function LivingMap({ locale, text, count, legend }: { locale: str
         <div className="lm-panel" data-on={!node} ref={node ? undefined : copy}>
           <Link className="lm-pill" href={`/${locale}/ontologies`} tabIndex={node ? -1 : 0}><span className="lm-dot" aria-hidden="true" />{text.eyebrow}</Link>
           <h1 className="lm-title">{text.title.map((line, j) => <span key={j}>{fill(line, { count: count.toLocaleString(locale) })}</span>)}</h1>
-          <p className="lm-body">{text.body}</p>
+          <p className="lm-body">{text.body.split('|').map((line, j) => <span key={j}>{line}{' '}</span>)}</p>
           <form className="lm-search" action={`/${locale}/ontologies`} role="search">
             <label className="sr-only" htmlFor="lm-q">{text.searchLabel}</label>
             <input id="lm-q" name="q" type="search" placeholder={text.search} autoComplete="off" tabIndex={node ? -1 : 0} />
