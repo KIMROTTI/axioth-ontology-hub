@@ -39,7 +39,7 @@ export function pages(lang: Lang): DemoPage[] {
 
 export const TEXT = {
   ko: {
-    product: '검색 결과 점검', domain: '웹 검색', workspace: 'moru-bakery.example', badge: '데모 · 가상 사이트', close: '닫기', menu: '메뉴',
+    product: '검색 결과 점검', domain: '웹 검색', g_ref: '참고', r_see: '문제 {n}건 보기', a_level: '등급', a_where: '위치', workspace: 'moru-bakery.example', badge: '데모, 가상 사이트', close: '닫기', menu: '메뉴',
     nav_results: '검색 결과', nav_pages: '페이지', nav_audit: '점검', nav_vocab: '어휘', nav_triples: '트리플',
     purpose: '빵집 사이트의 페이지마다 붙은 마크업을 읽어, 검색 결과에 가격·별점·일정이 나올 수 있는지와 왜 안 나오는지를 찾습니다.',
     r_title: '검색 결과에서 이렇게 보입니다', r_plain: '마크업을 못 읽으면', r_rich: '지금 마크업으로', r_fixed: '모두 고치면', r_lost: '빠진 것', r_none: '추가 정보 없음',
@@ -58,7 +58,7 @@ export const TEXT = {
     cond: '검색 결과에 무엇이 나오는지는 이 데모가 정한 조건입니다. 실제 검색엔진의 요구는 저마다 다르고 바뀝니다. 유형과 속성의 정의는 공식 Schema.org 파일 그대로입니다.',
   },
   en: {
-    product: 'Search result check', domain: 'Web search', workspace: 'moru-bakery.example', badge: 'Demo · fictional site', close: 'Close', menu: 'Menu',
+    product: 'Search result check', domain: 'Web search', g_ref: 'Reference', r_see: 'See {n} problems', a_level: 'Level', a_where: 'Where', workspace: 'moru-bakery.example', badge: 'Demo, fictional site', close: 'Close', menu: 'Menu',
     nav_results: 'Search results', nav_pages: 'Pages', nav_audit: 'Audit', nav_vocab: 'Vocabulary', nav_triples: 'Triples',
     purpose: 'Read the markup on each page of a bakery site, and find whether price, stars and dates can appear in search results, and why they do not.',
     r_title: 'How it looks in search results', r_plain: 'If the markup cannot be read', r_rich: 'With the markup as it is', r_fixed: 'With everything fixed', r_lost: 'Missing', r_none: 'No extra details',
