@@ -2001,3 +2001,31 @@ pre.ak-code { min-height: 0; margin: 0; }
 .fb-ref { font-size: 0.8125rem; max-width: 220px; }
 .onto-demos { grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 320px)); margin-top: 16px; }
 .onto-demos h3 { font-size: 0.9375rem; }
+
+/* 온톨로지 상세: 수집한 용어 전체 트리 */
+.ft-bar { display: flex; align-items: flex-start; gap: 10px 16px; flex-wrap: wrap; margin: 12px 0 10px; }
+.ft-bar .seg { display: inline-flex; border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; }
+.ft-bar .seg button { border: 0; background: var(--bg); color: var(--fg-2); padding: 0 14px; height: var(--ctl-s); font: inherit; font-size: 0.875rem; cursor: pointer; font-variant-numeric: tabular-nums; }
+.ft-bar .seg button + button { border-left: 1px solid var(--border); }
+.ft-bar .seg button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.ft-bar .seg button:disabled { opacity: 0.4; cursor: default; }
+.ft-search { position: relative; flex: 1 1 280px; max-width: 420px; }
+.ft-search input { width: 100%; height: var(--ctl-s); }
+.ft-found { position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 4px); list-style: none; margin: 0; padding: 4px; background: var(--bg); border: 1px solid var(--border-2); border-radius: var(--r); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12); max-height: 360px; overflow: auto; }
+.ft-found li { padding: 0; }
+.ft-found li.muted { padding: 8px 10px; }
+.ft-found button { display: flex; flex-direction: column; width: 100%; padding: 7px 10px; border: 0; border-radius: var(--r-s); background: none; color: var(--fg); font: inherit; font-size: 0.875rem; text-align: left; cursor: pointer; }
+.ft-found button:hover { background: var(--bg-3); }
+.ft-found small { color: var(--fg-3); font-family: var(--mono); font-size: 0.75rem; }
+.ft-tree { max-height: 620px; }
+.ft-tree li { display: block; padding: 1px 0; }
+.ft-tree li > a { color: var(--fg); text-decoration: none; padding: 3px 6px; border-radius: 6px; }
+.ft-tree li > a:hover { background: var(--bg-3); text-decoration: underline; }
+.ft-tree .ft-dep { color: var(--fg-3); text-decoration: line-through; }
+.ft-toggle { width: 18px; height: 18px; display: inline-grid; place-items: center; margin-right: 2px; padding: 0; border: 1px solid var(--border-2); border-radius: 4px; background: var(--bg); color: var(--fg-2); font: 12px/1 var(--mono); cursor: pointer; vertical-align: -3px; }
+.ft-pad { display: inline-block; width: 20px; }
+.ft-id { margin-left: 4px; font-family: var(--mono); font-size: 0.75rem; color: var(--fg-3); }
+.ft-tree .cnt { margin-left: 8px; }
+.ft-tree .ft-focus > a { background: var(--accent-soft); }
+.ft-wait { color: var(--fg-3); padding: 4px 6px; }
+.ft-more { margin: 4px 0 4px 20px; border: 0; background: none; color: var(--accent); font: inherit; font-size: 0.8125rem; cursor: pointer; padding: 2px 6px; }

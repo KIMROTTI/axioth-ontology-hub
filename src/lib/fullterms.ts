@@ -83,3 +83,74 @@ export function relationsOf(full: FullTerms, iri: string): Relations | null {
     partial: full.counts.partial,
   };
 }
+
+// ── 화면에서 전체를 훑어보기 위한 색인 ──
+// 클래스 트리를 한 층씩 내려 주고, 이름으로 찾는다. 파일 하나에 한 번만 만들고 파일과 같이 기억한다.
+export type TreeItem = { iri: string; label: string | null; kids: number; deprecated: boolean; kind: 'class' | 'property' };
+type Index = { kids: Map<string, string[]>; roots: string[]; propRoots: string[]; propKids: Map<string, string[]> };
+const indexes = new WeakMap<FullTerms, Index>();
+function indexOf(full: FullTerms): Index {
+  let ix = indexes.get(full);
+  if (ix) return ix;
+  const kids = new Map<string, string[]>(), propKids = new Map<string, string[]>();
+  const own = (f: number) => (f & 1) === 1;
+  const roots: string[] = [], propRoots: string[] = [];
+  for (const [iri, [, parents, f]] of Object.entries(full.classes)) {
+    if (!own(f)) continue;
+    // 자체 용어 사이의 상위만 트리로 잇는다. 상위가 모두 바깥 용어(BFO 등)면 맨 위에 둔다.
+    const up = parents.filter((p) => full.classes[p] && own(full.classes[p][2]));
+    if (!up.length) roots.push(iri);
+    for (const p of up) kids.set(p, [...(kids.get(p) || []), iri]);
+  }
+  for (const [iri, v] of Object.entries(full.properties)) {
+    if (!own(v[5])) continue;
+    const up = v[4].filter((p) => full.properties[p] && own(full.properties[p][5]));
+    if (!up.length) propRoots.push(iri);
+    for (const p of up) propKids.set(p, [...(propKids.get(p) || []), iri]);
+  }
+  ix = { kids, roots, propRoots, propKids };
+  indexes.set(full, ix);
+  return ix;
+}
+const itemOf = (full: FullTerms, ix: Index, iri: string): TreeItem => {
+  const c = full.classes[iri];
+  if (c) return { iri, label: c[0], kids: ix.kids.get(iri)?.length || 0, deprecated: (c[2] & 2) === 2, kind: 'class' };
+  const p = full.properties[iri];
+  return { iri, label: p?.[0] ?? null, kids: ix.propKids.get(iri)?.length || 0, deprecated: ((p?.[5] ?? 0) & 2) === 2, kind: 'property' };
+};
+const byName = (a: TreeItem, b: TreeItem) => (a.label || a.iri).localeCompare(b.label || b.iri);
+
+/** 한 층: parent가 없으면 맨 위. 이름순으로 offset부터 limit개. */
+export function treeLevel(full: FullTerms, kind: 'class' | 'property', parent: string | null, offset = 0, limit = 200) {
+  const ix = indexOf(full);
+  const list = parent ? (kind === 'class' ? ix.kids : ix.propKids).get(parent) || [] : kind === 'class' ? ix.roots : ix.propRoots;
+  const items = list.map((x) => itemOf(full, ix, x)).sort(byName);
+  return { total: items.length, items: items.slice(offset, offset + limit) };
+}
+
+/** 이름이나 주소 끝으로 찾는다. 맞은 용어마다 맨 위까지의 길(트리에서 펼칠 순서)을 같이 준다. */
+export function searchFull(full: FullTerms, q: string, limit = 50) {
+  const ix = indexOf(full);
+  const needle = q.trim().toLowerCase();
+  if (!needle) return { total: 0, items: [] as (TreeItem & { path: string[] })[] };
+  const hits: TreeItem[] = [];
+  const test = (iri: string, label: string | null) => (label || '').toLowerCase().includes(needle) || iri.toLowerCase().endsWith(needle) || iri.toLowerCase().includes('/' + needle) || iri.toLowerCase().includes('#' + needle);
+  for (const [iri, [label, , f]] of Object.entries(full.classes)) if ((f & 1) && test(iri, label)) hits.push(itemOf(full, ix, iri));
+  for (const [iri, v] of Object.entries(full.properties)) if ((v[5] & 1) && test(iri, v[0])) hits.push(itemOf(full, ix, iri));
+  // 이름이 찾는 말로 시작하는 것을 앞에, 그다음 짧은 이름을 앞에.
+  const rank = (x: TreeItem) => ((x.label || '').toLowerCase().startsWith(needle) ? 0 : 1);
+  hits.sort((a, b) => rank(a) - rank(b) || (a.label || a.iri).length - (b.label || b.iri).length);
+  const pathTo = (x: TreeItem) => {
+    const out: string[] = [];
+    const seen = new Set([x.iri]);
+    let cur = x.iri;
+    for (let i = 0; i < 60; i++) {
+      const parents = x.kind === 'class' ? full.classes[cur]?.[1] : full.properties[cur]?.[4];
+      const up = (parents || []).find((p) => !seen.has(p) && (x.kind === 'class' ? full.classes[p] && full.classes[p][2] & 1 : full.properties[p] && full.properties[p][5] & 1));
+      if (!up) break;
+      out.unshift(up); seen.add(up); cur = up;
+    }
+    return out;
+  };
+  return { total: hits.length, items: hits.slice(0, limit).map((x) => ({ ...x, path: pathTo(x) })) };
+}

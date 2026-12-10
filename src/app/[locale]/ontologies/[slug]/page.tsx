@@ -17,6 +17,7 @@ import { readiness } from '@/lib/readiness';
 import { SITE_URL } from '@/lib/site';
 import { Description, domainLabel, Ext, or, pageContext, graphStrings } from '@/lib/view';
 import { demosUsing } from '../../../../../content/demos';
+import FullTree from '@/components/FullTree';
 
 type Props = { params: Promise<{ locale: string; slug: string }> };
 const MAX_NODES = 110;
@@ -189,23 +190,21 @@ export default async function OntologyDetail({ params }: Props) {
         </section>
       )}
 
-      {tree.length > 0 && (
+      {(fullIndex?.[r.slug] || tree.length > 0) && (
         <section className="section" id="tree">
           <h2>{t('tree.title')}</h2>
-          {(() => {
-            // 화면용 파일은 클래스 500개, 속성 300개까지만 담는다. 잘렸으면 그렇게 적고, 전체 관계를 읽는 길을 알려 준다.
-            const shownC = terms!.classes.filter((x) => x.own && !x.deprecated).length, shownP = terms!.properties.filter((x) => x.own && !x.deprecated).length;
-            const cut = (r.stats?.classes || 0) > shownC || (r.stats?.properties || 0) > shownP;
-            if (!cut) return null;
-            const known = fullIndex?.[r.slug];
-            return (
-              <p className="notice">{t('detail.trimmed', { shown: (shownC + shownP).toLocaleString(locale), total: ((r.stats?.classes || 0) + (r.stats?.properties || 0)).toLocaleString(locale) })}{' '}
-                {known?.[2] ? t('detail.trimmedPartial', { known: known[0].toLocaleString(locale) }) : known ? <>{t('detail.trimmedApi')} <a className="mono" href={`/api/v1/relations?iri=${encodeURIComponent(terms!.classes.find((x) => x.own)?.iri || '')}`}>/api/v1/relations</a></> : null}
-              </p>
-            );
-          })()}
-          <p className="section-note">{t('tree.note')}</p>
-          <ClassTree tree={tree} more={(count) => t('tree.more', { count })} />
+          {fullIndex?.[r.slug] ? (
+            <>
+              {/* 수집한 용어 전체를 한 층씩 불러와 보여 준다(자르지 않은 용어 파일). */}
+              <p className="section-note">{t('ftree.note')}</p>
+              <FullTree slug={r.slug} locale={locale} s={Object.fromEntries((['title', 'classes', 'properties', 'search', 'none', 'more', 'moreFound', 'partial', 'loading'] as const).map((k) => [k, t(`ftree.${k}`, { count: '{count}', known: '{known}', total: '{total}' })]))} />
+            </>
+          ) : (
+            <>
+              <p className="section-note">{t('tree.note')}</p>
+              <ClassTree tree={tree} more={(count) => t('tree.more', { count })} />
+            </>
+          )}
         </section>
       )}
 
