@@ -1924,3 +1924,40 @@ pre.ak-code { min-height: 0; margin: 0; }
 @media (max-width: 900px) { .pl-floor, .pl-split { grid-template-columns: minmax(0, 1fr); } .ak-bar { height: auto; min-height: 48px; padding-block: 6px; flex-wrap: wrap; } }
 .demo-cards .demo-uses { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0 0; font-size: 0.8125rem; line-height: 1.4; color: var(--fg-3); max-width: none; overflow: visible; -webkit-line-clamp: unset; }
 .demo-uses > span:first-child { margin-right: 2px; }
+
+/* 투약 안전 모니터: 흰 사이드바, 남색 강조. 병상 현황판과 환자 타임라인. */
+.th-med { --a: #1e40af; --a-soft: #e3ebff; --bg: #f5f6f8; --rad: 8px; --rad-s: 6px; }
+.md-board { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.md-beds { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.md-beds button { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 100%; min-height: 168px; padding: 14px; border: 1px solid var(--line); border-top: 4px solid #94a3b8; border-radius: var(--rad); background: var(--panel); color: var(--ink); font: inherit; font-size: 0.875rem; text-align: left; cursor: pointer; }
+.md-beds button:hover:not(:disabled) { border-color: var(--line2); border-top-color: inherit; box-shadow: 0 2px 10px rgba(16, 24, 40, 0.06); }
+.md-beds li.high button { border-top-color: var(--red); } .md-beds li.medium button { border-top-color: #f59e0b; }
+.md-beds li.empty button { background: none; border-style: dashed; border-top-width: 1px; cursor: default; justify-content: center; align-items: center; }
+.md-bedno { font-size: 0.75rem; color: var(--ink3); }
+.md-beds strong { font-size: 1.0625rem; font-family: var(--mono); }
+.md-dx { color: var(--ink2); margin-top: 4px; }
+.md-rx { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.md-flag { margin-top: auto; padding-top: 8px; color: var(--red); font-weight: 600; font-size: 0.8125rem; }
+.md-beds li.medium .md-flag { color: var(--amber); }
+.md-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 16px; }
+.md-banner > div { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.md-banner strong { font-size: 1.25rem; font-family: var(--mono); }
+.md-banner span { color: var(--ink2); }
+.md-lanes { display: block; width: 100%; min-width: 620px; height: auto; }
+.md-lanes .band { fill: #f8fafc; }
+.md-lanes .lane { font-size: 11px; fill: var(--ink2); font-weight: 500; }
+.md-lanes .grid { stroke: var(--line); stroke-width: 1; }
+.md-lanes .tick { font-size: 10px; fill: var(--ink3); font-family: var(--mono); }
+.md-lanes .lbl { font-size: 11px; fill: var(--ink); }
+.md-lanes .dx { fill: #475569; } .md-lanes .fd { fill: #0891b2; }
+.md-lanes .rx { fill: #c7d2fe; } .md-lanes .rx.off { fill: #e2e8f0; }
+.md-lanes .rx.hot.high { fill: #fca5a5; } .md-lanes .rx.hot.medium { fill: #fcd34d; }
+.md-lanes .rx-t { font-size: 10.5px; fill: #1e293b; font-weight: 500; pointer-events: none; }
+.md-lanes .al { cursor: pointer; } .md-lanes .al.high { fill: var(--red); } .md-lanes .al.medium { fill: #f59e0b; }
+.md-lanes .cursor { stroke: var(--a); stroke-width: 1.5; }
+.md-key { display: inline-flex; align-items: center; gap: 5px; font-size: 0.8125rem; color: var(--ink2); flex-wrap: wrap; }
+.md-key i { width: 10px; height: 10px; border-radius: 999px; margin-left: 8px; background: #475569; }
+.md-key i.fd { background: #0891b2; border-radius: 2px; transform: rotate(45deg) scale(0.8); } .md-key i.rx { background: #c7d2fe; border-radius: 2px; width: 16px; } .md-key i.al { background: var(--red); border-radius: 2px; width: 16px; }
+.th-med button.ak-tag { border: 0; font-family: inherit; cursor: pointer; }
+.th-med .ms-chain, .th-med .ms-term { font-size: 0.8125rem; }
+@media (max-width: 900px) { .md-board { grid-template-columns: minmax(0, 1fr); } .md-beds { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

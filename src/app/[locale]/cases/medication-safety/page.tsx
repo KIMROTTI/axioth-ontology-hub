@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import MedSafety from '@/components/MedSafety';
+import MedApp from '@/components/MedApp';
 import { getT, isLocale } from '@/lib/i18n';
 import { abs, breadcrumb, JsonLd, pageMeta, PUBLISHER } from '@/lib/site';
 import { pageContext } from '@/lib/view';
@@ -20,15 +20,13 @@ const KEEP = Object.fromEntries(['count', 'ms', 'age', 'sex', 'patient', 'time',
 export default async function MedicationSafety({ params }: Props) {
   const { locale, t } = await pageContext(params);
   const s = Object.fromEntries(KEYS.map((k) => [k, t(`sim.${k}`, KEEP)]));
+  const AKEEP = { bed: '{bed}', time: '{time}', count: '{count}', date: '{date}' };
+  const a = Object.fromEntries(Object.keys(en).filter((k) => k.startsWith('ma.') || k === 'pa.close' || k === 'pa.precomputed').map((k) => [k.slice(3), t(k as 'pa.close', AKEEP)]));
   return (
     <div className="wrap">
       <JsonLd data={{ '@context': 'https://schema.org', '@type': 'WebApplication', name: t('sim.title'), description: t('sim.lede'), url: abs(`/${locale}/cases/medication-safety`), applicationCategory: 'HealthApplication', operatingSystem: 'Any', isAccessibleForFree: true, publisher: PUBLISHER }} />
       <JsonLd data={breadcrumb([['Axioth Ontology Hub', `/${locale}`], [t('nav.cases'), `/${locale}/cases`], [t('sim.title'), `/${locale}/cases/medication-safety`]])} />
-      <div className="page-head">
-        <h1>{t('sim.title')}</h1>
-        <p>{t('sim.lede')}</p>
-      </div>
-      <MedSafety s={s} locale={locale} />
+      <MedApp s={s} a={a} locale={locale} />
     </div>
   );
 }

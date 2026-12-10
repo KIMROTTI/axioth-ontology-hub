@@ -1688,6 +1688,32 @@ M.update({
  "pa.b_hold": ["On hold", "保留", "出荷保留", "출하 보류"],
  "pa.b_ok": ["No issue", "无异常", "異常なし", "이상 없음"],
 })
+# 투약 안전 모니터를 앱으로 (ADR 0017)
+M.update({
+ "ma.g_care": ["Care", "诊疗", "診療", "진료"],
+ "ma.g_know": ["Knowledge", "知识", "知識", "지식"],
+ "ma.nav_board": ["Ward board", "病房看板", "病棟ボード", "병동 현황"],
+ "ma.nav_chart": ["Patient chart", "患者病历", "患者チャート", "환자 차트"],
+ "ma.nav_worklist": ["Alert worklist", "告警工作列表", "警告ワークリスト", "경고 작업 목록"],
+ "ma.nav_terms": ["Drugs and terms", "药物与术语", "薬剤と用語", "약물과 용어"],
+ "ma.bed": ["Bed {bed}", "{bed} 床", "ベッド {bed}", "병상 {bed}"],
+ "ma.empty": ["Empty", "空床", "空き", "빈 병상"],
+ "ma.activeMeds": ["Active orders", "在用医嘱", "有効な処方", "투약 중인 처방"],
+ "ma.timeline": ["This morning", "今天上午", "今日の午前", "오늘 오전"],
+ "ma.alertsLane": ["Alerts", "告警", "警告", "경고"],
+ "ma.order": ["Order", "医嘱", "処方", "처방"],
+ "ma.drug": ["Drug", "药物", "薬剤", "약물"],
+ "ma.dose": ["Dose", "剂量", "用量", "용량"],
+ "ma.since": ["Since", "开始", "開始", "시작"],
+ "ma.stopped": ["stopped {time}", "{time} 停止", "{time} 中止", "{time} 중단"],
+ "ma.active": ["active", "在用", "有効", "투약 중"],
+ "ma.drugDict": ["Drugs on this ward and the roles ChEBI gives them", "本病房的药物及 ChEBI 赋予的角色", "この病棟の薬剤と ChEBI が与える役割", "이 병동의 약물과 ChEBI가 적어 둔 역할"],
+ "ma.rolesWatched": ["Roles the rules watch", "规则关注的角色", "ルールが見る役割", "규칙이 보는 역할"],
+ "ma.otherRoles": ["{count} other roles", "另有 {count} 个角色", "ほかに {count} の役割", "그 밖의 역할 {count}개"],
+ "ma.excerpt": ["Term excerpt", "术语摘录", "用語の抜粋", "용어 발췌본"],
+ "ma.version": ["Version", "版本", "バージョン", "버전"],
+ "ma.noOrders": ["No orders yet.", "尚无医嘱。", "処方はまだありません。", "아직 처방이 없습니다."],
+})
 for i, loc in enumerate(["en", "zh-Hans", "ja", "ko"]):
     with open(os.path.join(root, f"{loc}.json"), "w", encoding="utf-8") as f:
         json.dump({k: v[i] for k, v in sorted(M.items())}, f, ensure_ascii=False, indent=2)
