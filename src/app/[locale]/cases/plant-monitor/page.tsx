@@ -22,7 +22,7 @@ export default async function PlantMonitor({ params }: Props) {
   const s = Object.fromEntries(KEYS.map((k) => [k, t(`fac.${k}`, KEEP)]));
   const PC = Object.keys(en).filter((k) => k.startsWith('pc.')).map((k) => k.slice(3));
   const PKEEP = Object.fromEntries(['n', 'stage', 'count', 'total', 'pass', 'triples', 'pct', 'unit', 'limitUnit'].map((k) => [k, `{${k}}`]));
-  const a = Object.fromEntries(Object.keys(en).filter((k) => k.startsWith('pa.')).map((k) => [k.slice(3), t(k as 'pa.menu')]));
+  const a = Object.fromEntries(Object.keys(en).filter((k) => k.startsWith('pa.')).map((k) => [k.slice(3), t(k as 'pa.menu', { v: '{v}', date: '{date}' })]));
   a.purpose = t('pc.purpose');
   const c = Object.fromEntries(PC.map((k) => [k, t(`pc.${k}`, PKEEP)]));
   return (

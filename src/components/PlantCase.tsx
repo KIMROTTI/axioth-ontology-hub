@@ -1,13 +1,16 @@
 'use client';
 // 공장 사례 앱의 화면 조각: 데이터 소스, 단위와 어휘, 정합성 검사, 근무 리포트, 타임라인.
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
+import results from '../../content/sim/plant-results.json';
 import { ALIGN, END, EQUIPMENT, INMA, ONTO, PROPS, RULES, SAREF, UNITS, clock, ontoLabel, sym } from '@/lib/factory';
 import {
-  BATCHES, BATCH_EVENTS, CODES, FAULTS, MEASURES, code, gatewayLine, mapAsset, mapBatch, mapMeasure, mesLine, naive, peakIn, propOf, runChecks, siFormula, simulate,
+  BATCHES, BATCH_EVENTS, CODES, FAULTS, MEASURES, code, gatewayLine, mapAsset, mapBatch, mapMeasure, mesLine, naive, peakIn, propOf, siFormula,
   type CheckRun, type Fault, type Span,
 } from '@/lib/factory-case';
 
 type S = Record<string, string>;
+// 빌드할 때 돌려 둔 결과(scripts/build/plant-precompute.mjs).
+export const PLANT = results as unknown as { computed: string; engine: string; ontologyTriples: number; plantTriples: number; simulateMs: number; spans: Span[]; checks: Record<string, CheckRun> };
 type Pick = { src: 'gateway'; i: number } | { src: 'mes'; i: number } | { src: 'asset'; key: string };
 const UNIT = 'http://qudt.org/vocab/unit/';
 const n1 = (v: number) => (Math.abs(v) >= 100 ? v.toFixed(0) : v.toFixed(1));
@@ -107,8 +110,7 @@ export function DataStage({ s, c, f, locale, part }: { s: S; c: S; f: F; locale:
 // ── 2. 정합성 ──
 export function CheckStage({ c, f }: { c: S; f: F }) {
   const [faults, setFaults] = useState<Set<Fault>>(new Set());
-  const [run, setRun] = useState<CheckRun | null>(null);
-  useEffect(() => { let live = true; runChecks(faults).then((r) => { if (live) setRun(r); }); return () => { live = false; }; }, [faults]);
+  const run: CheckRun | undefined = PLANT.checks[FAULTS.filter((k) => faults.has(k)).join(',')];
   const toggle = (k: Fault) => setFaults((x) => { const n = new Set(x); if (n.has(k)) n.delete(k); else n.add(k); return n; });
   const checks = run && 'checks' in run ? run.checks : [];
   const rules = checks.filter((k) => k.kind === 'rule');
@@ -150,15 +152,9 @@ export function CheckStage({ c, f }: { c: S; f: F }) {
 
 // ── 4. 발견 ──
 export function FoundStage({ s, c, f }: { s: S; c: S; f: F }) {
-  const [spans, setSpans] = useState<Span[] | null>(null);
-  const [pct, setPct] = useState(0);
-  const [failed, setFailed] = useState(false);
+  const spans = PLANT.spans;
   const [hot, setHot] = useState<number | null>(null);
-  useEffect(() => { let live = true; simulate((p) => { if (live) setPct(p); }).then((x) => { if (live) setSpans(x); }).catch(() => setFailed(true)); return () => { live = false; }; }, []);
   const stats = useMemo(() => naive(), []);
-  if (failed) return <p className="notice warn">{s.loadError}</p>;
-  if (!spans) return <p className="pc-wait" aria-live="polite">{f(c.fd_run, { pct })}<span className="pc-bar"><span style={{ width: `${pct}%` }} /></span></p>;
-
   const propName = (prop?: string) => { const p = PROPS.find((x) => `${x.equip}-${x.id}` === prop); return p ? s[`prop_${p.id}`] : ''; };
   const pOf = (prop?: string) => PROPS.find((x) => `${x.equip}-${x.id}` === prop);
   const range = (x: Span) => `${clock(x.from)}–${x.to != null ? clock(x.to) : clock(END)}`;

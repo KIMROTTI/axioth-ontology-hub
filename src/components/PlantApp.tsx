@@ -1,141 +1,66 @@
 'use client';
-// 공장 설비 모니터: 사이드바와 상단 바를 가진 앱 하나로 뜬다(화면 전체).  가공동의 오전 근무(08:00–12:00)를 재생하며, 측정·상태·배치 이벤트마다 SPARQL 규칙을 다시 실행한다.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ALIGN, classChain, clock, END, EQUIPMENT, evaluate, EVENTS, EX, eventUpdate, fromSI, INMA, kindLink, newStore, ONTO, ontoLabel, PROPS, RULES, SAREF, SI_UNIT, stamp, sym, toSI, UNITS,
-  type FEvent, type FMatch,
-} from '@/lib/factory';
-import type { Store } from '@/lib/rdfrun';
+// 공장 설비 모니터: 가공동의 오전 근무(08:00–12:00)를 재생하는 설비 감시 화면.
+// 규칙이 걸린 구간과 정합성 검사는 빌드할 때 SPARQL과 SHACL로 돌려 둔 결과(content/sim/plant-results.json)를 읽는다. 브라우저는 시각만 움직인다.
+import { useEffect, useMemo, useState } from 'react';
+import AppShell, { type NavGroup } from './AppShell';
+import { useHashPage } from './CaseModal';
+import { CheckStage, DataStage, FoundStage, PLANT } from './PlantCase';
+import { ALIGN, classChain, clock, END, EQUIPMENT, EVENTS, EX, fromSI, INMA, kindLink, ontoLabel, PROPS, RULES, SAREF, SI_UNIT, sym, toSI, UNITS, type FEvent, type FMatch } from '@/lib/factory';
 import { BATCHES } from '@/lib/factory-case';
-import { CheckStage, DataStage, FoundStage, Timeline } from './PlantCase';
 
 type S = Record<string, string>;
 type Status = 'new' | 'ack' | 'dismissed' | 'resolved';
 type Alert = { id: number; key: string; m: FMatch; at: number; status: Status; doneAt?: number };
-type Point = { t: number; v: number; unit: string };
-
+const NAV = ['floor', 'equipment', 'alerts', 'batches', 'log', 'sources', 'vocab', 'checks', 'rules', 'report'] as const;
 const SPEEDS = [1, 4, 12];
 const fmt = (v: number, d = 1) => (Math.abs(v) >= 1000 ? Math.round(v).toLocaleString('en') : v.toFixed(d));
 const sig = (v: number) => (Math.abs(v) >= 1000 ? Math.round(v).toLocaleString('en') : Math.abs(v) >= 10 ? v.toFixed(1) : Math.abs(v) >= 1 ? v.toFixed(2) : v.toFixed(4));
 const short = (iri: string) => iri.replace(SAREF, 'saref:').replace(INMA, 's4inma:').replace('http://qudt.org/vocab/unit/', 'unit:').replace('http://qudt.org/vocab/quantitykind/', 'quantitykind:').replace(EX, 'ex:');
-
-const NAV = [['g_ops', ['overview', 'equipment', 'alerts', 'batches', 'log']], ['g_data', ['sources', 'vocab', 'checks']], ['g_know', ['rules', 'report']]] as const;
-type Page = (typeof NAV)[number][1][number];
-const PAGES = NAV.flatMap((g) => g[1]) as readonly Page[];
+// 배치도에서 설비가 놓이는 자리.
+const PLACE: Record<string, [number, number, number, number]> = { 'CNC-01': [50, 70, 250, 140], 'CNC-02': [330, 70, 250, 140], 'HT-01': [50, 270, 250, 140], 'PR-01': [330, 270, 250, 140], 'CMP-01': [672, 170, 196, 140] };
 
 export default function PlantApp({ s, c, a, locale }: { s: S; c: S; a: S; locale: string }) {
-  const f = (k: string, v: Record<string, string | number>) => Object.entries(v).reduce((a, [x, y]) => a.replaceAll(`{${x}}`, String(y)), s[k] ?? k);
-  const store = useRef<Store | null>(null);
-  const alertsRef = useRef<Alert[]>([]);
-  const nextId = useRef(1);
-  const [ready, setReady] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const f = (k: string, v: Record<string, string | number>) => Object.entries(v).reduce((x, [key, y]) => x.replaceAll(`{${key}}`, String(y)), s[k] ?? k);
+  const ff = (text: string, v: Record<string, string | number>) => Object.entries(v).reduce((x, [k, y]) => x.replaceAll(`{${k}}`, String(y)), text ?? '');
+  const [page] = useHashPage(NAV);
+  const go = (p: (typeof NAV)[number]) => { location.hash = `/${p}`; };
   const [t, setT] = useState(-1);
-  const [applied, setApplied] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(4);
-  const [alerts, setAlertsState] = useState<Alert[]>([]);
-  const [enabled, setEnabled] = useState<Record<string, boolean>>(() => Object.fromEntries(RULES.map((r) => [r.id, true])));
-  const [page, setPage] = useState<Page>('overview');
-  const [menu, setMenu] = useState(false);
-  const main = useRef<HTMLDivElement>(null);
-  // 주소의 #/화면 이름을 따른다. 뒤로 가기가 화면 사이를 오간다.
-  useEffect(() => {
-    const read = () => { const h = location.hash.replace(/^#\/?/, '') as Page; setPage(PAGES.includes(h) ? h : 'overview'); setMenu(false); main.current?.scrollTo(0, 0); };
-    read(); addEventListener('hashchange', read);
-    return () => removeEventListener('hashchange', read);
-  }, []);
-  // 앱이 화면 전체를 쓰는 동안 뒤의 문서는 굴러가지 않게 한다.
-  useEffect(() => { const el = document.documentElement; const was = el.style.overflow; el.style.overflow = 'hidden'; return () => { el.style.overflow = was; }; }, []);
-  const go = (p: Page) => { location.hash = `/${p}`; };
-  // 닫기: 바깥의 어두운 곳을 누르거나 Esc를 누르면 사례 목록으로 돌아간다.
-  const close = useCallback(() => { location.href = `/${locale}/cases`; }, [locale]);
-  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [close]);
+  const [marks, setMarks] = useState<Record<number, 'ack' | 'dismissed'>>({});
   const [selAlert, setSelAlert] = useState<number | null>(null);
-  const [selEquip, setSelEquip] = useState<string | null>(null);
-  const [lastMs, setLastMs] = useState<number | null>(null);
-  const [counts, setCounts] = useState({ ontology: 0, plant: 0, total: 0 });
-  const setAlerts = (xs: Alert[]) => { alertsRef.current = xs; setAlertsState(xs); };
-
-  const boot = useCallback(async () => {
-    setReady(false); setPlaying(false);
-    try {
-      const r = await newStore();
-      store.current = r.store;
-      setCounts({ ontology: r.ontology, plant: r.plant, total: r.store.size });
-      setT(-1); setApplied(0); setAlerts([]); setSelAlert(null); setSelEquip(null); setLastMs(null); nextId.current = 1;
-      setReady(true);
-    } catch { setFailed(true); }
-  }, []);
-  useEffect(() => { boot(); }, [boot]);
-
-  // 규칙을 다시 실행해 경고를 맞춘다. 한계 초과 경고는 그래프에 경고 트리플로 남겨, 품질 보류 규칙이 그것을 읽게 한다(규칙 연쇄).
-  const reconcile = useCallback((now: number, on: Record<string, boolean>) => {
-    const st = store.current;
-    if (!st) return;
-    let xs = [...alertsRef.current];
-    const apply = (rules: typeof RULES) => {
-      const { matches, ms } = evaluate(st, rules.filter((r) => on[r.id]), now);
-      const keys = new Set(matches.map((m) => m.key));
-      const ids = new Set(rules.map((r) => r.id));
-      xs = xs.map((a) => {
-        if (!ids.has(a.m.rule) || (a.status !== 'new' && a.status !== 'ack') || keys.has(a.key)) return a;
-        if (a.m.rule === 'limit') st.update(`PREFIX ex: <${EX}> INSERT DATA { ex:alert-${a.id} ex:to "${stamp(now)}"^^<http://www.w3.org/2001/XMLSchema#dateTime> . }`);
-        return { ...a, status: 'resolved' as Status, doneAt: now };
-      });
-      for (const m of matches) if (!xs.some((a) => a.key === m.key && a.status !== 'resolved')) {
-        const a: Alert = { id: nextId.current++, key: m.key, m, at: now, status: 'new' };
-        if (m.rule === 'limit') st.update(`PREFIX ex: <${EX}> INSERT DATA { ex:alert-${a.id} a ex:LimitAlert ; ex:onEquipment ex:${m.eq} ; ex:aboutProperty ex:${m.prop} ; ex:from "${stamp(now)}"^^<http://www.w3.org/2001/XMLSchema#dateTime> . }`);
-        xs.push(a);
-      }
-      return ms;
-    };
-    const ms = apply(RULES.filter((r) => !r.derived)) + apply(RULES.filter((r) => r.derived));
-    setLastMs(ms);
-    setCounts((c) => ({ ...c, total: st.size }));
-    setAlerts(xs);
-  }, []);
-
-  const advance = useCallback((now: number) => {
-    const st = store.current;
-    if (!st) return;
-    let i = applied;
-    while (i < EVENTS.length && EVENTS[i].t <= now) { const u = eventUpdate(EVENTS[i]); if (u) st.update(u); i++; }
-    setT(now);
-    if (i !== applied) setApplied(i);
-    reconcile(now, enabled);
-  }, [applied, enabled, reconcile]);
+  const [selEquip, setSelEquip] = useState('CNC-02');
 
   useEffect(() => {
-    if (!playing || !ready) return;
+    if (!playing) return;
     if (t >= END) { setPlaying(false); return; }
-    const id = setTimeout(() => advance(t + 1), 240 / speed);
+    const id = setTimeout(() => setT((x) => x + 1), 240 / speed);
     return () => clearTimeout(id);
-  }, [playing, ready, t, speed, advance]);
+  }, [playing, t, speed]);
+  const step = () => { const nxt = EVENTS.find((e) => e.t > t && e.kind !== 'measure'); setPlaying(false); setT(nxt ? nxt.t : END); };
+  const reset = () => { setPlaying(false); setT(-1); setMarks({}); setSelAlert(null); };
 
-  const step = () => { const nxt = EVENTS.slice(applied).find((e) => e.kind !== 'measure') || EVENTS[applied]; advance(nxt ? Math.max(nxt.t, t + 1) : END); };
-  const toggleRule = (id: string) => { const on = { ...enabled, [id]: !enabled[id] }; setEnabled(on); if (t >= 0) reconcile(t, on); };
-
-  const seen = EVENTS.slice(0, applied);
-  const series = useMemo(() => {
-    const m = new Map<string, Point[]>();
-    for (const e of seen) if (e.kind === 'measure') { const xs = m.get(e.prop) || []; xs.push({ t: e.t, v: e.value, unit: e.unit }); m.set(e.prop, xs); }
-    return m;
-  }, [applied]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 지금 시각까지의 상태. 경고는 미리 계산한 구간에서 읽는다.
+  const now = Math.max(0, Math.min(t, END));
+  const seen = useMemo(() => EVENTS.filter((e) => e.t <= t), [t]);
+  const alerts: Alert[] = useMemo(() => PLANT.spans.filter((x) => t >= 0 && x.from <= t).map((x) => {
+    const over = x.to != null && t >= x.to;
+    return { id: x.id, key: x.key, m: x.m, at: x.from, status: marks[x.id] === 'dismissed' ? 'dismissed' : over ? 'resolved' : marks[x.id] === 'ack' ? 'ack' : 'new', doneAt: over ? x.to! : undefined };
+  }), [t, marks]);
+  const series = useMemo(() => { const m = new Map<string, { t: number; v: number; unit: string }[]>(); for (const e of seen) if (e.kind === 'measure') m.set(e.prop, [...(m.get(e.prop) || []), { t: e.t, v: e.value, unit: e.unit }]); return m; }, [seen]);
   const stateOf = (eq: string) => { let st: string = 'StartState'; for (const e of seen) if (e.kind === 'state' && e.equip === eq) st = e.to; return st; };
   const batchesOf = (eq: string) => { const m = new Map<string, { start: number; end?: number }>(); for (const e of seen) { if (e.kind === 'batchStart' && e.equip === eq) m.set(e.batch, { start: e.t }); if (e.kind === 'batchEnd' && e.equip === eq) m.set(e.batch, { ...m.get(e.batch)!, end: e.t }); } return m; };
-
-  const open = alerts.filter((a) => a.status === 'new' || a.status === 'ack');
+  const open = alerts.filter((x) => x.status === 'new' || x.status === 'ack');
   const ruleOf = (id: string) => RULES.find((r) => r.id === id)!;
-  const rank = (a: Alert) => (a.status === 'new' ? 0 : a.status === 'ack' ? 1 : 2);
-  const sorted = [...alerts].sort((a, b) => rank(a) - rank(b) || (ruleOf(a.m.rule).severity === 'high' ? 0 : 1) - (ruleOf(b.m.rule).severity === 'high' ? 0 : 1) || b.at - a.at);
-  const setStatus = (id: number, st: Status) => setAlerts(alertsRef.current.map((a) => (a.id === id ? { ...a, status: st, doneAt: st === 'dismissed' ? Math.max(t, 0) : a.doneAt } : a)));
-  const cur = alerts.find((a) => a.id === selAlert) || null;
+  const rank = (x: Alert) => (x.status === 'new' ? 0 : x.status === 'ack' ? 1 : 2);
+  const sorted = [...alerts].sort((x, y) => rank(x) - rank(y) || (ruleOf(x.m.rule).severity === 'high' ? 0 : 1) - (ruleOf(y.m.rule).severity === 'high' ? 0 : 1) || y.at - x.at);
+  const cur = alerts.find((x) => x.id === selAlert) || null;
   const propOf = (prop?: string) => PROPS.find((p) => `${p.equip}-${p.id}` === prop);
   const propName = (prop?: string) => { const p = propOf(prop); return p ? s[`prop_${p.id}`] : prop || ''; };
-  const holds = open.filter((a) => a.m.rule === 'hold').length;
+  const heldNow = new Set(alerts.filter((x) => x.m.rule === 'hold' && x.status !== 'dismissed').map((x) => x.m.batch!));
   const running = EQUIPMENT.filter((e) => stateOf(e.id) === 'StartState').length;
-  const newCount = alerts.filter((a) => a.status === 'new').length;
+  const worst = (eq: string) => { const xs = open.filter((x) => x.m.eq === eq); return xs.some((x) => ruleOf(x.m.rule).severity === 'high') ? 'high' : xs.length ? 'medium' : stateOf(eq) === 'StartState' ? 'run' : 'stop'; };
+  const openAlert = (id: number, eq: string) => { setSelAlert(id); setSelEquip(eq); go('alerts'); };
 
   const Iri = ({ iri, text }: { iri: string; text?: string }) => (
     <a className="ms-term" href={iri.startsWith(EX) ? undefined : iri} target="_blank" rel="noopener noreferrer" lang="en">{text ?? ontoLabel(iri)} <span className="mono">{short(iri)}</span></a>
@@ -207,35 +132,6 @@ export default function PlantApp({ s, c, a, locale }: { s: S; c: S; a: S; locale
     return null;
   };
 
-  const EquipTile = ({ id }: { id: string }) => {
-    const e = EQUIPMENT.find((x) => x.id === id)!;
-    const st = stateOf(id);
-    const ea = open.filter((a) => a.m.eq === id);
-    return (
-      <article className={`ms-tile${selEquip === id ? ' sel' : ''}`}>
-        <header><button type="button" className="linklike" onClick={() => { setSelEquip(id); setSelAlert(null); }}><strong>{id}</strong></button> <span className="small muted">{s[`kind_${e.kind}`]}</span><span className={`ms-state ${st === 'StartState' ? 'on' : 'off'}`}>{st === 'StartState' ? s.running : s.stopped}</span>{ea.length > 0 && <span className={`ms-dot${ea.some((a) => ruleOf(a.m.rule).severity === 'high') ? ' high' : ''}`}>{ea.length}</span>}</header>
-        {e.props.map((p) => {
-          const pts = series.get(`${id}/${p.id}`) || [];
-          const last = pts.at(-1);
-          const ok = last && UNITS[last.unit].kinds.some((k) => UNITS[p.limitUnit].kinds.includes(k));
-          const conv = last && ok ? fromSI(toSI(last.v, last.unit), p.limitUnit) : null;
-          const over = conv != null && conv > p.limit;
-          return (
-            <div className="ms-prop" key={p.id}>
-              <div className="ms-prop-head"><span className="small">{s[`prop_${p.id}`]}</span><span className="mono muted small">{p.sensor}</span></div>
-              <div className="ms-prop-val">
-                <span className={`mono ms-big${over ? ' over' : ''}`}>{last ? `${last.v} ${sym(last.unit)}` : '—'}</span>
-                {last && !ok && <span className="ms-sev medium">{s.unitError}</span>}
-                {last && ok && last.unit !== p.limitUnit && <span className="mono small muted">= {fmt(conv!)} {sym(p.limitUnit)}</span>}
-              </div>
-              <div className="ms-prop-foot"><Spark pts={pts} limit={p.limit} limitUnit={p.limitUnit} label={f('sparkLabel', { prop: s[`prop_${p.id}`], limit: `${p.limit} ${sym(p.limitUnit)}` })} /><span className="small muted">{f('limitIs', { limit: `${p.limit} ${sym(p.limitUnit)}` })}</span></div>
-            </div>
-          );
-        })}
-      </article>
-    );
-  };
-
   const eventText = (e: FEvent) => {
     switch (e.kind) {
       case 'batchStart': return f('evBatchStart', { batch: e.batch });
@@ -245,197 +141,164 @@ export default function PlantApp({ s, c, a, locale }: { s: S; c: S; a: S; locale
       default: return '';
     }
   };
-  const downloadNt = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ONTO.ntriples], { type: 'application/n-triples' })); a.download = 'factory-ontology-excerpt.nt'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
-
-  if (failed) return <p className="notice warn">{s.loadError}</p>;
-  const measured = seen.filter((e) => e.kind === 'measure').length;
   const notable = seen.filter((e) => e.kind !== 'measure');
-  const now = Math.max(0, Math.min(t, END));
-  const heldNow = new Set(alerts.filter((x) => x.m.rule === 'hold' && x.status !== 'dismissed').map((x) => x.m.batch!));
-  const openAlert = (id: number, eq: string) => { setSelAlert(id); setSelEquip(eq); go('alerts'); };
+  const latest = (key: string) => (series.get(key) || []).at(-1);
+  const reading = (key: string) => { const p = PROPS.find((x) => x.key === key)!; const last = latest(key); if (!last) return { text: '—', conv: '', over: false, bad: false }; const ok = UNITS[last.unit].kinds.some((k) => UNITS[p.limitUnit].kinds.includes(k)); const conv = ok ? fromSI(toSI(last.v, last.unit), p.limitUnit) : null; return { text: `${last.v} ${sym(last.unit)}`, conv: conv != null && last.unit !== p.limitUnit ? `${fmt(conv)} ${sym(p.limitUnit)}` : '', over: conv != null && conv > p.limit, bad: !ok }; };
 
-  const AlertsTable = ({ rows }: { rows: Alert[] }) => (
-    <div className="pc-scroll"><table className="ms-table">
-      <thead><tr><th>{s.colSeverity}</th><th>{s.colAlert}</th><th>{s.colStatus}</th><th><span className="sr">{s.colActions}</span></th></tr></thead>
-      <tbody>
-        {rows.map((x) => {
-          const r = ruleOf(x.m.rule);
-          const closed = x.status === 'resolved' || x.status === 'dismissed';
-          return (
-            <tr key={x.id} className={`${closed ? 'closed' : ''}${selAlert === x.id && page === 'alerts' ? ' sel' : ''}${x.status === 'new' ? ' fresh' : ''}`} onClick={() => (page === 'alerts' ? (setSelAlert(x.id), setSelEquip(x.m.eq)) : openAlert(x.id, x.m.eq))}>
-              <td><span className={`ms-sev ${r.severity}`}>{s[`sev_${r.severity}`]}</span></td>
-              <td className="ms-what"><strong>{s[`rule_${r.id}`]}</strong><span className="small muted"><span className="mono">{clock(x.at)}</span> · {alertTitle(x)}</span></td>
-              <td><span className={`ms-st ${x.status}`}>{s[`st_${x.status}`]}</span>{x.doneAt != null && closed && <span className="mono muted small"> {clock(x.doneAt)}</span>}</td>
-              <td className="ms-act" onClick={(e) => e.stopPropagation()}>
-                {x.status === 'new' && <button type="button" className="btn ghost sm" onClick={() => setStatus(x.id, 'ack')}>{s.ack}</button>}
-                {(x.status === 'new' || x.status === 'ack') && <button type="button" className="btn ghost sm" onClick={() => setStatus(x.id, 'dismissed')}>{r.id === 'hold' ? s.release : s.dismiss}</button>}
-              </td>
-            </tr>
-          );
-        })}
-      </tbody>
+  const nav: NavGroup[] = [
+    { title: a.g_ops, items: [{ id: 'floor', label: a.nav_floor, icon: 'home' }, { id: 'equipment', label: a.nav_equipment, icon: 'chart' }, { id: 'alerts', label: a.nav_alerts, icon: 'alert', count: alerts.filter((x) => x.status === 'new').length }, { id: 'batches', label: a.nav_batches, icon: 'tag', count: heldNow.size }, { id: 'log', label: a.nav_log, icon: 'list' }] },
+    { title: a.g_data, items: [{ id: 'sources', label: a.nav_sources, icon: 'db' }, { id: 'vocab', label: a.nav_vocab, icon: 'book' }, { id: 'checks', label: a.nav_checks, icon: 'check' }] },
+    { title: a.g_know, items: [{ id: 'rules', label: a.nav_rules, icon: 'code' }, { id: 'report', label: a.nav_report, icon: 'doc' }] },
+  ];
+  const Controls = (
+    <div className="pl-ctl">
+      <span className="pl-clock">{t < 0 ? '07:59' : clock(now)}</span>
+      <button type="button" className="ak-btn primary" disabled={t >= END} onClick={() => { if (t < 0) setT(0); setPlaying((x) => !x); }}>{playing ? s.pause : t < 0 ? s.start : s.play}</button>
+      <button type="button" className="ak-btn" disabled={t >= END} onClick={step}>{s.step}</button>
+      <span className="ak-seg" role="group" aria-label={s.speed}>{SPEEDS.map((x) => <button key={x} type="button" aria-pressed={speed === x} onClick={() => setSpeed(x)}>{x}×</button>)}</span>
+      <button type="button" className="ak-btn" onClick={reset}>{s.reset}</button>
+    </div>
+  );
+  const Sev = ({ r }: { r: string }) => <span className={`ak-tag ${ruleOf(r).severity === 'high' ? 'red' : 'amber'}`}>{s[`sev_${ruleOf(r).severity}`]}</span>;
+  const AlertRows = ({ rows }: { rows: Alert[] }) => (
+    <div className="ak-scroll"><table className="ak-table">
+      <thead><tr><th>{s.colSeverity}</th><th>{s.colAlert}</th><th>{s.colStatus}</th><th /></tr></thead>
+      <tbody>{rows.map((x) => { const closed = x.status === 'resolved' || x.status === 'dismissed'; return (
+        <tr key={x.id} className={`click${selAlert === x.id && page === 'alerts' ? ' on' : ''}${closed ? ' pl-closed' : ''}`} onClick={() => (page === 'alerts' ? (setSelAlert(x.id), setSelEquip(x.m.eq)) : openAlert(x.id, x.m.eq))}>
+          <td><Sev r={x.m.rule} /></td>
+          <td><b>{s[`rule_${x.m.rule}`]}</b><br /><span className="ak-dim"><span className="ak-mono">{clock(x.at)}</span> {alertTitle(x)}</span></td>
+          <td><span className={`ak-tag ${x.status === 'new' ? 'red' : x.status === 'resolved' ? 'green' : ''}`}>{s[`st_${x.status}`]}</span>{x.doneAt != null && <span className="ak-mono ak-dim"> {clock(x.doneAt)}</span>}</td>
+          <td onClick={(e) => e.stopPropagation()}><span className="pl-acts">{x.status === 'new' && <button type="button" className="ak-btn" onClick={() => setMarks((m) => ({ ...m, [x.id]: 'ack' }))}>{s.ack}</button>}{(x.status === 'new' || x.status === 'ack') && <button type="button" className="ak-btn" onClick={() => setMarks((m) => ({ ...m, [x.id]: 'dismissed' }))}>{x.m.rule === 'hold' ? s.release : s.dismiss}</button>}</span></td>
+        </tr>
+      ); })}</tbody>
     </table></div>
   );
-  const Idle = () => (
-    <div className="ms-empty">
-      <p>{ready ? (t < 0 ? f('brief', { equipment: EQUIPMENT.length, sensors: PROPS.length, rules: RULES.length, triples: counts.ontology }) : s.noAlertsYet) : s.loading}</p>
-      {ready && t < 0 && <button type="button" className="btn" onClick={() => setPlaying(true)}>{s.start}</button>}
-    </div>
-  );
-  const ff = (text: string, v: Record<string, string | number>) => Object.entries(v).reduce((x, [k, y]) => x.replaceAll(`{${k}}`, String(y)), text ?? '');
-
-  return (
-    <div className="pa-scrim" onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
-    <div className="pa" role="dialog" aria-modal="true" aria-label={s.title}>
-      <header className="pa-top">
-        <button type="button" className="pa-menu" aria-expanded={menu} aria-controls="pa-side" onClick={() => setMenu((x) => !x)}><span className="sr">{a.menu}</span><span aria-hidden="true">☰</span></button>
-        <div className="pa-brand"><span className="pa-logo" aria-hidden="true" /><strong>{s.title}</strong><span className="pa-ws">{s.plant}</span><span className="ms-sim">{s.badge}</span></div>
-        <div className="pa-clock"><span className="mono">{t < 0 ? '07:59' : clock(now)}</span></div>
-        <div className="ms-ctl">
-          <button type="button" className="btn sm" disabled={!ready || t >= END} onClick={() => setPlaying((x) => !x)}>{playing ? s.pause : t < 0 ? s.start : s.play}</button>
-          <button type="button" className="btn ghost sm" disabled={!ready || t >= END} onClick={() => { setPlaying(false); step(); }}>{s.step}</button>
-          <span className="seg" role="group" aria-label={s.speed}>{SPEEDS.map((x) => <button key={x} type="button" aria-pressed={speed === x} onClick={() => setSpeed(x)}>{x}×</button>)}</span>
-          <button type="button" className="btn ghost sm" disabled={!ready} onClick={boot}>{s.reset}</button>
-        </div>
-        <a className="pa-close" href={`/${locale}/cases`} aria-label={a.close} title={a.close}><span aria-hidden="true">×</span></a>
-        <div className="ms-progress" aria-hidden="true"><span style={{ width: `${(now / END) * 100}%` }} /></div>
-      </header>
-
-      <nav id="pa-side" className={`pa-side${menu ? ' open' : ''}`} aria-label={a.menu}>
-        {NAV.map(([g, items]) => (
-          <div key={g}>
-            <h2>{a[g]}</h2>
-            <ul>{items.map((p) => <li key={p}><a href={`#/${p}`} aria-current={page === p ? 'page' : undefined}>{a[`nav_${p}`]}{p === 'alerts' && newCount > 0 && <span className="ms-count">{newCount}</span>}{p === 'batches' && heldNow.size > 0 && <span className="ms-count">{heldNow.size}</span>}</a></li>)}</ul>
-          </div>
+  // 센서 하나의 추세: 한계 단위로 바꾼 값, 한계선, 경고 구간.
+  const Trend = ({ pkey }: { pkey: string }) => {
+    const p = PROPS.find((x) => x.key === pkey)!;
+    const pts = (series.get(pkey) || []).filter((x) => UNITS[x.unit].kinds.some((k) => UNITS[p.limitUnit].kinds.includes(k))).map((x) => ({ t: x.t, v: fromSI(toSI(x.v, x.unit), p.limitUnit) }));
+    const allv = EVENTS.filter((e) => e.kind === 'measure' && e.prop === pkey && e.unit === p.unit).map((e) => (e.kind === 'measure' ? fromSI(toSI(e.value, e.unit), p.limitUnit) : 0));
+    const W = 720, H = 170, L = 46, B = 22, lo = Math.min(...allv, p.limit) * 0.96, hi = Math.max(...allv, p.limit) * 1.03;
+    const X = (tt: number) => L + (tt / END) * (W - L - 26), Y = (v: number) => 8 + (1 - (v - lo) / (hi - lo || 1)) * (H - B - 8);
+    const spans = PLANT.spans.filter((x) => `${x.m.eq}-${p.id}` === x.m.prop && x.m.eq === p.equip && (x.rule === 'limit' || x.rule === 'unit') && x.from <= t);
+    const r = reading(pkey);
+    return (
+      <section className="ak-panel">
+        <div className="ak-panel-h"><h2>{s[`prop_${p.id}`]} <span className="ak-dim ak-mono">{p.sensor}</span></h2><span className="pl-read"><b className={r.over ? 'over' : undefined}>{r.text}</b>{r.conv && <span className="ak-dim"> = {r.conv}</span>}{r.bad && <span className="ak-tag amber">{s.unitError}</span>}</span></div>
+        <svg className="pl-trend" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={f('sparkLabel', { prop: s[`prop_${p.id}`], limit: `${p.limit} ${sym(p.limitUnit)}` })}>
+          {spans.map((x) => <rect key={x.id} x={X(x.from)} width={Math.max(2, X(Math.min(x.to ?? END, Math.max(t, x.from))) - X(x.from))} y={8} height={H - B - 8} className={x.rule} />)}
+          {[0, 60, 120, 180, 240].map((tt) => <g key={tt}><line x1={X(tt)} x2={X(tt)} y1={8} y2={H - B} className="grid" /><text x={X(tt)} y={H - 6} textAnchor="middle" className="tick">{clock(tt)}</text></g>)}
+          {[lo, (lo + hi) / 2, hi].map((v, i) => <text key={i} x={L - 6} y={Y(v) + 3} textAnchor="end" className="tick">{fmt(v, v < 10 ? 2 : 0)}</text>)}
+          <line x1={L} x2={W - 26} y1={Y(p.limit)} y2={Y(p.limit)} className="limit" /><text x={W - 28} y={Y(p.limit) - 4} textAnchor="end" className="limit-t">{ff(a.limit, { v: `${p.limit} ${sym(p.limitUnit)}` })}</text>
+          {pts.length > 1 && <path d={pts.map((x, i) => `${i ? 'L' : 'M'}${X(x.t).toFixed(1)} ${Y(x.v).toFixed(1)}`).join('')} className="line" />}
+          {t >= 0 && <line x1={X(now)} x2={X(now)} y1={8} y2={H - B} className="cursor" />}
+        </svg>
+      </section>
+    );
+  };
+  const Gantt = ({ only }: { only?: string }) => {
+    const rows = EQUIPMENT.filter((e) => !only || e.id === only);
+    const W = 720, L = 70, ROW = 30, H = rows.length * ROW + 24;
+    const X = (tt: number) => L + (tt / END) * (W - L - 26);
+    return (
+      <svg className="pl-gantt" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={a.gantt}>
+        {[0, 60, 120, 180, 240].map((tt) => <g key={tt}><line x1={X(tt)} x2={X(tt)} y1={0} y2={H - 18} className="grid" /><text x={X(tt)} y={H - 4} textAnchor="middle" className="tick">{clock(tt)}</text></g>)}
+        {rows.map((e, i) => (
+          <g key={e.id}><text x={0} y={i * ROW + 19} className="row">{e.id}</text>
+            {BATCHES.filter((b) => b.equip === e.id && b.start <= Math.max(t, 0)).map((b) => { const end = Math.min(b.end ?? END, Math.max(t, 0)); const held = heldNow.has(b.batch); return <g key={b.batch}><rect x={X(b.start)} width={Math.max(3, X(end) - X(b.start))} y={i * ROW + 6} height={18} rx={3} className={held ? 'held' : undefined} />{X(end) - X(b.start) > 64 && <text x={X(b.start) + 6} y={i * ROW + 19} className={`lot${held ? ' held' : ''}`}>{b.batch}</text>}</g>; })}
+          </g>
         ))}
-        <a className="pa-exit" href={`/${locale}/cases`}><span aria-hidden="true">←</span> {a.exit}</a>
-      </nav>
-
-      <div className="pa-main" ref={main}>
-        <div className="pa-page">
-          <h1>{a[`nav_${page}`]}</h1>
-
-          {page === 'overview' && (
-            <>
-              <p className="pa-lede">{a.purpose}</p>
-              <dl className="ms-kpi pa-kpi">
-                <div><dt>{s.kpiRunning}</dt><dd>{running}<small> / {EQUIPMENT.length}</small></dd></div>
-                <div className={open.some((x) => ruleOf(x.m.rule).severity === 'high') ? 'hot' : undefined}><dt>{s.kpiOpen}</dt><dd>{open.length}</dd></div>
-                <div className={holds ? 'hot' : undefined}><dt>{s.kpiHolds}</dt><dd>{holds}</dd></div>
-                <div><dt>{s.kpiTriples}</dt><dd>{counts.total.toLocaleString(locale)}{lastMs != null && <small> · {f('kpiMs', { ms: lastMs.toFixed(1) })}</small>}</dd></div>
-              </dl>
-              {t < 0 ? <Idle /> : (
-                <>
-                  <h2>{a.ov_timeline}</h2>
-                  <Timeline s={s} c={c} now={now} held={heldNow} spans={alerts.filter((x) => x.m.rule !== 'hold').map((x) => ({ id: x.id, rule: x.m.rule, eq: x.m.eq, from: x.at, to: x.doneAt ?? null, title: `${s[`rule_${x.m.rule}`]} · ${alertTitle(x)}` }))} />
-                  <div className="pa-h"><h2>{a.ov_open}</h2><a href="#/alerts">{a.ov_all}</a></div>
-                  {open.length === 0 ? <p className="muted">{a.ov_none}</p> : <AlertsTable rows={sorted.filter((x) => x.status === 'new' || x.status === 'ack').slice(0, 5)} />}
-                </>
-              )}
-              <div className="pa-h"><h2>{a.nav_equipment}</h2><a href="#/equipment">{a.ov_all}</a></div>
-              <ul className="pa-eq">
-                {EQUIPMENT.map((e) => {
-                  const ea = open.filter((x) => x.m.eq === e.id);
-                  const st = stateOf(e.id);
-                  return <li key={e.id}><button type="button" onClick={() => { setSelEquip(e.id); go('equipment'); }}><span className={`ms-led ${t < 0 ? 'idle' : st === 'StartState' ? 'on' : 'off'}`} aria-hidden="true" /><strong className="mono">{e.id}</strong><span className="small muted">{s[`kind_${e.kind}`]}</span>{ea.length > 0 && <span className={`ms-dot${ea.some((x) => ruleOf(x.m.rule).severity === 'high') ? ' high' : ''}`} aria-label={f('equipAlerts', { count: ea.length })}>{ea.length}</span>}</button></li>;
-                })}
-              </ul>
-            </>
-          )}
-
-          {page === 'equipment' && <div className="ms-tiles pa-tiles">{EQUIPMENT.map((e) => <EquipTile key={e.id} id={e.id} />)}</div>}
-
-          {page === 'alerts' && (sorted.length === 0 ? <Idle /> : (
-            <div className="pa-split">
-              <AlertsTable rows={sorted} />
-              <aside className="ms-detail pa-detail" aria-live="polite">
-                {cur ? (
-                  <>
-                    <div className="ms-detail-head">
-                      <span className={`ms-sev ${ruleOf(cur.m.rule).severity}`}>{s[`sev_${ruleOf(cur.m.rule).severity}`]}</span>
-                      <h3>{s[`rule_${cur.m.rule}`]}</h3>
-                      <p className="small muted">{alertTitle(cur)} · {f('raised', { time: clock(cur.at) })}</p>
-                    </div>
-                    <p className="small">{s[`rule_${cur.m.rule}_desc`]}</p>
-                    <h4>{s.why}</h4>
-                    <Evidence a={cur} />
-                    <hr />
-                    <EquipTile id={cur.m.eq} />
-                  </>
-                ) : <p className="small muted">{s.pickHint}</p>}
-              </aside>
-            </div>
-          ))}
-
-          {page === 'batches' && (
-            <div className="pc-scroll"><table className="pc-table">
-              <thead><tr><th>{a.b_batch}</th><th>{c.col_equip}</th><th>{a.b_window}</th><th>{a.b_state}</th><th>{a.b_quality}</th></tr></thead>
-              <tbody>{BATCHES.map((b) => {
-                const state = t < b.start ? 'notStarted' : b.end != null && t >= b.end ? 'done' : 'running';
-                const h = alerts.find((x) => x.m.rule === 'hold' && x.m.batch === b.batch && x.status !== 'dismissed');
-                return (
-                  <tr key={b.batch}><td className="mono">{b.batch}</td><td className="mono">{b.equip}</td><td className="mono">{clock(b.start)}–{b.end != null ? clock(b.end) : ''}</td><td>{a[`b_${state}`]}</td>
-                    <td>{h ? <button type="button" className="linklike" onClick={() => openAlert(h.id, h.m.eq)}><span className="ms-sev high">{a.b_hold}</span></button> : <span className="muted">{state === 'notStarted' ? '—' : a.b_ok}</span>}</td></tr>
-                );
-              })}</tbody>
-            </table></div>
-          )}
-
-          {page === 'log' && (notable.length === 0 ? <p className="ms-empty">{s.noEvents}</p> : (
-            <>
-              <p className="small muted ms-logsum">{f('measured', { count: measured })}</p>
-              <ol className="ms-log">{[...notable].reverse().map((e, i) => <li key={i}><span className="mono muted">{clock(e.t)}</span><span className="mono">{'equip' in e ? e.equip : ''}</span><span className={`ms-kind ${e.kind}`}>{eventText(e)}</span></li>)}</ol>
-            </>
-          ))}
-
-          {(page === 'sources' || page === 'vocab') && <div className="pc"><DataStage s={s} c={c} f={ff} locale={locale} part={page} /></div>}
-          {page === 'checks' && <div className="pc"><CheckStage c={c} f={ff} /></div>}
-
-          {page === 'rules' && (
-            <ul className="ms-rules pa-rules">
-              {RULES.map((r) => (
-                <li key={r.id}>
-                  <div className="ms-rule-head">
-                    <label className="ms-switch"><input type="checkbox" checked={enabled[r.id]} onChange={() => toggleRule(r.id)} /><span>{s[`rule_${r.id}`]}</span></label>
-                    <span className={`ms-sev ${r.severity}`}>{s[`sev_${r.severity}`]}</span>
-                  </div>
-                  <p className="small">{s[`rule_${r.id}_desc`]}</p>
-                  <p className="small ms-ruleterms">{s.ruleUses} {r.uses.map((u, i) => <span key={u}>{i > 0 && ' · '}<Iri iri={u} /></span>)}</p>
-                  <details><summary className="small">{s.showSparql}</summary><pre lang="en"><code>{r.sparql}</code></pre></details>
-                </li>
-              ))}
-              <li className="small muted">{s.rulesNote}</li>
-            </ul>
-          )}
-
-          {page === 'report' && <div className="pc"><FoundStage s={s} c={c} f={ff} /></div>}
-          <p className="ms-disclaimer small">{s.disclaimer}</p>
-        </div>
-      </div>
-    </div>
-    </div>
-  );
-}
-
-// 설비 타일의 작은 추이선: 한계 단위로 바꾼 값, 회색 점선은 한계.
-function Spark({ pts, limit, limitUnit, label }: { pts: Point[]; limit: number; limitUnit: string; label: string }) {
-  const [hover, setHover] = useState<number | null>(null);
-  const W = 150, H = 40;
-  // 단위가 한계 단위와 같은 양을 재는 측정만 그린다(설정 오류로 단위가 바뀐 값은 뺀다).
-  const xs = pts.filter((x) => UNITS[x.unit]?.kinds.some((k) => UNITS[limitUnit].kinds.includes(k))).map((x) => ({ t: x.t, v: fromSI(toSI(x.v, x.unit), limitUnit) }));
-  if (xs.length < 2) return <svg width={W} height={H} aria-hidden="true" />;
-  const lo = Math.min(...xs.map((x) => x.v), limit * 0.6), hi = Math.max(...xs.map((x) => x.v), limit) * 1.04;
-  const X = (tt: number) => (tt / END) * (W - 4) + 2, Y = (v: number) => H - 3 - ((v - lo) / (hi - lo || 1)) * (H - 6);
-  const d = xs.map((x, i) => `${i ? 'L' : 'M'}${X(x.t).toFixed(1)} ${Y(x.v).toFixed(1)}`).join('');
-  const h = hover != null ? xs[hover] : null;
-  return (
-    <span className="ms-spark">
-      <svg width={W} height={H} role="img" aria-label={label} onPointerMove={(e) => { const r = (e.currentTarget as SVGSVGElement).getBoundingClientRect(); const tt = ((e.clientX - r.left - 2) / (W - 4)) * END; let bi = 0; xs.forEach((x, i) => { if (Math.abs(x.t - tt) < Math.abs(xs[bi].t - tt)) bi = i; }); setHover(bi); }} onPointerLeave={() => setHover(null)}>
-        <line x1={0} x2={W} y1={Y(limit)} y2={Y(limit)} stroke="var(--fg-3)" strokeDasharray="3 3" strokeWidth={1} />
-        <path d={d} fill="none" stroke="var(--fg)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-        {h && <><line x1={X(h.t)} x2={X(h.t)} y1={0} y2={H} stroke="var(--border-2)" /><circle cx={X(h.t)} cy={Y(h.v)} r={3} fill="var(--bg)" stroke="var(--fg)" strokeWidth={1.5} /></>}
+        {t >= 0 && <line x1={X(now)} x2={X(now)} y1={0} y2={H - 18} className="cursor" />}
       </svg>
-      {h && <span className="ms-tip mono">{clock(h.t)} · {fmt(h.v)} {sym(limitUnit)}</span>}
-    </span>
+    );
+  };
+
+  return (
+    <AppShell locale={locale} theme="th-plant" brand={s.title} workspace={s.plant} badge={s.badge} nav={nav} page={page} close={a.close} user="OP" actions={Controls}>
+      {page === 'floor' && (
+        <>
+          <dl className="ak-kpis">
+            <div><dt>{s.kpiRunning}</dt><dd>{t < 0 ? '—' : running}<small> / {EQUIPMENT.length}</small></dd></div>
+            <div className={open.some((x) => ruleOf(x.m.rule).severity === 'high') ? 'red' : undefined}><dt>{s.kpiOpen}</dt><dd>{open.length}</dd></div>
+            <div className={heldNow.size ? 'red' : undefined}><dt>{s.kpiHolds}</dt><dd>{heldNow.size}</dd></div>
+            <div><dt>{a.nav_log}</dt><dd>{seen.filter((e) => e.kind === 'measure').length}<small> / {EVENTS.filter((e) => e.kind === 'measure').length}</small></dd></div>
+          </dl>
+          <div className="pl-floor">
+            <section className="ak-panel">
+              <div className="ak-panel-h"><h2>{a.nav_floor}</h2><span className="pl-key"><i className="run" />{s.running}<i className="stop" />{s.stopped}<i className="medium" />{s.sev_medium}<i className="high" />{s.sev_high}</span></div>
+              <svg className="pl-plan" viewBox="0 0 900 460" role="img" aria-label={a.nav_floor}>
+                <rect x={20} y={20} width={600} height={420} className="room" /><text x={36} y={46} className="room-t">{a.hall}</text>
+                <rect x={650} y={20} width={230} height={420} className="room" /><text x={666} y={46} className="room-t">{a.utility}</text>
+                <path d="M620 210h30M620 250h30" className="pipe" />
+                {EQUIPMENT.map((e) => { const [x, y, w, h] = PLACE[e.id]; const st = t < 0 ? 'idle' : worst(e.id); return (
+                  <g key={e.id} className={`mc ${st}${selEquip === e.id ? ' sel' : ''}`} onClick={() => { setSelEquip(e.id); go('equipment'); }}>
+                    <rect x={x} y={y} width={w} height={h} rx={6} />
+                    <circle cx={x + 18} cy={y + 22} r={6} className="lamp" /><text x={x + 32} y={y + 27} className="mc-n">{e.id}</text><text x={x + w - 12} y={y + 27} textAnchor="end" className="mc-k">{s[`kind_${e.kind}`]}</text>
+                    {e.props.map((p, i) => { const r = reading(`${e.id}/${p.id}`); return <g key={p.id}><text x={x + 16} y={y + 62 + i * 40} className="mc-l">{s[`prop_${p.id}`]}</text><text x={x + 16} y={y + 82 + i * 40} className={`mc-v${r.over ? ' over' : r.bad ? ' bad' : ''}`}>{r.text}</text>{r.conv && <text x={x + w - 12} y={y + 82 + i * 40} textAnchor="end" className="mc-c">= {r.conv}</text>}</g>; })}
+                  </g>
+                ); })}
+              </svg>
+            </section>
+            <section className="ak-panel">
+              <div className="ak-panel-h"><h2>{a.active}</h2><a href="#/alerts">{a.ov_all}</a></div>
+              {t < 0 ? <div className="ak-empty"><p>{f('brief', { equipment: EQUIPMENT.length, sensors: PROPS.length, rules: RULES.length, triples: PLANT.ontologyTriples })}</p><p><button type="button" className="ak-btn primary" onClick={() => { setT(0); setPlaying(true); }}>{s.start}</button></p></div>
+                : open.length === 0 ? <p className="ak-empty">{a.ov_none}</p>
+                : <ul className="pl-alarms">{sorted.filter((x) => x.status === 'new' || x.status === 'ack').map((x) => <li key={x.id}><button type="button" onClick={() => openAlert(x.id, x.m.eq)}><Sev r={x.m.rule} /><span><b>{s[`rule_${x.m.rule}`]}</b><small>{clock(x.at)} {alertTitle(x)}</small></span></button></li>)}</ul>}
+            </section>
+          </div>
+          <section className="ak-panel"><div className="ak-panel-h"><h2>{a.gantt}</h2></div><div className="ak-panel-b"><Gantt /></div></section>
+          <p className="ak-fine">{ff(a.precomputed, { date: PLANT.computed })} {s.disclaimer}</p>
+        </>
+      )}
+
+      {page === 'equipment' && (() => { const e = EQUIPMENT.find((x) => x.id === selEquip) || EQUIPMENT[0]; const st = stateOf(e.id); return (
+        <>
+          <div className="pl-eqhead"><div className="ak-seg" role="group">{EQUIPMENT.map((x) => <button key={x.id} type="button" aria-pressed={x.id === e.id} onClick={() => setSelEquip(x.id)}>{x.id}</button>)}</div><span className="ak-dim">{s[`kind_${e.kind}`]}</span><span className={`ak-tag ${t < 0 ? '' : st === 'StartState' ? 'green' : ''}`}>{t < 0 ? '—' : st === 'StartState' ? s.running : s.stopped}</span>{open.filter((x) => x.m.eq === e.id).map((x) => <button key={x.id} type="button" className={`ak-tag ${ruleOf(x.m.rule).severity === 'high' ? 'red' : 'amber'}`} onClick={() => openAlert(x.id, e.id)}>{s[`rule_${x.m.rule}`]}</button>)}</div>
+          {e.props.map((p) => <Trend key={p.id} pkey={`${e.id}/${p.id}`} />)}
+          <section className="ak-panel"><div className="ak-panel-h"><h2>{a.gantt}</h2></div><div className="ak-panel-b"><Gantt only={e.id} /></div></section>
+        </>
+      ); })()}
+
+      {page === 'alerts' && (sorted.length === 0 ? <section className="ak-panel"><p className="ak-empty">{t < 0 ? s.loading && f('brief', { equipment: EQUIPMENT.length, sensors: PROPS.length, rules: RULES.length, triples: PLANT.ontologyTriples }) : s.noAlertsYet}</p></section> : (
+        <div className="ak-cols pl-split">
+          <section className="ak-panel"><AlertRows rows={sorted} /></section>
+          <section className="ak-panel">
+            {cur ? (
+              <>
+                <div className="ak-panel-h"><h2>{s[`rule_${cur.m.rule}`]}</h2><Sev r={cur.m.rule} /></div>
+                <div className="ak-panel-b ms-detail pl-detail"><p className="small muted">{alertTitle(cur)} {f('raised', { time: clock(cur.at) })}</p><p className="small">{s[`rule_${cur.m.rule}_desc`]}</p><h4>{s.why}</h4><Evidence a={cur} /></div>
+              </>
+            ) : <p className="ak-empty">{s.pickHint}</p>}
+          </section>
+        </div>
+      ))}
+
+      {page === 'batches' && (
+        <>
+          <section className="ak-panel"><div className="ak-panel-h"><h2>{a.gantt}</h2></div><div className="ak-panel-b"><Gantt /></div></section>
+          <section className="ak-panel"><div className="ak-scroll"><table className="ak-table">
+            <thead><tr><th>{a.b_batch}</th><th>{c.col_equip}</th><th>{a.b_window}</th><th>{a.b_state}</th><th>{a.b_quality}</th></tr></thead>
+            <tbody>{BATCHES.map((b) => { const state = t < b.start ? 'notStarted' : b.end != null && t >= b.end ? 'done' : 'running'; const h = alerts.find((x) => x.m.rule === 'hold' && x.m.batch === b.batch && x.status !== 'dismissed'); return (
+              <tr key={b.batch}><td className="ak-mono">{b.batch}</td><td className="ak-mono">{b.equip}</td><td className="ak-mono">{clock(b.start)}–{b.end != null ? clock(b.end) : ''}</td><td>{a[`b_${state}`]}</td><td>{h ? <button type="button" className="ak-tag red" onClick={() => openAlert(h.id, h.m.eq)}>{a.b_hold}</button> : <span className="ak-dim">{state === 'notStarted' ? '—' : a.b_ok}</span>}</td></tr>
+            ); })}</tbody>
+          </table></div></section>
+        </>
+      )}
+
+      {page === 'log' && <section className="ak-panel">{notable.length === 0 ? <p className="ak-empty">{s.noEvents}</p> : <table className="ak-table"><tbody>{[...notable].reverse().map((e, i) => <tr key={i}><td className="ak-mono ak-dim" style={{ width: 64 }}>{clock(e.t)}</td><td className="ak-mono" style={{ width: 90 }}>{'equip' in e ? e.equip : ''}</td><td>{eventText(e)}</td></tr>)}</tbody></table>}</section>}
+
+      {(page === 'sources' || page === 'vocab') && <section className="ak-panel"><div className="ak-panel-b pc"><DataStage s={s} c={c} f={ff} locale={locale} part={page} /></div></section>}
+      {page === 'checks' && <><p className="ak-fine">{ff(a.precomputed, { date: PLANT.computed })}</p><section className="ak-panel"><div className="ak-panel-b pc"><CheckStage c={c} f={ff} /></div></section></>}
+
+      {page === 'rules' && RULES.map((r) => (
+        <section key={r.id} className="ak-panel">
+          <div className="ak-panel-h"><h2>{s[`rule_${r.id}`]}</h2><Sev r={r.id} /></div>
+          <div className="ak-panel-b"><p>{s[`rule_${r.id}_desc`]}</p><p className="ak-fine">{s.ruleUses} {r.uses.map((u) => short(u).replace('http://qudt.org/schema/qudt/', 'qudt:').replace('http://www.w3.org/2004/02/skos/core#', 'skos:')).join(', ')}</p></div>
+          <pre className="ak-code" lang="en"><code>{r.sparql.replace(/^PREFIX[^\n]*\n/gm, '')}</code></pre>
+        </section>
+      ))}
+
+      {page === 'report' && <><p className="ak-fine">{ff(a.precomputed, { date: PLANT.computed })}</p><section className="ak-panel"><div className="ak-panel-b pc"><FoundStage s={s} c={c} f={ff} /></div></section></>}
+    </AppShell>
   );
 }

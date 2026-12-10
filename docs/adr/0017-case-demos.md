@@ -43,6 +43,13 @@
 
 이 방식을 앞으로의 기준으로 삼는다: 수집한 온톨로지의 용어, 빌드 때 계산, 분야의 화면.
 
+### 공장 설비 모니터를 같은 기준으로 (`/cases/plant-monitor`)
+
+- 계산을 빌드 때로 옮겼다. `scripts/build/plant-precompute.mjs`가 근무 전체를 1분씩 돌려 규칙이 걸린 구간 6개를 모으고, 정합성 검사를 고장 다섯 가지의 모든 조합(32가지)으로 돌려 `content/sim/plant-results.json`에 저장한다. 브라우저는 시각만 움직이고 엔진을 내려받지 않는다. 그래서 규칙을 켜고 끄는 단추는 없앴다.
+- 빌드 스크립트가 `src/lib`의 TypeScript를 그대로 쓰도록 작은 로더(`scripts/build/ts-loader.mjs`)를 뒀다. 브라우저용 Oxigraph 자리에 Node용을 끼운다.
+- 화면을 설비 감시 툴의 것으로 바꿨다: 설비 배치도(설비마다 상태등과 센서 값), 센서별 추세 차트(한계선, 경고 구간, 지금 시각), 배치 일정표(보류 표시), 경고 목록과 근거.
+- 용어는 전부터 허브가 수집한 SAREF, SAREF4INMA, QUDT의 원본 트리플이었다.
+
 남은 사례: Gene Ontology, CELLxGENE, Europeana, OpenCitations, UniProt, Getty, 미국 의회도서관, DBpedia, 국립중앙도서관.
 
 ## 써 보고 바꾼 것
