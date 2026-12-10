@@ -66,7 +66,7 @@ export default async function Examples({ params, searchParams }: Props) {
                   <p>{d.text}</p>
                 </Link>
                 {/* 이 데모가 쓴, 허브에 있는 온톨로지. 없으면 없다고 적는다. */}
-                <p className="demo-uses"><span>{t('examples.uses')}</span>{used.length ? used.map((r) => <Link key={r!.slug} className="chip" href={`/${locale}/ontologies/${r!.slug}`} title={r!.name}><span className="mono">{r!.prefix}</span></Link>) : <span className="muted">{t('cases.noOntology')}</span>}</p>
+                <p className="demo-uses"><span lang="en">{t('cases.refs')}</span>{used.length ? used.map((r) => <Link key={r!.slug} className="chip" href={`/${locale}/ontologies/${r!.slug}`} title={r!.name}><span className="mono">{r!.prefix}</span></Link>) : <span className="muted">{t('cases.noOntology')}</span>}</p>
               </li>
             );
           })}

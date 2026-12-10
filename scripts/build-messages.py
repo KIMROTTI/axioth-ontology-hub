@@ -1642,7 +1642,8 @@ M.update({
  "cases.medPurpose": ["A ward's morning shift. As admissions, findings and prescriptions come in, catch the prescriptions that clash with the patient's condition or repeat a drug class.", "病房的上午班次。随着入院、检查所见和处方进入，找出与患者状况冲突或同类重复的处方。", "病棟の午前の勤務。入院・所見・処方が入るたびに、患者の状態とぶつかる処方や同系統の重複を見つけます。", "병동의 오전 근무. 입원, 소견, 처방이 들어올 때마다 환자 상태와 부딪히는 처방과 같은 계열의 중복을 잡습니다."],
  "cases.plantFound": ["Two machines over their limit, a mislabelled unit, a silent sensor, and the batches to hold", "两台设备超限、一个标错的单位、一个无数据的传感器，以及需保留的批次", "限界を超えた設備2台、付け間違えた単位、黙ったセンサー、保留すべきバッチ", "한계를 넘은 설비 둘, 잘못 붙은 단위, 끊긴 센서, 보류할 배치"],
  "cases.medFound": ["Anticoagulants during bleeding, NSAIDs with kidney findings, duplicate NSAIDs, liver-toxic drugs with liver findings", "出血时的抗凝药、肾功能异常时的 NSAID、重复的 NSAID、肝功能异常时的肝毒性药物", "出血中の抗凝固薬、腎機能異常での NSAID、NSAID の重複、肝機能異常での肝毒性薬", "출혈 중 항응고제, 신장 이상에 NSAID, NSAID 중복, 간 이상에 간독성 약물"],
- "cases.noOntology": ["none: its terms are made up for the demo", "无：术语为演示而设", "なし（用語はデモ用に作ったもの）", "없음 (용어를 데모용으로 지어냄)"],
+ "cases.refs": ["References", "References", "References", "References"],
+ "cases.noOntology": ["none", "无", "なし", "없음"],
  "cases.plantDomain": ["Manufacturing", "制造", "製造", "제조"],
  "cases.medDomain": ["Healthcare", "医疗", "医療", "의료"],
 })
