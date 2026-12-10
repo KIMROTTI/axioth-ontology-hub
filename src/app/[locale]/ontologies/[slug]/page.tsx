@@ -197,7 +197,7 @@ export default async function OntologyDetail({ params }: Props) {
             <>
               {/* 수집한 용어 전체를 한 층씩 불러와 보여 준다(자르지 않은 용어 파일). */}
               <p className="section-note">{t('ftree.note')}</p>
-              <FullTree slug={r.slug} locale={locale} s={Object.fromEntries((['title', 'classes', 'properties', 'search', 'none', 'more', 'moreFound', 'partial', 'loading'] as const).map((k) => [k, t(`ftree.${k}`, { count: '{count}', known: '{known}', total: '{total}' })]))} />
+              <FullTree slug={r.slug} locale={locale} s={Object.fromEntries((['title', 'classes', 'properties', 'search', 'none', 'more', 'moreFound', 'partial', 'loading', 'obsolete'] as const).map((k) => [k, t(`ftree.${k}`, { count: '{count}', known: '{known}', total: '{total}' })]))} />
             </>
           ) : (
             <>

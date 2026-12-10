@@ -6,7 +6,7 @@
 // 인증은 환경 변수로 한다: BLOB_STORE_ID와 VERCEL_OIDC_TOKEN(저장소를 프로젝트에 연결하면 Vercel 빌드에 들어온다),
 // 또는 BLOB_READ_WRITE_TOKEN. 로컬에서는 OIDC 토큰이 개발 환경용이라 쓸 수 없으므로 BLOB_READ_WRITE_TOKEN을 .env.local에 적는다.
 import { execFileSync } from 'node:child_process';
-import { createReadStream, createWriteStream, existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { createReadStream, createWriteStream, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { Readable } from 'node:stream';
@@ -82,22 +82,34 @@ try {
       try { const r = await blob.get('full/manifest.json', { access: a, useCache: false }); access = a; if (r?.stream) remote = JSON.parse(await new Response(r.stream).text()).files || {}; break; } catch { /* 다른 접근 방식으로 다시 */ }
     }
     const todo = Object.entries(local.files).filter(([slug, f]) => remote[slug]?.sha256 !== f.sha256).map(([slug]) => slug);
+    // 올릴 파일: 작은 온톨로지는 <slug>.json.gz 하나, 큰 온톨로지는 <slug>/ 폴더의 조각 전부.
+    const filesOf = (slug) => local.files[slug].sharded ? readdirSync(path.join(dir, slug)).map((f) => `${slug}/${f}`) : [`${slug}.json.gz`];
+    const uploads = todo.flatMap(filesOf);
+    // 형식이 바뀐 것(파일 하나 ↔ 조각)은 예전 것을 지운다. 지우지 않으면 읽는 쪽이 예전 파일을 먼저 찾는다. 지우기는 요금이 없다.
+    const stale = todo.filter((s) => remote[s] && !!remote[s].sharded !== !!local.files[s].sharded);
+    const gone = Object.keys(remote).filter((s) => !local.files[s]);
     const dry = process.argv.includes('--dry-run');
     const bytes = todo.reduce((n, s) => n + local.files[s].bytes, 0);
-    console.log(`${Object.keys(local.files).length} files locally, ${todo.length} to upload (${(bytes / 1048576).toFixed(1)} MB)${dry ? ', dry run' : ''}`);
+    console.log(`${Object.keys(local.files).length} ontologies locally, ${todo.length} changed: ${uploads.length} files to upload (${(bytes / 1048576).toFixed(1)} MB); ${stale.length} changed layout, ${gone.length} no longer published${dry ? '; dry run' : ''}`);
     if (!dry) {
       const put = (name, body, contentType) => (access ? blob.put(name, body, { access, allowOverwrite: true, addRandomSuffix: false, contentType }) : withAccess(async (a) => { const r = await blob.put(name, body, { access: a, allowOverwrite: true, addRandomSuffix: false, contentType }); access = a; return r; }));
+      const removeOld = async (slug, sharded) => {
+        if (!sharded) { await blob.del(`full/${slug}.json.gz`).catch(() => {}); return; }
+        for (let cursor; ;) { const r = await blob.list({ prefix: `full/${slug}/`, cursor }); if (r.blobs.length) await blob.del(r.blobs.map((b) => b.url)); if (!r.hasMore) break; cursor = r.cursor; }
+      };
+      for (const s of stale) await removeOld(s, !!remote[s].sharded);
+      for (const s of gone) await removeOld(s, !!remote[s].sharded);
       let done = 0;
-      const queue = [...todo];
-      await Promise.all(Array.from({ length: 6 }, async () => {
-        for (let slug = queue.shift(); slug; slug = queue.shift()) {
-          await put(`full/${slug}.json.gz`, readFileSync(path.join(dir, `${slug}.json.gz`)), 'application/gzip');
-          if (++done % 200 === 0) console.log(`  ${done} / ${todo.length}`);
+      const queue = [...uploads];
+      await Promise.all(Array.from({ length: 8 }, async () => {
+        for (let name = queue.shift(); name; name = queue.shift()) {
+          await put(`full/${name}`, readFileSync(path.join(dir, name)), 'application/gzip');
+          if (++done % 500 === 0) console.log(`  ${done} / ${uploads.length}`);
         }
       }));
       // 목록은 마지막에 올린다. 중간에 끊기면 다음에 남은 것만 다시 올린다.
       await put('full/manifest.json', JSON.stringify(local), 'application/json');
-      console.log(`uploaded ${done} files and full/manifest.json (${access})`);
+      console.log(`uploaded ${done} files and full/manifest.json (${access}); removed ${stale.length + gone.length} old layouts`);
     }
   } else {
     throw new Error('usage: node scripts/store/blob.mjs push | pull | check | push-full [--dry-run]');

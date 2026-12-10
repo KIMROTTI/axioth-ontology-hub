@@ -17,7 +17,7 @@ export default function FullTree({ slug, s, locale }: { slug: string; s: S; loca
   const [counts, setCounts] = useState<Counts | null>(null);
   const [failed, setFailed] = useState(false);
   const [q, setQ] = useState('');
-  const [found, setFound] = useState<{ total: number; items: (Item & { path: string[] })[] } | null>(null);
+  const [found, setFound] = useState<{ total: number; items: Item[] } | null>(null);
   const [focus, setFocus] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const key = (k: string, parent: string | null) => `${k}|${parent ?? ''}`;
@@ -38,10 +38,11 @@ export default function FullTree({ slug, s, locale }: { slug: string; s: S; loca
     setOpen(n);
   };
   // 찾은 용어까지 길을 따라 펼친다.
-  const reveal = async (hit: Item & { path: string[] }) => {
+  const reveal = async (hit: Item) => {
     setKind(hit.kind);
+    const pr = await fetch(`/api/terms/${encodeURIComponent(slug)}/tree?path=${encodeURIComponent(hit.iri)}`).then((r) => (r.ok ? r.json() : { path: [] }), () => ({ path: [] }));
     const n = new Set(open);
-    for (const p of hit.path) { n.add(p); if (!levels[key(hit.kind, p)]) await load(hit.kind, p).catch(() => {}); }
+    for (const p of pr.path as string[]) { n.add(p); if (!levels[key(hit.kind, p)]) await load(hit.kind, p).catch(() => {}); }
     setOpen(n);
     setFocus(hit.iri);
     setFound(null);
@@ -64,7 +65,7 @@ export default function FullTree({ slug, s, locale }: { slug: string; s: S; loca
         {lv.items.map((it) => (
           <li key={it.iri} data-iri={it.iri} className={focus === it.iri ? 'ft-focus' : undefined}>
             {it.kids ? <button type="button" className="ft-toggle" aria-expanded={open.has(it.iri)} onClick={() => toggle(it)}><span aria-hidden="true">{open.has(it.iri) ? '−' : '+'}</span></button> : <span className="ft-pad" />}
-            <a href={it.iri} target="_blank" rel="noopener noreferrer" className={it.deprecated ? 'ft-dep' : undefined} title={it.iri}>{it.label || tail(it.iri)}</a>
+            {it.iri === 'urn:axioth:deprecated' ? <span className="ft-group">{s.obsolete}</span> : <a href={it.iri} target="_blank" rel="noopener noreferrer" className={it.deprecated ? 'ft-dep' : undefined} title={it.iri}>{it.label || tail(it.iri)}</a>}
             {it.label && <span className="ft-id">{tail(it.iri)}</span>}
             {it.kids > 0 && <span className="cnt">{it.kids.toLocaleString(locale)}</span>}
             {open.has(it.iri) && <ul><Branch k={k} parent={it.iri} /></ul>}

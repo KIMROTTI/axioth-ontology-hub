@@ -19,13 +19,13 @@ const KEEP = 24; // 메모리에 남겨 두는 파일 수
 const cache = new Map<string, Promise<FullTerms | null>>();
 let access: 'private' | 'public' | null = (process.env.BLOB_ACCESS as 'private' | 'public' | undefined) ?? null;
 
-async function fromBlob(slug: string): Promise<Buffer | null> {
+async function fromBlob(name: string): Promise<Buffer | null> {
   if (!process.env.BLOB_READ_WRITE_TOKEN && !process.env.BLOB_STORE_ID) return null;
   const { get } = await import('@vercel/blob');
   // 저장소가 공개형인지 비공개형인지 모르면 차례로 해 보고, 된 쪽을 기억한다.
   for (const a of access ? [access] : (['private', 'public'] as const)) {
     try {
-      const r = await get(`full/${slug}.json.gz`, { access: a });
+      const r = await get(`full/${name}`, { access: a });
       if (!r || r.statusCode !== 200) { access = a; return null; }
       access = a;
       return Buffer.from(await new Response(r.stream).arrayBuffer());
@@ -33,25 +33,32 @@ async function fromBlob(slug: string): Promise<Buffer | null> {
   }
   return null;
 }
-
-async function load(slug: string): Promise<FullTerms | null> {
-  if (!/^[a-z0-9][a-z0-9._-]*$/i.test(slug)) return null;
+const SAFE = /^[a-z0-9][a-z0-9._-]*$/i;
+/** full/ 아래의 파일 하나(로컬 data/full 이 있으면 그것, 없으면 Blob). */
+// 로컬에 data/full 이 있으면(수집한 기계, 개발) 그것만 읽는다. 로컬과 Blob을 섞으면 형식이 바뀐 온톨로지에서 예전 파일을 읽게 된다.
+let localDir: Promise<boolean> | null = null;
+const hasLocal = () => (localDir ??= readFile(path.join(process.cwd(), 'data', 'full', 'manifest.json')).then(() => true, () => false));
+async function readJson<T>(name: string): Promise<T | null> {
   let buf: Buffer | null = null;
-  try { buf = await readFile(path.join(process.cwd(), 'data', 'full', `${slug}.json.gz`)); } catch { buf = await fromBlob(slug).catch(() => null); }
+  if (await hasLocal()) { try { buf = await readFile(path.join(process.cwd(), 'data', 'full', name)); } catch { return null; } }
+  else buf = await fromBlob(name).catch(() => null);
   if (!buf) return null;
-  try { return JSON.parse(gunzipSync(buf).toString('utf8')) as FullTerms; } catch { return null; }
+  try { return JSON.parse(gunzipSync(buf).toString('utf8')) as T; } catch { return null; }
+}
+function remember<T>(map: Map<string, Promise<T | null>>, key: string, keep: number, make: () => Promise<T | null>): Promise<T | null> {
+  let hit = map.get(key);
+  if (hit) { map.delete(key); map.set(key, hit); return hit; }
+  hit = make();
+  map.set(key, hit);
+  if (map.size > keep) map.delete(map.keys().next().value!);
+  hit.then((x) => { if (!x && map.get(key) === hit) map.delete(key); });
+  return hit;
 }
 
-/** 온톨로지 하나의 자르지 않은 용어. 없으면(만들지 않았거나 읽지 못하면) null. */
+/** 온톨로지 하나의 자르지 않은 용어(파일 하나로 둔 작은 온톨로지). 조각으로 나눈 큰 온톨로지는 null. */
 export function getFullTerms(slug: string): Promise<FullTerms | null> {
-  let hit = cache.get(slug);
-  if (hit) { cache.delete(slug); cache.set(slug, hit); return hit; }
-  hit = load(slug);
-  cache.set(slug, hit);
-  if (cache.size > KEEP) cache.delete(cache.keys().next().value!);
-  // 읽지 못한 것은 기억하지 않는다(다음에 다시 해 본다).
-  hit.then((x) => { if (!x && cache.get(slug) === hit) cache.delete(slug); });
-  return hit;
+  if (!SAFE.test(slug)) return Promise.resolve(null);
+  return remember(cache, slug, KEEP, () => readJson<FullTerms>(`${slug}.json.gz`));
 }
 
 export type Neighbour = { iri: string; label: string | null };
@@ -87,19 +94,21 @@ export function relationsOf(full: FullTerms, iri: string): Relations | null {
 // ── 화면에서 전체를 훑어보기 위한 색인 ──
 // 클래스 트리를 한 층씩 내려 주고, 이름으로 찾는다. 파일 하나에 한 번만 만들고 파일과 같이 기억한다.
 export type TreeItem = { iri: string; label: string | null; kids: number; deprecated: boolean; kind: 'class' | 'property' };
-type Index = { kids: Map<string, string[]>; roots: string[]; propRoots: string[]; propKids: Map<string, string[]> };
+type Index = { kids: Map<string, string[]>; roots: string[]; depRoots: string[]; propRoots: string[]; propKids: Map<string, string[]> };
+/** 상위가 없는 폐기 용어를 모아 두는 가지(트리 맨 위에 하나로 보인다). */
+export const DEPRECATED = 'urn:axioth:deprecated';
 const indexes = new WeakMap<FullTerms, Index>();
 function indexOf(full: FullTerms): Index {
   let ix = indexes.get(full);
   if (ix) return ix;
   const kids = new Map<string, string[]>(), propKids = new Map<string, string[]>();
   const own = (f: number) => (f & 1) === 1;
-  const roots: string[] = [], propRoots: string[] = [];
+  const roots: string[] = [], depRoots: string[] = [], propRoots: string[] = [];
   for (const [iri, [, parents, f]] of Object.entries(full.classes)) {
     if (!own(f)) continue;
     // 자체 용어 사이의 상위만 트리로 잇는다. 상위가 모두 바깥 용어(BFO 등)면 맨 위에 둔다.
     const up = parents.filter((p) => full.classes[p] && own(full.classes[p][2]));
-    if (!up.length) roots.push(iri);
+    if (!up.length) (f & 2 ? depRoots : roots).push(iri);
     for (const p of up) kids.set(p, [...(kids.get(p) || []), iri]);
   }
   for (const [iri, v] of Object.entries(full.properties)) {
@@ -108,7 +117,7 @@ function indexOf(full: FullTerms): Index {
     if (!up.length) propRoots.push(iri);
     for (const p of up) propKids.set(p, [...(propKids.get(p) || []), iri]);
   }
-  ix = { kids, roots, propRoots, propKids };
+  ix = { kids, roots, depRoots, propRoots, propKids };
   indexes.set(full, ix);
   return ix;
 }
@@ -123,8 +132,9 @@ const byName = (a: TreeItem, b: TreeItem) => (a.label || a.iri).localeCompare(b.
 /** 한 층: parent가 없으면 맨 위. 이름순으로 offset부터 limit개. */
 export function treeLevel(full: FullTerms, kind: 'class' | 'property', parent: string | null, offset = 0, limit = 200) {
   const ix = indexOf(full);
-  const list = parent ? (kind === 'class' ? ix.kids : ix.propKids).get(parent) || [] : kind === 'class' ? ix.roots : ix.propRoots;
+  const list = parent === DEPRECATED ? ix.depRoots : parent ? (kind === 'class' ? ix.kids : ix.propKids).get(parent) || [] : kind === 'class' ? ix.roots : ix.propRoots;
   const items = list.map((x) => itemOf(full, ix, x)).sort(byName);
+  if (!parent && kind === 'class' && ix.depRoots.length) items.push({ iri: DEPRECATED, label: null, kids: ix.depRoots.length, deprecated: true, kind: 'class' });
   return { total: items.length, items: items.slice(offset, offset + limit) };
 }
 
@@ -153,4 +163,113 @@ export function searchFull(full: FullTerms, q: string, limit = 50) {
     return out;
   };
   return { total: hits.length, items: hits.slice(0, limit).map((x) => ({ ...x, path: pathTo(x) })) };
+}
+
+// ── 큰 온톨로지: 조각 ──
+// full/<slug>/meta.json.gz: 맨 위 층과 조각 수. t<k>.json.gz: IRI 해시로 나눈 용어와 그 자식. q<열쇠>.json.gz: 이름 찾기.
+// 조각 번호와 찾기 열쇠는 scripts/ingest/full-terms.mjs 와 같은 규칙이어야 한다.
+type Tuple = [string, string | null, number, number, number]; // iri, 이름, 자식 수, 표시, 종류(0 클래스, 1 속성)
+type Meta = { v: 2; slug: string; n: number; counts: FullTerms['counts']; roots: Tuple[]; depRoots?: Tuple[]; propRoots: Tuple[]; q: string[]; qLen: number };
+type Shard = { terms: Record<string, [string | null, string[], number, number, string[]?, string[]?]>; kids: Record<string, Tuple[]> };
+const fnv = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
+const qKey = (w: string, len: number) => { const k = w.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]/g, '').slice(0, len); return k.length === len ? k : '_'; };
+const metas = new Map<string, Promise<Meta | null>>();
+const shards = new Map<string, Promise<Shard | null>>();
+const qshards = new Map<string, Promise<Tuple[] | null>>();
+const getMeta = (slug: string) => (SAFE.test(slug) ? remember(metas, slug, 64, () => readJson<Meta>(`${slug}/meta.json.gz`)) : Promise.resolve(null));
+const getShard = (slug: string, m: Meta, iri: string) => { const k = fnv(iri) % m.n; return remember(shards, `${slug}/${k}`, 48, () => readJson<Shard>(`${slug}/t${k}.json.gz`)); };
+const toItem = (x: Tuple): TreeItem => ({ iri: x[0], label: x[1], kids: x[2], deprecated: (x[3] & 2) === 2, kind: x[4] ? 'property' : 'class' });
+
+/** 작은 것이든 큰 것이든 같은 방식으로 묻는다. */
+export type Ontology = {
+  counts: FullTerms['counts'];
+  level(kind: 'class' | 'property', parent: string | null, offset?: number, limit?: number): Promise<{ total: number; items: TreeItem[] }>;
+  search(q: string, limit?: number): Promise<{ total: number; items: TreeItem[] }>;
+  /** 맨 위에서 이 용어 바로 위까지(트리를 펼칠 순서). */
+  pathTo(iri: string): Promise<string[]>;
+  relations(iri: string): Promise<Relations | null>;
+};
+export async function openOntology(slug: string): Promise<Ontology | null> {
+  const full = await getFullTerms(slug);
+  if (full) return smallOntology(full);
+  const m = await getMeta(slug);
+  return m ? shardedOntology(slug, m) : null;
+}
+const sortItems = (xs: TreeItem[]) => xs.sort((a, b) => (a.label || a.iri).localeCompare(b.label || b.iri));
+function smallOntology(full: FullTerms): Ontology {
+  return {
+    counts: full.counts,
+    level: async (kind, parent, offset = 0, limit = 200) => treeLevel(full, kind, parent, offset, limit),
+    search: async (q, limit = 50) => { const r = searchFull(full, q, limit); return { total: r.total, items: r.items.map(({ path: _p, ...x }) => x) }; },
+    pathTo: async (iri) => searchPath(full, iri),
+    relations: async (iri) => relationsOf(full, iri),
+  };
+}
+function searchPath(full: FullTerms, iri: string) {
+  if (indexOf(full).depRoots.includes(iri)) return [DEPRECATED];
+  const isClass = !!full.classes[iri];
+  const out: string[] = [];
+  const seen = new Set([iri]);
+  let cur = iri;
+  for (let i = 0; i < 60; i++) {
+    const parents = isClass ? full.classes[cur]?.[1] : full.properties[cur]?.[4];
+    const up = (parents || []).find((p) => !seen.has(p) && (isClass ? full.classes[p] && full.classes[p][2] & 1 : full.properties[p] && full.properties[p][5] & 1));
+    if (!up) break;
+    out.unshift(up); seen.add(up); cur = up;
+  }
+  return out;
+}
+function shardedOntology(slug: string, m: Meta): Ontology {
+  const term = async (iri: string) => (await getShard(slug, m, iri))?.terms[iri] ?? null;
+  const ownOf = async (iri: string) => { const x = await term(iri); return x && (x[2] & 1) === 1 ? x : null; };
+  const pathTo = async (iri: string) => {
+    if (m.depRoots?.some((x) => x[0] === iri)) return [DEPRECATED];
+    const out: string[] = [];
+    const seen = new Set([iri]);
+    let cur = iri;
+    const me = await term(iri);
+    for (let i = 0; i < 60; i++) {
+      const x = await term(cur);
+      let up: string | undefined;
+      for (const p of x?.[1] || []) { if (seen.has(p)) continue; const px = await ownOf(p); if (px && px[3] === (me?.[3] ?? 0)) { up = p; break; } }
+      if (!up) break;
+      out.unshift(up); seen.add(up); cur = up;
+    }
+    return out;
+  };
+  return {
+    counts: m.counts,
+    level: async (kind, parent, offset = 0, limit = 200) => {
+      const list = parent === DEPRECATED ? m.depRoots || [] : parent ? ((await getShard(slug, m, parent))?.kids[parent] || []).filter((x) => (x[4] ? 'property' : 'class') === kind) : kind === 'class' ? m.roots : m.propRoots;
+      const items = sortItems(list.map(toItem));
+      if (!parent && kind === 'class' && m.depRoots?.length) items.push({ iri: DEPRECATED, label: null, kids: m.depRoots.length, deprecated: true, kind: 'class' });
+      return { total: items.length, items: items.slice(offset, offset + limit) };
+    },
+    search: async (q, limit = 50) => {
+      const needle = q.trim().toLowerCase();
+      const key = qKey(needle, m.qLen);
+      if (!needle || !m.q.includes(key)) return { total: 0, items: [] };
+      const list = (await remember(qshards, `${slug}/${key}`, 24, () => readJson<Tuple[]>(`${slug}/q${key}.json.gz`))) || [];
+      const words = (s: string) => s.toLowerCase().split(/[\s\-_/(),]+/);
+      const hits = list.filter((x) => (x[1] || '').toLowerCase().includes(needle) || words(x[1] || '').some((w) => w.startsWith(needle))).map(toItem);
+      const rank = (x: TreeItem) => ((x.label || '').toLowerCase().startsWith(needle) ? 0 : 1);
+      hits.sort((a, b) => rank(a) - rank(b) || (a.label || a.iri).length - (b.label || b.iri).length);
+      return { total: hits.length, items: hits.slice(0, limit) };
+    },
+    pathTo,
+    relations: async (iri) => {
+      const x = await term(iri);
+      if (!x) return null;
+      const name = async (p: string): Promise<Neighbour> => ({ iri: p, label: (await term(p))?.[0] ?? null });
+      const kids = ((await getShard(slug, m, iri))?.kids[iri] || []).map(toItem);
+      const up = await pathTo(iri);
+      return {
+        kind: x[3] ? 'property' : 'class', label: x[0], deprecated: (x[2] & 2) === 2,
+        parents: await Promise.all(x[1].map(name)), children: sortItems(kids).slice(0, 40).map((k) => ({ iri: k.iri, label: k.label })), childCount: kids.length,
+        ancestors: up.length ? [await Promise.all([...up].reverse().map(name))] : [],
+        ...(x[3] ? { domain: await Promise.all((x[4] || []).map(name)), range: await Promise.all((x[5] || []).map(name)) } : {}),
+        partial: m.counts.partial,
+      };
+    },
+  };
 }

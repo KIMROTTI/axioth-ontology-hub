@@ -678,6 +678,7 @@
   "ftree.moreFound": "{count} more matches; type more of the name.",
   "ftree.none": "Nothing found.",
   "ftree.note": "Every class and property collected from the definition file. Open a branch to load the level below it.",
+  "ftree.obsolete": "Obsolete terms",
   "ftree.partial": "The hub has collected only {known} of this ontology's {total} classes so far, because its definition file is too large for the current collection run. The tree shows what was collected.",
   "ftree.properties": "Properties",
   "ftree.search": "Find a term in this ontology",

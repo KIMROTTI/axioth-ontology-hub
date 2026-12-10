@@ -1651,6 +1651,7 @@ M.update({
  "ftree.more": ["Show {count} more", "再显示 {count} 个", "さらに {count} 件", "{count}개 더 보기"],
  "ftree.moreFound": ["{count} more matches; type more of the name.", "另有 {count} 个结果，请输入更完整的名称。", "ほかに {count} 件。名前をもう少し入力してください。", "{count}개가 더 있습니다. 이름을 더 입력해 보세요."],
  "ftree.partial": ["The hub has collected only {known} of this ontology's {total} classes so far, because its definition file is too large for the current collection run. The tree shows what was collected.", "本站目前只收录了该本体 {total} 个类中的 {known} 个，因为其定义文件超出当前收集的大小上限。树中显示已收录的部分。", "定義ファイルが現在の収集の上限より大きいため、このハブはこのオントロジーのクラス {total} 件のうち {known} 件しか集めていません。ツリーは集めた分を表示しています。", "정의 파일이 지금 수집의 크기 상한보다 커서, 허브가 이 온톨로지의 클래스 {total}개 가운데 {known}개만 수집했습니다. 트리는 수집한 만큼 보여 줍니다."],
+ "ftree.obsolete": ["Obsolete terms", "已废弃的术语", "廃止された用語", "폐기된 용어"],
  "ftree.loading": ["Loading…", "加载中…", "読み込み中…", "불러오는 중…"],
  "detail.trimmed": ["This page shows {shown} of the ontology's {total} classes and properties (the most connected ones).", "本页显示该本体 {total} 个类和属性中的 {shown} 个（连接最多的）。", "このページは、このオントロジーのクラスとプロパティ {total} 件のうち {shown} 件（つながりの多いもの）を表示しています。", "이 화면은 이 온톨로지의 클래스와 속성 {total}개 가운데 {shown}개(가장 많이 이어진 것)를 보여 줍니다."],
  "detail.trimmedApi": ["The relations of every term can be read through the API:", "所有术语的关系可通过 API 读取：", "すべての用語の関係は API で読めます：", "모든 용어의 관계는 API로 읽을 수 있습니다:"],

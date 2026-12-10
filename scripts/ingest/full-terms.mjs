@@ -4,7 +4,7 @@
 //   node scripts/ingest/full-terms.mjs
 // 만든 파일은 scripts/store/blob.mjs push-full 로 Vercel Blob에 온톨로지별로 올린다. 서버는 필요할 때 그 파일 하나만 읽는다(src/lib/fullterms.ts).
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync, gzipSync } from 'node:zlib';
@@ -44,32 +44,103 @@ function fixOwn(r, ex) {
   return { ...ex, classes: (ex.classes || []).map(own), properties: (ex.properties || []).map(own) };
 }
 
-// 형식: classes[iri] = [이름, [상위...], 표시], properties[iri] = [이름, 종류, [정의역], [치역], [상위], 표시]. 표시: 1 자체 용어, 2 폐기.
+// 형식(작은 온톨로지, 파일 하나): classes[iri] = [이름, [상위...], 표시], properties[iri] = [이름, 종류, [정의역], [치역], [상위], 표시]. 표시: 1 자체 용어, 2 폐기.
+// 큰 온톨로지는 조각으로 나눈다(SHARD_OVER 넘는 용어). full/<slug>/meta.json.gz, t<k>.json.gz(용어와 그 자식), q<xx>.json.gz(이름 찾기).
+// 조각 번호는 IRI의 FNV-1a 해시를 조각 수로 나눈 나머지다. src/lib/fullterms.ts 의 shardOf 와 같아야 한다.
+const SHARD_OVER = 60000;
+const SHARD_TERMS = 30000; // 조각 하나에 담는 용어 수(대략)
+const fnv = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
+// 이름 찾기 조각의 열쇠: 낱말의 앞 글자(이름 붙은 용어가 30만 개를 넘으면 앞 두 글자). fullterms.ts 의 qKey 와 같아야 한다.
+const qKey = (w, len) => { const k = w.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]/g, '').slice(0, len); return k.length === len ? k : '_'; };
 const flags = (t) => (t.own === false ? 0 : 1) | (t.deprecated ? 2 : 0);
+// 사용 조건이 재배포를 막는 것(UMLS 라이선스, OMIM 이용 약관)은 수집은 하되 내보내지 않는다.
+const RESTRICTED = /uts\.nlm\.nih\.gov|omim\.org\/help\/agreement/;
+const BIG = path.join(CACHE, 'big');
+const bigStatus = existsSync(path.join(BIG, 'status.json')) ? JSON.parse(readFileSync(path.join(BIG, 'status.json'), 'utf8')) : {};
+/** 큰 파일 수집(big.mjs)의 결과: 한 줄에 용어 하나. */
+function readBig(slug) {
+  const f = path.join(BIG, slug + '.ndjson.gz');
+  if (bigStatus[slug]?.error || !existsSync(f)) return null;
+  const text = gunzipSync(readFileSync(f)).toString('utf8');
+  const classes = [], properties = [];
+  let i = 0;
+  while (i < text.length) { const j = text.indexOf('\n', i); const line = text.slice(i, j < 0 ? text.length : j); i = j < 0 ? text.length : j + 1; if (!line) continue; const x = JSON.parse(line); (x.kind === 'property' ? properties : classes).push(x); }
+  return { classes, properties, complete: true };
+}
+const writeGz = (file, data) => { const gz = gzipSync(JSON.stringify(data), { level: 9 }); writeFileSync(file, gz); return gz; };
+
+/** 큰 온톨로지를 조각으로 쓴다. 바이트 수와 파일 수를 돌려준다. */
+function writeSharded(slug, ex, counts) {
+  const dir = path.join(OUT, slug);
+  rmSync(dir, { recursive: true, force: true });
+  mkdirSync(dir, { recursive: true });
+  const all = [...ex.classes.map((c) => ({ ...c, k: 0 })), ...ex.properties.map((p) => ({ ...p, k: 1 }))];
+  const byIri = new Map(all.map((x) => [x.iri, x]));
+  const own = (x) => x && x.own !== false;
+  // 자식 목록: 자체 용어 사이의 상위만 잇는다(트리와 같은 규칙).
+  const kids = new Map();
+  for (const x of all) if (own(x)) for (const p of x.parents || []) { const px = byIri.get(p); if (own(px) && px.k === x.k) (kids.get(p) || kids.set(p, []).get(p)).push(x.iri); }
+  const item = (iri) => { const x = byIri.get(iri); return [iri, x.label || null, kids.get(iri)?.length || 0, flags(x), x.k]; };
+  const n = Math.max(1, Math.ceil(all.length / SHARD_TERMS));
+  const shards = Array.from({ length: n }, () => ({ terms: {}, kids: {} }));
+  for (const x of all) {
+    const s = shards[fnv(x.iri) % n];
+    s.terms[x.iri] = [x.label || null, x.parents || [], flags(x), x.k, ...(x.k ? [x.domain || [], x.range || []] : [])];
+    if (kids.has(x.iri)) s.kids[x.iri] = kids.get(x.iri).map(item);
+  }
+  // 맨 위: 자체 용어 가운데 자체 상위가 없는 것. 상위가 없는 폐기 용어는 따로 모은다(트리 맨 위에 한 가지로 보인다).
+  const top = (k) => all.filter((x) => own(x) && x.k === k && !(x.parents || []).some((p) => { const px = byIri.get(p); return own(px) && px.k === k; }));
+  const roots = (k) => top(k).filter((x) => !x.deprecated).map((x) => item(x.iri));
+  const depRoots = top(0).filter((x) => x.deprecated).map((x) => item(x.iri));
+  let bytes = 0, files = 0;
+  shards.forEach((s, i) => { bytes += writeGz(path.join(dir, `t${i}.json.gz`), s).length; files++; });
+  // 이름 찾기: 이름의 낱말마다 앞 두 글자로 나눈다.
+  const named = all.filter((x) => own(x) && x.label);
+  const qLen = named.length > 300000 ? 2 : 1;
+  const q = new Map();
+  for (const x of named) for (const key of new Set(x.label.split(/[\s\-_/(),]+/).filter(Boolean).map((w) => qKey(w, qLen)))) (q.get(key) || q.set(key, []).get(key)).push(item(x.iri));
+  for (const [key, list] of q) { bytes += writeGz(path.join(dir, `q${key}.json.gz`), list).length; files++; }
+  bytes += writeGz(path.join(dir, 'meta.json.gz'), { v: 2, slug, n, counts, roots: roots(0), depRoots, propRoots: roots(1), q: [...q.keys()], qLen }).length;
+  files++;
+  return { bytes, files };
+}
+
 const manifest = {};
-let made = 0, missing = 0, bytes = 0, classes = 0, properties = 0, partials = 0;
+let made = 0, missing = 0, bytes = 0, classes = 0, properties = 0, partials = 0, restricted = 0;
 const big = [];
 for (const r of catalog.resources) {
-  if (!r.stats) continue;
-  let ex = findEx(r);
+  const fromBig = readBig(r.slug);
+  if (!r.stats && !fromBig) continue;
+  if (RESTRICTED.test(r.license?.url || r.license?.label || '')) { restricted++; continue; }
+  let ex = fromBig || findEx(r);
   if (!ex) { missing++; continue; }
-  if (r.stats.basis !== 'ols4' && ownCount(ex) !== (r.stats.classes || 0)) ex = fixOwn(r, ex);
-  const out = { v: 1, slug: r.slug, classes: {}, properties: {} };
-  for (const c of ex.classes || []) out.classes[c.iri] = [c.label || null, c.parents || [], flags(c)];
-  for (const p of ex.properties || []) out.properties[p.iri] = [p.label || null, p.kind || 'property', p.domain || [], p.range || [], p.parents || [], flags(p)];
-  const own = Object.values(out.classes).filter((c) => c[2] === 1).length;
-  // 통계(레지스트리가 알려 준 전체 수)보다 적으면 일부만 담긴 것이다. 아주 큰 온톨로지는 수집이 표본만 받았다.
-  const partial = own < (r.stats.classes || 0);
-  out.counts = { classes: own, properties: Object.values(out.properties).filter((p) => p[5] === 1).length, of: r.stats.classes || 0, partial };
-  const gz = gzipSync(JSON.stringify(out), { level: 9 });
-  writeFileSync(path.join(OUT, r.slug + '.json.gz'), gz);
+  if (!fromBig && r.stats.basis !== 'ols4' && ownCount(ex) !== (r.stats.classes || 0)) ex = fixOwn(r, ex);
+  const ownClasses = (ex.classes || []).filter((c) => c.own !== false && !c.deprecated).length;
+  const ownProps = (ex.properties || []).filter((p) => p.own !== false && !p.deprecated).length;
+  // 원본 파일을 통째로 읽었으면(큰 파일 수집) 그것이 전부다. 아니면 레지스트리가 알려 준 수보다 적을 때 일부만 담긴 것이다.
+  const of = fromBig ? ownClasses : r.stats.classes || 0;
+  const partial = !fromBig && ownClasses < of;
+  const counts = { classes: ownClasses, properties: ownProps, of, partial };
+  let entry;
+  if ((ex.classes?.length || 0) + (ex.properties?.length || 0) > SHARD_OVER) {
+    const w = writeSharded(r.slug, ex, counts);
+    rmSync(path.join(OUT, r.slug + '.json.gz'), { force: true });
+    entry = { sharded: true, files: w.files, bytes: w.bytes, sha256: createHash('sha256').update(JSON.stringify([counts, w.bytes, w.files, bigStatus[r.slug]?.parsedAt || ''])).digest('hex') };
+    big.push(r.slug + ' ' + (w.bytes / 1048576).toFixed(1) + 'MB in ' + w.files + ' files, ' + ownClasses);
+  } else {
+    const out = { v: 1, slug: r.slug, classes: {}, properties: {}, counts };
+    for (const c of ex.classes || []) out.classes[c.iri] = [c.label || null, c.parents || [], flags(c)];
+    for (const p of ex.properties || []) out.properties[p.iri] = [p.label || null, p.kind || 'property', p.domain || [], p.range || [], p.parents || [], flags(p)];
+    rmSync(path.join(OUT, r.slug), { recursive: true, force: true });
+    const gz = writeGz(path.join(OUT, r.slug + '.json.gz'), out);
+    entry = { bytes: gz.length, sha256: createHash('sha256').update(gz).digest('hex') };
+  }
   if (partial) partials++;
-  manifest[r.slug] = { bytes: gz.length, classes: own, of: out.counts.of, partial, properties: out.counts.properties, sha256: createHash('sha256').update(gz).digest('hex') };
-  made++; bytes += gz.length; classes += own; properties += out.counts.properties;
-  if (gz.length > 2 * 1048576) big.push(r.slug + ' ' + (gz.length / 1048576).toFixed(1) + 'MB ' + own);
+  manifest[r.slug] = { ...entry, classes: ownClasses, of, partial, properties: ownProps, ...(fromBig ? { source: bigStatus[r.slug]?.url } : {}) };
+  made++; bytes += entry.bytes; classes += ownClasses; properties += ownProps;
 }
 // 화면이 "이 온톨로지는 얼마나 알고 있나"를 적을 수 있게, 작은 목록을 배포 묶음에 들어가는 자리에 따로 둔다: [담긴 클래스, 전체 클래스, 일부만 담겼나].
 writeFileSync(path.join(ROOT, 'data/full-index.json'), JSON.stringify(Object.fromEntries(Object.entries(manifest).map(([s, f]) => [s, [f.classes, f.of, f.partial ? 1 : 0]]))));
 writeFileSync(path.join(OUT, 'manifest.json'), JSON.stringify({ made: new Date().toISOString().slice(0, 10), files: manifest }));
-console.log(made + ' files, ' + (bytes / 1048576).toFixed(1) + ' MB gzip, ' + classes.toLocaleString('en') + ' own classes, ' + properties.toLocaleString('en') + ' properties; ' + missing + ' ontologies with statistics but no cached parse; ' + partials + ' files hold only part of their ontology');
-console.log('over 2 MB: ' + (big.join('; ') || 'none'));
+console.log(made + ' ontologies, ' + (bytes / 1048576).toFixed(1) + ' MB gzip, ' + classes.toLocaleString('en') + ' own classes, ' + properties.toLocaleString('en') + ' properties; ' + missing + ' with statistics but no cached parse; ' + partials + ' hold only part; ' + restricted + ' left out for their licence');
+console.log('sharded: ' + (big.join('; ') || 'none'));

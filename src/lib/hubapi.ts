@@ -2,7 +2,7 @@ import 'server-only';
 // 공개 API와 MCP 서버가 함께 쓰는 조회 기능. 화면(/terms, 실험실)과 같은 데이터·규칙을 쓴다.
 import { keyOf } from '../../scripts/ingest/names.mjs';
 import { getCatalog, getTermIndex, getTerms, matches, namesStartingWith, slugsOf, ONTO_RELATIONS, upkeep, type Resource, type Term } from './catalog';
-import { getFullTerms, relationsOf } from './fullterms';
+import { openOntology } from './fullterms';
 import { alongOf } from './along';
 import { foundationsOf, withoutUpper } from './foundation';
 import { checkNamespace, type IriCheck } from './iricheck';
@@ -162,10 +162,10 @@ export async function relateIris(input: string[]) {
     const { iri, r, isOntology } = locate(raw);
     if (!r || isOntology) { out.push({ input: raw, iri, ontology: r ? { slug: r.slug, prefix: r.prefix, name: r.name } : null, found: null, ...(r ? {} : { lookElsewhere: olsLink(iri) }) }); continue; }
     const ontology = { slug: r.slug, prefix: r.prefix, name: r.name };
-    const full = await getFullTerms(r.slug);
-    const rel = full && relationsOf(full, iri);
-    if (!rel) { out.push({ input: raw, iri, ontology, found: full && !full.counts.partial ? false : null, ...(full ? { known: { classes: full.counts.classes, of: full.counts.of, partial: full.counts.partial } } : {}), lookElsewhere: olsLink(iri) }); continue; }
-    out.push({ input: raw, iri, ontology, found: true, ...rel, known: { classes: full!.counts.classes, of: full!.counts.of } });
+    const o = await openOntology(r.slug);
+    const rel = o && (await o.relations(iri));
+    if (!rel) { out.push({ input: raw, iri, ontology, found: o && !o.counts.partial ? false : null, ...(o ? { known: { classes: o.counts.classes, of: o.counts.of, partial: o.counts.partial } } : {}), lookElsewhere: olsLink(iri) }); continue; }
+    out.push({ input: raw, iri, ontology, found: true, ...rel, known: { classes: o!.counts.classes, of: o!.counts.of } });
   }
   return { results: out };
 }
