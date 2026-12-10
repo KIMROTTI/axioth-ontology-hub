@@ -47,6 +47,28 @@ export default async function Examples({ params, searchParams }: Props) {
       <CaseTabs locale={locale} t={t} current="real" />
       <div className="page-head"><h1>{t('examples.title')}</h1><p>{t('examples.lede')}</p></div>
       {locale !== lang && <p className="notice">{t('translation.fallback', { language: LOCALE_NAMES[lang] })}</p>}
+      <section className="demos" aria-labelledby="demos-h">
+        <h2 id="demos-h">{t('cases.demosTitle')}</h2>
+        <p className="section-note">{t('cases.demosNote')}</p>
+        <ul className="demo-rows">
+          {([['plant-monitor', 'fac.title', 'plant', ['data', 'check', 'run', 'found']], ['medication-safety', 'sim.title', 'med', ['run']]] as const).map(([path, title, k, stages]) => (
+            <li key={path}>
+              <Link href={`/${locale}/cases/${path}`}>
+                <span className="demo-domain">{t(`cases.${k}Domain`)}</span>
+                <div>
+                  <h3>{t(title)}</h3>
+                  <p>{t(k === 'plant' ? 'pc.purpose' : 'cases.medPurpose')}</p>
+                  <p className="demo-found">{t(`cases.${k}Found`)}</p>
+                  <ol className="demo-stages">{stages.map((s2) => <li key={s2}>{t(`pc.st_${s2}`)}</li>)}</ol>
+                </div>
+                <span className="go">{t('cases.open')} <span aria-hidden="true">→</span></span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <h2 className="demos-others">{t('cases.othersTitle')}</h2>
       <p className="notice">{t('examples.note')} {t('examples.artNote')}</p>
       <nav className="tags" aria-label={t('examples.title')} lang={lang}>{cases.map((c) => <a key={c.slug} className="tag" href={`#${c.slug}`}>{c.name}</a>)}</nav>
 

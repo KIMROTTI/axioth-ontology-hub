@@ -17,7 +17,7 @@ const fmt = (v: number, d = 1) => (Math.abs(v) >= 1000 ? Math.round(v).toLocaleS
 const sig = (v: number) => (Math.abs(v) >= 1000 ? Math.round(v).toLocaleString('en') : Math.abs(v) >= 10 ? v.toFixed(1) : Math.abs(v) >= 1 ? v.toFixed(2) : v.toFixed(4));
 const short = (iri: string) => iri.replace(SAREF, 'saref:').replace(INMA, 's4inma:').replace('http://qudt.org/vocab/unit/', 'unit:').replace('http://qudt.org/vocab/quantitykind/', 'quantitykind:').replace(EX, 'ex:');
 
-export default function FactoryMonitor({ s, locale }: { s: S; locale: string }) {
+export default function FactoryMonitor({ s, locale, sources = true }: { s: S; locale: string; sources?: boolean }) {
   const f = (k: string, v: Record<string, string | number>) => Object.entries(v).reduce((a, [x, y]) => a.replaceAll(`{${x}}`, String(y)), s[k] ?? k);
   const store = useRef<Store | null>(null);
   const alertsRef = useRef<Alert[]>([]);
@@ -274,7 +274,7 @@ export default function FactoryMonitor({ s, locale }: { s: S; locale: string }) 
 
         <section className="ms-main">
           <div className="ms-tabs" role="tablist">
-            {(['alerts', 'equipment', 'log', 'rules', 'sources'] as const).map((k) => (
+            {(['alerts', 'equipment', 'log', 'rules', 'sources'] as const).filter((k) => sources || k !== 'sources').map((k) => (
               <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>
                 {s[`tab_${k}`]}{k === 'alerts' && newCount > 0 && <span className="ms-count">{newCount}</span>}{k === 'log' && <span className="ms-count dim">{notable.length}</span>}
               </button>

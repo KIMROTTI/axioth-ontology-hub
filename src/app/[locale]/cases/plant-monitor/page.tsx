@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import FactoryMonitor from '@/components/FactoryMonitor';
+import PlantCase from '@/components/PlantCase';
 import { getT, isLocale } from '@/lib/i18n';
 import { abs, breadcrumb, JsonLd, pageMeta, PUBLISHER } from '@/lib/site';
 import { CaseTabs, pageContext } from '@/lib/view';
@@ -10,7 +10,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) return {};
   const t = await getT(locale);
-  return pageMeta({ locale, path: '/cases/plant-monitor', title: t('fac.title'), description: t('fac.lede') });
+  return pageMeta({ locale, path: '/cases/plant-monitor', title: t('fac.title'), description: t('pc.purpose') });
 }
 
 // 시뮬레이션 화면의 문구. 브라우저에서 값을 끼워 넣으므로 자리표시자를 그대로 남겨 전달한다.
@@ -20,16 +20,19 @@ const KEEP = Object.fromEntries(['count', 'ms', 'equipment', 'sensors', 'rules',
 export default async function PlantMonitor({ params }: Props) {
   const { locale, t } = await pageContext(params);
   const s = Object.fromEntries(KEYS.map((k) => [k, t(`fac.${k}`, KEEP)]));
+  const PC = Object.keys(en).filter((k) => k.startsWith('pc.')).map((k) => k.slice(3));
+  const PKEEP = Object.fromEntries(['n', 'stage', 'count', 'total', 'pass', 'triples', 'pct', 'unit', 'limitUnit'].map((k) => [k, `{${k}}`]));
+  const c = Object.fromEntries(PC.map((k) => [k, t(`pc.${k}`, PKEEP)]));
   return (
     <div className="wrap">
-      <JsonLd data={{ '@context': 'https://schema.org', '@type': 'WebApplication', name: t('fac.title'), description: t('fac.lede'), url: abs(`/${locale}/cases/plant-monitor`), applicationCategory: 'BusinessApplication', operatingSystem: 'Any', isAccessibleForFree: true, publisher: PUBLISHER }} />
+      <JsonLd data={{ '@context': 'https://schema.org', '@type': 'WebApplication', name: t('fac.title'), description: t('pc.purpose'), url: abs(`/${locale}/cases/plant-monitor`), applicationCategory: 'BusinessApplication', operatingSystem: 'Any', isAccessibleForFree: true, publisher: PUBLISHER }} />
       <JsonLd data={breadcrumb([['Axioth Ontology Hub', `/${locale}`], [t('nav.cases'), `/${locale}/cases`], [t('fac.title'), `/${locale}/cases/plant-monitor`]])} />
       <CaseTabs locale={locale} t={t} current="plant" />
       <div className="page-head">
         <h1>{t('fac.title')}</h1>
-        <p>{t('fac.lede')}</p>
+        <p>{t('pc.purpose')}</p>
       </div>
-      <FactoryMonitor s={s} locale={locale} />
+      <PlantCase s={s} c={c} locale={locale} />
     </div>
   );
 }

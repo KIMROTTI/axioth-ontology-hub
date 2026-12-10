@@ -132,11 +132,11 @@ export function eventUpdate(e: FEvent): string | null {
 }
 
 // ── 규칙 ──
-const PFX = `PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>\nPREFIX saref: <${SAREF}>\nPREFIX s4inma: <${INMA}>\nPREFIX qudt: <http://qudt.org/schema/qudt/>\nPREFIX skos: <http://www.w3.org/2004/02/skos/core#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\nPREFIX ex: <${EX}>\n`;
+export const PFX = `PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>\nPREFIX saref: <${SAREF}>\nPREFIX s4inma: <${INMA}>\nPREFIX qudt: <http://qudt.org/schema/qudt/>\nPREFIX skos: <http://www.w3.org/2004/02/skos/core#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\nPREFIX ex: <${EX}>\n`;
 const LATEST = `  ?m a s4inma:ActualMeasurement ; saref:relatesToProperty ?prop ; saref:hasValue ?v ; saref:isMeasuredIn ?u ; saref:hasTimestamp ?t .
   FILTER NOT EXISTS { ?m2 saref:relatesToProperty ?prop ; saref:hasTimestamp ?t2 . FILTER(?t2 > ?t) }
   ?prop a ?pc . ?pc ex:quantityKind ?k .`;
-const COMPATIBLE = (u: string) => `EXISTS { ${u} qudt:hasQuantityKind ?uk_${u.slice(1)} . { ?uk_${u.slice(1)} skos:broader* ?k } UNION { ?k skos:broader* ?uk_${u.slice(1)} } }`;
+export const COMPATIBLE = (u: string) => `EXISTS { ${u} qudt:hasQuantityKind ?uk_${u.slice(1)} . { ?uk_${u.slice(1)} skos:broader* ?k } UNION { ?k skos:broader* ?uk_${u.slice(1)} } }`;
 export type FRule = { id: string; severity: 'high' | 'medium'; sparql: string; uses: string[]; derived?: boolean };
 export const RULES: FRule[] = [
   {
@@ -189,7 +189,6 @@ SELECT ?eq ?b ?a WHERE {
 ];
 
 export async function newStore(): Promise<{ store: Store; ontology: number; plant: number }> {
-  mseq = 0;
   const store = await makeStore(ONTO.ntriples, 'application/n-triples');
   const ontology = store.size;
   store.load(plantTurtle(), { format: 'text/turtle' });
