@@ -706,6 +706,7 @@
   "hm.scroll": "向下",
   "hm.search": "按名称、前缀或 IRI 查找",
   "hm.searchLabel": "查找本体",
+  "hm.statement": "已完整读取 {parsed} 个本体的全部术语，连接了它们之间的 {relations} 条关系和 {publications} 篇论文与标准，可按 {fields} 个领域浏览。",
   "hm.stats": "目前收录的内容",
   "hm.statsNote": "于 {date} 从公开登记库采集并统计。",
   "hm.title": "{count} 个公开本体|的关系图",

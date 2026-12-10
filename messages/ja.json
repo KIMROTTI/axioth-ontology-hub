@@ -706,6 +706,7 @@
   "hm.scroll": "下へ",
   "hm.search": "名前、接頭辞、IRI で探す",
   "hm.searchLabel": "オントロジーを探す",
+  "hm.statement": "{parsed} 件のオントロジーの用語をすべて読み、そのあいだの関係 {relations} 件と論文・標準 {publications} 件をつなぎました。{fields} の分野に分けて見られます。",
   "hm.stats": "いま集まっているもの",
   "hm.statsNote": "{date} に公開レジストリから集めて数えた値です。",
   "hm.title": "公開オントロジー|{count} 件の地図",

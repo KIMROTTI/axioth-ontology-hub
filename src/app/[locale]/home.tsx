@@ -171,40 +171,36 @@ export async function Home({ params }: { params: Promise<{ locale: string }> }) 
       }} />
       <LivingMap locale={locale} text={hero} count={cat.resources.length} legend={legend} />
 
-      {/* 1. 할 수 있는 것 */}
+      {/* 1. 할 수 있는 것: 같은 크기의 카드 넷이 아니라 줄 넷으로 적는다. 왼쪽에 그림, 가운데에 하는 일, 오른쪽에 가는 곳. */}
       <section className="section">
         <div className="wrap">
           <h2>{t('hm.ways')}</h2>
-          <p className="section-note">{t('hm.waysNote')}</p>
-          <div className="cells hn-ways">
+          <ul className="hn-rows">
             {ways.map(([k, path]) => (
-              <Link key={k} className="cell-link" href={L(path)}>
-                <Art kind={k} />
-                <h3>{t(`way.${k}.title`)}</h3>
-                <p>{t(`hm.way.${k}`)}</p>
-                <p className="go">{t(`way.${k}.link`)} <span aria-hidden="true">→</span></p>
-              </Link>
+              <li key={k}>
+                <Link href={L(path)}>
+                  <Art kind={k} />
+                  <h3>{t(`way.${k}.title`)}</h3>
+                  <p>{t(`hm.way.${k}`)}</p>
+                  <span className="go">{t(`way.${k}.link`)} <span aria-hidden="true">→</span></span>
+                </Link>
+              </li>
             ))}
-          </div>
+          </ul>
           <p className="hn-aside">{t('hm.mcp')} <Link href={L('/mcp')}>{t('hm.mcpLink')} →</Link></p>
         </div>
       </section>
 
-      {/* 2. 숫자: 히어로에 없는 것만. 숫자마다 무엇을 센 것인지 한 줄로 말하고, 그것을 볼 수 있는 화면으로 간다. */}
+      {/* 2. 숫자: 큰 숫자 네 칸 대신 한 문장으로 말한다. 숫자마다 그것을 볼 수 있는 화면으로 가는 링크다. 히어로에 있는 수(온톨로지 수)는 되풀이하지 않는다. */}
       <section className="section">
         <div className="wrap">
-          <h2>{t('hm.stats')}</h2>
-          <p className="section-note">{t('hm.statsNote', { date })}</p>
-          <div className="hn-stats">
-            {([['parsed', parsed, '/ontologies'], ['relations', relations, '/map'], ['publications', cat.publications.length, '/publications'], ['fields', domains.length, '#fields']] as const).map(([k, value, path]) => (
-              <Link key={k} className="hn-stat" href={path.startsWith('#') ? path : L(path)}>
-                <span className="v">{n(value)}</span>
-                <span className="k">{t(`hm.fig.${k}.name`)}</span>
-                <span className="d">{t(`hm.fig.${k}.desc`)}</span>
-                <span className="go">{t(`hm.fig.${k}.link`)} <span aria-hidden="true">→</span></span>
-              </Link>
-            ))}
-          </div>
+          <p className="hn-statement">
+            {t('hm.statement', { parsed: '{parsed}', relations: '{relations}', publications: '{publications}', fields: '{fields}' }).split(/(\{\w+\})/).map((part, i) => {
+              const hit = ({ '{parsed}': [parsed, '/ontologies'], '{relations}': [relations, '/map'], '{publications}': [cat.publications.length, '/publications'], '{fields}': [domains.length, '#fields'] } as Record<string, [number, string]>)[part];
+              return hit ? <Link key={i} href={hit[1].startsWith('#') ? hit[1] : L(hit[1])}>{n(hit[0])}</Link> : part;
+            })}
+          </p>
+          <p className="small muted" style={{ marginTop: 14 }}>{t('hm.statsNote', { date })}</p>
         </div>
       </section>
 

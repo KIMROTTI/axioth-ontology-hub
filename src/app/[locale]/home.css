@@ -123,3 +123,21 @@ body:has(.lm) .site-head { position: absolute; left: 0; right: 0; background: tr
 .hn-case-art { flex: none; width: 120px; height: 96px; }
 .hn-case-text { display: flex; flex-direction: column; min-width: 0; align-self: stretch; flex: 1; }
 @media (max-width: 520px) { .hn .hn-cases .cell-link { flex-direction: column; gap: 16px; } }
+
+/* ---- 할 수 있는 것: 줄 넷 ---- */
+/* 카드 넷을 나란히 두지 않는다. 한 줄에 그림, 이름, 하는 일, 가는 곳. 줄 사이는 선 하나. */
+.hn-rows { list-style: none; margin: 28px 0 0; padding: 0; border-top: 1px solid var(--border); }
+.hn-rows li { border-bottom: 1px solid var(--border); }
+.hn-rows a { display: grid; grid-template-columns: 168px 7.5rem minmax(0, 1fr) auto; align-items: center; gap: 12px 36px; padding: 22px 8px 22px 0; text-decoration: none; color: var(--fg); transition: background 0.2s, padding 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+.hn-rows a:hover { background: var(--bg-2); padding-left: 12px; }
+.hn-rows .cell-art { width: 168px; height: 84px; margin: 0; }
+.hn-rows h3 { font-size: 1.375rem; letter-spacing: -0.02em; }
+.hn-rows p { margin: 0; color: var(--fg-2); font-size: 1rem; line-height: 1.6; max-width: 34em; }
+.hn-rows .go { font-size: 0.9375rem; font-weight: 500; white-space: nowrap; }
+.hn-rows .go span { display: inline-block; transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+.hn-rows a:hover .go span { transform: translateX(3px); }
+@media (max-width: 900px) { .hn-rows a { grid-template-columns: 112px minmax(0, 1fr); gap: 6px 20px; } .hn-rows .cell-art { width: 112px; height: 56px; grid-row: span 3; align-self: start; } .hn-rows h3 { font-size: 1.125rem; } .hn-rows .go { margin-top: 4px; } }
+/* ---- 숫자: 한 문장 ---- */
+.hn-statement { margin: 0; max-width: 26em; font-size: clamp(1.5rem, 2.6vw, 2.125rem); line-height: 1.45; letter-spacing: -0.025em; font-weight: 500; color: var(--fg-2); text-wrap: balance; }
+.hn-statement a { color: var(--fg); font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-decoration-color: var(--border-2); text-underline-offset: 6px; font-variant-numeric: tabular-nums; transition: text-decoration-color 0.2s; }
+.hn-statement a:hover { text-decoration-color: var(--fg); }

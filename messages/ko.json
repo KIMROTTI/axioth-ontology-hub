@@ -706,6 +706,7 @@
   "hm.scroll": "아래로",
   "hm.search": "이름, 접두어, IRI로 찾기",
   "hm.searchLabel": "온톨로지 찾기",
+  "hm.statement": "온톨로지 {parsed}개의 용어를 모두 읽었고, 그 사이의 관계 {relations}개와 논문·표준 {publications}건을 이었습니다. {fields}개 분야로 나눠 볼 수 있습니다.",
   "hm.stats": "지금 모여 있는 것",
   "hm.statsNote": "{date}에 공개 레지스트리에서 모아 센 값입니다.",
   "hm.title": "공개 온톨로지|{count}개의 지도",

@@ -1513,6 +1513,8 @@ M.update({
  "qb.formats": ["Turtle or RDF/XML · questions as JSON or .rq · SHACL and data optional", "Turtle 或 RDF/XML · 问题为 JSON 或 .rq · SHACL 和数据可选", "Turtle または RDF/XML · 質問は JSON か .rq · SHACL とデータは任意", "Turtle 또는 RDF/XML · 질문은 JSON이나 .rq · SHACL과 데이터는 선택"],
  "lab.privacy": ["Analysed in your browser. Only namespaces and term names go to this site when comparing with the hub.", "在浏览器中分析。与本站对比时只发送命名空间和术语名称。", "ブラウザーで解析します。ハブと照らすときは名前空間と用語名だけをこのサイトに送ります。", "브라우저에서 분석합니다. 허브와 견줄 때는 네임스페이스와 용어 이름만 이 사이트로 보냅니다."],
  "dt.step1Note": ["CREATE TABLE statements with foreign keys. A few INSERT rows help.", "带外键的 CREATE TABLE 语句。附上几行 INSERT 更好。", "外部キーつきの CREATE TABLE 文。INSERT を数行添えると確かめやすくなります。", "외래키가 있는 CREATE TABLE 문을 넣으세요. INSERT 몇 줄이 있으면 더 좋습니다."],
+ # 홈의 숫자를 한 문장으로. {…} 자리에 숫자가 링크로 들어간다.
+ "hm.statement": ["Every term of {parsed} ontologies has been read, with {relations} relations between them and {publications} papers and standards linked, across {fields} fields.", "已完整读取 {parsed} 个本体的全部术语，连接了它们之间的 {relations} 条关系和 {publications} 篇论文与标准，可按 {fields} 个领域浏览。", "{parsed} 件のオントロジーの用語をすべて読み、そのあいだの関係 {relations} 件と論文・標準 {publications} 件をつなぎました。{fields} の分野に分けて見られます。", "온톨로지 {parsed}개의 용어를 모두 읽었고, 그 사이의 관계 {relations}개와 논문·표준 {publications}건을 이었습니다. {fields}개 분야로 나눠 볼 수 있습니다."],
 })
 
 for i, loc in enumerate(["en", "zh-Hans", "ja", "ko"]):

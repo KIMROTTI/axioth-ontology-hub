@@ -745,6 +745,7 @@
   "hm.scroll": "Scroll",
   "hm.search": "Find by name, prefix or IRI",
   "hm.searchLabel": "Find an ontology",
+  "hm.statement": "Every term of {parsed} ontologies has been read, with {relations} relations between them and {publications} papers and standards linked, across {fields} fields.",
   "hm.stats": "What is collected so far",
   "hm.statsNote": "Counted from public registries on {date}.",
   "hm.title": "A map of {count}|public ontologies",
