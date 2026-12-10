@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } fro
 import { analyze } from '../../packages/axioth/src/cq/analyze.mjs';
 import { renderBoard } from '../../packages/axioth/src/cq/board-client.js';
 import { boardData, documentFromData } from '../../packages/axioth/src/cq/board-html.mjs';
+import { asTurtle, questionsFromQueries } from '../../packages/axioth/src/cq/formats.mjs';
 import { loadData, loadOntology, loadShapes } from '../../packages/axioth/src/cq/ontology.mjs';
 import { publicMatches } from '../../packages/axioth/src/cq/public-terms.mjs';
 import { termsInSparql } from '../../packages/axioth/src/cq/sparql-terms.mjs';
@@ -33,7 +34,8 @@ function guess(name: string, text: string, haveQuestions: boolean): Role {
   if (/\.json$/i.test(name)) return !haveQuestions && questionsIn(text) ? 'questions' : 'ignore';
   if (/shacl#|sh:(NodeShape|PropertyShape)/.test(text)) return 'shapes';
   if (/r2rml#|rr:TriplesMap/.test(text)) return 'data';
-  return /owl:(Class|ObjectProperty|DatatypeProperty|Ontology)|rdfs:Class/.test(text) ? 'ontology' : 'data';
+  // RDF/XML에서 바꾼 글은 접두어 없이 온전한 IRI로 적혀 있다.
+  return /owl:(Class|ObjectProperty|DatatypeProperty|Ontology)|rdfs:Class|owl#(Class|ObjectProperty|DatatypeProperty|Ontology)>/.test(text) ? 'ontology' : 'data';
 }
 const fill = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ''));
 
@@ -72,8 +74,11 @@ export default function QuestionBoard({ s, lang, css, tokens, client, example }:
     for (const f of files) {
       const path = (f as File & { webkitRelativePath?: string }).webkitRelativePath || f.name;
       if (SKIP_DIR.test(path)) continue;
-      if (!/\.(json|rq|sparql|ttl)$/i.test(f.name) || f.size > MAX_BYTES) { skip++; continue; }
-      next.push({ path, name: f.name, text: await f.text(), role: 'ignore' });
+      if (!/\.(json|rq|sparql|ttl|owl|rdf|nt)$/i.test(f.name) || f.size > MAX_BYTES) { skip++; continue; }
+      // RDF/XML(.owl, .rdf)로 둔 온톨로지는 읽을 수 있는 꼴로 바꿔 둔다. 바꾸지 못하면 건너뛴다.
+      let text = await f.text();
+      try { text = await asTurtle(text, f.name); } catch { skip++; continue; }
+      next.push({ path, name: f.name, text, role: 'ignore' });
     }
     setItems((old) => {
       const all = [...old.filter((o) => !next.some((n) => n.path === o.path)), ...next].sort((a, b) => a.path.localeCompare(b.path));
@@ -94,11 +99,12 @@ export default function QuestionBoard({ s, lang, css, tokens, client, example }:
     try {
       const of = (role: Role) => items.filter((x) => x.role === role);
       const file = of('questions')[0];
-      const questions = file && questionsIn(file.text);
+      const queries = Object.fromEntries(of('query').map((x) => [x.name, x.text]));
+      // 질문 파일이 없으면 질의 파일마다 첫 주석을 질문으로 읽는다.
+      const questions = file ? questionsIn(file.text) : Object.keys(queries).length ? questionsFromQueries(queries) : null;
       if (!questions) { setBuilt({ error: s.errNoQuestions }); return; }
       if (!of('ontology').length) { setBuilt({ error: s.errNoOntology }); return; }
       const named = (xs: Item[]) => xs.map((x) => ({ name: x.name, text: x.text }));
-      const queries = Object.fromEntries(of('query').map((x) => [x.name, x.text]));
       const data = loadData(named(of('data')));
       const result = analyze({ lang, questions, queries, ontology: loadOntology(named(of('ontology'))), shapes: loadShapes(named(of('shapes')), termsInSparql), data: data.iris, dataRelations: data.relations } as Parameters<typeof analyze>[0]);
       // 켰을 때만 용어 이름을 서버에 보낸다(같은 사이트의 /api/v1/align). 그 밖의 것은 브라우저를 떠나지 않는다.
@@ -135,7 +141,7 @@ export default function QuestionBoard({ s, lang, css, tokens, client, example }:
           <p style={{ margin: '0 0 2px' }}>{s.need}</p>
           <p className="muted small" style={{ margin: '0 0 14px' }}>{s.privacy}</p>
           <div className={`qb-drop${over ? ' over' : ''}`} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={drop}>
-            <label className="qb-btn">{s.pickFiles}<input type="file" multiple accept=".json,.rq,.sparql,.ttl" hidden onChange={(e) => { void add([...(e.target.files || [])]); e.target.value = ''; }} /></label>
+            <label className="qb-btn">{s.pickFiles}<input type="file" multiple accept=".json,.rq,.sparql,.ttl,.owl,.rdf,.nt" hidden onChange={(e) => { void add([...(e.target.files || [])]); e.target.value = ''; }} /></label>
             <label className="qb-btn">{s.pickFolder}<input ref={folder} type="file" multiple hidden onChange={(e) => { void add([...(e.target.files || [])]); e.target.value = ''; }} /></label>
             <span className="muted small">{s.drop}</span>
           </div>
