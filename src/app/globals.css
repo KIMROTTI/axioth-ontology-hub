@@ -1730,3 +1730,18 @@ pre.ak-code { min-height: 0; margin: 0; }
 .fb-conds { display: flex; flex-direction: column; gap: 8px; }
 .fb-conds > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; }
 @media (max-width: 900px) { .fb-boxes { grid-template-columns: minmax(0, 1fr); } .fb-boxes article { border-right: 0; border-bottom: 1px solid var(--line); } }
+
+/* Phenomatch(표현형 매칭): 짙은 남색 사이드바, 장밋빛 강조. */
+.th-pheno { --a: #be123c; --a-soft: #ffe4ea; --bg: #f7f7f8; --side: #111827; --side-ink: #c7cbd4; --side-ink2: #7f8798; --side-on: rgba(255, 255, 255, 0.08); --side-on-ink: #fff; --side-line: #111827; --rad: 12px; --rad-s: 8px; }
+.th-pheno nav a[aria-current="page"] .ak-ico { color: #fb7185; }
+.th-pheno .ak-user { border-top-color: rgba(255, 255, 255, 0.1); }
+.ph-terms { list-style: none; margin: 0; padding: 0; }
+.ph-terms li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); font-size: 0.875rem; }
+.ph-terms li:last-child { border-bottom: 0; }
+.ph-add { border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+.ph-add .ak-rows { padding: 0; }
+.ph-bar { display: inline-block; width: 120px; height: 6px; border-radius: 999px; background: var(--side-on, #eee); background: #e5e7eb; vertical-align: 1px; overflow: hidden; }
+.ph-bar span { display: block; height: 100%; background: var(--a); border-radius: 999px; }
+.ph-pct { font-variant-numeric: tabular-nums; font-weight: 600; }
+.ph-tree { padding: 12px 10px; gap: 12px; }
+.ph-tree .ak-fine { padding: 0 10px 4px; }
