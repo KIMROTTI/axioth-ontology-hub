@@ -241,7 +241,7 @@ a.brand:hover .brand-b { color: var(--fg); }
 .rows .desc { color: var(--fg-2); margin: 4px 0 8px; max-width: 76ch; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 0.9rem; }
 .rows .side { text-align: right; font-size: 0.8125rem; color: var(--fg-2); display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
 .term-hits { margin-top: 16px; }
-.term-along { margin: 6px 0 0; padding-left: 10px; border-left: 2px solid var(--border); display: grid; gap: 2px; font-size: 0.8125rem; color: var(--fg-2); }
+.term-along { margin: 6px 0 0; padding-left: 0; display: grid; gap: 2px; font-size: 0.8125rem; color: var(--fg-2); }
 .term-along p { margin: 0; max-width: 110ch; }
 .term-src { margin: 10px 0 0; }
 .prefix { font-family: var(--mono); font-size: 0.75rem; background: var(--bg-3); color: var(--fg-2); padding: 2px 6px; border-radius: 4px; margin-left: 8px; font-weight: 400; white-space: nowrap; letter-spacing: 0; }
@@ -260,8 +260,8 @@ a.tag:hover { border-color: var(--fg-3); color: var(--fg); }
 .empty { padding: 32px; border: 1px dashed var(--border-2); border-radius: var(--r); color: var(--fg-2); text-align: center; }
 .empty p { margin: 14px auto 0; }
 /* 보통 안내는 무채색이다. 주황 줄은 확인이 필요한 것(.notice.warn)에만 쓴다. */
-.notice.warn { border-left-color: var(--warn); }
-.notice { border: 1px solid var(--border); border-left: 3px solid var(--border-2); background: var(--bg-2); border-radius: 8px; padding: 10px 14px; margin: 0 0 20px; font-size: 0.875rem; color: var(--fg-2); max-width: 86ch; }
+.notice.warn { border-color: color-mix(in srgb, var(--warn) 35%, var(--border)); background: var(--warn-soft); color: var(--fg); }
+.notice { border: 1px solid var(--border); background: var(--bg-2); border-radius: 8px; padding: 10px 14px; margin: 0 0 20px; font-size: 0.875rem; color: var(--fg-2); max-width: 86ch; }
 
 /* 상세: 표제란 */
 .titleblock { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; background: var(--bg); margin: 24px 0 0; }
@@ -273,7 +273,7 @@ a.tag:hover { border-color: var(--fg-3); color: var(--fg); }
 .subnav { position: sticky; top: 60px; z-index: 20; display: flex; gap: 2px; flex-wrap: wrap; border-bottom: 1px solid var(--border); margin-top: 32px; padding: 8px 0; font-size: 0.875rem; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); }
 .subnav a { text-decoration: none; color: var(--fg-2); padding: 5px 10px; border-radius: 8px; }
 .subnav a:hover { color: var(--fg); background: var(--bg-3); }
-.original { border-left: 2px solid var(--border-2); padding-left: 14px; color: var(--fg-2); }
+.original { border: 1px solid var(--border); border-radius: var(--r); background: var(--bg-2); padding: 10px 14px; color: var(--fg-2); }
 .original .src { display: block; font-size: 0.8125rem; color: var(--fg-3); margin-bottom: 2px; }
 .lead { font-size: 1.2rem; letter-spacing: -0.01em; max-width: 60ch; }
 
@@ -364,7 +364,7 @@ a.chip:hover { border-color: var(--fg); }
 .tag.kw .mono { font-size: 0.68rem; opacity: 0.65; }
 .area-head { display: flex; justify-content: space-between; align-items: center; margin: 16px 0 8px; }
 .area-list { display: flex; flex-direction: column; gap: 2px; }
-.area-group { border-left: 2px solid var(--border); padding-left: 8px; margin: 6px 0; }
+.area-group { padding-left: 12px; margin: 6px 0; }
 .area-parent { font-size: 0.8125rem; color: var(--fg-3); margin: 0 0 2px 6px; }
 .area { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 2px; width: 100%; text-align: left; border: 1px solid transparent; background: none; padding: 4px 8px; border-radius: 8px; cursor: pointer; font-size: 0.8667rem; color: var(--fg); }
 .area:hover { background: var(--bg-3); }
@@ -407,7 +407,7 @@ a.chip:hover { border-color: var(--fg); }
 .case footer p { margin: 0; }
 .case footer .chips { align-items: center; }
 .case footer .label { margin-right: 4px; }
-.flow { display: grid; grid-template-columns: minmax(0, 1.1fr) 44px auto 44px minmax(0, 1.3fr); align-items: center; gap: 0 6px; margin-top: 20px; padding: 18px 20px; border-radius: var(--r); background: var(--bg-2); border: 1px solid var(--border); }
+.flow { display: grid; grid-template-columns: minmax(0, 1.1fr) 44px auto 44px minmax(0, 1.3fr); align-items: center; gap: 0 6px; margin-top: 20px; padding: 18px 0 4px; border-top: 1px solid var(--border); }
 .flow-from { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .flow-from li { display: flex; align-items: center; gap: 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 0.875rem; }
 .flow-from svg { flex: none; }
@@ -457,7 +457,7 @@ a.chip:hover { border-color: var(--fg); }
 .prose .myths { max-width: 66ch; margin-bottom: 28px; }
 .prose .myths dt { color: var(--fg-2); }
 .prose .myths dt::before { content: '✗ '; color: var(--warn); }
-.prose .myths dd { margin: 4px 0 0; padding-left: 14px; border-left: 3px solid var(--fg); }
+.prose .myths dd { margin: 6px 0 0; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--r); background: var(--bg-2); }
 .track { display: flex; gap: 4px; margin: 0 0 20px; padding: 0; list-style: none; }
 .track li { flex: 1; height: 4px; border-radius: 4px; background: var(--bg-3); }
 .track li.on { background: var(--fg); }
@@ -498,7 +498,7 @@ a.chip:hover { border-color: var(--fg); }
 .prose code { background: var(--bg-3); padding: 1px 5px; border-radius: 4px; }
 .prose pre { background: var(--bg-2); border: 1px solid var(--border); color: var(--fg); padding: 16px 18px; overflow-x: auto; border-radius: var(--r); font-family: var(--mono); font-size: 0.8125rem; line-height: 1.6; }
 .prose pre code { background: none; padding: 0; }
-.prose .key { border: 1px solid var(--border); border-left: 3px solid var(--fg); background: var(--bg-2); border-radius: 8px; padding: 12px 16px; font-weight: 500; }
+.prose .key { border: 1px solid var(--border-2); background: var(--bg-2); border-radius: 8px; padding: 12px 16px; font-weight: 500; }
 .demo { border: 1px solid var(--border); border-radius: 12px; background: var(--bg); padding: 20px; margin: 24px 0; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04); }
 .demo h3 { margin-bottom: 4px; }
 .demo .hint { color: var(--fg-2); font-size: 0.9rem; margin-bottom: 14px; }
@@ -568,7 +568,7 @@ a.chip:hover { border-color: var(--fg); }
 .wk-diff li.none { background: none; color: var(--fg-3); font-family: var(--sans); padding-left: 0; }
 .wk-diff b { margin-right: 7px; }
 .wk-legend { margin: 8px 0 0; font-size: 0.7rem; color: var(--fg-3); max-width: none; }
-.wstep { border: 1px solid var(--border); border-left: 3px solid var(--border-2); border-radius: 8px; margin: 18px 0; padding: 12px 16px 2px; background: var(--bg); transition: border-color 0.2s, box-shadow 0.2s; }
+.wstep { border: 1px solid var(--border); border-radius: 8px; margin: 18px 0; padding: 12px 16px 2px; background: var(--bg); transition: border-color 0.2s, box-shadow 0.2s; }
 .wstep.done { border-left-color: var(--fg-3); }
 .wstep.on { border-color: var(--accent); box-shadow: 0 2px 14px rgba(0, 112, 243, 0.12); }
 .wstep-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; width: 100%; border: 0; background: none; padding: 0; text-align: left; cursor: pointer; font-size: 1rem; }
@@ -1124,7 +1124,7 @@ button.linklike { background: none; border: 0; padding: 0; font: inherit; color:
 .blog-lead h2 { font-size: clamp(1.5rem, 2.5vw, 1.9rem); line-height: 1.2; margin: 6px 0 10px; letter-spacing: -0.02em; }
 .blog-lead p { margin: 0 0 12px; max-width: 56ch; }
 .blog-flag { font-size: 0.8125rem; font-weight: 600; color: var(--accent); margin: 0 !important; }
-.blog-key { border-left: 3px solid var(--accent); padding-left: 12px; color: var(--fg); font-size: 0.9375rem; line-height: 1.6; }
+.blog-key { border: 1px solid var(--border); border-radius: var(--r); background: var(--bg-2); padding: 10px 14px; color: var(--fg); font-size: 0.9375rem; line-height: 1.6; }
 .blog-lead .btn { margin-top: 4px; }
 @media (max-width: 900px) { .blog-lead { grid-template-columns: minmax(0, 1fr); gap: 16px; } }
 .blog-list { list-style: none; margin: 8px 0 32px; padding: 0; display: grid; gap: 20px; }
@@ -1289,22 +1289,23 @@ details.cq-stage .tag { font-weight: 400; font-size: 0.8125rem; }
 .qb-bar { align-items: center; flex-wrap: wrap; gap: 10px 20px; }
 .qb-state { max-width: none; }
 
-/* ---- 넣는 곳이 화면의 주인공이다 ---- */
-/* 제목 바로 아래에 두고, 테두리를 진하게, 글자를 크게 한다. 가리키면 테두리가 글자색이 되고 고리가 생긴다. */
-.page-head + .cq-form, .cq-form, .lab-input { margin-top: 20px; border: 1.5px solid color-mix(in srgb, var(--fg) 55%, transparent); border-radius: var(--r-l); background: var(--bg); }
-.cq-form:hover, .lab-input:hover { border-color: var(--fg); }
-.cq-form:focus-within, .lab-input:focus-within { border-color: var(--fg); box-shadow: 0 0 0 4px color-mix(in srgb, var(--fg) 12%, transparent); }
-.cq-form textarea { font-size: 1.1875rem; min-height: 132px; padding: 22px 24px 10px; }
+/* ---- 넣는 곳 ---- */
+/* 홈의 찾기 칸과 같은 세기로 맞춘다: 글자색 32% 테두리, 가리키면 55%, 쓰는 동안 글자색과 옅은 고리. 띠나 굵은 테는 쓰지 않는다. */
+.page-head + .cq-form, .cq-form, .lab-input { margin-top: 24px; border: 1px solid color-mix(in srgb, var(--fg) 32%, transparent); border-radius: var(--r-l); background: var(--bg); }
+.cq-form:hover, .lab-input:hover { border-color: color-mix(in srgb, var(--fg) 55%, transparent); }
+.cq-form:focus-within, .lab-input:focus-within { border-color: var(--fg); box-shadow: 0 0 0 3px color-mix(in srgb, var(--fg) 10%, transparent); }
+.cq-form textarea { font-size: 1.0625rem; min-height: 112px; padding: 20px 22px 8px; }
 .cq-form textarea::placeholder, .lab-input textarea::placeholder { color: var(--fg-2); }
-.cq-form-bar, .lab-input-bar { padding: 12px 14px 14px 24px; }
-.lab-input textarea { padding: 20px 24px 10px; font-size: 0.875rem; }
-.dt-sql { border: 1.5px solid color-mix(in srgb, var(--fg) 55%, transparent); background: var(--bg); }
-.dt-sql:focus { border-color: var(--fg); outline: none; box-shadow: 0 0 0 4px color-mix(in srgb, var(--fg) 12%, transparent); }
+.cq-form-bar, .lab-input-bar { padding: 10px 12px 12px 22px; }
+.lab-input textarea { padding: 18px 22px 8px; }
+.dt-sql { border: 1px solid color-mix(in srgb, var(--fg) 32%, transparent); background: var(--bg); }
+.dt-sql:hover { border-color: color-mix(in srgb, var(--fg) 55%, transparent); }
+.dt-sql:focus { border-color: var(--fg); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--fg) 10%, transparent); }
 /* 파일을 넣는 곳 */
 .qb-panel { border: 0; padding: 0; }
-.qb-drop { padding: 28px 24px; gap: 10px 12px; border: 1.5px dashed color-mix(in srgb, var(--fg) 55%, transparent); border-radius: var(--r-l); background: var(--bg); }
+.qb-drop { padding: 24px; gap: 10px 12px; border: 1px dashed color-mix(in srgb, var(--fg) 32%, transparent); border-radius: var(--r-l); background: var(--bg); }
 .qb-drop:hover, .qb-drop.over { border-color: var(--fg); background: var(--bg-2); }
-.qb-drop-title { flex: 1 0 100%; font-size: 1.125rem; font-weight: 600; letter-spacing: -0.01em; }
+.qb-drop-title { flex: 1 0 100%; font-size: 1rem; font-weight: 600; }
 .qb-btn.primary { background: var(--fg); border-color: var(--fg); color: var(--bg); }
 .qb-fine { margin: 10px 0 0; }
 /* 정의: 작업대 아래에 접어 둔다 */
@@ -1313,10 +1314,21 @@ details.cq-stage .tag { font-weight: 400; font-size: 0.8125rem; }
 .make-def-fold .make-def { margin-top: 12px; border-top: 0; }
 .page-head p { max-width: 40em; }
 
-/* 넣는 곳을 더 또렷하게: 글자색 테두리 2px와 옅은 테. 가리키거나 쓰는 동안에는 파란 테로 바뀐다. */
-.page-head + .cq-form, .cq-form, .lab-input { border: 2px solid var(--fg); box-shadow: 0 0 0 5px var(--bg-3); }
-.cq-form:focus-within, .lab-input:focus-within { border-color: var(--fg); box-shadow: 0 0 0 5px var(--accent-soft); }
-.dt-sql { border: 2px solid var(--fg); box-shadow: 0 0 0 4px var(--bg-3); }
-.dt-sql:focus { box-shadow: 0 0 0 4px var(--accent-soft); }
-.qb-drop { border: 2px dashed var(--fg); box-shadow: 0 0 0 5px var(--bg-3); }
-.cq-form-bar .btn:disabled, .lab-input-bar .btn:disabled { opacity: 0.55; }
+
+/* ---- 다듬기 (impeccable의 craft floor를 기준으로) ---- */
+/* 브라우저가 그리는 것도 팔레트에서: 글 고르기, 깜빡이는 막대, 체크 상자, 스크롤 막대, 밑줄 */
+::selection { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--fg); }
+:root { accent-color: var(--fg); caret-color: var(--accent); scrollbar-color: var(--border-2) transparent; }
+a { text-decoration-thickness: 1px; }
+/* 줄바꿈: 제목은 줄 길이를 고르게, 본문은 마지막 줄에 낱말 하나만 남지 않게 */
+h1, h2, h3, .section-note, .page-head p { text-wrap: balance; }
+p, li, dd { text-wrap: pretty; }
+/* 자간의 바닥은 -0.04em */
+.hn-stat .v { letter-spacing: -0.04em; }
+/* 숫자가 세로로 늘어서는 곳은 폭이 같은 숫자로 */
+table, .hbar .n, .figures dd, .tabs .mono, .rows .side { font-variant-numeric: tabular-nums; }
+/* 제목은 위를 넓게, 아래를 좁게: 제목이 아래 내용에 붙어 보이게 한다 */
+.prose > h2 { margin-top: 48px; margin-bottom: 10px; }
+.prose > h3 { margin-top: 32px; margin-bottom: 6px; }
+/* 긴 글의 줄 길이 */
+.prose p, .prose li { max-width: 70ch; }
