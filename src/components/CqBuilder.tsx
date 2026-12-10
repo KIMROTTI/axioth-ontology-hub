@@ -736,7 +736,7 @@ ${designQs.length ? `<h2>${esc(out.s.designTitle)}</h2><p class="small">${esc(ou
 
             {/* 다음: 질문을 고른 직후가 가장 가고 싶은 때다. 아래의 단계들은 필요할 때 펴서 쓴다. */}
             <div className="make-next">
-              <div><strong>{fill(s.kept, { count: kept.length, total: questions.length })}</strong><p className="small muted">{s.toBoardNote}</p></div>
+              <strong>{fill(s.kept, { count: kept.length, total: questions.length })}</strong>
               <button type="button" className="btn" disabled={!kept.length} onClick={toBoard}>{s.toBoard} <span aria-hidden="true">→</span></button>
             </div>
 

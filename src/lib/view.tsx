@@ -113,13 +113,8 @@ export function MakeDefinition({ locale, t, page, next }: { locale: Locale; t: T
       {next && <div><dt>{t('make.def.next')}</dt><dd><Link href={`/${locale}/make/${next}`}>{t(MAKE_TITLE[next])} →</Link></dd></div>}
     </dl>
   );
-  // 넓은 화면에서는 펴 두고, 좁은 화면에서는 접어 둔다: 휴대폰에서 정의가 입력칸을 첫 화면 밖으로 밀어내지 않게 한다.
-  return (
-    <>
-      <div className="make-def-wide">{rows}</div>
-      <details className="make-def-narrow"><summary>{t('make.def.summary')}</summary>{rows}</details>
-    </>
-  );
+  // 늘 접어 두고 작업대 아래에 둔다: 화면은 설명보다 넣는 곳을 먼저 보인다. 궁금한 사람만 편다.
+  return <details className="make-def-fold"><summary>{t('make.def.summary')}</summary>{rows}</details>;
 }
 
 // 사례 화면들(실제 활용 사례, 데모 두 개)을 오가는 탭.

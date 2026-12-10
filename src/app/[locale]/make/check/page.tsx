@@ -43,7 +43,6 @@ export default async function Lab({ params, searchParams }: Props) {
       <JsonLd data={breadcrumb([['Axioth Ontology Hub', `/${locale}`], [t('nav.make'), `/${locale}/make`], [t('lab.title'), `/${locale}/make/check`]])} />
       <MakeSteps locale={locale} t={t} current="check" />
       <div className="page-head"><h1>{t('lab.title')}</h1><p>{t('lab.lede')}</p></div>
-      <MakeDefinition locale={locale} t={t} page="check" />
       <LabAnalyzer locale={locale} s={s} autoSample={sp.sample === '1'} load={sp.load && /^[a-z0-9-]+$/.test(sp.load) ? sp.load : undefined} url={sp.url && /^https?:\/\//.test(sp.url) ? sp.url.slice(0, 2000) : undefined} initialTab={sp.tab}>
       <section className="lab-intro" aria-label={t('lab.howTitle')}>
         <div className="cells">
@@ -58,6 +57,7 @@ export default async function Lab({ params, searchParams }: Props) {
         </details>
       </section>
       </LabAnalyzer>
+      <MakeDefinition locale={locale} t={t} page="check" />
     </div>
   );
 }

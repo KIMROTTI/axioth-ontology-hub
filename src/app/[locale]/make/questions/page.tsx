@@ -101,7 +101,6 @@ export default async function Questions({ params }: Props) {
         <h1>{t('cq.title')}</h1>
         <p>{t('cq.lede')}</p>
       </div>
-      <MakeDefinition locale={locale} t={t} page="questions" next="board" />
       <CqBuilder
         locale={locale} s={s} types={types} sheets={sheets}
         starters={{ label: SAMPLE_TEXT[locale].starters, title: SAMPLE_TEXT[locale].tryTitle, items: Object.values(SAMPLES).map((v) => ({ title: v[locale].title, purpose: v[locale].purpose })) }}
@@ -120,6 +119,7 @@ export default async function Questions({ params }: Props) {
           </div>
         </section>
       </CqBuilder>
+      <MakeDefinition locale={locale} t={t} page="questions" next="board" />
     </div>
   );
 }

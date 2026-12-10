@@ -1501,6 +1501,18 @@ M.update({
  "way.ask.link": ["Start from questions", "从问题开始", "質問から始める", "질문에서 시작하기"],
  "way.connect.link": ["Inspect a file", "查看文件", "ファイルを調べる", "파일 살펴보기"],
  "layer.apps.link": ["Inspect a file", "查看文件", "ファイルを調べる", "파일 살펴보기"],
+ # 짧게: 화면은 설명하지 않고 넣는 곳을 먼저 보인다. 한 화면에 한 문장. (같은 키를 위에서 길게 적은 것을 여기서 덮어쓴다)
+ "cq.lede": ["Decide first what the ontology must answer.", "先确定本体要回答什么。", "オントロジーが何に答えるかを先に決めます。", "온톨로지가 답해야 할 질문부터 정합니다."],
+ "dt.lede": ["Draw a draft ontology out of your database.", "从数据库得出本体草稿。", "データベースからオントロジーの下書きを作ります。", "데이터베이스에서 온톨로지 초안을 뽑습니다."],
+ "qb.lede": ["See which questions your ontology can answer.", "看看本体能回答哪些问题。", "オントロジーがどの質問に答えられるかを見ます。", "온톨로지가 어떤 질문에 답할 수 있는지 봅니다."],
+ "lab.lede": ["Read an ontology file's structure and quality.", "读一个本体文件的结构和质量。", "オントロジーのファイルの構造と品質を読みます。", "온톨로지 파일의 구조와 품질을 읽습니다."],
+ "cq.privacy": ["Sent to a language model. Leave out anything confidential.", "会发送给语言模型。请勿填写机密内容。", "言語モデルに送られます。機密は書かないでください。", "언어 모델로 전송됩니다. 기밀은 적지 마세요."],
+ "cq.caution": ["A draft written by a language model. The number beside a concept is how many of the chosen ontologies define it.", "由语言模型写的草稿。概念旁的数字是所选本体中定义它的个数。", "言語モデルが書いた下書きです。概念の横の数は、選んだオントロジーのうちそれを定義している数です。", "언어 모델이 쓴 초안입니다. 개념 옆의 숫자는 고른 온톨로지 중 그것을 정의한 수입니다."],
+ "qb.need": ["Drop your ontology and questions here.", "把本体和问题放到这里。", "オントロジーと質問をここに入れてください。", "온톨로지와 질문을 여기에 넣으세요."],
+ "qb.privacy": ["Read in this browser only. Nothing is uploaded.", "只在此浏览器中读取，不会上传。", "このブラウザーの中だけで読みます。アップロードしません。", "이 브라우저 안에서만 읽습니다. 올리지 않습니다."],
+ "qb.formats": ["Turtle or RDF/XML · questions as JSON or .rq · SHACL and data optional", "Turtle 或 RDF/XML · 问题为 JSON 或 .rq · SHACL 和数据可选", "Turtle または RDF/XML · 質問は JSON か .rq · SHACL とデータは任意", "Turtle 또는 RDF/XML · 질문은 JSON이나 .rq · SHACL과 데이터는 선택"],
+ "lab.privacy": ["Analysed in your browser. Only namespaces and term names go to this site when comparing with the hub.", "在浏览器中分析。与本站对比时只发送命名空间和术语名称。", "ブラウザーで解析します。ハブと照らすときは名前空間と用語名だけをこのサイトに送ります。", "브라우저에서 분석합니다. 허브와 견줄 때는 네임스페이스와 용어 이름만 이 사이트로 보냅니다."],
+ "dt.step1Note": ["CREATE TABLE statements with foreign keys. A few INSERT rows help.", "带外键的 CREATE TABLE 语句。附上几行 INSERT 更好。", "外部キーつきの CREATE TABLE 文。INSERT を数行添えると確かめやすくなります。", "외래키가 있는 CREATE TABLE 문을 넣으세요. INSERT 몇 줄이 있으면 더 좋습니다."],
 })
 
 for i, loc in enumerate(["en", "zh-Hans", "ja", "ko"]):

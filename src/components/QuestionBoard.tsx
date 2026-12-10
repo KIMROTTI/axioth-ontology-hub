@@ -149,8 +149,8 @@ export default function QuestionBoard({ s, lang, locale, css, tokens, client, ex
       <div className="qb-bar">
         {/* 예시와 내 것은 탭이 아니라 다른 상태다: 지금 무엇을 보고 있는지 글로 말하고, 바꾸는 버튼을 하나 둔다. */}
         <p className="qb-state">
-          {mode === 'example' ? <><span className="tag">{s.exampleTab}</span><span>{s.viewingExample}</span></> : !handoff && <span className="tag">{s.mineTab}</span>}
-          <button type="button" className="btn ghost sm" onClick={() => setMode(mode === 'example' ? 'mine' : 'example')}>{mode === 'example' ? s.useMine : s.viewExample}</button>
+          {mode === 'example' ? <span className="tag">{s.exampleTab}</span> : !handoff && <span className="tag">{s.mineTab}</span>}
+          <button type="button" className={mode === 'example' ? 'btn sm' : 'btn ghost sm'} onClick={() => setMode(mode === 'example' ? 'mine' : 'example')}>{mode === 'example' ? s.useMine : s.viewExample}</button>
         </p>
         {download && <a className="qb-link" href={download} download="question-board.html">{s.download} ↓</a>}
       </div>
@@ -168,13 +168,14 @@ export default function QuestionBoard({ s, lang, locale, css, tokens, client, ex
         <details className="qb-files">
           <summary>{fill(s.count, { n: items.filter((x) => x.role !== 'ignore').length })}</summary>
         <div className="qb-panel">
-          <p style={{ margin: '0 0 2px' }}>{s.need}</p>
-          <p className="muted small" style={{ margin: '0 0 14px' }}>{s.privacy}</p>
+
           <div className={`qb-drop${over ? ' over' : ''}`} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={drop}>
-            <label className="qb-btn">{s.pickFiles}<input type="file" multiple accept=".json,.rq,.sparql,.ttl,.owl,.rdf,.nt" hidden onChange={(e) => { void add([...(e.target.files || [])]); e.target.value = ''; }} /></label>
+            <strong className="qb-drop-title">{s.need}</strong>
+            <label className="qb-btn primary">{s.pickFiles}<input type="file" multiple accept=".json,.rq,.sparql,.ttl,.owl,.rdf,.nt" hidden onChange={(e) => { void add([...(e.target.files || [])]); e.target.value = ''; }} /></label>
             <label className="qb-btn">{s.pickFolder}<input ref={folder} type="file" multiple hidden onChange={(e) => { void add([...(e.target.files || [])]); e.target.value = ''; }} /></label>
             <span className="muted small">{s.drop}</span>
           </div>
+          <p className="muted small qb-fine">{s.formats} · {s.privacy}</p>
           {skipped > 0 && <p className="muted small" style={{ margin: '8px 0 0' }}>{fill(s.skipped, { n: skipped })}</p>}
           {items.length > 0 && (
             <>
@@ -210,13 +211,14 @@ export default function QuestionBoard({ s, lang, locale, css, tokens, client, ex
         </details>
       ) : (
         <div className="qb-panel">
-          <p style={{ margin: '0 0 2px' }}>{s.need}</p>
-          <p className="muted small" style={{ margin: '0 0 14px' }}>{s.privacy}</p>
+
           <div className={`qb-drop${over ? ' over' : ''}`} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={drop}>
-            <label className="qb-btn">{s.pickFiles}<input type="file" multiple accept=".json,.rq,.sparql,.ttl,.owl,.rdf,.nt" hidden onChange={(e) => { void add([...(e.target.files || [])]); e.target.value = ''; }} /></label>
+            <strong className="qb-drop-title">{s.need}</strong>
+            <label className="qb-btn primary">{s.pickFiles}<input type="file" multiple accept=".json,.rq,.sparql,.ttl,.owl,.rdf,.nt" hidden onChange={(e) => { void add([...(e.target.files || [])]); e.target.value = ''; }} /></label>
             <label className="qb-btn">{s.pickFolder}<input ref={folder} type="file" multiple hidden onChange={(e) => { void add([...(e.target.files || [])]); e.target.value = ''; }} /></label>
             <span className="muted small">{s.drop}</span>
           </div>
+          <p className="muted small qb-fine">{s.formats} · {s.privacy}</p>
           {skipped > 0 && <p className="muted small" style={{ margin: '8px 0 0' }}>{fill(s.skipped, { n: skipped })}</p>}
           {items.length > 0 && (
             <>

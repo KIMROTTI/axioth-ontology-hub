@@ -32,8 +32,8 @@ export default async function FromData({ params }: Props) {
         <h1>{t('dt.title')}</h1>
         <p>{t('dt.lede')}</p>
       </div>
-      <MakeDefinition locale={locale} t={t} page="from-data" next="board" />
       <DataToOntology s={s} locale={locale} />
+      <MakeDefinition locale={locale} t={t} page="from-data" next="board" />
     </div>
   );
 }
