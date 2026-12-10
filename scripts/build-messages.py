@@ -1642,6 +1642,7 @@ M.update({
  "cases.medPurpose": ["A ward's morning shift. As admissions, findings and prescriptions come in, catch the prescriptions that clash with the patient's condition or repeat a drug class.", "病房的上午班次。随着入院、检查所见和处方进入，找出与患者状况冲突或同类重复的处方。", "病棟の午前の勤務。入院・所見・処方が入るたびに、患者の状態とぶつかる処方や同系統の重複を見つけます。", "병동의 오전 근무. 입원, 소견, 처방이 들어올 때마다 환자 상태와 부딪히는 처방과 같은 계열의 중복을 잡습니다."],
  "cases.plantFound": ["Two machines over their limit, a mislabelled unit, a silent sensor, and the batches to hold", "两台设备超限、一个标错的单位、一个无数据的传感器，以及需保留的批次", "限界を超えた設備2台、付け間違えた単位、黙ったセンサー、保留すべきバッチ", "한계를 넘은 설비 둘, 잘못 붙은 단위, 끊긴 센서, 보류할 배치"],
  "cases.medFound": ["Anticoagulants during bleeding, NSAIDs with kidney findings, duplicate NSAIDs, liver-toxic drugs with liver findings", "出血时的抗凝药、肾功能异常时的 NSAID、重复的 NSAID、肝功能异常时的肝毒性药物", "出血中の抗凝固薬、腎機能異常での NSAID、NSAID の重複、肝機能異常での肝毒性薬", "출혈 중 항응고제, 신장 이상에 NSAID, NSAID 중복, 간 이상에 간독성 약물"],
+ "detail.trimmed": ["This page shows {shown} of the ontology's {total} classes and properties (the most connected ones). The relations of every term can be read through the API:", "本页显示该本体 {total} 个类和属性中的 {shown} 个（连接最多的）。所有术语的关系可通过 API 读取：", "このページは、このオントロジーのクラスとプロパティ {total} 件のうち {shown} 件（つながりの多いもの）を表示しています。すべての用語の関係は API で読めます：", "이 화면은 이 온톨로지의 클래스와 속성 {total}개 가운데 {shown}개(가장 많이 이어진 것)를 보여 줍니다. 모든 용어의 관계는 API로 읽을 수 있습니다:"],
  "cases.builtWith": ["Demos built with this ontology", "用这个本体做的演示", "このオントロジーで作ったデモ", "이 온톨로지로 만든 데모"],
  "cases.refs": ["References", "References", "References", "References"],
  "cases.noOntology": ["none", "无", "なし", "없음"],

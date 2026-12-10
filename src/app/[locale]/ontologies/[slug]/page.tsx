@@ -187,6 +187,12 @@ export default async function OntologyDetail({ params }: Props) {
       {tree.length > 0 && (
         <section className="section" id="tree">
           <h2>{t('tree.title')}</h2>
+          {(() => {
+            // 화면용 파일은 클래스 500개, 속성 300개까지만 담는다. 잘렸으면 그렇게 적고, 전체 관계를 읽는 길을 알려 준다.
+            const shownC = terms!.classes.filter((x) => x.own && !x.deprecated).length, shownP = terms!.properties.filter((x) => x.own && !x.deprecated).length;
+            const cut = (r.stats?.classes || 0) > shownC || (r.stats?.properties || 0) > shownP;
+            return cut ? <p className="notice">{t('detail.trimmed', { shown: (shownC + shownP).toLocaleString(locale), total: ((r.stats?.classes || 0) + (r.stats?.properties || 0)).toLocaleString(locale) })} <a className="mono" href={`/api/v1/relations?iri=${encodeURIComponent(terms!.classes.find((x) => x.own)?.iri || '')}`}>/api/v1/relations</a></p> : null;
+          })()}
           <p className="section-note">{t('tree.note')}</p>
           <ClassTree tree={tree} more={(count) => t('tree.more', { count })} />
         </section>

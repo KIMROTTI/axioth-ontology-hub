@@ -358,6 +358,7 @@
   "detail.relations": "Connections",
   "detail.sections": "Sections",
   "detail.similar": "Similarity candidates",
+  "detail.trimmed": "This page shows {shown} of the ontology's {total} classes and properties (the most connected ones). The relations of every term can be read through the API:",
   "domain.agriculture": "Agriculture",
   "domain.anatomy-and-development": "Anatomy and development",
   "domain.biological-systems": "Biological systems",

@@ -2,6 +2,7 @@ import 'server-only';
 // 공개 API와 MCP 서버가 함께 쓰는 조회 기능. 화면(/terms, 실험실)과 같은 데이터·규칙을 쓴다.
 import { keyOf } from '../../scripts/ingest/names.mjs';
 import { getCatalog, getTermIndex, getTerms, matches, namesStartingWith, slugsOf, ONTO_RELATIONS, upkeep, type Resource, type Term } from './catalog';
+import { getFullTerms, relationsOf } from './fullterms';
 import { alongOf } from './along';
 import { foundationsOf, withoutUpper } from './foundation';
 import { checkNamespace, type IriCheck } from './iricheck';
@@ -148,6 +149,23 @@ export async function describeIris(input: string[]) {
     const listed = terms?.all;
     const known = table ? false : listed ? (listed.includes(iri) ? true : false) : null;
     out.push({ input: raw, iri, ontology, found: known, label: null, definition: null, deprecated: null, ...(known === false ? {} : { lookElsewhere: olsLink(iri) }) });
+  }
+  return { results: out };
+}
+
+// IRI의 관계: 상위, 하위, 맨 위까지의 길, 속성이면 정의역과 치역. 자르지 않은 용어 파일(src/lib/fullterms.ts)에서 읽는다.
+//   found: true(있음), false(그 온톨로지를 다 알고 있는데 없음), null(온톨로지를 모르거나 일부만 알아서 판단할 수 없음)
+export async function relateIris(input: string[]) {
+  const locate = await locator();
+  const out = [];
+  for (const raw of input.slice(0, 100).map(String)) {
+    const { iri, r, isOntology } = locate(raw);
+    if (!r || isOntology) { out.push({ input: raw, iri, ontology: r ? { slug: r.slug, prefix: r.prefix, name: r.name } : null, found: null, ...(r ? {} : { lookElsewhere: olsLink(iri) }) }); continue; }
+    const ontology = { slug: r.slug, prefix: r.prefix, name: r.name };
+    const full = await getFullTerms(r.slug);
+    const rel = full && relationsOf(full, iri);
+    if (!rel) { out.push({ input: raw, iri, ontology, found: full && !full.counts.partial ? false : null, ...(full ? { known: { classes: full.counts.classes, of: full.counts.of, partial: full.counts.partial } } : {}), lookElsewhere: olsLink(iri) }); continue; }
+    out.push({ input: raw, iri, ontology, found: true, ...rel, known: { classes: full!.counts.classes, of: full!.counts.of } });
   }
   return { results: out };
 }

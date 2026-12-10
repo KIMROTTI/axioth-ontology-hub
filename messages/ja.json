@@ -328,6 +328,7 @@
   "detail.relations": "つながり",
   "detail.sections": "セクション",
   "detail.similar": "類似候補",
+  "detail.trimmed": "このページは、このオントロジーのクラスとプロパティ {total} 件のうち {shown} 件（つながりの多いもの）を表示しています。すべての用語の関係は API で読めます：",
   "domain.agriculture": "農業",
   "domain.anatomy-and-development": "解剖・発生",
   "domain.biological-systems": "生物システム",

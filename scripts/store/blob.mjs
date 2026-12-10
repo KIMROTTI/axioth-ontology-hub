@@ -2,6 +2,7 @@
 //   node scripts/store/blob.mjs push   수집한 뒤 로컬에서 실행한다.
 //   node scripts/store/blob.mjs pull   빌드 전에 실행한다. 빌드는 수집을 하지 않는다.
 //   node scripts/store/blob.mjs check  올리지 않고 묶음만 만들어 풀어 본다.
+//   node scripts/store/blob.mjs push-full [--dry-run]  자르지 않은 용어 파일(data/full)을 온톨로지별로 올린다.
 // 인증은 환경 변수로 한다: BLOB_STORE_ID와 VERCEL_OIDC_TOKEN(저장소를 프로젝트에 연결하면 Vercel 빌드에 들어온다),
 // 또는 BLOB_READ_WRITE_TOKEN. 로컬에서는 OIDC 토큰이 개발 환경용이라 쓸 수 없으므로 BLOB_READ_WRITE_TOKEN을 .env.local에 적는다.
 import { execFileSync } from 'node:child_process';
@@ -26,7 +27,8 @@ const summary = (root) => {
 const pack = (file) => {
   const folders = FOLDERS.filter((f) => existsSync(path.join(ROOT, f)));
   console.log(summary(ROOT));
-  execFileSync('tar', ['-czf', file, ...folders], { cwd: ROOT });
+  // 자르지 않은 용어 파일(data/full)은 묶음에 넣지 않는다. 온톨로지별로 따로 올린다(push-full).
+  execFileSync('tar', ['-czf', file, '--exclude=data/full', ...folders], { cwd: ROOT });
   console.log(`packed ${folders.join(', ')} (${(statSync(file).size / 1048576).toFixed(1)} MB)`);
 };
 const unpack = (file, into) => {
@@ -68,8 +70,37 @@ try {
       unpack(file, ROOT);
       console.log(`downloaded ${NAME} (${(statSync(file).size / 1048576).toFixed(1)} MB)`);
     }
+  } else if (cmd === 'push-full') {
+    // 자르지 않은 용어 파일(data/full, scripts/ingest/full-terms.mjs 가 만든다)을 온톨로지별로 올린다. 서버가 실행 중에 하나씩 읽는다.
+    // 지난번과 내용이 같은 파일은 건너뛴다(올려 둔 manifest 의 SHA-256 과 비교).
+    if (!process.env.BLOB_READ_WRITE_TOKEN && !(process.env.BLOB_STORE_ID && process.env.VERCEL_OIDC_TOKEN)) throw new Error('No Blob credentials.');
+    const dir = path.join(ROOT, 'data/full');
+    const local = JSON.parse(readFileSync(path.join(dir, 'manifest.json'), 'utf8'));
+    const blob = await import('@vercel/blob');
+    let remote = {}, access = null;
+    for (const a of process.env.BLOB_ACCESS ? [process.env.BLOB_ACCESS] : ['private', 'public']) {
+      try { const r = await blob.get('full/manifest.json', { access: a, useCache: false }); access = a; if (r?.stream) remote = JSON.parse(await new Response(r.stream).text()).files || {}; break; } catch { /* 다른 접근 방식으로 다시 */ }
+    }
+    const todo = Object.entries(local.files).filter(([slug, f]) => remote[slug]?.sha256 !== f.sha256).map(([slug]) => slug);
+    const dry = process.argv.includes('--dry-run');
+    const bytes = todo.reduce((n, s) => n + local.files[s].bytes, 0);
+    console.log(`${Object.keys(local.files).length} files locally, ${todo.length} to upload (${(bytes / 1048576).toFixed(1)} MB)${dry ? ', dry run' : ''}`);
+    if (!dry) {
+      const put = (name, body, contentType) => (access ? blob.put(name, body, { access, allowOverwrite: true, addRandomSuffix: false, contentType }) : withAccess(async (a) => { const r = await blob.put(name, body, { access: a, allowOverwrite: true, addRandomSuffix: false, contentType }); access = a; return r; }));
+      let done = 0;
+      const queue = [...todo];
+      await Promise.all(Array.from({ length: 6 }, async () => {
+        for (let slug = queue.shift(); slug; slug = queue.shift()) {
+          await put(`full/${slug}.json.gz`, readFileSync(path.join(dir, `${slug}.json.gz`)), 'application/gzip');
+          if (++done % 200 === 0) console.log(`  ${done} / ${todo.length}`);
+        }
+      }));
+      // 목록은 마지막에 올린다. 중간에 끊기면 다음에 남은 것만 다시 올린다.
+      await put('full/manifest.json', JSON.stringify(local), 'application/json');
+      console.log(`uploaded ${done} files and full/manifest.json (${access})`);
+    }
   } else {
-    throw new Error('usage: node scripts/store/blob.mjs push | pull | check');
+    throw new Error('usage: node scripts/store/blob.mjs push | pull | check | push-full [--dry-run]');
   }
 } catch (e) {
   console.error(`data ${cmd || ''}: ${e.message}`);
