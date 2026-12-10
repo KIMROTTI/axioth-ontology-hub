@@ -6,12 +6,17 @@ import { TEXT as PHENO } from './pheno';
 import { TEXT as OPENCAT } from './opencat';
 import { TEXT as PRESSBOX } from './pressbox';
 
-type Card = { path: string; img: string; brand: string; text: Record<'ko' | 'en', { product: string; domain: string; purpose: string }> };
+// uses: 허브의 온톨로지 슬러그. 비어 있으면 수집한 온톨로지를 쓰지 않고 용어를 지어낸 앱이다.
+type Card = { path: string; img: string; brand: string; uses: string[]; text: Record<'ko' | 'en', { product: string; domain: string; purpose: string }> };
 export const DEMO_CARDS: Card[] = [
-  { path: 'supply-chain-risk', img: 'scm', brand: 'Chainsight', text: SCM },
-  { path: 'rich-results', img: 'rich', brand: 'Marklint', text: SNIPPET },
-  { path: 'knowledge-graph', img: 'factbase', brand: 'Factbase', text: FACTBASE },
-  { path: 'phenotype-matching', img: 'pheno', brand: 'Phenomatch', text: PHENO },
-  { path: 'data-catalogue', img: 'opencat', brand: 'OpenCat', text: OPENCAT },
-  { path: 'newsroom', img: 'pressbox', brand: 'Pressbox', text: PRESSBOX },
+  { path: 'supply-chain-risk', uses: ['coypu'], img: 'scm', brand: 'Chainsight', text: SCM },
+  { path: 'rich-results', uses: ['schema-org'], img: 'rich', brand: 'Marklint', text: SNIPPET },
+  { path: 'knowledge-graph', uses: [], img: 'factbase', brand: 'Factbase', text: FACTBASE },
+  { path: 'phenotype-matching', uses: ['hp'], img: 'pheno', brand: 'Phenomatch', text: PHENO },
+  { path: 'data-catalogue', uses: ['dcat', 'dcterms'], img: 'opencat', brand: 'OpenCat', text: OPENCAT },
+  { path: 'newsroom', uses: [], img: 'pressbox', brand: 'Pressbox', text: PRESSBOX },
 ];
+
+/** 메시지 파일로 문구를 두는 두 앱이 쓰는 온톨로지. */
+export const PLANT_USES = ['saref', 's4inma', 'qudt-unit', 'qudt-quantitykind'];
+export const MED_USES = ['hp', 'mondo', 'chebi'];

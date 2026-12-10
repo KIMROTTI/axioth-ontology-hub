@@ -1922,3 +1922,5 @@ pre.ak-code { min-height: 0; margin: 0; }
 .th-plant .pc > h2:first-child, .th-plant .pc-kpi { margin-top: 0; }
 .th-plant button.ak-tag { border: 0; font-family: inherit; cursor: pointer; }
 @media (max-width: 900px) { .pl-floor, .pl-split { grid-template-columns: minmax(0, 1fr); } .ak-bar { height: auto; min-height: 48px; padding-block: 6px; flex-wrap: wrap; } }
+.demo-uses { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0 0; font-size: 0.8125rem; color: var(--fg-3); max-width: none; }
+.demo-uses > span:first-child { margin-right: 2px; }

@@ -49,6 +49,7 @@
   "cases.medDomain": "医療",
   "cases.medFound": "出血中の抗凝固薬、腎機能異常での NSAID、NSAID の重複、肝機能異常での肝毒性薬",
   "cases.medPurpose": "病棟の午前の勤務。入院・所見・処方が入るたびに、患者の状態とぶつかる処方や同系統の重複を見つけます。",
+  "cases.noOntology": "なし（用語はデモ用に作ったもの）",
   "cases.open": "デモを開く",
   "cases.othersTitle": "ほかで作られたもの",
   "cases.plantDomain": "製造",

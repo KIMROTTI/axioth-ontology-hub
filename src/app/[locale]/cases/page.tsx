@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { EXAMPLES, FLOWS } from '../../../../content/examples';
 import CaseFlow from '@/components/CaseFlow';
-import { DEMO_CARDS } from '../../../../content/demos';
+import { DEMO_CARDS, MED_USES, PLANT_USES } from '../../../../content/demos';
 import { norm } from '@/lib/catalog';
 import { getT, isLocale } from '@/lib/i18n';
 import { abs, breadcrumb, JsonLd, pageMeta, PUBLISHER, WRITTEN_LOCALES } from '@/lib/site';
@@ -52,19 +52,24 @@ export default async function Examples({ params, searchParams }: Props) {
         <p className="section-note">{t('cases.demosNote')}</p>
         <ul className="demo-cards">
           {[
-            { path: 'plant-monitor', img: 'plant', title: t('fac.title'), domain: t('cases.plantDomain'), text: t('pc.purpose') },
-            ...DEMO_CARDS.map((d) => ({ path: d.path, img: d.img, title: d.text[lang].product, domain: d.text[lang].domain, text: d.text[lang].purpose })),
-            { path: 'medication-safety', img: 'med', title: t('sim.title'), domain: t('cases.medDomain'), text: t('cases.medPurpose') },
-          ].map((d) => (
-            <li key={d.path}>
-              <Link href={`/${locale}/cases/${d.path}`}>
-                {/* 데모의 실제 화면을 찍은 그림(영어 화면, 밝은 바탕). */}
-                <span className="demo-shot"><img src={`/cases/${d.img}.webp`} alt="" width={1280} height={800} loading="lazy" /></span>
-                <span className="demo-meta"><h3>{d.title}</h3><span className="demo-domain">{d.domain}</span></span>
-                <p>{d.text}</p>
-              </Link>
-            </li>
-          ))}
+            { path: 'plant-monitor', img: 'plant', title: t('fac.title'), domain: t('cases.plantDomain'), text: t('pc.purpose'), uses: PLANT_USES },
+            ...DEMO_CARDS.map((d) => ({ path: d.path, img: d.img, title: d.text[lang].product, domain: d.text[lang].domain, text: d.text[lang].purpose, uses: d.uses })),
+            { path: 'medication-safety', img: 'med', title: t('sim.title'), domain: t('cases.medDomain'), text: t('cases.medPurpose'), uses: MED_USES },
+          ].map((d) => {
+            const used = d.uses.map((s2) => cat.bySlug.get(s2)).filter((r) => !!r);
+            return (
+              <li key={d.path}>
+                <Link href={`/${locale}/cases/${d.path}`}>
+                  {/* 데모의 실제 화면을 찍은 그림(영어 화면, 밝은 바탕). */}
+                  <span className="demo-shot"><img src={`/cases/${d.img}.webp`} alt="" width={1280} height={800} loading="lazy" /></span>
+                  <span className="demo-meta"><h3>{d.title}</h3><span className="demo-domain">{d.domain}</span></span>
+                  <p>{d.text}</p>
+                </Link>
+                {/* 이 데모가 쓴, 허브에 있는 온톨로지. 없으면 없다고 적는다. */}
+                <p className="demo-uses"><span>{t('examples.uses')}</span>{used.length ? used.map((r) => <Link key={r!.slug} className="chip" href={`/${locale}/ontologies/${r!.slug}`} title={r!.name}><span className="mono">{r!.prefix}</span></Link>) : <span className="muted">{t('cases.noOntology')}</span>}</p>
+              </li>
+            );
+          })}
         </ul>
       </section>
 

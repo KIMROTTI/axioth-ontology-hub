@@ -49,6 +49,7 @@
   "cases.medDomain": "Healthcare",
   "cases.medFound": "Anticoagulants during bleeding, NSAIDs with kidney findings, duplicate NSAIDs, liver-toxic drugs with liver findings",
   "cases.medPurpose": "A ward's morning shift. As admissions, findings and prescriptions come in, catch the prescriptions that clash with the patient's condition or repeat a drug class.",
+  "cases.noOntology": "none: its terms are made up for the demo",
   "cases.open": "Open the demo",
   "cases.othersTitle": "Built elsewhere",
   "cases.plantDomain": "Manufacturing",

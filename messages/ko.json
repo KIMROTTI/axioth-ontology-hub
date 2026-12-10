@@ -49,6 +49,7 @@
   "cases.medDomain": "의료",
   "cases.medFound": "출혈 중 항응고제, 신장 이상에 NSAID, NSAID 중복, 간 이상에 간독성 약물",
   "cases.medPurpose": "병동의 오전 근무. 입원, 소견, 처방이 들어올 때마다 환자 상태와 부딪히는 처방과 같은 계열의 중복을 잡습니다.",
+  "cases.noOntology": "없음 (용어를 데모용으로 지어냄)",
   "cases.open": "데모 열기",
   "cases.othersTitle": "다른 곳에서 만든 것",
   "cases.plantDomain": "제조",
