@@ -2,7 +2,6 @@
 // 어디서 오는가: 큰 파일 수집(big.mjs)의 결과가 있으면 그것, 없으면 기본 수집이 남긴 추출 결과(data-cache/ex, data-cache/ols).
 import { createReadStream, existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { createGunzip, gunzipSync } from 'node:zlib';
 
@@ -50,7 +49,11 @@ async function readBig(slug) {
   const f = path.join(BIG, slug + '.ndjson.gz');
   if (bigStatus[slug]?.error || !existsSync(f)) return null;
   const classes = [], properties = [];
-  for await (const line of readline.createInterface({ input: createReadStream(f).pipe(createGunzip()), crlfDelay: Infinity })) { if (!line) continue; const x = JSON.parse(line); (x.kind === 'property' ? properties : classes).push(x); }
+  // readline은 U+2028·U+2029도 줄바꿈으로 보아 이름 안의 그 문자에서 줄을 자른다(DrugBank 이름에 있다). 진짜 줄바꿈(\n)으로만 나눈다.
+  let rest = '';
+  const take = (line) => { if (!line) return; const x = JSON.parse(line); (x.kind === 'property' ? properties : classes).push(x); };
+  for await (const chunk of createReadStream(f).pipe(createGunzip()).setEncoding('utf8')) { const parts = (rest + chunk).split('\n'); rest = parts.pop(); for (const l of parts) take(l); }
+  take(rest);
   return { classes, properties, complete: true };
 }
 

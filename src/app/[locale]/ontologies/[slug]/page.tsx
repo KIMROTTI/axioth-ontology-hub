@@ -18,6 +18,7 @@ import { SITE_URL } from '@/lib/site';
 import { Description, domainLabel, Ext, or, pageContext, graphStrings } from '@/lib/view';
 import { demosUsing } from '../../../../../content/demos';
 import FullTree from '@/components/FullTree';
+import { dbOntology, hasDb } from '@/lib/termdb';
 
 type Props = { params: Promise<{ locale: string; slug: string }> };
 const MAX_NODES = 110;
@@ -41,7 +42,11 @@ export default async function OntologyDetail({ params }: Props) {
   const [terms, simAll] = await Promise.all([getTerms(slug), getSimilar()]);
   // 자르지 않은 용어 파일이 온톨로지마다 얼마나 담고 있는지(없으면 안내에서 그 부분을 뺀다).
   let fullIndex: Record<string, [number, number, number]> | null = null;
-  try { fullIndex = JSON.parse(await readFile(path.join(process.cwd(), 'data', 'full-index.json'), 'utf8')); } catch { /* 아직 만들지 않았다 */ }
+  if (hasDb()) {
+    // 데이터베이스에 있으면 그 수를 쓴다.
+    const o = await dbOntology(slug).catch(() => null);
+    if (o) fullIndex = { [slug]: [o.classes, o.total, o.partial ? 1 : 0] };
+  } else try { fullIndex = JSON.parse(await readFile(path.join(process.cwd(), 'data', 'full-index.json'), 'utf8')); } catch { /* 아직 만들지 않았다 */ }
   const sim = simAll[slug] || { ontologies: [], publications: [] };
   const out = cat.relations.filter((x) => x.from === slug && ONTO_RELATIONS.includes(x.type));
   const inc = cat.relations.filter((x) => x.to === slug && ONTO_RELATIONS.includes(x.type));
@@ -197,7 +202,7 @@ export default async function OntologyDetail({ params }: Props) {
             <>
               {/* 수집한 용어 전체를 한 층씩 불러와 보여 준다(자르지 않은 용어 파일). */}
               <p className="section-note">{t('ftree.note')}</p>
-              <FullTree slug={r.slug} locale={locale} s={Object.fromEntries((['title', 'classes', 'properties', 'search', 'none', 'more', 'moreFound', 'partial', 'loading', 'obsolete'] as const).map((k) => [k, t(`ftree.${k}`, { count: '{count}', known: '{known}', total: '{total}' })]))} />
+              <FullTree slug={r.slug} locale={locale} s={Object.fromEntries((['title', 'classes', 'properties', 'search', 'searchId', 'byId', 'none', 'more', 'moreFound', 'partial', 'loading', 'obsolete'] as const).map((k) => [k, t(`ftree.${k}`, { count: '{count}', known: '{known}', total: '{total}' })]))} />
             </>
           ) : (
             <>

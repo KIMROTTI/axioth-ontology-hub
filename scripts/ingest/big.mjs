@@ -24,7 +24,7 @@ const DL = path.join(ROOT, 'data-cache/big-dl');
 mkdirSync(OUT, { recursive: true });
 mkdirSync(DL, { recursive: true });
 const OBO = 'http://purl.obolibrary.org/obo/';
-const RDF = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#', RDFS = 'http://www.w3.org/2000/01/rdf-schema#', OWL = 'http://www.w3.org/2002/07/owl#', SKOS = 'http://www.w3.org/2004/02/skos/core#';
+const RDF = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#', RDFS = 'http://www.w3.org/2000/01/rdf-schema#', OWL = 'http://www.w3.org/2002/07/owl#', SKOS = 'http://www.w3.org/2004/02/skos/core#', SKOSXL = 'http://www.w3.org/2008/05/skos-xl#';
 const UA = { 'User-Agent': 'axioth-ingest (+https://www.axioth.com)' };
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
@@ -124,6 +124,7 @@ async function parseRdf(stream, fmt) {
   const get = (iri) => { let t = terms.get(iri); if (!t) { t = { iri, parents: [] }; terms.set(iri, t); } return t; };
   const labelRank = new Map();
   const imports = new Set();
+  const xlOf = new Map(), xlText = new Map();
   const parser = fmt === 'rdfxml' ? new RdfXmlParser() : new StreamParser();
   await new Promise((resolve, reject) => {
     parser.on('data', (q) => {
@@ -141,6 +142,9 @@ async function parseRdf(stream, fmt) {
       else if (p === SKOS + 'prefLabel' && o.termType === 'Literal') { const rank = o.language === 'en' ? 0 : !o.language ? 1 : 2; if (!labelRank.has(s.value) || rank < labelRank.get(s.value)) { labelRank.set(s.value, rank); get(s.value).label = o.value; } }
       else if (p === OWL + 'deprecated' && o.termType === 'Literal' && o.value === 'true') get(s.value).deprecated = true;
       else if (p === OWL + 'imports' && o.termType === 'NamedNode') imports.add(o.value);
+      // SKOS-XL(AGROVOC): 이름이 따로 된 노드의 skosxl:literalForm 에 있다. 개념 → 이름 노드, 이름 노드 → 글자를 모아 두었다가 끝에서 잇는다.
+      else if (p === SKOSXL + 'prefLabel' && o.termType !== 'Literal') xlOf.set(s.value, [...(xlOf.get(s.value) || []), o.value]);
+      else if (p === SKOSXL + 'literalForm' && o.termType === 'Literal') { const rank = o.language === 'en' ? 0 : !o.language ? 1 : 2; const prev = xlText.get(s.value); if (!prev || rank < prev[1]) xlText.set(s.value, [o.value, rank]); }
       else if (p === RDFS + 'domain' && o.termType === 'NamedNode') (get(s.value).domain ||= []).push(o.value);
       else if (p === RDFS + 'range' && o.termType === 'NamedNode') (get(s.value).range ||= []).push(o.value);
     });
@@ -150,6 +154,7 @@ async function parseRdf(stream, fmt) {
     stream.pipe(parser);
   });
   for (const [iri, t] of terms) if (!t.kind) terms.delete(iri);
+  for (const [iri, t] of terms) if (!t.label && xlOf.has(iri)) { const best = xlOf.get(iri).map((n) => xlText.get(n)).filter(Boolean).sort((a, b) => a[1] - b[1])[0]; if (best) t.label = best[0]; }
   terms.imports = [...imports];
   return terms;
 }

@@ -1,0 +1,163 @@
+// 수집한 용어 전체를 Supabase(Postgres)에 넣는다. 이 기계에서만 돌린다(DATABASE_URL_DIRECT: postgres 역할, 세션 풀러).
+//   node --max-old-space-size=16000 scripts/store/db.mjs load [slug ...]   표를 비우고 전부(또는 고른 것만 바꿔) 넣은 뒤 색인을 만든다
+//   node scripts/store/db.mjs reader                                       읽기 전용 역할(hub_reader)을 만들고 .env.local 의 DATABASE_URL 을 그것으로 바꾼다
+//   node scripts/store/db.mjs stats                                        표 크기와 행 수
+// 용어는 scripts/ingest/term-source.mjs 가 꺼내 준다(큰 파일 수집 결과가 있으면 그것, 없으면 기본 수집의 추출 결과). 라이선스가 막는 것은 넣지 않는다.
+import { randomBytes } from 'node:crypto';
+import { readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import postgres from 'postgres';
+import { ontologies } from '../ingest/term-source.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+process.loadEnvFile(path.join(ROOT, '.env.local'));
+if (!process.env.DATABASE_URL_DIRECT) throw new Error('DATABASE_URL_DIRECT is missing in .env.local');
+const sql = postgres(process.env.DATABASE_URL_DIRECT, { ssl: 'require', max: 1, onnotice: () => {}, connection: { statement_timeout: 0, idle_in_transaction_session_timeout: 0 } });
+const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
+const cmd = process.argv[2];
+
+// COPY 텍스트 형식의 값. NULL은 \N, 역슬래시·탭·줄바꿈은 이스케이프한다.
+const cell = (v) => (v == null ? '\\N' : String(v).replace(/\\/g, '\\\\').replace(/\t/g, '\\t').replace(/\n/g, '\\n').replace(/\r/g, '\\r'));
+const row = (...vs) => vs.map(cell).join('\t') + '\n';
+async function copy(table, columns, lines) {
+  const stream = await sql.unsafe(`copy ${table} (${columns}) from stdin`).writable();
+  const done = new Promise((resolve, reject) => { stream.on('finish', resolve); stream.on('error', reject); });
+  let buf = '';
+  for (const l of lines) {
+    buf += l;
+    if (buf.length > 1 << 20) { if (!stream.write(buf)) await new Promise((r) => stream.once('drain', r)); buf = ''; }
+  }
+  if (buf) stream.write(buf);
+  stream.end();
+  await done;
+}
+
+const flags = (t) => (t.own === false ? 0 : 1) | (t.deprecated ? 2 : 0);
+/** 온톨로지 하나를 행으로 바꾼다. 같은 IRI가 두 번 나오면 자체 용어 쪽을 남긴다. */
+function rows(o, ontoId, nextId) {
+  const byIri = new Map();
+  for (const [k, list] of [[0, o.ex.classes || []], [1, o.ex.properties || []]]) for (const t of list) {
+    const prev = byIri.get(t.iri);
+    if (prev && (prev.own !== false || t.own === false)) continue;
+    byIri.set(t.iri, { ...t, k });
+  }
+  let id = nextId;
+  for (const t of byIri.values()) t.id = id++;
+  const own = (t) => t && t.own !== false;
+  const kids = new Map(), hasOwnParent = new Set();
+  const edges = [];
+  for (const t of byIri.values()) {
+    const seen = new Set();
+    for (const p of t.parents || []) {
+      const pt = byIri.get(p);
+      if (!pt || seen.has(pt.id) || pt.id === t.id) continue;
+      seen.add(pt.id);
+      edges.push(row(t.id, pt.id));
+      if (own(t) && own(pt) && pt.k === t.k) { kids.set(pt.id, (kids.get(pt.id) || 0) + 1); hasOwnParent.add(t.id); }
+    }
+  }
+  const terms = [], refs = [];
+  for (const t of byIri.values()) {
+    const top = own(t) && !hasOwnParent.has(t.id) ? (t.deprecated ? 2 : 1) : 0;
+    terms.push(row(t.id, ontoId, t.iri, t.label || null, t.k, flags(t), kids.get(t.id) || 0, top));
+    if (t.k === 1) { for (const d of t.domain || []) refs.push(row(t.id, 'd', d)); for (const r of t.range || []) refs.push(row(t.id, 'r', r)); }
+  }
+  return { terms, edges, refs, nextId: id };
+}
+
+const INDEXES = ['hub.term_onto_iri', 'hub.term_top', 'hub.edge_parent', 'hub.prop_ref_term'];
+try {
+  if (cmd === 'load') {
+    const only = process.argv.slice(3);
+    await sql.unsafe(readFileSync(path.join(ROOT, 'scripts/store/db/schema.sql'), 'utf8'));
+    // 전부 넣을 때는 색인을 내려 두고 넣는다(훨씬 빠르다). 일부만 바꿀 때는 색인을 그대로 두고 그 온톨로지의 행만 바꾼다
+    // (색인을 모두 다시 만들면 쓰기 기록이 수 GB 늘어 디스크를 압박한다).
+    if (!only.length) {
+      for (const ix of INDEXES) await sql.unsafe(`drop index if exists ${ix}`);
+      await sql.unsafe('alter table hub.edge drop constraint if exists edge_pkey');
+      await sql.unsafe('alter table hub.term drop constraint if exists term_onto_fk');
+    }
+    let ontoId, nextId;
+    const keepId = new Map();
+    if (only.length) {
+      const old = await sql`select id, slug from hub.ontology where slug in ${sql(only)}`;
+      // 다시 넣는 온톨로지는 번호를 그대로 둔다. 사이트가 번호를 잠시 기억하므로 바뀌면 옛 번호로 묻게 된다.
+      for (const { id, slug } of old) keepId.set(slug, Number(id));
+      for (const { id } of old) { await sql`delete from hub.prop_ref where term in (select id from hub.term where onto = ${id})`; await sql`delete from hub.edge where child in (select id from hub.term where onto = ${id})`; await sql`delete from hub.term where onto = ${id}`; await sql`delete from hub.ontology where id = ${id}`; }
+      [{ ontoId, nextId }] = await sql`select coalesce(max(o.id), 0) + 1 as "ontoId", (select coalesce(max(id), 0) + 1 from hub.term) as "nextId" from hub.ontology o`;
+      ontoId = Number(ontoId); nextId = Number(nextId);
+    } else {
+      await sql`truncate hub.prop_ref, hub.edge, hub.term, hub.ontology`;
+      ontoId = 1; nextId = 1;
+    }
+    let n = 0, terms = 0, edges = 0, skipped = 0;
+    // 작은 온톨로지는 모아서 한 번에 보낸다(COPY 한 번에 수만 줄).
+    let batch = { terms: [], edges: [], refs: [], onto: [] };
+    const flush = async () => {
+      if (!batch.onto.length) return;
+      await copy('hub.ontology', 'id, slug, classes, properties, total, partial, source', batch.onto);
+      await copy('hub.term', 'id, onto, iri, label, kind, flags, kids, top', batch.terms);
+      await copy('hub.edge', 'child, parent', batch.edges);
+      if (batch.refs.length) await copy('hub.prop_ref', 'term, role, target', batch.refs);
+      batch = { terms: [], edges: [], refs: [], onto: [] };
+    };
+    for await (const o of ontologies({ only: only.length ? only : undefined })) {
+      if (o.skipped) { skipped++; continue; }
+      const thisId = keepId.get(o.r.slug) ?? ontoId;
+      const r = rows(o, thisId, nextId);
+      batch.onto.push(row(thisId, o.r.slug, o.counts.classes, o.counts.properties, o.counts.of, o.counts.partial, o.source || null));
+      // 큰 배열을 펼쳐 넣으면(push(...)) 호출 스택이 넘친다(NCBITaxon 300만 줄). 하나씩 넣는다.
+      for (const x of r.terms) batch.terms.push(x);
+      for (const x of r.edges) batch.edges.push(x);
+      for (const x of r.refs) batch.refs.push(x);
+      terms += r.terms.length; edges += r.edges.length; n++; if (!keepId.has(o.r.slug)) ontoId++; nextId = r.nextId;
+      if (batch.terms.length > 200000) { await flush(); log(`${n} ontologies, ${terms.toLocaleString('en')} terms, ${edges.toLocaleString('en')} edges (last: ${o.r.slug})`); }
+    }
+    await flush();
+    log(`loaded ${n} ontologies, ${terms.toLocaleString('en')} terms, ${edges.toLocaleString('en')} edges; ${skipped} skipped`);
+    if (only.length) {
+      for (const tb of ['ontology', 'term', 'edge', 'prop_ref']) await sql.unsafe(`analyze hub.${tb}`);
+      log('statistics refreshed');
+    } else {
+      const t0 = Date.now();
+      // 줄 끝 주석을 먼저 지우고 세미콜론으로 나눈다.
+      for (const stmt of readFileSync(path.join(ROOT, 'scripts/store/db/indexes.sql'), 'utf8').replace(/--.*$/gm, '').split(';').map((s) => s.trim()).filter(Boolean)) {
+        await sql.unsafe(stmt);
+        log(`  ${stmt.slice(0, 70)}`);
+      }
+      log(`indexes built in ${Math.round((Date.now() - t0) / 1000)}s`);
+    }
+  } else if (cmd === 'reader') {
+    // 사이트용 읽기 전용 역할. 비밀번호는 새로 만들어 .env.local 에만 적고 출력하지 않는다.
+    const pw = randomBytes(24).toString('base64url');
+    const exists = (await sql`select 1 from pg_roles where rolname = 'hub_reader'`).length > 0;
+    await sql.unsafe(`${exists ? 'alter' : 'create'} role hub_reader with login password '${pw}'`);
+    await sql.unsafe('grant usage on schema hub to hub_reader');
+    await sql.unsafe('grant select on all tables in schema hub to hub_reader');
+    await sql.unsafe('alter default privileges in schema hub grant select on tables to hub_reader');
+    for (const t of ['ontology', 'term', 'edge', 'prop_ref']) {
+      await sql.unsafe(`drop policy if exists read_all on hub.${t}`);
+      await sql.unsafe(`create policy read_all on hub.${t} for select to hub_reader using (true)`);
+    }
+    await sql.unsafe("alter role hub_reader set statement_timeout = '8s'");
+    const env = path.join(ROOT, '.env.local');
+    const direct = new URL(process.env.DATABASE_URL_DIRECT);
+    const ref = direct.username.split('.')[1];
+    const url = `postgresql://hub_reader.${ref}:${pw}@${direct.hostname}:6543/postgres`;
+    const lines = readFileSync(env, 'utf8').split('\n').filter((l) => !/^DATABASE_URL=/.test(l));
+    const at = lines.findIndex((l) => l.startsWith('DATABASE_URL_DIRECT='));
+    lines.splice(at, 0, `DATABASE_URL=${url}`);
+    writeFileSync(env, lines.join('\n'));
+    log('hub_reader ready; DATABASE_URL in .env.local now uses it (transaction pooler, read only)');
+  } else if (cmd === 'stats') {
+    const rows2 = await sql`select relname, n_live_tup::bigint as rows, pg_size_pretty(pg_total_relation_size(relid)) as size from pg_stat_user_tables where schemaname = 'hub' order by pg_total_relation_size(relid) desc`;
+    for (const r of rows2) log(`${r.relname}: ${Number(r.rows).toLocaleString('en')} rows, ${r.size}`);
+    const [d] = await sql`select pg_size_pretty(pg_database_size(current_database())) as db`;
+    log(`database: ${d.db}`);
+  } else {
+    console.log('usage: node scripts/store/db.mjs load [slug ...] | reader | stats');
+  }
+} finally {
+  await sql.end({ timeout: 5 });
+}

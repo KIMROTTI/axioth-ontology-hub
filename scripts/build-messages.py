@@ -1647,6 +1647,8 @@ M.update({
  "ftree.classes": ["Classes", "类", "クラス", "클래스"],
  "ftree.properties": ["Properties", "属性", "プロパティ", "속성"],
  "ftree.search": ["Find a term in this ontology", "在本体中查找术语", "このオントロジーの用語を探す", "이 온톨로지에서 용어 찾기"],
+ "ftree.searchId": ["Find by ID or address (e.g. NCBITaxon:9606)", "按编号或地址查找（如 NCBITaxon:9606）", "番号かアドレスで探す（例: NCBITaxon:9606）", "번호나 주소로 찾기 (예: NCBITaxon:9606)"],
+ "ftree.byId": ["This ontology is too large to search by name. Enter an ID such as NCBITaxon:9606, or open the tree.", "该本体过大，无法按名称搜索。请输入编号（如 NCBITaxon:9606）或展开树。", "このオントロジーは大きすぎて名前では探せません。NCBITaxon:9606 のような番号を入れるか、ツリーを開いてください。", "이 온톨로지는 너무 커서 이름으로 찾지 않습니다. NCBITaxon:9606 같은 번호를 넣거나 트리를 펼쳐 보세요."],
  "ftree.none": ["Nothing found.", "未找到。", "見つかりません。", "찾은 것이 없습니다."],
  "ftree.more": ["Show {count} more", "再显示 {count} 个", "さらに {count} 件", "{count}개 더 보기"],
  "ftree.moreFound": ["{count} more matches; type more of the name.", "另有 {count} 个结果，请输入更完整的名称。", "ほかに {count} 件。名前をもう少し入力してください。", "{count}개가 더 있습니다. 이름을 더 입력해 보세요."],

@@ -190,6 +190,9 @@ export type Ontology = {
   relations(iri: string): Promise<Relations | null>;
 };
 export async function openOntology(slug: string): Promise<Ontology | null> {
+  // 데이터베이스가 있으면 그것을 읽는다(수집한 전체, 거대한 온톨로지 포함). 없으면 파일.
+  const { hasDb, openDbOntology } = await import('./termdb');
+  if (hasDb()) return openDbOntology(slug);
   const full = await getFullTerms(slug);
   if (full) return smallOntology(full);
   const m = await getMeta(slug);

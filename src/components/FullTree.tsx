@@ -17,7 +17,7 @@ export default function FullTree({ slug, s, locale }: { slug: string; s: S; loca
   const [counts, setCounts] = useState<Counts | null>(null);
   const [failed, setFailed] = useState(false);
   const [q, setQ] = useState('');
-  const [found, setFound] = useState<{ total: number; items: Item[] } | null>(null);
+  const [found, setFound] = useState<{ total: number; items: Item[]; byIdOnly?: boolean } | null>(null);
   const [focus, setFocus] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const key = (k: string, parent: string | null) => `${k}|${parent ?? ''}`;
@@ -86,10 +86,10 @@ export default function FullTree({ slug, s, locale }: { slug: string; s: S; loca
           <button type="button" aria-pressed={kind === 'property'} onClick={() => setKind('property')} disabled={counts?.properties === 0}>{s.properties} {counts ? counts.properties.toLocaleString(locale) : ''}</button>
         </div>
         <div className="ft-search">
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={s.search} aria-label={s.search} />
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={counts && counts.classes + counts.properties > 50000 ? s.searchId : s.search} aria-label={s.search} />
           {found && (
             <ul className="ft-found">
-              {found.items.length === 0 ? <li className="muted">{s.none}</li> : found.items.map((h) => (
+              {found.items.length === 0 ? <li className="muted">{found.byIdOnly ? s.byId : s.none}</li> : found.items.map((h) => (
                 <li key={h.iri}><button type="button" onClick={() => reveal(h)}><span>{h.label || tail(h.iri)}</span><small>{h.kind === 'property' ? s.properties : s.classes} · {tail(h.iri)}</small></button></li>
               ))}
               {found.total > found.items.length && <li className="muted small">{fill(s.moreFound, { count: (found.total - found.items.length).toLocaleString(locale) })}</li>}

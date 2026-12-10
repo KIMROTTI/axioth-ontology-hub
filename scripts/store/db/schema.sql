@@ -1,0 +1,48 @@
+-- 수집한 용어 전체(온톨로지마다 클래스와 속성, 상위 관계). 읽기 전용 공개 데이터다.
+-- 표는 hub 스키마에 둔다. Supabase의 Data API는 public만 내보내므로 여기 둔 표는 자동 API로 열리지 않는다.
+-- 사이트는 읽기만 하는 hub_reader 역할로 접속한다(scripts/store/db.mjs 가 만든다). 넣기는 이 기계에서 postgres 역할로만 한다.
+-- 색인은 데이터를 다 넣은 뒤 indexes.sql 로 만든다(넣는 중에 색인을 유지하면 훨씬 느리다).
+
+create schema if not exists hub;
+create extension if not exists pg_trgm with schema extensions;
+
+create table if not exists hub.ontology (
+  id integer primary key,
+  slug text not null unique,
+  classes integer not null,            -- 폐기하지 않은 자체 클래스
+  properties integer not null,         -- 폐기하지 않은 자체 속성
+  total integer not null,              -- 레지스트리가 알려 준 전체 클래스 수(원본을 통째로 읽었으면 classes와 같다)
+  partial boolean not null,            -- total보다 적게 담겼다
+  source text,                         -- 통째로 읽은 원본 파일 주소
+  loaded_at timestamptz not null default now()
+);
+
+-- 용어 하나. 다른 온톨로지에서 가져와 상위로 쓴 용어(BFO 등)도 그 온톨로지 안에 한 줄로 둔다(flags의 1비트가 꺼져 있다).
+create table if not exists hub.term (
+  id bigint primary key,
+  onto integer not null,
+  iri text not null,
+  label text,
+  kind smallint not null,              -- 0 클래스, 1 속성
+  flags smallint not null,             -- 1 자체 용어, 2 폐기
+  kids integer not null default 0,     -- 같은 종류의 자체 자식 수
+  top smallint not null default 0      -- 트리 맨 위: 1 살아 있는 맨 위, 2 상위가 없는 폐기 용어
+);
+
+-- 상위 관계(같은 온톨로지 안). parent는 바깥 용어일 수도 있다.
+create table if not exists hub.edge (
+  child bigint not null,
+  parent bigint not null
+);
+
+-- 속성의 정의역(d)과 치역(r).
+create table if not exists hub.prop_ref (
+  term bigint not null,
+  role char(1) not null,
+  target text not null
+);
+
+alter table hub.ontology enable row level security;
+alter table hub.term enable row level security;
+alter table hub.edge enable row level security;
+alter table hub.prop_ref enable row level security;
