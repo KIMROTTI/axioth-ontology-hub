@@ -1968,6 +1968,50 @@ pre.ak-code { min-height: 0; margin: 0; }
 .th-plant .pc { margin: 0; }
 .th-plant .pc > h2:first-child, .th-plant .pc-kpi { margin-top: 0; }
 .th-plant button.ak-tag { border: 0; font-family: inherit; cursor: pointer; }
+/* 공장 설비 모니터의 교대 업무: 현장의 고충, 사건, 로트 조치, 인수인계. */
+.pf-pains { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+.pf-pain .ak-panel-b { position: relative; padding-top: 18px; }
+.pf-pain h2 { font-size: 1rem; margin: 0 0 8px; padding-right: 32px; }
+.pf-num { position: absolute; top: 16px; right: 16px; width: 24px; height: 24px; border-radius: 50%; background: var(--a-soft); color: var(--a); font-weight: 700; font-size: 0.8125rem; display: grid; place-items: center; }
+.pf-here { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--line); font-size: 0.875rem; }
+.pf-here span { display: block; font-size: 0.75rem; color: var(--ink3); margin-bottom: 2px; }
+.pf-src { font-size: 0.75rem; color: var(--ink3); white-space: nowrap; }
+.pf-src::before { content: '↗ '; }
+.pf-ba th[scope=row] { font-weight: 500; white-space: nowrap; }
+.pf-strike { text-decoration: line-through; text-decoration-thickness: 2px; color: var(--ink3); }
+.pf-incs { list-style: none; margin: 0; padding: 6px; display: grid; gap: 4px; }
+.pf-incs button { width: 100%; text-align: left; display: grid; gap: 3px; padding: 10px 12px; border: 1px solid transparent; border-radius: var(--rad-s); background: none; font: inherit; color: inherit; cursor: pointer; }
+.pf-incs button:hover { background: var(--bg); }
+.pf-incs button[aria-pressed=true] { background: var(--a-soft); border-color: var(--a); }
+.pf-inc-h { display: flex; align-items: center; gap: 8px; }
+.pf-missed { color: var(--amber); font-weight: 600; }
+.pf-chart { margin: 12px 0; }
+.pf-chart figcaption { color: var(--ink3); margin-bottom: 4px; }
+.pf-chart svg { display: block; width: 100%; height: auto; }
+.pf-chart .grid { stroke: var(--line); }
+.pf-chart .tick { font-size: 11px; fill: var(--ink3); font-family: var(--mono); }
+.pf-chart .line { fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linejoin: round; }
+.pf-chart .limit { stroke: var(--red); stroke-width: 1.2; stroke-dasharray: 5 4; }
+.pf-chart .limit-t { font-size: 11px; fill: var(--red); }
+.pf-chart .win.limit { fill: rgba(220, 38, 38, 0.12); } .pf-chart .win.unit, .pf-chart .win.silent { fill: rgba(245, 158, 11, 0.18); }
+.pf-chart .tick-real { stroke: var(--red); stroke-width: 2; } .pf-chart .tick-false { stroke: #b6bec6; stroke-width: 1.5; }
+.pf-legend { display: flex; flex-wrap: wrap; gap: 14px; color: var(--ink3); margin: 4px 0 0; }
+.pf-legend i { display: inline-block; width: 12px; height: 10px; margin-right: 5px; vertical-align: -1px; }
+.pf-legend i.win { background: rgba(220, 38, 38, 0.15); } .pf-legend i.tick-real { width: 3px; background: var(--red); } .pf-legend i.tick-false { width: 3px; background: #b6bec6; }
+.pf-expo { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 6px; font-size: 0.875rem; }
+.pf-lots td { vertical-align: top; }
+.pf-lots td:first-child b, .pf-lots td:nth-child(2) { white-space: nowrap; }
+.pf-triage { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.3fr); }
+.pf-cause { display: block; }
+.pf-result { display: inline-flex; gap: 4px; margin-left: 6px; }
+.pf-who { display: block; margin-top: 4px; }
+.pf-warn { display: block; color: var(--red); margin-top: 4px; }
+.pf-ho h3 { font-size: 0.875rem; margin: 18px 0 6px; color: var(--ink3); text-transform: none; }
+.pf-ho h3:first-child { margin-top: 0; }
+.pf-ho ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+.pf-ho .pf-open { color: var(--amber); }
+.pf-ev { font-size: 0.75rem; color: var(--a); margin-left: 4px; }
+@media (max-width: 900px) { .pf-pains, .pf-triage { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 900px) { .pl-floor, .pl-split { grid-template-columns: minmax(0, 1fr); } .ak-bar { height: auto; min-height: 48px; padding-block: 6px; flex-wrap: wrap; } }
 .demo-cards .demo-uses { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0 0; font-size: 0.8125rem; line-height: 1.4; color: var(--fg-3); max-width: none; overflow: visible; -webkit-line-clamp: unset; }
 .demo-uses > span:first-child { margin-right: 2px; }

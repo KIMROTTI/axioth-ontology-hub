@@ -25,11 +25,16 @@ export default async function PlantMonitor({ params }: Props) {
   const a = Object.fromEntries(Object.keys(en).filter((k) => k.startsWith('pa.')).map((k) => [k.slice(3), t(k as 'pa.menu', { v: '{v}', date: '{date}' })]));
   a.purpose = t('pc.purpose');
   const c = Object.fromEntries(PC.map((k) => [k, t(`pc.${k}`, PKEEP)]));
+  // 교대 업무 화면의 문구. 자리표시자는 그 문구에 있는 이름 그대로 남긴다.
+  const pf = Object.fromEntries(Object.keys(en).filter((k) => k.startsWith('pf.')).map((k) => {
+    const keep = Object.fromEntries([...String((en as unknown as Record<string, unknown>)[k]).matchAll(/\{(\w+)\}/g)].map((m) => [m[1], `{${m[1]}}`]));
+    return [k.slice(3), t(k as 'pa.menu', keep)];
+  }));
   return (
     <div className="wrap">
       <JsonLd data={{ '@context': 'https://schema.org', '@type': 'WebApplication', name: t('fac.title'), description: t('pc.purpose'), url: abs(`/${locale}/cases/plant-monitor`), applicationCategory: 'BusinessApplication', operatingSystem: 'Any', isAccessibleForFree: true, publisher: PUBLISHER }} />
       <JsonLd data={breadcrumb([['Axioth Ontology Hub', `/${locale}`], [t('nav.cases'), `/${locale}/cases`], [t('fac.title'), `/${locale}/cases/plant-monitor`]])} />
-      <PlantApp s={s} c={c} a={a} locale={locale} />
+      <PlantApp s={s} c={c} a={a} p={pf} locale={locale} />
     </div>
   );
 }

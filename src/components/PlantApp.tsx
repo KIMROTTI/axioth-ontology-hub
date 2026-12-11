@@ -1,17 +1,20 @@
 'use client';
-// 공장 설비 모니터: 가공동의 오전 근무(08:00–12:00)를 재생하는 설비 감시 화면.
+// 공장 설비 모니터: 가공 협력사 반장의 교대 업무(현장의 고충 → 지금 볼 것 → 로트 조치 → 인수인계, src/components/PlantFlow.tsx)와,
+// 그 근거가 된 오전 근무(08:00–12:00)를 재생하는 설비 감시 화면.
 // 규칙이 걸린 구간과 정합성 검사는 빌드할 때 SPARQL과 SHACL로 돌려 둔 결과(content/sim/plant-results.json)를 읽는다. 브라우저는 시각만 움직인다.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import AppShell, { type NavGroup } from './AppShell';
 import { useHashPage } from './CaseModal';
 import { CheckStage, DataStage, FoundStage, PLANT } from './PlantCase';
 import { ALIGN, classChain, clock, END, EQUIPMENT, EVENTS, EX, fromSI, INMA, kindLink, ontoLabel, PROPS, RULES, SAREF, SI_UNIT, sym, toSI, UNITS, type FEvent, type FMatch } from '@/lib/factory';
 import { BATCHES } from '@/lib/factory-case';
+import { ActionsPage, HandoverPage, PainPage, TriagePage, type Decision, type Decisions } from './PlantFlow';
+import { INCIDENTS, LOTS } from '@/lib/plant-flow';
 
 type S = Record<string, string>;
 type Status = 'new' | 'ack' | 'dismissed' | 'resolved';
 type Alert = { id: number; key: string; m: FMatch; at: number; status: Status; doneAt?: number };
-const NAV = ['floor', 'equipment', 'alerts', 'batches', 'log', 'sources', 'vocab', 'checks', 'rules', 'report'] as const;
+const NAV = ['pain', 'triage', 'actions', 'handover', 'floor', 'equipment', 'alerts', 'batches', 'log', 'sources', 'vocab', 'checks', 'rules', 'report'] as const;
 const SPEEDS = [1, 4, 12];
 const fmt = (v: number, d = 1) => (Math.abs(v) >= 1000 ? Math.round(v).toLocaleString('en') : v.toFixed(d));
 const sig = (v: number) => (Math.abs(v) >= 1000 ? Math.round(v).toLocaleString('en') : Math.abs(v) >= 10 ? v.toFixed(1) : Math.abs(v) >= 1 ? v.toFixed(2) : v.toFixed(4));
@@ -19,7 +22,7 @@ const short = (iri: string) => iri.replace(SAREF, 'saref:').replace(INMA, 's4inm
 // 배치도에서 설비가 놓이는 자리.
 const PLACE: Record<string, [number, number, number, number]> = { 'CNC-01': [50, 70, 250, 140], 'CNC-02': [330, 70, 250, 140], 'HT-01': [50, 270, 250, 140], 'PR-01': [330, 270, 250, 140], 'CMP-01': [672, 170, 196, 140] };
 
-export default function PlantApp({ s, c, a, locale }: { s: S; c: S; a: S; locale: string }) {
+export default function PlantApp({ s, c, a, p, locale }: { s: S; c: S; a: S; p: S; locale: string }) {
   const f = (k: string, v: Record<string, string | number>) => Object.entries(v).reduce((x, [key, y]) => x.replaceAll(`{${key}}`, String(y)), s[k] ?? k);
   const ff = (text: string, v: Record<string, string | number>) => Object.entries(v).reduce((x, [k, y]) => x.replaceAll(`{${k}}`, String(y)), text ?? '');
   const [page] = useHashPage(NAV);
@@ -30,6 +33,16 @@ export default function PlantApp({ s, c, a, locale }: { s: S; c: S; a: S; locale
   const [marks, setMarks] = useState<Record<number, 'ack' | 'dismissed'>>({});
   const [selAlert, setSelAlert] = useState<number | null>(null);
   const [selEquip, setSelEquip] = useState('CNC-02');
+  // 교대 업무: 고른 사건과 로트 조치(정한 시각은 교대 전 11:40부터 한 번에 1분씩 간다).
+  const [selInc, setSelInc] = useState(INCIDENTS[0].id);
+  const [dec, setDec] = useState<Decisions>({});
+  // 정할 때마다 1분씩 간다(한 번에 여러 로트를 정해도 같은 분에 몰리지 않게 ref로 센다).
+  const acts = useRef(0);
+  const stampNow = () => clock(220 + Math.min(acts.current++, 19));
+  const decide = (batch: string, d: Decision['d']) => { const at = stampNow(); setDec((x) => ({ ...x, [batch]: { d, at, result: x[batch]?.result } })); };
+  const setResult = (batch: string, r: 'pass' | 'fail') => { const at = stampNow(); setDec((x) => ({ ...x, [batch]: { ...(x[batch] || { d: 'inspect' as const }), at, result: r } })); };
+  const propLabel = (key: string) => s[`prop_${key.split('/')[1]}`] || key;
+  const openInc = (id: number) => { setSelInc(id); go('triage'); };
 
   useEffect(() => {
     if (!playing) return;
@@ -146,9 +159,10 @@ export default function PlantApp({ s, c, a, locale }: { s: S; c: S; a: S; locale
   const reading = (key: string) => { const p = PROPS.find((x) => x.key === key)!; const last = latest(key); if (!last) return { text: '—', conv: '', over: false, bad: false }; const ok = UNITS[last.unit].kinds.some((k) => UNITS[p.limitUnit].kinds.includes(k)); const conv = ok ? fromSI(toSI(last.v, last.unit), p.limitUnit) : null; return { text: `${last.v} ${sym(last.unit)}`, conv: conv != null && last.unit !== p.limitUnit ? `${fmt(conv)} ${sym(p.limitUnit)}` : '', over: conv != null && conv > p.limit, bad: !ok }; };
 
   const nav: NavGroup[] = [
-    { title: a.g_ops, items: [{ id: 'floor', label: a.nav_floor, icon: 'home' }, { id: 'equipment', label: a.nav_equipment, icon: 'chart' }, { id: 'alerts', label: a.nav_alerts, icon: 'alert', count: alerts.filter((x) => x.status === 'new').length }, { id: 'batches', label: a.nav_batches, icon: 'tag', count: heldNow.size }, { id: 'log', label: a.nav_log, icon: 'list' }] },
-    { title: a.g_data, items: [{ id: 'sources', label: a.nav_sources, icon: 'db' }, { id: 'vocab', label: a.nav_vocab, icon: 'book' }, { id: 'checks', label: a.nav_checks, icon: 'check' }] },
-    { title: a.g_know, items: [{ id: 'rules', label: a.nav_rules, icon: 'code' }, { id: 'report', label: a.nav_report, icon: 'doc' }] },
+    { title: p.g_start, items: [{ id: 'pain', label: p.nav_pain, icon: 'users' }] },
+    { title: p.g_shift, items: [{ id: 'triage', label: p.nav_triage, icon: 'alert', count: INCIDENTS.length }, { id: 'actions', label: p.nav_actions, icon: 'tag', count: LOTS.filter((l) => l.suggest !== 'ok' && !dec[l.batch]).length || undefined }, { id: 'handover', label: p.nav_handover, icon: 'doc' }] },
+    { title: p.g_replay, items: [{ id: 'floor', label: a.nav_floor, icon: 'home' }, { id: 'equipment', label: a.nav_equipment, icon: 'chart' }, { id: 'alerts', label: a.nav_alerts, icon: 'alert', count: alerts.filter((x) => x.status === 'new').length }, { id: 'batches', label: a.nav_batches, icon: 'tag', count: heldNow.size }, { id: 'log', label: a.nav_log, icon: 'list' }] },
+    { title: p.g_how, items: [{ id: 'sources', label: a.nav_sources, icon: 'db' }, { id: 'vocab', label: a.nav_vocab, icon: 'book' }, { id: 'checks', label: a.nav_checks, icon: 'check' }, { id: 'rules', label: a.nav_rules, icon: 'code' }, { id: 'report', label: a.nav_report, icon: 'doc' }] },
   ];
   const Controls = (
     <div className="pl-ctl">
@@ -213,8 +227,13 @@ export default function PlantApp({ s, c, a, locale }: { s: S; c: S; a: S; locale
     );
   };
 
+  const shiftPage = page === 'pain' || page === 'triage' || page === 'actions' || page === 'handover';
   return (
-    <AppShell locale={locale} theme="th-plant" brand={s.title} workspace={s.plant} badge={s.badge} nav={nav} page={page} close={a.close} user="OP" actions={Controls}>
+    <AppShell locale={locale} theme="th-plant" brand={s.title} workspace={s.plant} badge={s.badge} nav={nav} page={page} close={a.close} user="OP" actions={shiftPage ? undefined : Controls}>
+      {page === 'pain' && <PainPage p={p} go={go} />}
+      {page === 'triage' && <TriagePage p={p} prop={propLabel} sel={selInc} setSel={setSelInc} go={go} evidence={(i) => <Evidence a={{ id: i.id, key: i.m.key, m: i.m, at: Math.min(i.from + 5, i.to), status: 'new' }} />} />}
+      {page === 'actions' && <ActionsPage p={p} dec={dec} decide={decide} setResult={setResult} openInc={openInc} />}
+      {page === 'handover' && <HandoverPage p={p} prop={propLabel} dec={dec} openInc={openInc} go={go} />}
       {page === 'floor' && (
         <>
           <dl className="ak-kpis">
