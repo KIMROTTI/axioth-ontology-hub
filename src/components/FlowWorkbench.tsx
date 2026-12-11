@@ -524,6 +524,7 @@ function StepModel({ t, p, setP, setC, setPr, allGaps, idle }: { t: FlowText; p:
         <button type="button" className="btn ghost sm" disabled={finding || (!p.classes.length && !p.props.length)} onClick={findReuse}>{finding ? t.reuseFinding : t.reuseFind}</button>
       </Head>
       {matches && <p className="small muted">{Object.values(matches).some((m) => m.length) ? t.reuseNote : t.reuseNone}</p>}
+      <div className="fw-scroll">
       <table className="fw-table fw-tree">
         <thead><tr><th>{t.c_name}</th><th>{t.c_label}</th><th>{t.c_parent}</th><th>{t.c_use}</th><th>{t.c_reuse}</th><th /></tr></thead>
         <tbody>
@@ -547,6 +548,7 @@ function StepModel({ t, p, setP, setC, setPr, allGaps, idle }: { t: FlowText; p:
           })}
         </tbody>
       </table>
+      </div>
       <form className="fw-add" onSubmit={(e) => { e.preventDefault(); const n = className(newC); if (n && !names.includes(n)) setP((x) => ({ ...x, classes: [...x.classes, { name: n, label: newC.trim() }] })); setNewC(''); }}>
         <input value={newC} placeholder={t.newClass} onChange={(e) => setNewC(e.target.value)} aria-label={t.newClass} />
         <button type="submit" className="btn ghost sm" disabled={!className(newC)}>{t.addClass}</button>

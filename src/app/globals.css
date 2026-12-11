@@ -2324,9 +2324,31 @@ select.fw-cell { border-color: var(--border); background: var(--bg); }
   .fw-sources { grid-template-columns: 1fr; }
 }
 @media (max-width: 520px) {
-  .fw-steps { grid-template-columns: 1fr; }
+  /* 단계는 2×2로: 네 줄로 쌓으면 작업 화면이 한 화면 아래로 밀린다. */
+  .fw-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .fw-steps button { padding: 10px; column-gap: 8px; }
+  .fw-num { width: 22px; height: 22px; font-size: 0.72rem; }
+  .fw-step-name { white-space: normal; font-size: 0.84rem; line-height: 1.3; }
+  .fw-step-meta { font-size: 0.72rem; }
+  .fw-bar { padding: 8px 0 12px; }
+  .fw-bar-actions .btn.sm { height: 30px; padding: 0 10px; font-size: 0.78rem; }
+  .fw-qcard { padding: 12px; }
+  .fw-qcard-top { grid-template-columns: 28px minmax(0, 1fr); }
+  .fw-qcard-top > select, .fw-qcard-top > .fw-st { grid-column: 2; justify-self: start; }
   .fw-issues, .fw-asks, .fw-qcard-foot { margin-left: 0; }
-  .fw-ask input { width: 120px; }
+  .fw-reason { margin-left: 0; width: 100%; }
+  /* 전제 한 줄: 무엇이 | 관계 | 무엇에 | × 를 같은 폭으로. 화살표는 칸 사이의 선으로 대신한다. */
+  .fw-asks { justify-items: stretch; }
+  .fw-ask { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 28px; gap: 4px; }
+  .fw-ask input { width: 100%; min-width: 0; font-size: 0.74rem; padding: 0 6px; }
+  .fw-ask .fw-arrow { display: none; }
+  .fw-qs li { grid-template-columns: 26px minmax(0, 1fr) 28px; }
+  .fw-qs li > select, .fw-qs li > .tag { grid-column: 2; grid-row: 2; justify-self: start; }
+  .fw-qs li > .fw-x { grid-column: 3; grid-row: 1; }
+  .fw .linklike, .fw .fw-check { min-height: 32px; display: inline-flex; align-items: center; }
+  .fw-check input { width: 18px; height: 18px; }
+  .fw-data-h .linklike { margin-left: 0; }
+  .fw-gap { flex-direction: column; gap: 10px; }
 }
 .fw-props td:first-child, .fw-tree td:first-child { white-space: nowrap; }
 .fw-props td:first-child .tag { margin-left: 4px; }
