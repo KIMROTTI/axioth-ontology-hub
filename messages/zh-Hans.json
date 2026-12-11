@@ -1665,5 +1665,15 @@
   "way.find.title": "查找",
   "way.read.body": "以图的形式查看类与属性，并列出核心概念和示例陈述。",
   "way.read.link": "以 PROV-O 为例",
-  "way.read.title": "读懂"
+  "way.read.title": "读懂",
+  "fw.title": "一气呵成地构建",
+  "fw.lede": "从问题开始，检查问题，构建语义层级，再查询看问题是否真的有答案。全部保存在一个项目文件中。",
+  "make.group.flow": "一气呵成",
+  "nav.make.flow": "一气呵成地构建",
+  "nav.make.flowNote": "问题 → 检查 → 语义层级 → 查询，在一个页面上依次完成",
+  "make.flow.when": "想从问题一路做到查询，并把结果作为一个文件交给其他工具时。",
+  "make.flow.in": "目的和能力问题。也接受“从问题开始”生成的问题、问题文件或已有的本体(Turtle)。",
+  "make.flow.out": "检查过的问题、本体(Turtle)、约束(SHACL)、示例数据、每个问题的 SPARQL 与答案，以及项目文件(axioth.project.json)。",
+  "cq.toFlow": "用这些问题继续构建",
+  "cq.toFlowNote": "把保留的问题交给“一气呵成地构建”，继续检查、构建语义层级和查询。"
 }

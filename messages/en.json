@@ -1740,5 +1740,15 @@
   "way.find.title": "Find",
   "way.read.body": "See classes and properties as a graph, with the central concepts and example statements pulled out.",
   "way.read.link": "See PROV-O as an example",
-  "way.read.title": "Read"
+  "way.read.title": "Read",
+  "fw.title": "Build it end to end",
+  "fw.lede": "Start from questions, check them, build the model, and query to see the questions really get answers. It all goes in one project file.",
+  "make.group.flow": "End to end",
+  "nav.make.flow": "Build it end to end",
+  "nav.make.flowNote": "Questions → check → model → query, one step after another on one screen",
+  "make.flow.when": "When you want to go from questions to queries in one pass and hand the result to another tool as one file.",
+  "make.flow.in": "A purpose and competency questions. Also takes questions from Start from questions, a question file, or an ontology you have (Turtle).",
+  "make.flow.out": "Checked questions, an ontology (Turtle), constraints (SHACL), sample data, a SPARQL query and answers per question, and a project file (axioth.project.json).",
+  "cq.toFlow": "Continue with these questions",
+  "cq.toFlowNote": "Sends the kept questions to Build it end to end to check them, build the model and query."
 }

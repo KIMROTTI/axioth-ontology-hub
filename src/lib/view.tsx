@@ -88,8 +88,9 @@ export async function CatalogueTabs({ locale, t, current }: { locale: Locale; t:
 }
 
 // 만들기의 네 화면을 오가는 탭 (ADR 0015). 순서가 아니라 두 갈래다: 시작하는 두 길(질문에서, 데이터에서)과 점검하는 두 길(질문으로, 파일을).
-const MAKE_PAGES = [['start', ['questions', 'from-data']], ['check', ['board', 'check']]] as const;
-const MAKE_TITLE = { questions: 'cq.title', 'from-data': 'dt.title', board: 'qb.title', check: 'lab.title' } as const;
+// 한 흐름(0020)은 앞의 네 화면을 한 프로젝트로 잇는 작업 공간이라 따로 맨 앞에 둔다.
+const MAKE_PAGES = [['flow', ['flow']], ['start', ['questions', 'from-data']], ['check', ['board', 'check']]] as const;
+const MAKE_TITLE = { flow: 'fw.title', questions: 'cq.title', 'from-data': 'dt.title', board: 'qb.title', check: 'lab.title' } as const;
 type MakePage = keyof typeof MAKE_TITLE;
 export function MakeSteps({ locale, t, current }: { locale: Locale; t: T; current: MakePage }) {
   return (

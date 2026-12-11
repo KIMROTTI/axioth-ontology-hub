@@ -1665,5 +1665,15 @@
   "way.find.title": "찾기",
   "way.read.body": "클래스와 속성을 그래프로 보고, 중심 개념과 예시 문장을 뽑아 읽습니다.",
   "way.read.link": "PROV-O 예시 보기",
-  "way.read.title": "읽기"
+  "way.read.title": "읽기",
+  "fw.title": "한 흐름으로 만들기",
+  "fw.lede": "질문에서 시작해 점검하고, 의미계층을 만들고, 질문에 실제로 답이 나오는지 질의해 봅니다. 한 프로젝트 파일에 모두 담깁니다.",
+  "make.group.flow": "한 흐름",
+  "nav.make.flow": "한 흐름으로 만들기",
+  "nav.make.flowNote": "질문 → 점검 → 의미계층 → 질의를 한 화면에서 차례로",
+  "make.flow.when": "질문부터 질의까지 한 번에 진행하고, 결과를 한 파일로 다른 도구에 넘기고 싶을 때.",
+  "make.flow.in": "목적과 역량 질문. 질문에서 시작하기에서 만든 질문, 질문 파일, 가진 온톨로지(Turtle)도 받습니다.",
+  "make.flow.out": "점검한 질문, 온톨로지(Turtle), 제약(SHACL), 예시 데이터, 질문마다의 SPARQL과 답, 프로젝트 파일(axioth.project.json).",
+  "cq.toFlow": "이 질문으로 이어 만들기",
+  "cq.toFlowNote": "남긴 질문을 한 흐름으로 만들기로 넘겨 점검, 의미계층, 질의를 이어 갑니다."
 }

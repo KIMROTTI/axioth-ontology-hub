@@ -423,6 +423,15 @@ export default function CqBuilder({ locale, s, types, sheets, starters, children
     ...(tests[q.n]?.query ? { file: `q${i + 1}.rq` } : { implemented: false }),
   }));
   const questionsFile = () => JSON.stringify(boardQuestions(), null, 2) + '\n';
+  // ---- 한 흐름으로 만들기로 넘기기 (ADR 0020) ----
+  // 남긴 질문과 목적을 넘기고, 그 화면에서 점검·의미계층·질의를 이어 간다. 브라우저 저장소로만 넘긴다.
+  const toFlow = () => {
+    try {
+      const goal = (plan?.purpose ?? purpose).replace(/\s+/g, ' ').trim();
+      localStorage.setItem('axioth:flow:handoff', JSON.stringify({ purpose: goal, questions: boardQuestions().map(({ id, question, priority, asks }) => ({ id, question, priority, asks })) }));
+      window.location.assign(`/${locale}/make/flow#step-2`);
+    } catch { setError(s.failed ?? ''); }
+  };
   // 온톨로지는 붙여 넣은 내 초안이 있으면 그것, 없으면 뼈대. 내 초안으로 넘기면 보드가 "질문은 요구하는데 초안에 없는 개념"을 보여 준다.
   const toBoard = () => {
     const role = (name: string, text: string, r: string) => ({ path: name, name, text, role: r });
@@ -737,7 +746,8 @@ ${designQs.length ? `<h2>${esc(out.s.designTitle)}</h2><p class="small">${esc(ou
             {/* 다음: 질문을 고른 직후가 가장 가고 싶은 때다. 아래의 단계들은 필요할 때 펴서 쓴다. */}
             <div className="make-next">
               <strong>{fill(s.kept, { count: kept.length, total: questions.length })}</strong>
-              <button type="button" className="btn" disabled={!kept.length} onClick={toBoard}>{s.toBoard} <span aria-hidden="true">→</span></button>
+              <button type="button" className="btn" disabled={!kept.length} onClick={toFlow} title={s.toFlowNote}>{s.toFlow} <span aria-hidden="true">→</span></button>
+              <button type="button" className="btn ghost" disabled={!kept.length} onClick={toBoard} title={s.toBoardNote}>{s.toBoard}</button>
             </div>
 
             {discussion && (

@@ -51,6 +51,7 @@ export default async function LocaleLayout({ children, params }: Props) {
   // 사례는 남이 만든 것(데모 두 개는 메뉴에서 빼고 블로그·사이트맵으로 닿는다), 배우기는 읽을거리다(용어집은 강좌 화면에서 연결). 주소도 묶음을 따른다(/make/…, /cases/…, /learn/…).
   const L = (path: string) => `/${locale}${path}`;
   const make = [
+    { href: L('/make/flow'), label: t('nav.make.flow'), note: t('nav.make.flowNote') },
     { href: L('/make/questions'), label: t('nav.make.questions'), note: t('nav.make.questionsNote') },
     { href: L('/make/from-data'), label: t('dt.title'), note: t('nav.make.fromData') },
     { href: L('/make/board'), label: t('nav.make.board'), note: t('nav.make.boardNote') },
