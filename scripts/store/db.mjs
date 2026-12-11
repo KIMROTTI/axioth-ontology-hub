@@ -11,6 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import postgres from 'postgres';
 import { ontologies } from '../ingest/term-source.mjs';
+import { outline, OUTLINE_VERSION } from './outline.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 process.loadEnvFile(path.join(ROOT, '.env.local'));
@@ -42,8 +43,8 @@ function fingerprint(o) {
   for (const list of [o.ex.classes || [], o.ex.properties || []]) { h.update('\u0000'); for (const t of list) h.update(JSON.stringify(t)); }
   return h.digest('hex').slice(0, 32);
 }
-const ONTO_COLS = 'id, slug, classes, properties, total, partial, source, fingerprint';
-const ontoRow = (o, id) => row(id, o.r.slug, o.counts.classes, o.counts.properties, o.counts.of, o.counts.partial, o.source || null, fingerprint(o));
+const ONTO_COLS = 'id, slug, classes, properties, total, partial, source, fingerprint, outline';
+const ontoRow = (o, id) => row(id, o.r.slug, o.counts.classes, o.counts.properties, o.counts.of, o.counts.partial, o.source || null, fingerprint(o), JSON.stringify(outline(o.ex)));
 /** 온톨로지 하나의 행을 모두 지운다. */
 async function deleteOntology(db, id) {
   await db`delete from hub.prop_ref where term in (select id from hub.term where onto = ${id})`;
@@ -158,22 +159,25 @@ try {
     //   --force  상한(SYNC_MAX_TERMS, SYNC_MAX_GONE)을 넘어도 한다
     const dry = process.argv.includes('--dry'), adopt = process.argv.includes('--adopt'), force = process.argv.includes('--force');
     await sql.unsafe(readFileSync(path.join(ROOT, 'scripts/store/db/schema.sql'), 'utf8'));
-    const have = new Map((await sql`select id, slug, fingerprint from hub.ontology`).map((r) => [r.slug, { id: Number(r.id), fp: r.fingerprint }]));
-    // 1차: 지문만 계산한다(용어를 쥐고 있지 않는다).
+    const have = new Map((await sql`select id, slug, fingerprint, (outline->>'v')::int as ov from hub.ontology`).map((r) => [r.slug, { id: Number(r.id), fp: r.fingerprint, ov: r.ov }]));
+    // 1차: 지문만 계산한다(용어를 쥐고 있지 않는다). 내용은 그대로인데 뼈대가 없거나 계산 방식(OUTLINE_VERSION)이 바뀌었으면 뼈대만 다시 적는다.
     const seen = new Set(), changed = [];
-    let changedTerms = 0, adopted = 0, skipped = 0;
+    let changedTerms = 0, adopted = 0, skipped = 0, outlined = 0;
     for await (const o of ontologies()) {
       if (o.skipped) { skipped++; continue; }
       seen.add(o.r.slug);
       const h = have.get(o.r.slug);
       const fp = fingerprint(o);
-      if (h && h.fp === fp) continue;
+      if (h && h.fp === fp) {
+        if (h.ov !== OUTLINE_VERSION) { if (!dry) await sql`update hub.ontology set outline = (${JSON.stringify(outline(o.ex))}::text)::jsonb where id = ${h.id}`; outlined++; }
+        continue;
+      }
       if (adopt && h) { if (!dry) await sql`update hub.ontology set fingerprint = ${fp} where id = ${h.id}`; adopted++; continue; }
       changed.push(o.r.slug);
       changedTerms += (o.ex.classes?.length || 0) + (o.ex.properties?.length || 0);
     }
     const gone = [...have.keys()].filter((s) => !seen.has(s));
-    log(`${seen.size} ontologies read (${skipped} skipped); changed or new: ${changed.length} (${changedTerms.toLocaleString('en')} terms); gone: ${gone.length}${adopt ? `; fingerprints adopted: ${adopted}` : ''}`);
+    log(`${seen.size} ontologies read (${skipped} skipped); changed or new: ${changed.length} (${changedTerms.toLocaleString('en')} terms); gone: ${gone.length}${outlined ? `; outlines refreshed: ${outlined}` : ''}${adopt ? `; fingerprints adopted: ${adopted}` : ''}`);
     if (changed.length) log(`  changed: ${changed.slice(0, 30).join(' ')}${changed.length > 30 ? ' …' : ''}`);
     if (gone.length) log(`  gone: ${gone.slice(0, 30).join(' ')}${gone.length > 30 ? ' …' : ''}`);
     if (!force && (changedTerms > SYNC_MAX_TERMS || gone.length > SYNC_MAX_GONE)) {

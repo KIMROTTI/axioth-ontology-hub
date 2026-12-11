@@ -18,6 +18,8 @@ create table if not exists hub.ontology (
 );
 -- 넣은 내용의 지문(scripts/store/db.mjs 의 fingerprint). 정기 수집의 sync가 바뀐 온톨로지만 다시 넣는 데 쓴다.
 alter table hub.ontology add column if not exists fingerprint text;
+-- 뼈대: 큰 갈래와 크기, 깊이, 갈래 사이의 속성(scripts/store/outline.mjs). 상세 화면과 클래스 그래프가 읽는다.
+alter table hub.ontology add column if not exists outline jsonb;
 
 -- 용어 하나. 다른 온톨로지에서 가져와 상위로 쓴 용어(BFO 등)도 그 온톨로지 안에 한 줄로 둔다(flags의 1비트가 꺼져 있다).
 create table if not exists hub.term (
