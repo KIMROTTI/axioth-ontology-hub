@@ -45,6 +45,7 @@
   "blog.title": "블로그",
   "blog.updated": "{date} 수정",
   "cases.builtWith": "이 온톨로지로 만든 데모",
+  "cases.classes": "클래스 {count}",
   "cases.demosNote": "분야 하나에 목적 하나. 데이터가 들어와 검사되고, 돌아가고, 문제가 드러나기까지를 브라우저에서 돌립니다.",
   "cases.demosTitle": "직접 만든 데모",
   "cases.medDomain": "의료",

@@ -85,7 +85,20 @@ export async function openDbOntology(slug: string): Promise<Ontology | null> {
     return rows.map((r) => r.iri as string);
   };
 
+  const lineage = async (iri: string) => {
+    const rows = await sql`
+      with recursive up(id) as (
+        select id from hub.term where onto = ${o.id} and iri = ${iri}
+        union
+        select e.parent from hub.edge e join up on e.child = up.id join hub.term pt on pt.id = e.parent where pt.flags & 1 = 1 and pt.kind = 0
+      )
+      select t.iri, t.label, coalesce(array(select p.iri from hub.edge e join hub.term p on p.id = e.parent where e.child = t.id and p.flags & 1 = 1 and p.kind = 0), '{}') as parents
+      from up join hub.term t on t.id = up.id limit 2000`;
+    return rows.map((r) => ({ iri: r.iri as string, label: r.label as string | null, parents: r.parents as string[] }));
+  };
+
   return {
+    lineage,
     counts: { classes: o.classes, properties: o.properties, of: o.total, partial: o.partial },
     level: async (kind, parent, offset = 0, limit = 200, order = 'name') => {
       const k = kind === 'property' ? 1 : 0;

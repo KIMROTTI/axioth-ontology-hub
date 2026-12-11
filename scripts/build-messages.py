@@ -1672,6 +1672,7 @@ M.update({
  "detail.trimmedApi": ["The relations of every term can be read through the API:", "所有术语的关系可通过 API 读取：", "すべての用語の関係は API で読めます：", "모든 용어의 관계는 API로 읽을 수 있습니다:"],
  "detail.trimmedPartial": ["The hub itself holds only {known} of its classes, so relations are known only that far.", "本站自身只收录了其中 {known} 个类，因此关系也只知道这么多。", "このハブ自体がそのうち {known} クラスしか持っていないため、関係もそこまでしか分かりません。", "허브가 받은 클래스가 {known}개뿐이라 관계도 그만큼만 압니다."],
  "cases.builtWith": ["Demos built with this ontology", "用这个本体做的演示", "このオントロジーで作ったデモ", "이 온톨로지로 만든 데모"],
+ "cases.classes": ["{count} classes", "{count} 个类", "{count} クラス", "클래스 {count}"],
  "cases.refs": ["References", "References", "References", "References"],
  "cases.noOntology": ["none", "无", "なし", "없음"],
  "cases.plantDomain": ["Manufacturing", "制造", "製造", "제조"],

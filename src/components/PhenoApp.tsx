@@ -1,47 +1,103 @@
 'use client';
 // Phenomatch: 환자의 증상(HPO 용어)과 참조 프로필을 용어의 상하 관계로 견줘 순위를 매긴다.
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import AppShell, { type NavGroup } from './AppShell';
 import { useHashPage } from './CaseModal';
 import hpo from '../../content/sim/hpo-excerpt.json';
 import { PATIENTS, PROFILES, TEXT } from '../../content/demos/pheno';
 
-const TERMS = (hpo as unknown as { terms: Record<string, { l: string; p: string[] }> }).terms;
+// 처음에는 발췌본(시나리오 용어와 그 상위·이웃)으로 시작하고, 찾기·둘러보기·더하기를 하면 허브 데이터베이스에서 더 불러와 붙인다.
+type Terms = Record<string, { l: string; p: string[]; k?: number }>;
+const EXCERPT = hpo as unknown as { total: number; terms: Terms };
+const OBO = 'http://purl.obolibrary.org/obo/';
+const toIri = (t: string) => OBO + t.replace(':', '_');
+const toCurie = (x: string) => (x.startsWith(OBO + 'HP_') ? x.slice(OBO.length).replace('_', ':') : null);
+const API = '/api/terms/hp/tree';
+const getJson = <T,>(u: string) => fetch(u).then((r) => (r.ok ? (r.json() as Promise<T>) : null)).catch(() => null);
 const NAV = ['match', 'profiles', 'terms'] as const;
 const fill = (s: string, v: Record<string, string | number | undefined>) => Object.entries(v).reduce((a, [k, x]) => a.replaceAll(`{${k}}`, String(x ?? '')), s);
 const ROOT = 'HP:0000001';
-// 용어와 그 모든 상위 용어, 맨 위에서의 깊이.
-const anc = new Map<string, Set<string>>();
-const up = (t: string): Set<string> => { let s = anc.get(t); if (!s) { s = new Set([t]); anc.set(t, s); for (const p of TERMS[t]?.p || []) for (const a of up(p)) s.add(a); } return s; };
-const depthMemo = new Map<string, number>();
-const depth = (t: string): number => { if (!depthMemo.has(t)) depthMemo.set(t, t === ROOT || !(TERMS[t]?.p.length) ? 0 : 1 + Math.max(...TERMS[t].p.map(depth))); return depthMemo.get(t)!; };
-const KIDS = (() => { const m = new Map<string, string[]>(); for (const [k, v] of Object.entries(TERMS)) for (const p of v.p) m.set(p, [...(m.get(p) || []), k]); return m; })();
-/** 두 용어가 함께 속한 가장 구체적인 상위 용어와, 그 깊이로 낸 비슷한 정도(0~1). */
-function link(a: string, b: string) {
-  let best = ROOT;
-  for (const x of up(a)) if (up(b).has(x) && depth(x) > depth(best)) best = x;
-  return { via: best, sim: Math.max(depth(a), depth(b)) ? depth(best) / Math.max(depth(a), depth(b)) : 0 };
+// 지금 가진 용어로 계산하는 도구: 용어와 그 모든 상위 용어, 맨 위에서의 깊이, 하위 목록, 비슷한 정도.
+function tools(TERMS: Terms) {
+  const anc = new Map<string, Set<string>>();
+  const up = (t: string): Set<string> => { let s = anc.get(t); if (!s) { s = new Set([t]); anc.set(t, s); for (const p of TERMS[t]?.p || []) for (const a of up(p)) s.add(a); } return s; };
+  const depthMemo = new Map<string, number>();
+  const depth = (t: string): number => { if (!depthMemo.has(t)) { depthMemo.set(t, 0); depthMemo.set(t, t === ROOT || !(TERMS[t]?.p.length) ? 0 : 1 + Math.max(...TERMS[t].p.map(depth))); } return depthMemo.get(t)!; };
+  const kids = new Map<string, string[]>();
+  for (const [k, v] of Object.entries(TERMS)) for (const p of v.p) kids.set(p, [...(kids.get(p) || []), k]);
+  /** 두 용어가 함께 속한 가장 구체적인 상위 용어와, 그 깊이로 낸 비슷한 정도(0~1). */
+  const link = (a: string, b: string) => {
+    let best = ROOT;
+    for (const x of up(a)) if (up(b).has(x) && depth(x) > depth(best)) best = x;
+    return { via: best, sim: Math.max(depth(a), depth(b)) ? depth(best) / Math.max(depth(a), depth(b)) : 0 };
+  };
+  return { up, depth, kids, link, label: (t: string) => TERMS[t]?.l || t };
 }
-const label = (t: string) => TERMS[t]?.l || t;
 const url = (t: string) => `https://hpo.jax.org/browse/term/${t}`;
 
 export default function PhenoApp({ locale }: { locale: string }) {
   const lang = locale === 'ko' ? 'ko' : 'en';
   const T = TEXT[lang] as Record<string, string>;
   const [page] = useHashPage(NAV);
-  const [patients, setPatients] = useState(() => PATIENTS.map((p) => ({ ...p, terms: p.terms.filter((t) => TERMS[t]) })));
+  const [TERMS, setTerms] = useState<Terms>(EXCERPT.terms);
+  const { depth, kids: KIDS, link, label } = useMemo(() => tools(TERMS), [TERMS]);
+  const merge = (add: Terms) => setTerms((cur) => { const n = { ...cur }; for (const [k, v] of Object.entries(add)) n[k] = { ...n[k], ...v, p: v.p.length || !n[k] ? v.p : n[k].p }; return n; });
+  const [patients, setPatients] = useState(() => PATIENTS.map((p) => ({ ...p, terms: p.terms.filter((t) => EXCERPT.terms[t]) })));
   const [sel, setSel] = useState(patients[0].id);
   const [open, setOpen] = useState('R-01');
   const [q, setQ] = useState('');
   const [at, setAt] = useState('HP:0000118');
   const cur = patients.find((p) => p.id === sel)!;
-  const profiles = useMemo(() => PROFILES.map((r) => ({ ...r, terms: r.terms.filter((t) => TERMS[t]) })), []);
+  const profiles = useMemo(() => PROFILES.map((r) => ({ ...r, terms: r.terms.filter((t) => EXCERPT.terms[t]) })), []);
   const rank = useMemo(() => profiles.map((r) => {
     const pairs = cur.terms.map((t) => { let b = { term: '', via: ROOT, sim: 0 }; for (const x of r.terms) { const l = link(t, x); if (l.sim > b.sim) b = { term: x, ...l }; } return { t, ...b }; });
     return { r, pairs, exact: cur.terms.filter((t) => r.terms.includes(t)).length, score: pairs.length ? pairs.reduce((n, p) => n + p.sim, 0) / pairs.length : 0 };
-  }).sort((a, b) => b.score - a.score), [cur, profiles]);
-  const hits = q.trim().length < 2 ? [] : Object.keys(TERMS).filter((t) => !cur.terms.includes(t) && depth(t) > 1 && (label(t).toLowerCase().includes(q.toLowerCase()) || t.includes(q))).slice(0, 8);
+  }).sort((a, b) => b.score - a.score), [cur, profiles, link]);
+  // 찾기: 가진 용어에서 먼저, 그다음 데이터베이스의 HPO 전체에서.
+  const local = q.trim().length < 2 ? [] : Object.keys(TERMS).filter((t) => !cur.terms.includes(t) && depth(t) > 1 && (label(t).toLowerCase().includes(q.toLowerCase()) || t.includes(q))).slice(0, 8);
+  const [remote, setRemote] = useState<{ q: string; items: { t: string; l: string }[] }>({ q: '', items: [] });
+  useEffect(() => {
+    const s = q.trim();
+    if (s.length < 2) return;
+    let live = true;
+    const h = setTimeout(() => {
+      getJson<{ items: { iri: string; label: string | null; deprecated: boolean }[] }>(`${API}?q=${encodeURIComponent(s)}`).then((d) => {
+        if (!live || !d) return;
+        setRemote({ q: s, items: d.items.filter((x) => !x.deprecated).flatMap((x) => { const t = toCurie(x.iri); return t ? [{ t, l: x.label || t }] : []; }) });
+      });
+    }, 250);
+    return () => { live = false; clearTimeout(h); };
+  }, [q]);
+  const hits = [...local.map((t) => ({ t, l: label(t) })), ...(remote.q === q.trim() ? remote.items : []).filter((x) => !local.includes(x.t) && !cur.terms.includes(x.t))].slice(0, 10);
   const edit = (terms: string[]) => setPatients((ps) => ps.map((p) => (p.id === sel ? { ...p, terms } : p)));
+  // 더하기: 아직 상위 계통을 모르는 용어면 데이터베이스에서 모든 상위 용어를 불러온 뒤 더한다(그래야 비슷한 정도를 계산할 수 있다).
+  const [adding, setAdding] = useState<string | null>(null);
+  const addTerm = async (t: string, l: string) => {
+    setQ('');
+    if (!TERMS[t]?.p.length && t !== ROOT) {
+      setAdding(t);
+      const d = await getJson<{ lineage: { iri: string; label: string | null; parents: string[] }[] }>(`${API}?up=${encodeURIComponent(toIri(t))}`);
+      setAdding(null);
+      const add: Terms = { [t]: { l, p: [] } };
+      for (const x of d?.lineage || []) { const c = toCurie(x.iri); if (c) add[c] = { l: x.label || c, p: x.parents.flatMap((p) => toCurie(p) || []) }; }
+      merge(add);
+    }
+    edit([...cur.terms, t]);
+  };
+  // 둘러보기: 고른 용어의 하위를 아직 다 갖고 있지 않으면 데이터베이스에서 불러온다.
+  useEffect(() => {
+    const want = TERMS[at]?.k;
+    if (page !== 'terms' || want == null || (KIDS.get(at) || []).length >= want) return;
+    let live = true;
+    getJson<{ items: { iri: string; label: string | null; kids: number; deprecated: boolean }[] }>(`${API}?kind=class&parent=${encodeURIComponent(toIri(at))}`).then((d) => {
+      if (!live || !d) return;
+      const add: Terms = {};
+      for (const x of d.items) { const c = toCurie(x.iri); if (c && !x.deprecated) add[c] = { l: x.label || c, p: TERMS[c]?.p.length ? [...new Set([...TERMS[c].p, at])] : [at], k: x.kids }; }
+      merge(add);
+    });
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [at, page]);
   const detail = rank.find((x) => x.r.id === open) || rank[0];
   const nav: NavGroup[] = [{ items: [{ id: 'match', label: T.nav_match, icon: 'users' }, { id: 'profiles', label: T.nav_profiles, icon: 'doc' }, { id: 'terms', label: T.nav_terms, icon: 'tree' }] }];
   const Term = ({ t }: { t: string }) => <><span>{label(t)}</span> <a className="ak-mono" href={url(t)} target="_blank" rel="noopener noreferrer">{t}</a></>;
@@ -54,7 +110,7 @@ export default function PhenoApp({ locale }: { locale: string }) {
           <dl className="ak-kpis">
             <div><dt>{T.k_exact}</dt><dd>{rank.filter((x) => x.exact > 0).length}<small> {fill(T.hits, { n: '' }).trim()}</small></dd></div>
             <div className="green"><dt>{T.k_onto}</dt><dd>{rank.filter((x) => x.score >= 0.5).length}<small> {fill(T.hits, { n: '' }).trim()}</small></dd></div>
-            <div><dt>{T.k_terms}</dt><dd>{Object.keys(TERMS).length}</dd></div>
+            <div><dt>{T.k_terms}</dt><dd>{EXCERPT.total.toLocaleString(locale)}</dd></div>
           </dl>
           <div className="ak-cols list">
             <div className="ak-stack">
@@ -62,7 +118,8 @@ export default function PhenoApp({ locale }: { locale: string }) {
               <section className="ak-panel"><div className="ak-panel-h"><h2>{T.phenotypes}</h2></div>
                 <ul className="ph-terms">{cur.terms.map((t) => <li key={t}><span><Term t={t} /></span><button type="button" className="ak-btn" onClick={() => edit(cur.terms.filter((x) => x !== t))}>{T.remove}</button></li>)}</ul>
                 <div className="ak-panel-b ph-add"><input className="ak-input" value={q} onChange={(e) => setQ(e.target.value)} placeholder={T.search} aria-label={T.add} />
-                  {hits.length > 0 && <ul className="ak-rows">{hits.map((t) => <li key={t}><button type="button" onClick={() => { edit([...cur.terms, t]); setQ(''); }}><span className="t">{label(t)}<small>{t}</small></span></button></li>)}</ul>}
+                  {adding && <p className="ak-fine">{fill(T.loading, { t: adding })}</p>}
+                  {hits.length > 0 && <ul className="ak-rows">{hits.map((h) => <li key={h.t}><button type="button" onClick={() => addTerm(h.t, h.l)}><span className="t">{h.l}<small>{h.t}</small></span></button></li>)}</ul>}
                 </div>
               </section>
             </div>
@@ -89,12 +146,12 @@ export default function PhenoApp({ locale }: { locale: string }) {
       )}
       {page === 'terms' && (
         <>
-          <p className="ak-lede">{fill(T.terms_note, { n: Object.keys(TERMS).length })} <a href={`/${locale}/ontologies/hp`}>{T.hub}</a></p>
+          <p className="ak-lede">{fill(T.terms_note, { n: EXCERPT.total.toLocaleString(locale) })} <a href={`/${locale}/ontologies/hp`}>{T.hub}</a></p>
           <section className="ak-panel">
             <div className="ak-panel-h"><h2><Term t={at} /></h2>{at !== 'HP:0000118' && <button type="button" className="ak-btn" onClick={() => setAt('HP:0000118')}>{T.top}</button>}</div>
             <div className="ak-cols ph-tree">
               <div><p className="ak-fine">{T.parents}</p><ul className="ak-rows">{(TERMS[at]?.p || []).map((t) => <li key={t}><button type="button" onClick={() => setAt(t)}><span className="t">{label(t)}<small>{t}</small></span></button></li>)}</ul></div>
-              <div><p className="ak-fine">{T.children} ({(KIDS.get(at) || []).length})</p><ul className="ak-rows">{(KIDS.get(at) || []).sort((a, b) => label(a).localeCompare(label(b))).map((t) => <li key={t}><button type="button" onClick={() => setAt(t)}><span className="t">{label(t)}<small>{t}{KIDS.get(t) ? `, ${KIDS.get(t)!.length}` : ''}</small></span></button></li>)}</ul></div>
+              <div><p className="ak-fine">{T.children} ({(TERMS[at]?.k ?? (KIDS.get(at) || []).length).toLocaleString(locale)})</p><ul className="ak-rows">{(KIDS.get(at) || []).sort((a, b) => label(a).localeCompare(label(b))).map((t) => <li key={t}><button type="button" onClick={() => setAt(t)}><span className="t">{label(t)}<small>{t}{TERMS[t]?.k ? `, ${TERMS[t].k}` : KIDS.get(t) ? `, ${KIDS.get(t)!.length}` : ''}</small></span></button></li>)}</ul></div>
             </div>
           </section>
         </>

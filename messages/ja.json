@@ -45,6 +45,7 @@
   "blog.title": "ブログ",
   "blog.updated": "{date} 更新",
   "cases.builtWith": "このオントロジーで作ったデモ",
+  "cases.classes": "{count} クラス",
   "cases.demosNote": "一つの分野、一つの目的。データが入り、検査され、動き、問題が出てくるまでをブラウザで。",
   "cases.demosTitle": "ここで作ったデモ",
   "cases.medDomain": "医療",

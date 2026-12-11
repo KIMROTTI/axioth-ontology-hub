@@ -8,6 +8,7 @@ import { getT, isLocale } from '@/lib/i18n';
 import { abs, breadcrumb, JsonLd, pageMeta, PUBLISHER, WRITTEN_LOCALES } from '@/lib/site';
 import { LOCALE_NAMES } from '@/lib/locales';
 import { Pager, pageContext, qs } from '@/lib/view';
+import { dbOutline } from '@/lib/termdb';
 
 type SP = { q?: string; page?: string };
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<SP> };
@@ -38,6 +39,9 @@ export default async function Examples({ params, searchParams }: Props) {
   const pages = Math.max(1, Math.ceil(reported.length / PER));
   const page = Math.min(pages, Math.max(1, Number(sp.page) || 1));
   const host = (u: string) => u.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+  // 데모 카드의 온톨로지: 데이터베이스에서 센 클래스 수(뼈대)를 함께 적고, 그 온톨로지의 클래스 그래프로 바로 간다.
+  const demoSlugs = [...new Set([...PLANT_USES, ...DEMO_CARDS.flatMap((d) => d.uses), ...MED_USES])];
+  const sizes = new Map(await Promise.all(demoSlugs.map(async (s2) => [s2, (await dbOutline(s2).catch(() => null))?.classes ?? cat.bySlug.get(s2)?.stats?.classes ?? null] as const)));
   return (
     <div className="wrap">
       <JsonLd data={{
@@ -66,7 +70,7 @@ export default async function Examples({ params, searchParams }: Props) {
                   <p>{d.text}</p>
                 </Link>
                 {/* 이 데모가 쓴, 허브에 있는 온톨로지. 없으면 없다고 적는다. */}
-                <p className="demo-uses"><span lang="en">{t('cases.refs')}</span>{used.length ? used.map((r) => <Link key={r!.slug} className="chip" href={`/${locale}/ontologies/${r!.slug}`} title={r!.name}><span className="mono">{r!.prefix}</span></Link>) : <span className="muted">{t('cases.noOntology')}</span>}</p>
+                <p className="demo-uses"><span lang="en">{t('cases.refs')}</span>{used.length ? used.map((r) => <Link key={r!.slug} className="chip" href={`/${locale}/ontologies/${r!.slug}#graph`} title={r!.name}><span className="mono">{r!.prefix}</span>{sizes.get(r!.slug) ? <small>{t('cases.classes', { count: sizes.get(r!.slug)!.toLocaleString(locale) })}</small> : null}</Link>) : <span className="muted">{t('cases.noOntology')}</span>}</p>
               </li>
             );
           })}

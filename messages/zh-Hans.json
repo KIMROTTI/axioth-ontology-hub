@@ -45,6 +45,7 @@
   "blog.title": "博客",
   "blog.updated": "更新于 {date}",
   "cases.builtWith": "用这个本体做的演示",
+  "cases.classes": "{count} 个类",
   "cases.demosNote": "一个领域，一个目的。数据进入、检查、运行，问题浮现，全部在浏览器中。",
   "cases.demosTitle": "在这里做的演示",
   "cases.medDomain": "医疗",

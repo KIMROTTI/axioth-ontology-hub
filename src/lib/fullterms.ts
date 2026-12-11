@@ -25,6 +25,8 @@ export type Ontology = {
   search(q: string, limit?: number): Promise<{ total: number; items: TreeItem[] }>;
   /** 맨 위에서 이 용어 바로 위까지(트리를 펼칠 순서). */
   pathTo(iri: string): Promise<string[]>;
+  /** 그 용어와 모든 상위 용어(갈래 전부), 각자의 바로 위 상위 목록과 함께. 비슷한 정도를 계산하는 데 쓴다. */
+  lineage(iri: string): Promise<{ iri: string; label: string | null; parents: string[] }[]>;
   relations(iri: string): Promise<Relations | null>;
 };
 
