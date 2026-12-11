@@ -84,7 +84,7 @@ export default function PressboxApp({ locale }: { locale: string }) {
               </section>
             </div>
           </div>
-          <p className="ak-fine">{T.purpose} {T.note}</p>
+          <p className="ak-fine">{T.note}</p>
         </>
       )}
 

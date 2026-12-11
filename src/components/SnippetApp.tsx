@@ -62,7 +62,6 @@ export default function SnippetApp({ locale }: { locale: string }) {
       actions={page === 'audit' || page === 'results' ? <><button type="button" className="ak-btn" onClick={() => setMarkup(Object.fromEntries(PAGES.map((p) => [p.id, p.broken])))}>{T.a_resetAll}</button><button type="button" className="ak-btn primary" onClick={() => setMarkup(Object.fromEntries(PAGES.map((p) => [p.id, p.fixed])))}>{T.a_all}</button></> : undefined}>
       {page === 'results' && (
         <>
-          <p className="ak-lede">{T.purpose}</p>
           <dl className="ak-kpis">
             <div><dt>{T.k_pages}</dt><dd>{PAGES.length}</dd></div>
             <div className={eligible.every((p) => complete(results[p.id])) ? 'green' : undefined}><dt>{T.k_rich}</dt><dd>{eligible.filter((p) => complete(results[p.id])).length}<small> / {eligible.length}</small></dd></div>
