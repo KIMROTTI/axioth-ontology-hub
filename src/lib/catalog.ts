@@ -14,6 +14,8 @@ export type Resource = {
   homepage: string | null; spec: string | null; standard: string | null; repository: string | null;
   license: { label: string; url: string | null; basis: string } | null;
   version: { info: string | null; iri: string | null; modified: string | null } | null; ontologyIri: string | null;
+  // 정의 파일의 owl:imports IRI. slug는 허브에서 찾은 자원(없으면 null). 2026-12-11 이후 수집부터 기록한다.
+  imports?: { iri: string; slug: string | null }[];
   distributions: { title: string; url: string; format: string }[]; check: Check;
   stats: { classes: number; properties: number; externalClasses: number; externalProperties: number; triples: number | null; basis: string } | null;
   links: { title: string; url: string }[]; contact: string | null; usages: { user: string; description: string | null }[]; registryUrl?: string;
