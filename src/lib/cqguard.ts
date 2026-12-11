@@ -53,10 +53,10 @@ export function sameSite(request: Request): boolean {
 }
 
 /** 본문 크기를 먼저 확인하고 JSON으로 읽는다. */
-export async function readBody<T>(request: Request): Promise<T | Refusal> {
-  if (Number(request.headers.get('content-length') || 0) > LIMITS.bodyBytes) return { error: 'too_large', status: 413 };
+export async function readBody<T>(request: Request, maxBytes = LIMITS.bodyBytes): Promise<T | Refusal> {
+  if (Number(request.headers.get('content-length') || 0) > maxBytes) return { error: 'too_large', status: 413 };
   const text = await request.text();
-  if (Buffer.byteLength(text) > LIMITS.bodyBytes) return { error: 'too_large', status: 413 };
+  if (Buffer.byteLength(text) > maxBytes) return { error: 'too_large', status: 413 };
   try {
     return JSON.parse(text) as T;
   } catch {

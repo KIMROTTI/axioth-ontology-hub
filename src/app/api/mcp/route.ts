@@ -20,6 +20,9 @@ const TOOLS = [
   { name: 'check_iris', annotations: { ...READ_ONLY, title: TITLE.check_iris }, description: 'Check IRIs before you emit RDF. Reports IRIs that do not exist in their ontology or are deprecated. For a name-like IRI it suggests the closest real name; for a numeric IRI it suggests nothing, because a one-digit slip is usually another real term with a different meaning. So pass the label you mean with each numeric IRI, as {iri, label}: labelMismatches lists every IRI whose real label differs from yours, which is how a wrong number is caught. Run it on every external IRI before emitting RDF.', inputSchema: { type: 'object', properties: { iris: { type: 'array', items: { anyOf: [{ type: 'string' }, { type: 'object', properties: { iri: { type: 'string' }, label: { type: 'string', description: 'The label you mean, e.g. the one in your comment' } }, required: ['iri'] }] }, description: 'Up to 500 IRIs (or short forms), each a string or {iri, label}' } }, required: ['iris'] } },
 ];
 
+// 요청 하나에 묶어 보낼 수 있는 호출 수. 요청 수 제한은 HTTP 요청 단위로 세므로, 묶음이 크면 제한을 우회해 데이터베이스를 많이 읽게 된다.
+const MAX_BATCH = 10;
+
 type Rpc = { jsonrpc: '2.0'; id?: string | number | null; method: string; params?: Record<string, unknown> };
 const ok = (id: Rpc['id'], result: unknown) => ({ jsonrpc: '2.0', id, result });
 const fail = (id: Rpc['id'], code: number, message: string) => ({ jsonrpc: '2.0', id: id ?? null, error: { code, message } });
@@ -56,6 +59,7 @@ export async function POST(request: Request) {
   let body: Rpc | Rpc[];
   try { body = await request.json(); } catch { return NextResponse.json(fail(null, -32700, 'Parse error'), { status: 400, headers: CORS }); }
   const list = Array.isArray(body) ? body : [body];
+  if (list.length > MAX_BATCH) return NextResponse.json(fail(null, -32600, `Batch too large: at most ${MAX_BATCH} calls per request`), { status: 400, headers: CORS });
   const answers = (await Promise.all(list.filter((m) => m && m.id !== undefined && m.id !== null).map(handle)));
   if (!answers.length) return new NextResponse(null, { status: 202, headers: CORS });
   return NextResponse.json(Array.isArray(body) ? answers : answers[0], { headers: CORS });

@@ -1,11 +1,14 @@
 import { NextResponse } from 'next/server';
+import { limited } from '@/lib/apiutil';
 import { openOntology } from '@/lib/fullterms';
 
-// 온톨로지 하나의 전체 용어를 화면에서 훑어보는 데 쓴다(자르지 않은 용어 파일을 읽는다).
+// 온톨로지 하나의 전체 용어를 화면에서 훑어보는 데 쓴다(데이터베이스를 읽는다, src/lib/termdb.ts).
 //   ?kind=class|property&parent=<iri>&offset=0   그 용어 바로 아래 한 층(parent가 없으면 맨 위)
 //   ?q=<이름>                                     이름으로 찾기
 //   ?path=<iri>                                   맨 위에서 그 용어 바로 위까지(트리를 펼칠 순서)
+// 데이터베이스를 읽으므로 주소마다 1분에 240번까지 받는다(트리를 펼칠 때마다 한 번씩 부른다).
 export async function GET(request: Request, { params }: { params: Promise<{ slug: string }> }) {
+  const block = limited(request, { max: 240, bucket: 'tree' }); if (block) return block;
   const { slug } = await params;
   const o = await openOntology(slug);
   if (!o) return NextResponse.json({ error: 'not_found' }, { status: 404 });
