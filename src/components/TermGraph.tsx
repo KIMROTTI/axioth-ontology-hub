@@ -1,11 +1,12 @@
 'use client';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { bounds, staticLayout } from './layout';
-import { curve, defaultCollapsed, edgeText, fit, layout, M, measure, plan, relations, roundedPath, type Placed } from './classDiagram';
+import { curve, defaultCollapsed, edgeText, fit, layout, M, measure, plan, relations, roundedPath, sizeW, type Placed } from './classDiagram';
 
 export type TRow = { label: string; type: string; sup?: string };
 export type TUnion = { key: string; members: string[]; label: string; attrs: TRow[] };
-export type TNode = { id: string; label: string; lang: string; comment: string | null; own?: boolean; attrs?: TRow[] };
+// more: 아직 불러오지 않은 바로 아래 자식 수(펼치면 onExpand로 불러온다). size: 그 갈래 아래 클래스 수(상자 머리에 작게 적는다).
+export type TNode = { id: string; label: string; lang: string; comment: string | null; own?: boolean; attrs?: TRow[]; more?: number; size?: number };
 // u: 정의역이 합집합인 속성에서 나온 선(합집합의 키), q: 클래스 제약에서 나온 선의 종류(∃, ∀, ≥1 …)
 export type TLink = { s: string; t: string; kind: 'sub' | 'prop'; label: string; u?: string; q?: string };
 type Strings = Record<string, string | undefined>;
@@ -21,7 +22,7 @@ function fitTo(p: { w: number; h: number }, cw: number, chMax: number, TOP: numb
 }
 
 
-export default function TermGraph({ nodes, links, unions, free, strings }: { nodes: TNode[]; links: TLink[]; unions?: TUnion[]; free?: TRow[]; strings: Strings }) {
+export default function TermGraph({ nodes, links, unions, free, strings, onExpand, boxLimit = 40 }: { nodes: TNode[]; links: TLink[]; unions?: TUnion[]; free?: TRow[]; strings: Strings; onExpand?: (id: string) => Promise<void>; boxLimit?: number }) {
   const [ready, setReady] = useState(false);
   const [mode, setMode] = useState<'structure' | 'network'>('structure');
   const [sel, setSel] = useState<string | null>(null);
@@ -41,11 +42,21 @@ export default function TermGraph({ nodes, links, unions, free, strings }: { nod
 
   // ── 구조 보기 상태 ──
   const rel = useMemo(() => relations(nodes, links), [nodes, links]);
-  const initial = useMemo(() => defaultCollapsed(nodes, links, rel), [nodes, links, rel]);
-  const [collapsed, setCollapsed] = useState<Set<string>>(initial);
+  const initial = useMemo(() => defaultCollapsed(nodes, links, rel, boxLimit), [nodes, links, rel, boxLimit]);
+  // 불러오지 않은 자식만 있는 클래스는 접힌 것으로 둔다(펼치면 불러온다).
+  const unloaded = (ns: TNode[]) => ns.filter((n) => n.more && !(rel.kids.get(n.id) || []).length).map((n) => n.id);
+  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set([...initial, ...unloaded(nodes)]));
   const [toggles, setToggles] = useState<Set<string>>(initial);
   const [focus, setFocus] = useState<string | null>(null);
-  useEffect(() => { setCollapsed(initial); setToggles(initial); setFocus(null); }, [initial]);
+  const [loading, setLoading] = useState<string | null>(null);
+  // 노드가 바뀌면 접기 상태를 처음으로 되돌린다. 펼쳐서 불러온 경우(onExpand)는 지금 상태를 두고 새로 온 노드만 접어 둔다.
+  const grown = useRef(false);
+  useEffect(() => {
+    if (onExpand && grown.current) { setCollapsed((c) => new Set([...c, ...unloaded(nodes)])); return; }
+    grown.current = true;
+    setCollapsed(new Set([...initial, ...unloaded(nodes)])); setToggles(initial); setFocus(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initial]);
   const planned = useMemo(() => plan(nodes, links, rel, collapsed, toggles, focus, { unions, free, freeLabel: strings.freeProps }), [nodes, links, rel, collapsed, toggles, focus, unions, free, strings.freeProps]);
   const [placed, setPlaced] = useState<Placed | null>(null);
   const [failed, setFailed] = useState(false);
@@ -116,7 +127,16 @@ export default function TermGraph({ nodes, links, unions, free, strings }: { nod
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sel, placed]);
 
+  // 아직 불러오지 않은 자식을 불러온다. 불러오는 동안에도 이미 있는 자식은 먼저 보인다.
+  const loadMore = (id: string) => {
+    if (!onExpand || loading === id) return;
+    const b = placed?.boxes.find((x) => x.id === id);
+    if (b) anchor.current = { id, sx: view.x + (b.x + b.w / 2) * view.k, sy: view.y + b.y * view.k };
+    setLoading(id);
+    onExpand(id).finally(() => setLoading((l) => (l === id ? null : l)));
+  };
   const toggleBox = (id: string) => {
+    if (collapsed.has(id) && byId.get(id)?.more) loadMore(id);
     const b = placed?.boxes.find((x) => x.id === id);
     if (b) anchor.current = { id, sx: view.x + (b.x + b.w / 2) * view.k, sy: view.y + b.y * view.k };
     setCollapsed((c) => { const n = new Set(c); if (n.has(id)) n.delete(id); else n.add(id); return n; });
@@ -319,7 +339,8 @@ export default function TermGraph({ nodes, links, unions, free, strings }: { nod
                       <g {...act} onPointerEnter={() => setHover(b.id)} onPointerLeave={() => setHover(null)}>
                         <rect width={b.w} height={b.h} rx={6} fill={b.kind === 'free' ? 'var(--bg-2)' : 'var(--bg)'} stroke={on ? 'var(--accent)' : ext || extraBox ? 'var(--fg-3)' : 'var(--fg-2)'} strokeWidth={on ? 2 : 1.2} strokeDasharray={ext ? '4 3' : extraBox ? '2 3' : undefined} />
                         <path d={`M1 ${M.head}V7a6 6 0 0 1 6-6h${b.w - 14}a6 6 0 0 1 6 6V${M.head}z`} fill={on ? 'var(--accent-soft)' : extraBox ? 'transparent' : 'var(--bg-3)'} />
-                        <text x={b.w / 2} y={18.5} fontSize={13} fontWeight={extraBox ? 500 : 600} fontStyle={b.kind === 'free' ? 'italic' : undefined} textAnchor="middle" fill={ext || extraBox ? 'var(--fg-2)' : 'var(--fg)'} lang={n?.lang}>{fit(b.label || '', b.w - M.pad * 2, 13, 600)}</text>
+                        <text x={(b.w - sizeW(n)) / 2} y={18.5} fontSize={13} fontWeight={extraBox ? 500 : 600} fontStyle={b.kind === 'free' ? 'italic' : undefined} textAnchor="middle" fill={ext || extraBox ? 'var(--fg-2)' : 'var(--fg)'} lang={n?.lang}>{fit(b.label || '', b.w - M.pad * 2 - sizeW(n), 13, 600)}</text>
+                        {n?.size && n.size > 1 ? <text x={b.w - M.pad} y={18} fontSize={M.small} textAnchor="end" fill="var(--fg-3)">{n.size.toLocaleString()}</text> : null}
                         {b.rows!.length > 0 && <line x1={0} x2={b.w} y1={M.head} y2={M.head} stroke="var(--border-2)" />}
                         {b.rows!.map((r, i) => {
                           const tw = r.type ? Math.min((b.w - M.pad * 2) * 0.55, measure(r.type, M.small) + 2) : 0;
@@ -332,13 +353,29 @@ export default function TermGraph({ nodes, links, unions, free, strings }: { nod
                         })}
                         {b.moreRows! > 0 && <text x={M.pad} y={M.head + 4 + b.rows!.length * M.row + 13} fontSize={M.small} fill="var(--fg-3)">+{b.moreRows}</text>}
                       </g>
-                      {b.toggle && (
+                      {b.toggle && !b.collapsed && n?.more && onExpand ? (
+                        // 펼친 상자에 아직 불러오지 않은 자식이 남았으면: 왼쪽은 접기, 오른쪽은 더 불러오기.
+                        <g data-chip transform={`translate(0 ${b.h - M.chip})`}>
+                          <line x1={0} x2={b.w} y1={0} y2={0} stroke="var(--border)" />
+                          <line x1={b.w / 3} x2={b.w / 3} y1={4} y2={M.chip - 4} stroke="var(--border)" />
+                          <g style={{ cursor: 'pointer' }} tabIndex={0} role="button" aria-label={strings.collapse} aria-expanded
+                            onClick={(ev) => { ev.stopPropagation(); toggleBox(b.id); }} onKeyDown={(ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); toggleBox(b.id); } }}>
+                            <rect y={0.5} width={b.w / 3} height={M.chip - 1.5} fill="transparent" />
+                            <text x={b.w / 6} y={15} fontSize={M.small} textAnchor="middle" fill="var(--accent)">−</text>
+                          </g>
+                          <g style={{ cursor: 'pointer' }} tabIndex={0} role="button" aria-label={strings.expand?.replace('{count}', String(n.more))}
+                            onClick={(ev) => { ev.stopPropagation(); loadMore(b.id); }} onKeyDown={(ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); loadMore(b.id); } }}>
+                            <rect x={b.w / 3} y={0.5} width={(b.w * 2) / 3} height={M.chip - 1.5} fill="transparent" />
+                            <text x={(b.w * 2) / 3} y={15} fontSize={M.small} textAnchor="middle" fill="var(--accent)">{loading === b.id ? '…' : `+${n.more.toLocaleString()}`}</text>
+                          </g>
+                        </g>
+                      ) : b.toggle && (
                         <g data-chip transform={`translate(0 ${b.h - M.chip})`} style={{ cursor: 'pointer' }} tabIndex={0} role="button"
                           aria-label={b.collapsed ? strings.expand?.replace('{count}', String(b.hidden)) : strings.collapse} aria-expanded={!b.collapsed}
                           onClick={(ev) => { ev.stopPropagation(); toggleBox(b.id); }} onKeyDown={(ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); toggleBox(b.id); } }}>
                           <line x1={0} x2={b.w} y1={0} y2={0} stroke="var(--border)" />
                           <rect y={0.5} width={b.w} height={M.chip - 1.5} fill="transparent" />
-                          <text x={b.w / 2} y={15} fontSize={M.small} textAnchor="middle" fill="var(--accent)">{b.collapsed ? `+${b.hidden}` : '−'}</text>
+                          <text x={b.w / 2} y={15} fontSize={M.small} textAnchor="middle" fill="var(--accent)">{loading === b.id ? '…' : b.collapsed ? `+${b.hidden.toLocaleString()}` : '−'}</text>
                         </g>
                       )}
                     </g>

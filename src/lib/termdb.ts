@@ -45,6 +45,7 @@ export function dbOutline(slug: string): Promise<Outline | null> {
 type Row = { iri: string; label: string | null; kids: number; flags: number; kind: number; total?: string };
 const toItem = (r: Row): TreeItem => ({ iri: r.iri, label: r.label, kids: Number(r.kids), deprecated: (r.flags & 2) === 2, kind: r.kind ? 'property' : 'class' });
 const ORDER = 'coalesce(t.label, t.iri)';
+const ORDER_KIDS = 't.kids desc, coalesce(t.label, t.iri)';
 
 /** 이름으로 찾기를 허락하는 크기(자체 클래스+속성). 넘으면 번호·주소로만 찾는다. */
 export const NAME_SEARCH_MAX = 50000;
@@ -86,18 +87,19 @@ export async function openDbOntology(slug: string): Promise<Ontology | null> {
 
   return {
     counts: { classes: o.classes, properties: o.properties, of: o.total, partial: o.partial },
-    level: async (kind, parent, offset = 0, limit = 200) => {
+    level: async (kind, parent, offset = 0, limit = 200, order = 'name') => {
       const k = kind === 'property' ? 1 : 0;
+      const by = sql.unsafe(order === 'kids' ? ORDER_KIDS : ORDER);
       let rows: Row[];
       if (!parent || parent === DEPRECATED) {
         const top = parent === DEPRECATED ? 2 : 1;
         rows = (await sql`select t.iri, t.label, t.kids, t.flags, t.kind, count(*) over () as total from hub.term t
-          where t.onto = ${o.id} and t.kind = ${k} and t.top = ${top} order by ${sql.unsafe(ORDER)} offset ${offset} limit ${limit}`) as unknown as Row[];
+          where t.onto = ${o.id} and t.kind = ${k} and t.top = ${top} order by ${by} offset ${offset} limit ${limit}`) as unknown as Row[];
       } else {
         const p = await idOf(parent);
         if (!p) return { total: 0, items: [] };
         rows = (await sql`select t.iri, t.label, t.kids, t.flags, t.kind, count(*) over () as total from hub.edge e join hub.term t on t.id = e.child
-          where e.parent = ${p.id} and t.kind = ${k} and t.flags & 1 = 1 order by ${sql.unsafe(ORDER)} offset ${offset} limit ${limit}`) as unknown as Row[];
+          where e.parent = ${p.id} and t.kind = ${k} and t.flags & 1 = 1 order by ${by} offset ${offset} limit ${limit}`) as unknown as Row[];
       }
       const items = rows.map(toItem);
       let total = rows.length ? Number(rows[0].total) : 0;

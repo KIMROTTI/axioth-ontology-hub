@@ -3,7 +3,9 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { CompareToggle } from '@/components/Compare';
 import EgoGraph, { type EgoItem } from '@/components/EgoGraph';
-import TermGraph from '@/components/TermGraph';
+import TermGraph, { type TLink, type TNode } from '@/components/TermGraph';
+import OntologyGraph from '@/components/OntologyGraph';
+import type { Outline } from '@/lib/fullterms';
 import { getCatalog, getSimilar, getTerms, isFlagged, ONTO_RELATIONS, PUB_RELATIONS, repoName, termLabel, upkeep, getHistory } from '@/lib/catalog';
 import { formatDate, getT, isLocale } from '@/lib/i18n';
 import { abs, breadcrumb, JsonLd, pageMeta } from '@/lib/site';
@@ -21,6 +23,18 @@ import { mainBranches, OutlineTree, outlineStatements } from '@/lib/outlineview'
 
 type Props = { params: Promise<{ locale: string; slug: string }> };
 const MAX_NODES = 110;
+
+// 뼈대를 클래스 그래프의 노드·선으로. more 는 뼈대에 담기지 않은 바로 아래 자식 수(펼치면 불러온다).
+function outlineGraph(o: Outline, terms: { classes: { iri: string; comment?: string | null }[] } | null) {
+  const shown = new Map<number, number>();
+  for (const n of o.nodes) if (n.p >= 0) shown.set(n.p, (shown.get(n.p) || 0) + 1);
+  const comment = new Map((terms?.classes || []).map((c) => [c.iri, c.comment || null]));
+  const nodes: TNode[] = o.nodes.map((n, i) => ({ id: n.iri, label: n.label, lang: 'en', comment: comment.get(n.iri) ?? null, own: true, size: n.s, more: Math.max(0, n.k - (shown.get(i) || 0)) || undefined }));
+  const links: TLink[] = o.nodes.flatMap((n) => (n.p >= 0 ? [{ s: n.iri, t: o.nodes[n.p].iri, kind: 'sub' as const, label: 'subClassOf' }] : []));
+  for (const l of o.links) if (l.s !== l.t) links.push({ s: o.nodes[l.s].iri, t: o.nodes[l.t].iri, kind: 'prop', label: l.labels.join(', ') + (l.n > l.labels.length ? ` +${l.n - l.labels.length}` : '') });
+  return { nodes, links };
+}
+
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, slug } = await params;
@@ -66,6 +80,8 @@ export default async function OntologyDetail({ params }: Props) {
   const c0 = r.check;
   const views = terms ? analyzeTerms(terms, locale, MAX_NODES) : null;
   const graph = views?.graph ?? null, reading = views?.reading ?? null, tree = views?.tree ?? [];
+  // 표본 그래프에 다 담기지 않는 온톨로지는 뼈대에서 시작하고 펼치면 데이터베이스에서 더 불러온다.
+  const skeleton = outline && outline.nodes.length && (!graph || outline.classes > MAX_NODES) ? outlineGraph(outline, terms) : null;
   const group = (list: typeof out, key: 'to' | 'from') => {
     const m = new Map<string, { types: Set<string>; count: number }>();
     for (const x of list) { const g = m.get(x[key]) || { types: new Set<string>(), count: 0 }; g.types.add(x.type); g.count = Math.max(g.count, x.count || 0); m.set(x[key], g); }
@@ -169,7 +185,7 @@ export default async function OntologyDetail({ params }: Props) {
       <nav className="subnav" aria-label={t('detail.sections')}>
         {((reading && r.stats) || outline) && <a href="#reading">{t('detail.reading')}</a>}
         {(tree.length > 0 || fullIndex?.[r.slug] || outline) && <a href="#tree">{t('tree.title')}</a>}
-        {graph && <a href="#graph">{t('detail.graph')}</a>}
+        {(graph || skeleton) && <a href="#graph">{t('detail.graph')}</a>}
         <a href="#relations">{t('detail.relations')}</a>
         <a href="#similar">{t('detail.similar')}</a>
         <a href="#publications">{t('detail.publications')}</a>
@@ -252,13 +268,22 @@ export default async function OntologyDetail({ params }: Props) {
         </section>
       )}
 
-      {graph && graph.nodes.length > 0 && (
+      {((graph && graph.nodes.length > 0) || skeleton) && (
         <section className="section" id="graph">
           <h2>{t('detail.graph')}</h2>
-          <p className="section-note">{t('graph.note')}{graph.total > MAX_NODES && ` ${t('graph.truncated', { shown: MAX_NODES, total: graph.total })}`}</p>
-          <TermGraph nodes={graph.nodes} links={graph.links} unions={graph.unions} free={graph.free} strings={graphStrings(t)} />
+          {skeleton ? (
+            <>
+              <p className="section-note">{t('graph.note')} {t('graph.outlineNote', { total: outline!.classes.toLocaleString(locale) })}</p>
+              <OntologyGraph slug={r.slug} nodes={skeleton.nodes} links={skeleton.links} strings={graphStrings(t)} />
+            </>
+          ) : graph && (
+            <>
+              <p className="section-note">{t('graph.note')}{graph.total > MAX_NODES && ` ${t('graph.truncated', { shown: MAX_NODES, total: graph.total })}`}</p>
+              <TermGraph nodes={graph.nodes} links={graph.links} unions={graph.unions} free={graph.free} strings={graphStrings(t)} />
+            </>
+          )}
           {(['classes', 'properties'] as const).map((k) => {
-            const list = terms![k].filter((x) => x.own && !x.deprecated);
+            const list = (terms?.[k] || []).filter((x) => x.own && !x.deprecated);
             if (!list.length) return null;
             return (
               <details key={k} style={{ marginTop: 14 }}>
@@ -275,7 +300,7 @@ export default async function OntologyDetail({ params }: Props) {
           })}
         </section>
       )}
-      {!terms && (
+      {!terms && !skeleton && (
         <section className="section" id="graph">
           <h2>{t('detail.graph')}</h2>
           <p className="notice warn">{c.status === 'failed' ? t('graph.failed', { error: c.error || '' }) : t('graph.notChecked')}</p>

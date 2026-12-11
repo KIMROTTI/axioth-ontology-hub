@@ -144,6 +144,7 @@ M = {
  "reading.statements": ["What it lets you say", "可以表达的内容", "表現できること", "이 온톨로지로 말할 수 있는 것"],
  "reading.statementsNote": ["Properties read as domain, property, range.", "按“定义域—属性→值域”读取的属性。", "プロパティを「定義域 — プロパティ → 値域」として読んだもの。", "속성을 '정의역 — 속성 → 치역'으로 읽은 것."],
  "graph.note": ["Select a class to read its original definition and the properties attached to it. Drag to move, scroll to zoom.", "点击某个类可查看其原文定义和相关属性。拖动可平移，滚轮可缩放。", "クラスを選ぶと、原文の定義と関連するプロパティを表示します。ドラッグで移動、スクロールで拡大縮小。", "클래스를 누르면 정의 원문과 연결된 속성을 볼 수 있습니다. 끌어서 이동, 스크롤로 확대·축소."],
+ "graph.outlineNote": ["It starts from the main branches of all {total} classes; the number on a box is how many classes sit under it. Press + to load the classes below.", "从全部 {total} 个类的主要分支开始；框上的数字是其下的类数。点 + 加载下一层。", "全 {total} クラスの主な枝から始まります。箱の数字はその下のクラス数です。+ を押すと下の階層を読み込みます。", "클래스 {total}개 전체의 큰 갈래에서 시작합니다. 상자의 숫자는 그 아래 클래스 수입니다. +를 누르면 아래 층을 불러옵니다."],
  "graph.truncated": ["Showing the {shown} most connected of {total} classes; the full list is below.", "共 {total} 个类，此处显示连接最多的 {shown} 个；完整列表见下方。", "{total} クラスのうち接続の多い {shown} 件を表示。全件は下の一覧にあります。", "클래스 {total}개 중 연결이 많은 {shown}개만 표시합니다. 전체 목록은 아래에 있습니다."],
  "graph.pick": ["Select a class in the graph.", "请在图中选择一个类。", "グラフでクラスを選択してください。", "그래프에서 클래스를 선택하세요."],
  "graph.parents": ["Subclass of", "父类", "上位クラス", "상위 클래스"],

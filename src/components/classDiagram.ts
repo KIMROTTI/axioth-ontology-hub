@@ -88,7 +88,8 @@ function visibleSet(nodes: TNode[], links: TLink[], rel: Rel, collapsed: Set<str
 
 // 묶음에 넣을 수 있는 가지인지: 부모가 하나뿐이고 속성 연결도 값 속성도 없는 클래스들로만 이뤄진 작은 가지(4개 이하). 넣을 수 있으면 가지 크기를 돌려준다.
 function plain(id: string, rel: Rel, focus: string | null, seen: Set<string>): number {
-  if (seen.has(id) || id === focus || (rel.parents.get(id) || []).length !== 1 || rel.propDeg.get(id) || rel.byId.get(id)!.attrs?.length) return 0;
+  // 아직 불러오지 않은 자식이 있는 클래스(more)는 펼칠 수 있어야 하므로 묶지 않는다.
+  if (seen.has(id) || id === focus || (rel.parents.get(id) || []).length !== 1 || rel.propDeg.get(id) || rel.byId.get(id)!.attrs?.length || rel.byId.get(id)!.more) return 0;
   seen.add(id);
   let size = 1;
   for (const k of rel.kids.get(id) || []) { const n = plain(k, rel, focus, seen); if (!n) return 0; size += n; }
@@ -98,11 +99,14 @@ function plain(id: string, rel: Rel, focus: string | null, seen: Set<string>): n
 const linkText = (l: TLink) => (l.q ? `${l.q} ${l.label}` : l.label);
 const targets = (ts: string[]) => `→ ${ts.length > 2 ? `${ts.slice(0, 2).join(' | ')} +${ts.length - 2}` : ts.join(' | ')}`;
 
+/** 상자 머리 오른쪽에 적는 갈래 크기의 너비(없으면 0). */
+export const sizeW = (n?: TNode) => (n?.size && n.size > 1 ? measure(n.size.toLocaleString(), M.small) + 10 : 0);
+
 // 줄 목록으로 상자 크기를 정한다.
 function sized(b: Omit<Box, 'w' | 'h' | 'rows' | 'moreRows'>, all: Row[], max = M.maxRows): Box {
   const rows = all.slice(0, max);
   const moreRows = all.length - rows.length;
-  const labelW = measure(b.label || '', 13, 600) + M.pad * 2 + 10;
+  const labelW = measure(b.label || '', 13, 600) + M.pad * 2 + 10 + sizeW(b.node);
   const rowW = Math.max(0, ...rows.map((r) => measure(r.label) + (r.type ? Math.min(150, measure(r.type, M.small)) + 18 : 0) + M.pad * 2));
   const w = Math.round(Math.min(M.maxW, Math.max(M.minW, labelW, rowW)));
   const h = M.head + (rows.length ? rows.length * M.row + (moreRows > 0 ? M.row : 0) + 8 : 0) + (b.toggle ? M.chip : 0);
@@ -130,11 +134,12 @@ export function plan(nodes: TNode[], links: TLink[], rel: Rel, collapsed: Set<st
   for (const n of nodes) {
     if (!vis.has(n.id) || groupOf.has(n.id)) continue;
     const kids = rel.kids.get(n.id) || [];
-    const hidden = kids.filter((k) => !vis.has(k)).length;
+    // 숨은 자식: 접혀서 안 보이는 것과 아직 불러오지 않은 것(more).
+    const hidden = kids.filter((k) => !vis.has(k)).length + (collapsed.has(n.id) || !kids.length ? n.more || 0 : 0);
     // 상자 안의 줄: 이 클래스에서 나가는 관계(→ 대상 클래스)를 먼저, 그다음 값 속성. 합집합 정의역에서 온 관계는 합집합 상자에 적는다.
     const out = new Map<string, string[]>();
     for (const l of links) if (l.kind === 'prop' && !l.u && l.s === n.id && rel.byId.has(l.t)) out.set(linkText(l), [...(out.get(linkText(l)) || []), rel.byId.get(l.t)!.label]);
-    const toggle = !focus && kids.length > 0 && (hidden > 0 || toggles.has(n.id));
+    const toggle = !focus && (kids.length > 0 || !!n.more) && (hidden > 0 || toggles.has(n.id));
     boxes.push(sized({ id: n.id, kind: 'class', node: n, label: n.label, hidden, toggle, collapsed: collapsed.has(n.id) }, [...[...out].map(([label, ts]) => ({ label, type: targets(ts), rel: true })), ...(n.attrs || [])]));
   }
   // 합집합 정의역 상자: 구성 클래스가 둘 이상 보일 때만 만든다.

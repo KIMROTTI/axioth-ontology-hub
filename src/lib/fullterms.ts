@@ -20,7 +20,8 @@ export const DEPRECATED = 'urn:axioth:deprecated';
 
 export type Ontology = {
   counts: TermCounts;
-  level(kind: 'class' | 'property', parent: string | null, offset?: number, limit?: number): Promise<{ total: number; items: TreeItem[] }>;
+  /** order: name 이름순(트리), kids 바로 아래 자식이 많은 순(클래스 그래프가 큰 갈래부터 펼칠 때). */
+  level(kind: 'class' | 'property', parent: string | null, offset?: number, limit?: number, order?: 'name' | 'kids'): Promise<{ total: number; items: TreeItem[] }>;
   search(q: string, limit?: number): Promise<{ total: number; items: TreeItem[] }>;
   /** 맨 위에서 이 용어 바로 위까지(트리를 펼칠 순서). */
   pathTo(iri: string): Promise<string[]>;

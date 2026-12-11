@@ -4,6 +4,7 @@ import { openOntology } from '@/lib/fullterms';
 
 // 온톨로지 하나의 전체 용어를 화면에서 훑어보는 데 쓴다(데이터베이스를 읽는다, src/lib/termdb.ts).
 //   ?kind=class|property&parent=<iri>&offset=0   그 용어 바로 아래 한 층(parent가 없으면 맨 위)
+//     &order=kids&limit=60                        자식이 많은 순으로, 200개 이하로(클래스 그래프)
 //   ?q=<이름>                                     이름으로 찾기
 //   ?path=<iri>                                   맨 위에서 그 용어 바로 위까지(트리를 펼칠 순서)
 // 데이터베이스를 읽으므로 주소마다 1분에 240번까지 받는다(트리를 펼칠 때마다 한 번씩 부른다).
@@ -21,5 +22,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   if (p) return NextResponse.json({ counts, path: await o.pathTo(p) }, { headers });
   const kind = u.get('kind') === 'property' ? 'property' : 'class';
   const offset = Math.max(0, Number(u.get('offset')) || 0);
-  return NextResponse.json({ counts, ...(await o.level(kind, u.get('parent'), offset)) }, { headers });
+  const limit = Math.min(200, Math.max(1, Number(u.get('limit')) || 200));
+  const order = u.get('order') === 'kids' ? 'kids' : 'name';
+  return NextResponse.json({ counts, ...(await o.level(kind, u.get('parent'), offset, limit, order)) }, { headers });
 }

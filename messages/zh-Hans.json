@@ -687,6 +687,7 @@
   "graph.note": "点击某个类可查看其原文定义和相关属性。拖动可平移，滚轮可缩放。",
   "graph.original": "原文定义",
   "graph.outgoing": "从该类出发的属性",
+  "graph.outlineNote": "从全部 {total} 个类的主要分支开始；框上的数字是其下的类数。点 + 加载下一层。",
   "graph.parents": "父类",
   "graph.pick": "请在图中选择一个类。",
   "graph.reset": "重置视图",

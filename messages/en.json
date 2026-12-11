@@ -723,6 +723,7 @@
   "graph.note": "Select a class to read its original definition and the properties attached to it. Drag to move, scroll to zoom.",
   "graph.original": "Original definition",
   "graph.outgoing": "Properties from this class",
+  "graph.outlineNote": "It starts from the main branches of all {total} classes; the number on a box is how many classes sit under it. Press + to load the classes below.",
   "graph.parents": "Subclass of",
   "graph.pick": "Select a class in the graph.",
   "graph.reset": "Reset view",
