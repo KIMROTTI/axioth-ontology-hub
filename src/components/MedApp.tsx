@@ -14,6 +14,7 @@ type Order = { id: string; patient: string; drug: string; dose: string; at: numb
 const R = results as unknown as { computed: string; ontologyTriples: number; triples: number; spans: { id: number; rule: string; key: string; m: Match; from: number; to: number | null }[] };
 const NAV = ['board', 'chart', 'worklist', 'log', 'rules', 'terms'] as const;
 const SPEEDS = [1, 4, 12];
+const START = 205;
 const ONTO_SLUG: Record<string, string> = { hp: 'hp', mondo: 'mondo', chebi: 'chebi' };
 const short = (iri: string) => (iri.startsWith(OBO) ? iri.slice(OBO.length).replace('_', ':') : iri);
 const olsUrl = (iri: string) => { const o = TERMS[iri]?.ontology; return o ? `https://www.ebi.ac.uk/ols4/ontologies/${o}/classes/${encodeURIComponent(encodeURIComponent(iri))}` : iri; };
@@ -23,7 +24,8 @@ export default function MedApp({ s, a, locale }: { s: S; a: S; locale: string })
   const ff = (text: string, v: Record<string, string | number>) => Object.entries(v).reduce((x, [k, y]) => x.replaceAll(`{${k}}`, String(y)), text ?? '');
   const [page] = useHashPage(NAV);
   const go = (p: (typeof NAV)[number]) => { location.hash = `/${p}`; };
-  const [t, setT] = useState(-1);
+  // 근무 중간(11:25)에서 연다: 환자 여섯이 다 입원했고 경고 다섯이 울려 셋이 열려 있다. '처음부터'로 08:00부터 다시 재생한다.
+  const [t, setT] = useState(START);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(4);
   const [marks, setMarks] = useState<Record<number, 'ack' | 'dismissed'>>({});
@@ -71,6 +73,16 @@ export default function MedApp({ s, a, locale }: { s: S; a: S; locale: string })
   const Chain = ({ path, rel }: { path: string[]; rel?: string }) => (
     <span className="ms-chain">{path.map((x, i) => <span key={x}>{i > 0 && <span className="ms-op" aria-hidden="true">{i === 1 && rel ? rel : '⊑'}</span>}<Term iri={x} /></span>)}</span>
   );
+
+  // 경고 한 줄 요약에 붙이는 근거: 약은 ChEBI 역할로, 소견은 HPO·MONDO 상위 클래스로 어디까지 올라가 규칙에 닿았는지.
+  const whyLine = (x: Alert) => {
+    const r = ruleOf(x.m.rule);
+    const rp = rolePath(x.m.drug, OBO + r.role);
+    const parts = [rp ? `${label(x.m.drug)} → ${label(rp[rp.length - 1])}` : null];
+    if (x.m.drug2) { const rp2 = rolePath(x.m.drug2, OBO + r.role); parts.push(rp2 ? `${label(x.m.drug2)} → ${label(rp2[rp2.length - 1])}` : null); }
+    if (x.m.fc) { const tg = r.target!.map((y) => OBO + y).map((y) => pathUp(x.m.fc!, y)).filter(Boolean).sort((y, z) => y!.length - z!.length)[0]; if (tg && tg.length > 1) parts.push(`${label(x.m.fc)} ⊑ ${label(tg[tg.length - 1])}`); }
+    return parts.filter(Boolean).join(' · ');
+  };
 
   // 경고의 근거: 데이터에 적힌 사실과 온톨로지에서 따라간 경로를 차례로 보여 준다.
   const Evidence = ({ a }: { a: Alert }) => {
@@ -190,7 +202,7 @@ export default function MedApp({ s, a, locale }: { s: S; a: S; locale: string })
             </ul>
             <section className="ak-panel">
               <div className="ak-panel-h"><h2>{a.nav_worklist}</h2><a href="#/worklist">{open.length}</a></div>
-              {t < 0 ? <Idle /> : open.length === 0 ? <p className="ak-empty">{s.noAlertsYet}</p> : <ul className="pl-alarms">{sorted.filter((x) => x.status === 'new' || x.status === 'ack').map((x) => <li key={x.id}><button type="button" onClick={() => openAlert(x)}><Sev r={x.m.rule} /><span><b>{s[`rule.${x.m.rule}.name`]}</b><small>{clock(x.at)} {x.m.patient}, {drugOf(x)}</small></span></button></li>)}</ul>}
+              {t < 0 ? <Idle /> : open.length === 0 ? <p className="ak-empty">{s.noAlertsYet}</p> : <ul className="pl-alarms">{sorted.filter((x) => x.status === 'new' || x.status === 'ack').map((x) => <li key={x.id}><button type="button" onClick={() => openAlert(x)}><Sev r={x.m.rule} /><span><b>{s[`rule.${x.m.rule}.name`]}</b><small>{clock(x.at)} {x.m.patient}, {drugOf(x)}</small><small className="ms-why" lang="en">{whyLine(x)}</small></span></button></li>)}</ul>}
             </section>
           </div>
           <p className="ak-fine">{ff(a.precomputed, { date: R.computed })} {s.disclaimer}</p>
@@ -235,7 +247,7 @@ export default function MedApp({ s, a, locale }: { s: S; a: S; locale: string })
             {cur ? (
               <>
                 <div className="ak-panel-h"><h2>{s[`rule.${cur.m.rule}.name`]}</h2><Sev r={cur.m.rule} /></div>
-                <div className="ak-panel-b ms-detail pl-detail"><p className="small muted">{cur.m.patient}, {f('raised', { time: clock(cur.at) })}</p><p className="small">{s[`rule.${cur.m.rule}.desc`]}</p><h4>{s.why}</h4><Evidence a={cur} /><p><button type="button" className="ak-btn" onClick={() => openChart(cur.m.patient)}>{a.nav_chart}</button></p></div>
+                <div className="ak-panel-b ms-detail pl-detail"><p className="small muted">{f('raised', { patient: cur.m.patient, time: clock(cur.at) })}</p><p className="small">{s[`rule.${cur.m.rule}.desc`]}</p><h4>{s.why}</h4><Evidence a={cur} /><p><button type="button" className="ak-btn" onClick={() => openChart(cur.m.patient)}>{a.nav_chart}</button></p></div>
               </>
             ) : <p className="ak-empty">{s.pickHint}</p>}
           </section>

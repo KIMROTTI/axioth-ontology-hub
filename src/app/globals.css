@@ -1734,6 +1734,7 @@ pre.ak-code { min-height: 0; margin: 0; }
 .th-factbase .ak-logo { background: #fff; color: #134e4a; }
 .th-factbase nav a[aria-current="page"] .ak-ico { color: #fff; }
 .th-factbase .ak-avatar { background: rgba(255, 255, 255, 0.16); color: #fff; }
+.ms-why { display: block; margin-top: 3px; font-size: 0.75rem; color: var(--a); }
 .fb-onto { font-family: var(--mono, ui-monospace, monospace); font-size: 0.6875rem; color: var(--a); background: var(--a-soft); border-radius: 4px; padding: 1px 6px; margin-right: auto; white-space: nowrap; }
 .ak-panel-h h2 + .fb-onto { margin-left: -4px; }
 .ak-dl dt .fb-onto { display: inline-block; margin: 2px 0 0; }
