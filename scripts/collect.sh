@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 로컬 수집 한 번: 도구 준비 → 수집(ROBOT·OLS4·Wikidata 포함) → 묶음 검사 → Blob 업로드 → 재배포.
+# 로컬 수집 한 번: 도구 준비 → 수집(ROBOT·OLS4·Wikidata 포함) → 묶음 검사 → Blob 업로드 → 용어 데이터베이스 맞추기 → 재배포.
 #   bash scripts/collect.sh                    재배포는 .env.local 의 VERCEL_DEPLOY_HOOK 이 있을 때만
 #   bash scripts/collect.sh --redeploy-commit  훅이 없으면 빈 커밋을 main에 푸시해 재배포
 #   bash scripts/collect.sh --no-cache         캐시 없이 모든 파일을 다시 받음
@@ -36,6 +36,18 @@ node scripts/build/term-index.mjs
 node scripts/store/blob.mjs check
 npm run -s data:push
 
+# 용어 데이터베이스(Supabase, ADR 0019)를 이번 수집에 맞춘다. 바뀐 온톨로지만 다시 넣는다.
+# 변경이 너무 크면 sync가 멈춘다(수집이 잘못됐을 수 있다). 실패해도 파일 업로드와 재배포는 그대로 하고, 사이트는 지난번 데이터를 보여 준다.
+DB_SYNC="건너뜀: .env.local 에 DATABASE_URL_DIRECT 가 없음"
+if grep -qE '^DATABASE_URL_DIRECT=' .env.local 2>/dev/null; then
+  if node --max-old-space-size="${INGEST_HEAP_MB:-12000}" scripts/store/db.mjs sync > data-db-sync.log 2>&1; then
+    DB_SYNC="$(grep -E 'ontologies read' data-db-sync.log | sed -E 's/^[0-9:]+ //')"
+  else
+    DB_SYNC="실패 (data-db-sync.log): $(grep -E '^Error' data-db-sync.log | head -1)"
+  fi
+fi
+echo "용어 데이터베이스: $DB_SYNC"
+
 HOOK="${VERCEL_DEPLOY_HOOK:-$(grep -E '^VERCEL_DEPLOY_HOOK=' .env.local 2>/dev/null | cut -d= -f2- || true)}"
 if [ -n "$HOOK" ]; then
   curl -fsS -X POST "$HOOK" > /dev/null && echo "재배포 요청함 (배포 훅)"
@@ -50,5 +62,6 @@ else
 fi
 
 echo "---- 요약 ----"
+echo "용어 데이터베이스: $DB_SYNC"
 grep -E '^(lov files|bioregistry files|tib files|aberowl files|ols4|wikidata|ontoportal|cache|robot|history|resources)' data/ingest-log.txt || true
 node -e 'const c=require("./data/catalog.json");const s={};for(const r of c.resources)s[r.check.status]=(s[r.check.status]||0)+1;console.log("총",c.resources.length,"상태",JSON.stringify(s),"관계",c.relations.length,"문헌",c.publications.length,"수집 시각",c.generatedAt)'

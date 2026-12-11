@@ -13,3 +13,4 @@ public/map/
 public/vendor/
 # scripts/collect.sh 의 수집 기록
 data-collect.log
+data-db-sync.log

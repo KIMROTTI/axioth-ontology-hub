@@ -16,6 +16,8 @@ create table if not exists hub.ontology (
   source text,                         -- 통째로 읽은 원본 파일 주소
   loaded_at timestamptz not null default now()
 );
+-- 넣은 내용의 지문(scripts/store/db.mjs 의 fingerprint). 정기 수집의 sync가 바뀐 온톨로지만 다시 넣는 데 쓴다.
+alter table hub.ontology add column if not exists fingerprint text;
 
 -- 용어 하나. 다른 온톨로지에서 가져와 상위로 쓴 용어(BFO 등)도 그 온톨로지 안에 한 줄로 둔다(flags의 1비트가 꺼져 있다).
 create table if not exists hub.term (

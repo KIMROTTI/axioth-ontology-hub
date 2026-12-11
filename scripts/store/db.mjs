@@ -1,9 +1,11 @@
 // 수집한 용어 전체를 Supabase(Postgres)에 넣는다. 이 기계에서만 돌린다(DATABASE_URL_DIRECT: postgres 역할, 세션 풀러).
 //   node --max-old-space-size=16000 scripts/store/db.mjs load [slug ...]   표를 비우고 전부(또는 고른 것만 바꿔) 넣은 뒤 색인을 만든다
+//   node --max-old-space-size=12000 scripts/store/db.mjs sync [--dry|--adopt|--force]
+//                                                                         지난번에 넣은 것과 비교해 바뀐 온톨로지만 바꾸고, 없어진 것은 지운다(정기 수집이 돌린다)
 //   node scripts/store/db.mjs reader                                       읽기 전용 역할(hub_reader)을 만들고 .env.local 의 DATABASE_URL 을 그것으로 바꾼다
 //   node scripts/store/db.mjs stats                                        표 크기와 행 수
 // 용어는 scripts/ingest/term-source.mjs 가 꺼내 준다(큰 파일 수집 결과가 있으면 그것, 없으면 기본 수집의 추출 결과). 라이선스가 막는 것은 넣지 않는다.
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,8 +22,8 @@ const cmd = process.argv[2];
 // COPY 텍스트 형식의 값. NULL은 \N, 역슬래시·탭·줄바꿈은 이스케이프한다.
 const cell = (v) => (v == null ? '\\N' : String(v).replace(/\\/g, '\\\\').replace(/\t/g, '\\t').replace(/\n/g, '\\n').replace(/\r/g, '\\r'));
 const row = (...vs) => vs.map(cell).join('\t') + '\n';
-async function copy(table, columns, lines) {
-  const stream = await sql.unsafe(`copy ${table} (${columns}) from stdin`).writable();
+async function copy(table, columns, lines, db = sql) {
+  const stream = await db.unsafe(`copy ${table} (${columns}) from stdin`).writable();
   const done = new Promise((resolve, reject) => { stream.on('finish', resolve); stream.on('error', reject); });
   let buf = '';
   for (const l of lines) {
@@ -32,6 +34,26 @@ async function copy(table, columns, lines) {
   stream.end();
   await done;
 }
+
+/** 온톨로지 하나에 넣을 내용의 지문. 같으면 다시 넣지 않는다(sync). */
+function fingerprint(o) {
+  const h = createHash('sha256');
+  h.update(JSON.stringify([o.counts, o.source || null]));
+  for (const list of [o.ex.classes || [], o.ex.properties || []]) { h.update('\u0000'); for (const t of list) h.update(JSON.stringify(t)); }
+  return h.digest('hex').slice(0, 32);
+}
+const ONTO_COLS = 'id, slug, classes, properties, total, partial, source, fingerprint';
+const ontoRow = (o, id) => row(id, o.r.slug, o.counts.classes, o.counts.properties, o.counts.of, o.counts.partial, o.source || null, fingerprint(o));
+/** 온톨로지 하나의 행을 모두 지운다. */
+async function deleteOntology(db, id) {
+  await db`delete from hub.prop_ref where term in (select id from hub.term where onto = ${id})`;
+  await db`delete from hub.edge where child in (select id from hub.term where onto = ${id})`;
+  await db`delete from hub.term where onto = ${id}`;
+  await db`delete from hub.ontology where id = ${id}`;
+}
+// sync가 확인 없이 바꾸는 크기의 상한. 넘으면 수집이 잘못됐을 수 있으니 멈추고 사람이 본다(--force로 넘긴다).
+// 한 번에 수백만 줄을 지우고 넣으면 쓰기 기록(WAL)과 죽은 줄이 디스크(8GB)를 압박한다.
+const SYNC_MAX_TERMS = 1_500_000, SYNC_MAX_GONE = 50;
 
 const flags = (t) => (t.own === false ? 0 : 1) | (t.deprecated ? 2 : 0);
 /** 온톨로지 하나를 행으로 바꾼다. 같은 IRI가 두 번 나오면 자체 용어 쪽을 남긴다. */
@@ -84,7 +106,7 @@ try {
       const old = await sql`select id, slug from hub.ontology where slug in ${sql(only)}`;
       // 다시 넣는 온톨로지는 번호를 그대로 둔다. 사이트가 번호를 잠시 기억하므로 바뀌면 옛 번호로 묻게 된다.
       for (const { id, slug } of old) keepId.set(slug, Number(id));
-      for (const { id } of old) { await sql`delete from hub.prop_ref where term in (select id from hub.term where onto = ${id})`; await sql`delete from hub.edge where child in (select id from hub.term where onto = ${id})`; await sql`delete from hub.term where onto = ${id}`; await sql`delete from hub.ontology where id = ${id}`; }
+      for (const { id } of old) await deleteOntology(sql, id);
       [{ ontoId, nextId }] = await sql`select coalesce(max(o.id), 0) + 1 as "ontoId", (select coalesce(max(id), 0) + 1 from hub.term) as "nextId" from hub.ontology o`;
       ontoId = Number(ontoId); nextId = Number(nextId);
     } else {
@@ -96,7 +118,7 @@ try {
     let batch = { terms: [], edges: [], refs: [], onto: [] };
     const flush = async () => {
       if (!batch.onto.length) return;
-      await copy('hub.ontology', 'id, slug, classes, properties, total, partial, source', batch.onto);
+      await copy('hub.ontology', ONTO_COLS, batch.onto);
       await copy('hub.term', 'id, onto, iri, label, kind, flags, kids, top', batch.terms);
       await copy('hub.edge', 'child, parent', batch.edges);
       if (batch.refs.length) await copy('hub.prop_ref', 'term, role, target', batch.refs);
@@ -106,7 +128,7 @@ try {
       if (o.skipped) { skipped++; continue; }
       const thisId = keepId.get(o.r.slug) ?? ontoId;
       const r = rows(o, thisId, nextId);
-      batch.onto.push(row(thisId, o.r.slug, o.counts.classes, o.counts.properties, o.counts.of, o.counts.partial, o.source || null));
+      batch.onto.push(ontoRow(o, thisId));
       // 큰 배열을 펼쳐 넣으면(push(...)) 호출 스택이 넘친다(NCBITaxon 300만 줄). 하나씩 넣는다.
       for (const x of r.terms) batch.terms.push(x);
       for (const x of r.edges) batch.edges.push(x);
@@ -127,6 +149,58 @@ try {
         log(`  ${stmt.slice(0, 70)}`);
       }
       log(`indexes built in ${Math.round((Date.now() - t0) / 1000)}s`);
+    }
+  } else if (cmd === 'sync') {
+    // 지난번에 넣은 것과 지문을 비교해 바뀐 온톨로지만 바꾼다. 색인은 그대로 두고, 온톨로지마다 트랜잭션 하나로 바꾸므로
+    // 사이트는 반쯤 바뀐 온톨로지를 보지 않는다. 번호는 그대로 둔다(사이트가 번호를 잠시 기억한다).
+    //   --dry    무엇이 바뀌는지만 센다
+    //   --adopt  데이터베이스에 이미 있는 온톨로지는 지금 수집 결과와 같다고 보고 지문만 적는다(지문 열을 처음 만든 뒤 한 번)
+    //   --force  상한(SYNC_MAX_TERMS, SYNC_MAX_GONE)을 넘어도 한다
+    const dry = process.argv.includes('--dry'), adopt = process.argv.includes('--adopt'), force = process.argv.includes('--force');
+    await sql.unsafe(readFileSync(path.join(ROOT, 'scripts/store/db/schema.sql'), 'utf8'));
+    const have = new Map((await sql`select id, slug, fingerprint from hub.ontology`).map((r) => [r.slug, { id: Number(r.id), fp: r.fingerprint }]));
+    // 1차: 지문만 계산한다(용어를 쥐고 있지 않는다).
+    const seen = new Set(), changed = [];
+    let changedTerms = 0, adopted = 0, skipped = 0;
+    for await (const o of ontologies()) {
+      if (o.skipped) { skipped++; continue; }
+      seen.add(o.r.slug);
+      const h = have.get(o.r.slug);
+      const fp = fingerprint(o);
+      if (h && h.fp === fp) continue;
+      if (adopt && h) { if (!dry) await sql`update hub.ontology set fingerprint = ${fp} where id = ${h.id}`; adopted++; continue; }
+      changed.push(o.r.slug);
+      changedTerms += (o.ex.classes?.length || 0) + (o.ex.properties?.length || 0);
+    }
+    const gone = [...have.keys()].filter((s) => !seen.has(s));
+    log(`${seen.size} ontologies read (${skipped} skipped); changed or new: ${changed.length} (${changedTerms.toLocaleString('en')} terms); gone: ${gone.length}${adopt ? `; fingerprints adopted: ${adopted}` : ''}`);
+    if (changed.length) log(`  changed: ${changed.slice(0, 30).join(' ')}${changed.length > 30 ? ' …' : ''}`);
+    if (gone.length) log(`  gone: ${gone.slice(0, 30).join(' ')}${gone.length > 30 ? ' …' : ''}`);
+    if (!force && (changedTerms > SYNC_MAX_TERMS || gone.length > SYNC_MAX_GONE)) {
+      throw new Error(`change too large for an unattended sync (limits: ${SYNC_MAX_TERMS.toLocaleString('en')} terms, ${SYNC_MAX_GONE} removals). Check the collection, then run sync --force or a full load.`);
+    }
+    if (dry || (!changed.length && !gone.length)) { log(dry ? 'dry run: nothing written' : 'up to date'); }
+    else {
+      for (const slug of gone) { await sql.begin((tx) => deleteOntology(tx, have.get(slug).id)); log(`  removed ${slug}`); }
+      // 2차: 바뀐 것만 다시 읽어 바꾼다.
+      for await (const o of ontologies({ only: changed })) {
+        if (o.skipped) continue;
+        const h = have.get(o.r.slug);
+        const n = await sql.begin(async (tx) => {
+          if (h) await deleteOntology(tx, h.id);
+          const [{ onto, term }] = await tx`select (select coalesce(max(id), 0) + 1 from hub.ontology) as onto, (select coalesce(max(id), 0) + 1 from hub.term) as term`;
+          const id = h?.id ?? Number(onto);
+          const r = rows(o, id, Number(term));
+          await copy('hub.ontology', ONTO_COLS, [ontoRow(o, id)], tx);
+          await copy('hub.term', 'id, onto, iri, label, kind, flags, kids, top', r.terms, tx);
+          await copy('hub.edge', 'child, parent', r.edges, tx);
+          if (r.refs.length) await copy('hub.prop_ref', 'term, role, target', r.refs, tx);
+          return r.terms.length;
+        });
+        log(`  ${h ? 'replaced' : 'added'} ${o.r.slug}: ${n.toLocaleString('en')} terms`);
+      }
+      for (const tb of ['ontology', 'term', 'edge', 'prop_ref']) await sql.unsafe(`analyze hub.${tb}`);
+      log('sync done; statistics refreshed');
     }
   } else if (cmd === 'reader') {
     // 사이트용 읽기 전용 역할. 비밀번호는 새로 만들어 .env.local 에만 적고 출력하지 않는다.
@@ -156,7 +230,7 @@ try {
     const [d] = await sql`select pg_size_pretty(pg_database_size(current_database())) as db`;
     log(`database: ${d.db}`);
   } else {
-    console.log('usage: node scripts/store/db.mjs load [slug ...] | reader | stats');
+    console.log('usage: node scripts/store/db.mjs load [slug ...] | sync [--dry|--adopt|--force] | reader | stats');
   }
 } finally {
   await sql.end({ timeout: 5 });
