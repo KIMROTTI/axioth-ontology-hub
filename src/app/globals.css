@@ -1805,7 +1805,7 @@ pre.ak-code { min-height: 0; margin: 0; }
 .ph-terms li:last-child { border-bottom: 0; }
 .ph-add { border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
 .ph-add .ak-rows { padding: 0; }
-.ph-bar { display: inline-block; width: 120px; height: 6px; border-radius: 999px; background: #e5e7eb; vertical-align: 1px; overflow: hidden; }
+.ph-bar { display: inline-block; margin: 0 8px; width: 120px; height: 6px; border-radius: 999px; background: #e5e7eb; vertical-align: 1px; overflow: hidden; }
 .ph-bar span { display: block; height: 100%; background: var(--a); border-radius: 999px; }
 .ph-pct { font-variant-numeric: tabular-nums; font-weight: 600; }
 .ph-tree { padding: 12px 10px; gap: 12px; }

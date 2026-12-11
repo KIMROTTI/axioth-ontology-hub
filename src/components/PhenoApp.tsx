@@ -14,7 +14,7 @@ const toIri = (t: string) => OBO + t.replace(':', '_');
 const toCurie = (x: string) => (x.startsWith(OBO + 'HP_') ? x.slice(OBO.length).replace('_', ':') : null);
 const API = '/api/terms/hp/tree';
 const getJson = <T,>(u: string) => fetch(u).then((r) => (r.ok ? (r.json() as Promise<T>) : null)).catch(() => null);
-const NAV = ['match', 'profiles', 'terms'] as const;
+const NAV = ['clinic', 'match', 'profiles', 'terms'] as const;
 const fill = (s: string, v: Record<string, string | number | undefined>) => Object.entries(v).reduce((a, [k, x]) => a.replaceAll(`{${k}}`, String(x ?? '')), s);
 const ROOT = 'HP:0000001';
 // 지금 가진 용어로 계산하는 도구: 용어와 그 모든 상위 용어, 맨 위에서의 깊이, 하위 목록, 비슷한 정도.
@@ -38,7 +38,8 @@ const url = (t: string) => `https://hpo.jax.org/browse/term/${t}`;
 export default function PhenoApp({ locale }: { locale: string }) {
   const lang = locale === 'ko' ? 'ko' : 'en';
   const T = TEXT[lang] as Record<string, string>;
-  const [page] = useHashPage(NAV);
+  const [page, go] = useHashPage(NAV);
+  const [reviewed, setReviewed] = useState<Record<string, boolean>>({});
   const [TERMS, setTerms] = useState<Terms>(EXCERPT.terms);
   const { depth, kids: KIDS, link, label } = useMemo(() => tools(TERMS), [TERMS]);
   const merge = (add: Terms) => setTerms((cur) => { const n = { ...cur }; for (const [k, v] of Object.entries(add)) n[k] = { ...n[k], ...v, p: v.p.length || !n[k] ? v.p : n[k].p }; return n; });
@@ -49,10 +50,14 @@ export default function PhenoApp({ locale }: { locale: string }) {
   const [at, setAt] = useState('HP:0000118');
   const cur = patients.find((p) => p.id === sel)!;
   const profiles = useMemo(() => PROFILES.map((r) => ({ ...r, terms: r.terms.filter((t) => EXCERPT.terms[t]) })), []);
-  const rank = useMemo(() => profiles.map((r) => {
-    const pairs = cur.terms.map((t) => { let b = { term: '', via: ROOT, sim: 0 }; for (const x of r.terms) { const l = link(t, x); if (l.sim > b.sim) b = { term: x, ...l }; } return { t, ...b }; });
-    return { r, pairs, exact: cur.terms.filter((t) => r.terms.includes(t)).length, score: pairs.length ? pairs.reduce((n, p) => n + p.sim, 0) / pairs.length : 0 };
-  }).sort((a, b) => b.score - a.score), [cur, profiles, link]);
+  const rankFor = (terms: string[]) => profiles.map((r) => {
+    const pairs = terms.map((t) => { let b = { term: '', via: ROOT, sim: 0 }; for (const x of r.terms) { const l = link(t, x); if (l.sim > b.sim) b = { term: x, ...l }; } return { t, ...b }; });
+    return { r, pairs, exact: terms.filter((t) => r.terms.includes(t)).length, score: pairs.length ? pairs.reduce((n, p) => n + p.sim, 0) / pairs.length : 0 };
+  }).sort((a, b) => b.score - a.score);
+  const rank = useMemo(() => rankFor(cur.terms), [cur, profiles, link]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 대시보드: 환자마다 같은 용어로만 찾았을 때와 상하 관계로 찾았을 때의 첫 후보.
+  const cases = useMemo(() => patients.map((p) => { const r = rankFor(p.terms); return { p, top: r[0], exactTop: r.filter((x) => x.exact > 0).sort((a, b) => b.exact - a.exact)[0] || null }; }), [patients, profiles, link]); // eslint-disable-line react-hooks/exhaustive-deps
+  const vias = useMemo(() => { const m = new Map<string, number>(); for (const c of cases) if (c.top) for (const x of c.top.pairs) if (x.term && x.t !== x.term && depth(x.via) > 1) m.set(x.via, (m.get(x.via) || 0) + 1); return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6); }, [cases, depth]);
   // 찾기: 가진 용어에서 먼저, 그다음 데이터베이스의 HPO 전체에서.
   const local = q.trim().length < 2 ? [] : Object.keys(TERMS).filter((t) => !cur.terms.includes(t) && depth(t) > 1 && (label(t).toLowerCase().includes(q.toLowerCase()) || t.includes(q))).slice(0, 8);
   const [remote, setRemote] = useState<{ q: string; items: { t: string; l: string }[] }>({ q: '', items: [] });
@@ -99,19 +104,44 @@ export default function PhenoApp({ locale }: { locale: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [at, page]);
   const detail = rank.find((x) => x.r.id === open) || rank[0];
-  const nav: NavGroup[] = [{ items: [{ id: 'match', label: T.nav_match, icon: 'users' }, { id: 'profiles', label: T.nav_profiles, icon: 'doc' }, { id: 'terms', label: T.nav_terms, icon: 'tree' }] }];
+  const nav: NavGroup[] = [{ items: [{ id: 'clinic', label: T.nav_clinic, icon: 'chart', count: patients.filter((p) => !reviewed[p.id]).length }, { id: 'match', label: T.nav_match, icon: 'users' }, { id: 'profiles', label: T.nav_profiles, icon: 'doc' }, { id: 'terms', label: T.nav_terms, icon: 'tree' }] }];
   const Term = ({ t }: { t: string }) => <><span>{label(t)}</span> <a className="ak-mono" href={url(t)} target="_blank" rel="noopener noreferrer">{t}</a></>;
 
   return (
     <AppShell locale={locale} theme="th-pheno" brand="Phenomatch" workspace={T.product} badge={T.badge} nav={nav} page={page} close={T.close} user="DR">
-      {page === 'match' && (
+      {page === 'clinic' && (
         <>
-          <p className="ak-lede">{T.purpose}</p>
           <dl className="ak-kpis">
-            <div><dt>{T.k_exact}</dt><dd>{rank.filter((x) => x.exact > 0).length}<small> {fill(T.hits, { n: '' }).trim()}</small></dd></div>
-            <div className="green"><dt>{T.k_onto}</dt><dd>{rank.filter((x) => x.score >= 0.5).length}<small> {fill(T.hits, { n: '' }).trim()}</small></dd></div>
+            <div className={patients.some((p) => !reviewed[p.id]) ? 'amber' : 'green'}><dt>{T.k_waiting}</dt><dd>{patients.filter((p) => !reviewed[p.id]).length}<small> / {patients.length}</small></dd></div>
+            <div><dt>{T.k_exact}</dt><dd>{cases.filter((c) => c.exactTop).length}<small> / {patients.length}</small></dd></div>
+            <div className="green"><dt>{T.k_onto}</dt><dd>{cases.filter((c) => c.top && c.top.score > 0).length}<small> / {patients.length}</small></dd></div>
             <div><dt>{T.k_terms}</dt><dd>{EXCERPT.total.toLocaleString(locale)}</dd></div>
           </dl>
+          <section className="ak-panel">
+            <div className="ak-panel-h"><h2>{T.queue}</h2><span className="fb-onto">{T.o_isa}</span></div>
+            <div className="ak-scroll"><table className="ak-table fb-tbl">
+              <thead><tr><th>{T.patients}</th><th>{T.phenotypes}</th><th>{T.c_exact}</th><th>{T.c_onto}</th><th>{T.c_status}</th></tr></thead>
+              <tbody>{cases.map((c) => (
+                <tr key={c.p.id} className="click" onClick={() => { setSel(c.p.id); if (c.top) setOpen(c.top.r.id); go('match'); }}>
+                  <td className="pf-nw"><b>{c.p.id}</b><br /><span className="ak-dim small">{fill(T.age, { n: c.p.age })}</span></td>
+                  <td lang="en">{c.p.terms.map((t) => <span key={t} className="fb-q">{label(t)}</span>)}</td>
+                  <td>{c.exactTop ? c.exactTop.r.name[lang] : <span className="ak-dim">{T.c_nothing}</span>}</td>
+                  <td>{c.top && c.top.score > 0 ? <><b>{c.top.r.name[lang]}</b><span className="ph-bar"><span style={{ width: `${c.top.score * 100}%` }} /></span><span className="ak-dim small">{Math.round(c.top.score * 100)}</span></> : <span className="ak-dim">{T.c_nothing}</span>}</td>
+                  <td>{reviewed[c.p.id] ? <span className="ak-tag green">{T.st_done}</span> : <span className="ak-tag amber">{T.st_wait}</span>}</td>
+                </tr>
+              ))}</tbody>
+            </table></div>
+          </section>
+          <section className="ak-panel">
+            <div className="ak-panel-h"><h2>{T.vias}</h2><span className="fb-onto">{T.o_lca}</span></div>
+            {vias.length === 0 ? <p className="ak-empty">{T.none}</p> : <table className="ak-table"><tbody>{vias.map(([v, n]) => <tr key={v}><td lang="en"><Term t={v} /></td><td className="ak-dim small">{fill(T.depth, { n: depth(v) })}</td><td className="num"><b>{n}</b></td></tr>)}</tbody></table>}
+          </section>
+          <p className="ak-fine">{T.sample}</p>
+        </>
+      )}
+
+      {page === 'match' && (
+        <>
           <div className="ak-cols list">
             <div className="ak-stack">
               <section className="ak-panel"><div className="ak-panel-h"><h2>{T.patients}</h2></div><ul className="ak-rows">{patients.map((p) => <li key={p.id}><button type="button" aria-pressed={p.id === sel} onClick={() => setSel(p.id)}><span className="t">{p.id}<small>{fill(T.age, { n: p.age })}, {p.terms.length}</small></span></button></li>)}</ul></section>
@@ -124,7 +154,7 @@ export default function PhenoApp({ locale }: { locale: string }) {
               </section>
             </div>
             <div className="ak-stack">
-              <section className="ak-panel"><div className="ak-panel-h"><h2>{T.ranking}</h2></div>
+              <section className="ak-panel"><div className="ak-panel-h"><h2>{T.ranking} · {cur.id}</h2><span className="fb-onto">{T.o_isa}</span><button type="button" className={`ak-btn${reviewed[cur.id] ? '' : ' primary'}`} onClick={() => setReviewed((r) => ({ ...r, [cur.id]: !r[cur.id] }))}>{reviewed[cur.id] ? T.st_done : T.mark}</button></div>
                 <div className="ak-scroll"><table className="ak-table">
                   <thead><tr><th>{T.nav_profiles}</th><th className="num">{T.exact}</th><th>{T.onto}</th></tr></thead>
                   <tbody>{rank.map((x) => <tr key={x.r.id} className={`click${x.r.id === detail.r.id ? ' on' : ''}`} onClick={() => setOpen(x.r.id)}><td>{x.r.name[lang]} <span className="ak-dim ak-mono">{x.r.id}</span></td><td className="num">{x.exact}</td><td><span className="ph-bar"><span style={{ width: `${x.score * 100}%` }} /></span> <span className="ph-pct">{Math.round(x.score * 100)}</span></td></tr>)}</tbody>
