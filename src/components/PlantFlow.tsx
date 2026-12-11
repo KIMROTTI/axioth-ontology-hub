@@ -1,10 +1,10 @@
 'use client';
-// 공장 설비 모니터의 교대 업무 화면: 현장의 고충 → 지금 볼 것(사건) → 로트 조치 → 인수인계.
+// 공장 설비 모니터의 근무 화면: 대시보드 → 사건 → 로트 조치 → 인수인계.
 // 오전 근무 기록 전체를 놓고 계산한 결과(src/lib/plant-flow.ts)를 읽는다. 재생 화면과 따로 움직인다.
 import { useState, type ReactNode } from 'react';
-import { clock, END, fromSI, PROPS, sym, toSI, UNITS } from '@/lib/factory';
+import { clock, END, EQUIPMENT, fromSI, PROPS, sym, toSI, UNITS } from '@/lib/factory';
 import { MEASURES } from '@/lib/factory-case';
-import { INCIDENTS, LOTS, RAW, SUMMARY, type Incident, type Suggest } from '@/lib/plant-flow';
+import { INCIDENTS, LOTS, RAW, runningAt, SUMMARY, type Incident, type Suggest } from '@/lib/plant-flow';
 
 type S = Record<string, string>;
 export type Decision = { d: 'hold' | 'inspect' | 'release'; at: string; result?: 'pass' | 'fail' };
@@ -12,16 +12,6 @@ export type Decisions = Record<string, Decision>;
 const fill = (t: string, v: Record<string, string | number>) => Object.entries(v).reduce((x, [k, y]) => x.replaceAll(`{${k}}`, String(y)), t ?? '');
 const pct = (x: number) => Math.round(x * 100);
 const fmt = (v: number) => (Math.abs(v) >= 1000 ? Math.round(v).toLocaleString('en') : v.toFixed(1));
-const SOURCES = {
-  eemua: 'https://www.chemengonline.com/alarm-management-numbers/',
-  nuisance: 'https://www.automationworld.com/article/food-and-beverage/why-nuisance-alarms-just-wont-go-away',
-  vendor: 'https://yozm.wishket.com/magazine/detail/2522',
-  legacy: 'https://journal.kci.go.kr/jksci/archive/articlePdf?artiId=ART003397429',
-  lots: 'https://www.siemens.com/en-us/technology/lot-traceability/',
-  tribal: 'https://www.epicor.com/en/blog/technology-and-data/dont-let-tribal-knowledge-walk-out-the-door/',
-};
-const Src = ({ href, children }: { href: string; children: ReactNode }) => <a href={href} target="_blank" rel="noopener noreferrer" className="pf-src">{children}</a>;
-
 export const kindTag = (k: Incident['kind']) => (k === 'limit' ? 'red' : 'amber');
 const suggestTag = (x: Suggest) => (x === 'hold' ? 'red' : x === 'inspect' ? 'amber' : 'green');
 
@@ -36,45 +26,94 @@ export function incidentText(i: Incident, p: S, prop: (key: string) => string) {
   return fill(p.sum_silent, v);
 }
 
-// ── ① 현장의 고충 ──
-export function PainPage({ p, go }: { p: S; go: (page: 'triage') => void }) {
-  const S_ = SUMMARY;
-  const cards = [
-    { t: p.p1_t, fact: <>{p.p1_fact} <Src href={SOURCES.eemua}>EEMUA 191 · ISA 18.2</Src> <Src href={SOURCES.nuisance}>Automation World</Src></>, here: fill(p.p1_here, { raw: S_.raw, per10: S_.per10.toFixed(1), real: S_.rawReal }) },
-    { t: p.p2_t, fact: <>{p.p2_fact} <Src href={SOURCES.vendor}>{p.src_vendor}</Src> <Src href={SOURCES.legacy}>KCI</Src></>, here: fill(p.p2_here, { sensors: S_.sensors, n: S_.unitSensors, false: S_.rawFalse }) },
-    { t: p.p3_t, fact: <>{p.p3_fact} <Src href={SOURCES.lots}>Siemens · where-used</Src></>, here: fill(p.p3_here, { lots: S_.lots, hold: S_.hold, inspect: S_.inspect }) },
-    { t: p.p4_t, fact: <>{p.p4_fact} <Src href={SOURCES.tribal}>Nucleus Research ({p.src_via} Epicor)</Src></>, here: p.p4_here },
-  ];
-  const rows = [
-    [p.ba_alarms, fill(p.ba_alarms_b, { raw: S_.raw }), fill(p.ba_alarms_a, { n: S_.incidents })],
-    [p.ba_missed, fill(p.ba_missed_b, { n: S_.missedByNaive }), p.ba_missed_a],
-    [p.ba_lots, fill(p.ba_lots_b, { lots: S_.lots }), fill(p.ba_lots_a, { hold: S_.hold, inspect: S_.inspect })],
-    [p.ba_handover, p.ba_handover_b, p.ba_handover_a],
-  ];
+// ── ① 대시보드 ──
+/** 12:00에 마지막으로 받은 값(한계 단위로 바꾼 값)과 설비 상태. */
+function lastReadings() {
+  return EQUIPMENT.map((e) => ({
+    e, running: runningAt(e.id, END),
+    props: e.props.map((pr) => {
+      const key = `${e.id}/${pr.id}`;
+      const last = MEASURES.filter((m) => m.prop === key).at(-1)!;
+      const ok = UNITS[last.unit].kinds.some((k) => UNITS[pr.limitUnit].kinds.includes(k));
+      const v = ok ? fromSI(toSI(last.value, last.unit), pr.limitUnit) : null;
+      return { key, pr, v, at: last.t, ratio: v != null ? v / pr.limit : null };
+    }),
+  }));
+}
+// 10분마다 받은 알람 수: 단위가 달라 생긴 것(회색)과 실제로 넘은 것(빨강), 아래에 사건 구간.
+function VolumeChart({ p, sel, onPick }: { p: S; sel?: number; onPick: (id: number) => void }) {
+  const bins = Array.from({ length: END / 10 }, (_, k) => ({ k, real: 0, false: 0 }));
+  // 12:00 정각의 측정은 다음 근무의 첫 구간이므로 뺀다.
+  for (const r of RAW) { if (r.t >= END) continue; const b = bins[Math.floor(r.t / 10)]; if (r.real) b.real++; else b.false++; }
+  const W = 720, L = 30, top = 10, CH = 120, ROW = 18, H = top + CH + 24 + INCIDENTS.length * ROW + 8;
+  const max = Math.max(...bins.map((b) => b.real + b.false), 4);
+  const X = (t: number) => L + (t / END) * (W - L - 10), bw = (W - L - 10) / bins.length - 3;
+  const Y = (n: number) => top + CH - (n / max) * CH;
+  return (
+    <svg className="pf-vol" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={p.ov_volume}>
+      {[0, Math.round(max / 2), max].map((n) => <g key={n}><line x1={L} x2={W - 10} y1={Y(n)} y2={Y(n)} className="grid" /><text x={L - 6} y={Y(n) + 3} textAnchor="end" className="tick">{n}</text></g>)}
+      {bins.map((b) => <g key={b.k}>
+        <rect x={X(b.k * 10) + 1.5} width={bw} y={Y(b.false)} height={CH + top - Y(b.false)} className="b-false" />
+        <rect x={X(b.k * 10) + 1.5} width={bw} y={Y(b.false + b.real)} height={Y(b.false) - Y(b.false + b.real)} className="b-real" />
+      </g>)}
+      {[0, 60, 120, 180, 240].map((t) => <text key={t} x={X(t)} y={top + CH + 14} textAnchor={t === 0 ? 'start' : t === END ? 'end' : 'middle'} className="tick">{clock(t)}</text>)}
+      {INCIDENTS.map((i, k) => {
+        const y = top + CH + 24 + k * ROW;
+        return <g key={i.id} className={`inc ${i.kind}${sel === i.id ? ' sel' : ''}`} onClick={() => onPick(i.id)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') onPick(i.id); }}>
+          <line x1={L} x2={W - 10} y1={y + ROW / 2} y2={y + ROW / 2} className="lane" />
+          <rect x={X(i.from)} width={Math.max(4, X(i.to) - X(i.from))} y={y + 3} height={ROW - 6} rx={3} />
+          {/* 막대가 오른쪽 끝에 가까우면 이름을 막대 왼쪽에 쓴다. */}
+          {X(i.to) > W - 190 ? <text x={X(i.from) - 6} y={y + ROW / 2 + 4} textAnchor="end" className="inc-t">{i.eq} · {p[`k_${i.kind}`]}</text> : <text x={X(i.to) + 6} y={y + ROW / 2 + 4} className="inc-t">{i.eq} · {p[`k_${i.kind}`]}</text>}
+        </g>;
+      })}
+    </svg>
+  );
+}
+
+export function DashboardPage({ p, prop, dec, openInc, go }: { p: S; prop: (key: string) => string; dec: Decisions; openInc: (id: number) => void; go: (page: 'actions' | 'handover') => void }) {
+  const limit = INCIDENTS.filter((i) => i.kind === 'limit').length;
+  const waiting = LOTS.filter((l) => l.suggest !== 'ok' && !dec[l.batch]).length;
+  const next = handoverText(p, prop, dec).next.length;
+  const status = (i: Incident) => (i.lots.every((l) => dec[l.lot.batch]) ? 'done' : 'open');
   return (
     <>
-      <p className="ak-lede">{p.lede}</p>
-      <div className="pf-pains">
-        {cards.map((c, i) => (
-          <section key={i} className="ak-panel pf-pain">
-            <div className="ak-panel-b">
-              <span className="pf-num">{i + 1}</span>
-              <h2>{c.t}</h2>
-              <p className="small">{c.fact}</p>
-              <p className="pf-here"><span>{p.here}</span>{c.here}</p>
-            </div>
-          </section>
-        ))}
+      <p className="pf-shift">{p.ov_shift}</p>
+      <dl className="ak-kpis">
+        <div><dt>{p.kpi_alarms}</dt><dd>{SUMMARY.raw}<small> {fill(p.kpi_alarms_sub, { false: SUMMARY.rawFalse })}</small></dd></div>
+        <div className="red"><dt>{p.kpi_incidents}</dt><dd>{SUMMARY.incidents}<small> {fill(p.kpi_incidents_sub, { limit, gap: SUMMARY.incidents - limit })}</small></dd></div>
+        <div className={waiting ? 'amber' : 'green'}><dt>{p.kpi_lots}</dt><dd>{waiting}<small> / {SUMMARY.lots}</small></dd></div>
+        <div><dt>{p.kpi_next}</dt><dd>{next}</dd></div>
+      </dl>
+      <div className="pf-dash">
+        <section className="ak-panel">
+          <div className="ak-panel-h"><h2>{p.ov_incidents}</h2><button type="button" className="linklike small" onClick={() => go('actions')}>{p.nav_actions}</button></div>
+          <div className="ak-scroll"><table className="ak-table">
+            <thead><tr><th>{p.c_kind}</th><th>{p.c_equip}</th><th>{p.c_window}</th><th>{p.c_lots}</th><th>{p.c_status}</th></tr></thead>
+            <tbody>{INCIDENTS.map((i) => (
+              <tr key={i.id} className="click" onClick={() => openInc(i.id)}>
+                <td><span className={`ak-tag ${kindTag(i.kind)}`}>{p[`k_${i.kind}`]}</span><br /><span className="ak-dim small">{prop(i.key)}</span></td>
+                <td className="pf-nw"><b>{i.eq}</b> <span className="ak-dim ak-mono small">{i.sensor}</span></td>
+                <td className="ak-mono">{clock(i.from)}–{clock(i.to)}</td>
+                <td className="ak-mono">{i.lots.map((l) => l.lot.batch).join(', ')}</td>
+                <td className="pf-nw"><span className={`ak-tag ${status(i) === 'done' ? 'green' : 'amber'}`}>{p[`st_${status(i)}`]}</span></td>
+              </tr>
+            ))}</tbody>
+          </table></div>
+        </section>
+        <section className="ak-panel">
+          <div className="ak-panel-h"><h2>{p.ov_equip}</h2></div>
+          <ul className="pf-eq">{lastReadings().map(({ e, running, props }) => (
+            <li key={e.id}>
+              <span className="pf-eq-h"><i className={running ? 'on' : 'off'} /><b>{e.id}</b><span className="ak-dim small">{running ? p.eq_running : p.eq_stopped}</span></span>
+              {props.map((x) => <span key={x.key} className="pf-eq-p small"><span>{prop(x.key)}</span><span className="ak-mono">{x.v != null ? `${fmt(x.v)} ${sym(x.pr.limitUnit)}` : '—'}</span><span className="pf-meter"><span style={{ width: `${Math.min(100, (x.ratio ?? 0) * 100)}%` }} className={(x.ratio ?? 0) > 1 ? 'over' : (x.ratio ?? 0) > 0.9 ? 'near' : undefined} /></span></span>)}
+            </li>
+          ))}</ul>
+        </section>
       </div>
       <section className="ak-panel">
-        <div className="ak-panel-h"><h2>{p.ba_title}</h2></div>
-        <div className="ak-scroll"><table className="ak-table pf-ba">
-          <thead><tr><th /><th>{p.col_before}</th><th>{p.col_after}</th></tr></thead>
-          <tbody>{rows.map(([k, b, a]) => <tr key={k}><th scope="row">{k}</th><td className="ak-dim">{b}</td><td><b>{a}</b></td></tr>)}</tbody>
-        </table></div>
+        <div className="ak-panel-h"><h2>{p.ov_volume}</h2><span className="pf-legend small"><span><i className="b-false" />{p.lg_unit_false}</span><span><i className="b-real" />{p.lg_real}</span></span></div>
+        <div className="ak-panel-b"><VolumeChart p={p} onPick={openInc} /></div>
       </section>
-      <p><button type="button" className="ak-btn primary" onClick={() => go('triage')}>{p.start}</button></p>
-      <p className="ak-fine">{p.disclaimer}</p>
     </>
   );
 }
@@ -109,19 +148,11 @@ function ShiftChart({ i, p, prop }: { i: Incident; p: S; prop: (key: string) => 
   );
 }
 
-// ── ② 지금 볼 것 ──
+// ── ② 사건 ──
 export function TriagePage({ p, prop, sel, setSel, evidence, go }: { p: S; prop: (key: string) => string; sel: number; setSel: (id: number) => void; evidence: (i: Incident) => ReactNode; go: (page: 'actions') => void }) {
   const cur = INCIDENTS.find((x) => x.id === sel) || INCIDENTS[0];
   return (
     <>
-      <p className="ak-lede">{p.tr_head}</p>
-      <dl className="ak-kpis">
-        <div><dt>{p.kpi_raw}</dt><dd className="pf-strike">{SUMMARY.raw}</dd></div>
-        <div className="red"><dt>{p.kpi_incidents}</dt><dd>{SUMMARY.incidents}</dd></div>
-        <div className="amber"><dt>{p.kpi_missed}</dt><dd>{SUMMARY.missedByNaive}</dd></div>
-        <div><dt>{p.kpi_lots}</dt><dd>{SUMMARY.hold + SUMMARY.inspect}<small> / {SUMMARY.lots}</small></dd></div>
-      </dl>
-      <p className="small ak-dim">{fill(p.tr_folded, { raw: SUMMARY.raw, n: SUMMARY.incidents, false: SUMMARY.rawFalse })}</p>
       <div className="ak-cols pl-split pf-triage">
         <section className="ak-panel">
           <ul className="pf-incs">
@@ -130,7 +161,7 @@ export function TriagePage({ p, prop, sel, setSel, evidence, go }: { p: S; prop:
                 <button type="button" aria-pressed={i.id === cur.id} onClick={() => setSel(i.id)}>
                   <span className="pf-inc-h"><span className={`ak-tag ${kindTag(i.kind)}`}>{p[`k_${i.kind}`]}</span><b>{i.eq}</b><span className="ak-mono ak-dim">{clock(i.from)}–{i.open ? '' : clock(i.to)}</span></span>
                   <span className="small">{prop(i.key)} · <span className="ak-mono">{i.sensor}</span></span>
-                  <span className="small ak-dim">{i.naiveCaught ? fill(p.naive_buried, { n: RAW.filter((r) => r.key === i.key && !r.real).length }) : <span className="pf-missed">{p.naive_missed}</span>}</span>
+                  <span className="small ak-dim">{i.naiveCaught ? fill(p.inc_folded, { n: RAW.filter((r) => r.key === i.key).length, real: RAW.filter((r) => r.key === i.key && r.real).length }) : <span className="pf-missed">{p.inc_rule}</span>}</span>
                   {i.lots.length > 0 && <span className="small">{p.lots_affected}: {i.lots.map((l) => l.lot.batch).join(', ')}</span>}
                 </button>
               </li>
@@ -168,8 +199,6 @@ export function ActionsPage({ p, dec, decide, setResult, openInc }: { p: S; dec:
   const [warn, setWarn] = useState<string | null>(null);
   return (
     <>
-      <p className="ak-lede">{p.ac_lede}</p>
-      <p className="small ak-dim">{fill(p.ac_naive, { lots: SUMMARY.lots, hold: SUMMARY.hold, inspect: SUMMARY.inspect })}</p>
       <p><button type="button" className="ak-btn" onClick={() => { setWarn(null); for (const l of LOTS) if (!dec[l.batch] && l.suggest !== 'ok') decide(l.batch, l.suggest === 'hold' ? 'hold' : 'inspect'); }}>{p.all_suggest}</button></p>
       <section className="ak-panel"><div className="ak-scroll"><table className="ak-table pf-lots">
         <thead><tr><th>{p.c_lot}</th><th>{p.c_made}</th><th>{p.c_cause}</th><th>{p.c_suggest}</th><th>{p.c_decide}</th></tr></thead>
@@ -230,7 +259,6 @@ export function HandoverPage({ p, prop, dec, openInc, go }: { p: S; prop: (key: 
   const Ev = ({ id }: { id?: number }) => (id ? <button type="button" className="linklike pf-ev" onClick={() => openInc(id)}>{p.evidence}</button> : null);
   return (
     <>
-      <p className="ak-lede">{p.ho_lede}</p>
       {h.lots.some((x) => x.open) && <p className="pf-warn small">{p.ho_open} <button type="button" className="linklike" onClick={() => go('actions')}>{p.nav_actions}</button></p>}
       <section className="ak-panel pf-ho">
         <div className="ak-panel-h"><h2>{p.ho_title}</h2><button type="button" className="ak-btn" onClick={() => { navigator.clipboard?.writeText(plain).then(() => setCopied(true), () => {}); }}>{copied ? p.copied : p.copy}</button></div>
