@@ -667,7 +667,7 @@ a.chip:hover { border-color: var(--fg); }
 .lineage li { margin: 4px 0; line-height: 1.45; }
 .lineage a { text-decoration: none; }
 .lineage a:hover .small { text-decoration: underline; }
-.lineage .mono { font-size: 0.8125rem; }
+.lineage .mono { font-size: 0.8125rem; overflow-wrap: anywhere; }
 .iri-check { margin-top: 28px; }
 .iri-check h3 { margin: 0 0 4px; }
 .iri-ok { margin: 10px 0 0; padding: 10px 14px; border-radius: var(--r); background: var(--bg-2); border: 1px solid var(--border); }

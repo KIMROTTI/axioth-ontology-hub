@@ -88,6 +88,9 @@ export default async function OntologyDetail({ params }: Props) {
     return [...m].sort((a, b) => b[1].count - a[1].count);
   };
   const uses = group(out, 'to'), usedBy = group(inc, 'from');
+  // owl:imports: 정의 파일에 적힌 IRI 그대로(허브에 없는 것 포함). 그 목록을 기록하기 전 수집본이면 허브 안의 imports 관계에서 되살린다.
+  const imported = r.imports ?? out.filter((x) => x.type === 'imports').map((x) => ({ iri: x.evidence.match(/<([^>]+)>/)?.[1] ?? x.to, slug: x.to as string | null }));
+  const importedBy = [...new Set(inc.filter((x) => x.type === 'imports').map((x) => x.from))].sort((a, b) => name(a).localeCompare(name(b)));
   const fetched = !!c0.sha256, parsedOk = c0.status === 'parsed';
   const steps = [
     { k: 'fetch', state: fetched ? 'done' : c0.status === 'not_checked' ? 'pending' : 'fail' },
@@ -186,6 +189,7 @@ export default async function OntologyDetail({ params }: Props) {
         {((reading && r.stats) || outline) && <a href="#reading">{t('detail.reading')}</a>}
         {(tree.length > 0 || fullIndex?.[r.slug] || outline) && <a href="#tree">{t('tree.title')}</a>}
         {(graph || skeleton) && <a href="#graph">{t('detail.graph')}</a>}
+        {(imported.length > 0 || importedBy.length > 0) && <a href="#imports">{t('detail.imports')}</a>}
         <a href="#relations">{t('detail.relations')}</a>
         <a href="#similar">{t('detail.similar')}</a>
         <a href="#publications">{t('detail.publications')}</a>
@@ -315,6 +319,39 @@ export default async function OntologyDetail({ params }: Props) {
               <li key={d.path}><Link href={`/${locale}/cases/${d.path}`}><span className="demo-shot"><img src={`/cases/${d.img}.webp`} alt="" width={1280} height={800} loading="lazy" /></span><span className="demo-meta"><h3>{d.titleKey ? t(d.titleKey) : d.title![locale === 'ko' ? 'ko' : 'en']}</h3></span></Link></li>
             ))}
           </ul>
+        </section>
+      )}
+      {(imported.length > 0 || importedBy.length > 0) && (
+        <section className="section" id="imports">
+          <h2>{t('detail.imports')}</h2>
+          <p className="section-note">{t('imports.note')}</p>
+          <div className="lineage-cells">
+            <div>
+              <h3>{t('imports.out')} <span className="small muted">{imported.length}</span></h3>
+              {imported.length ? (
+                <ul className="lineage">
+                  {imported.map((x) => (
+                    <li key={x.iri}>
+                      {x.slug && cat.bySlug.has(x.slug)
+                        ? <Link href={`/${locale}/ontologies/${x.slug}`} title={x.iri}><span className="mono">{cat.bySlug.get(x.slug)?.prefix}</span> <span className="small" lang="en">{name(x.slug)}</span></Link>
+                        : <><Ext href={x.iri}><span className="mono">{x.iri}</span></Ext> <span className="small muted">{t('imports.external')}</span></>}
+                    </li>
+                  ))}
+                </ul>
+              ) : <p>{t('common.none')}</p>}
+            </div>
+            <div>
+              <h3>{t('imports.in')} <span className="small muted">{importedBy.length}</span></h3>
+              {importedBy.length ? (
+                <ul className="lineage">
+                  {importedBy.slice(0, 40).map((s) => (
+                    <li key={s}><Link href={`/${locale}/ontologies/${s}`} title={name(s)}><span className="mono">{cat.bySlug.get(s)?.prefix}</span> <span className="small" lang="en">{name(s)}</span></Link></li>
+                  ))}
+                  {importedBy.length > 40 && <li className="small muted">{t('tree.more', { count: importedBy.length - 40 })}</li>}
+                </ul>
+              ) : <p>{t('common.none')}</p>}
+            </div>
+          </div>
         </section>
       )}
       <section className="section" id="relations">

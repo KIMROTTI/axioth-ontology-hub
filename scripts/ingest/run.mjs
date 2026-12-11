@@ -15,6 +15,7 @@ import { RdfXmlParser } from 'rdfxml-streaming-parser';
 import { buildIndex } from './similarity.mjs';
 import { extract, findDois, NS } from './extract.mjs';
 import { classifyDomain } from './domains.mjs';
+import { declaredImports, makeResolver } from './resolve.mjs';
 import { buildMap } from './map.mjs';
 import { buildLabelStats } from './labels.mjs';
 import { labelRows, writeLabels } from './iri-labels.mjs';
@@ -1277,23 +1278,18 @@ async function main() {
   }
 
   // 4) 파싱 결과에서 imports·용어 재사용 관계 도출
-  const nsIndex = resources.filter((r) => r.source !== 'obo').map((r) => [r.namespace, r.slug]);
-  const resolveIri = (iri) => {
-    const obo = iri.match(/^http:\/\/purl\.obolibrary\.org\/obo\/([A-Za-z]+)_/);
-    if (obo) return oboPrefix.get(obo[1]) || oboPrefix.get(obo[1].toUpperCase()) || null;
-    let best = null;
-    for (const [ns, slug] of nsIndex) if (iri.startsWith(ns) && (!best || ns.length > best[0].length)) best = [ns, slug];
-    return best?.[1] || null;
-  };
+  const resolveIri = makeResolver(resources, oboPrefix);
   const LANG_CORE = new Set(['rdf-schema', 'owl']);
+  const resBySlug = new Map(resources.map((r) => [r.slug, r]));
   for (const [slug, ex] of refsBySlug) {
     const imports = new Set();
-    for (const imp of ex.header?.imports || []) {
-      const to = resolveIri(imp) || resolveIri(imp + '#') || resolveIri(imp + '/');
-      if (to && to !== slug) {
-        imports.add(to);
-        relations.push({ from: slug, to, type: 'imports', evidence: `owl:imports <${imp}>`, basis: 'definition_file', checkedAt: now() });
-      }
+    // 정의 파일이 owl:imports로 적은 IRI는 허브에 없는 것까지 모두 자원에 남긴다(상세 화면의 "가져오는 온톨로지"). 허브에 있으면 그 slug도 적는다.
+    const declared = declaredImports(ex.header?.imports, slug, resolveIri);
+    if (ex.header && resBySlug.has(slug)) resBySlug.get(slug).imports = declared;
+    for (const { iri, slug: to } of declared) {
+      if (!to) continue;
+      imports.add(to);
+      relations.push({ from: slug, to, type: 'imports', evidence: `owl:imports <${iri}>`, basis: 'definition_file', checkedAt: now() });
     }
     const counts = new Map();
     for (const [iri, n] of ex.refs) {

@@ -740,6 +740,20 @@
       "summaryKo": "음악을 다루는 계산 방법과 그 매개변수를 표현하는 온톨로지."
     },
     {
+      "slug": "pon-algorithm-pattern",
+      "name": "Algorithm Ontology Design Pattern (Polifonia)",
+      "prefix": "algo",
+      "namespace": "https://w3id.org/polifonia/ontology/algorithm-pattern/",
+      "kind": "ontology",
+      "domain": "culture",
+      "defUrls": [
+        "https://raw.githubusercontent.com/polifonia-project/music-algorithm-ontology/main/ontology/algorithm-odp.owl"
+      ],
+      "spec": "https://polifonia-project.github.io/ontology-network/",
+      "repo": "https://github.com/polifonia-project/music-algorithm-ontology",
+      "summaryKo": "알고리즘과 그 구현·매개변수·입출력 데이터·성능을 기술하는 설계 패턴. 음악 알고리즘 온톨로지가 가져와 쓴다."
+    },
+    {
       "slug": "pon-music-analysis",
       "name": "Music Analysis Ontology (Polifonia)",
       "prefix": "ma",
