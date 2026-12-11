@@ -16,7 +16,8 @@ import { SITE_URL } from '@/lib/site';
 import { Description, domainLabel, Ext, or, pageContext, graphStrings } from '@/lib/view';
 import { demosUsing } from '../../../../../content/demos';
 import FullTree from '@/components/FullTree';
-import { dbOntology, hasDb } from '@/lib/termdb';
+import { dbOntology, dbOutline, hasDb } from '@/lib/termdb';
+import { mainBranches, OutlineTree, outlineStatements } from '@/lib/outlineview';
 
 type Props = { params: Promise<{ locale: string; slug: string }> };
 const MAX_NODES = 110;
@@ -27,9 +28,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!r || !isLocale(locale)) return {};
   const t = await getT(locale);
   // 설명이 없는 항목도 검색 결과에 무엇인지 드러나도록 분야·규모로 문장을 만든다.
-  const facts = [t(`kind.${r.kind}`), t(`domain.${r.domain}`) || r.domain, r.stats ? t('stats.short', { classes: r.stats.classes, properties: r.stats.properties }) : null].filter(Boolean).join(' · ');
+  // 수집한 전체 용어의 뼈대가 있으면 그 수와 큰 갈래 이름을 쓴다. 검색 결과에서 이 온톨로지가 무엇을 어떻게 나누는지 드러난다.
+  const ol = await dbOutline(slug);
+  const size = ol ? { classes: ol.classes, properties: ol.properties } : r.stats ? { classes: r.stats.classes, properties: r.stats.properties } : null;
+  const facts = [t(`kind.${r.kind}`), t(`domain.${r.domain}`) || r.domain, size ? (size.properties ? t('stats.short', { classes: size.classes.toLocaleString(locale), properties: size.properties.toLocaleString(locale) }) : t('stats.classesOnly', { classes: size.classes.toLocaleString(locale) })) : null].filter(Boolean).join(' · ');
+  const names = ol ? mainBranches(ol).branches.slice(0, 3).map((b) => b.label).join(', ') : '';
+  const tail = facts + (names ? `. ${t('outline.meta', { names })}` : '');
+  // 설명은 160자에서 잘리므로, 규모와 큰 갈래가 남도록 설명문 쪽을 먼저 줄인다.
   const text = (locale === 'ko' && r.summaryKo) || r.description;
-  return pageMeta({ locale, path: `/ontologies/${slug}`, title: `${r.name} (${r.prefix})`, description: text ? `${text} ${facts}` : `${r.name}: ${facts}`, type: 'article' });
+  const room = Math.max(60, 158 - tail.length);
+  const head = text ? (text.length > room ? `${text.slice(0, room - 1).replace(/\s+\S*$/, '')}…` : text) : `${r.name}:`;
+  return pageMeta({ locale, path: `/ontologies/${slug}`, title: `${r.name} (${r.prefix})`, description: `${head} ${tail}`, type: 'article' });
 }
 
 export default async function OntologyDetail({ params }: Props) {
@@ -37,7 +46,10 @@ export default async function OntologyDetail({ params }: Props) {
   const { slug } = await params;
   const r = cat.bySlug.get(slug);
   if (!r) notFound();
-  const [terms, simAll] = await Promise.all([getTerms(slug), getSimilar()]);
+  const [terms, simAll, outline] = await Promise.all([getTerms(slug), getSimilar(), dbOutline(slug)]);
+  // 뼈대가 있으면(데이터베이스, 수집한 전체 용어) 구조 요약을 그것으로 보여 준다. 없으면 화면용 용어 파일(큰 온톨로지는 표본)로.
+  const main = outline ? mainBranches(outline) : null;
+  const outlineStmts = outline ? outlineStatements(outline) : [];
   // 데이터베이스가 이 온톨로지의 용어를 얼마나 담고 있는지(없으면 안내에서 그 부분을 뺀다).
   let fullIndex: Record<string, [number, number, number]> | null = null;
   if (hasDb()) {
@@ -100,7 +112,7 @@ export default async function OntologyDetail({ params }: Props) {
         sameAs: [r.homepage, r.repository, r.ontologyIri].filter(Boolean), license: r.license?.url || r.license?.label, version: r.version?.info || undefined,
         about: domainLabel(t, r.domain), dateModified: (r.check.checkedAt || cat.generatedAt).slice(0, 10), includedInDataCatalog: { '@type': 'DataCatalog', name: 'Axioth Ontology Hub', url: abs(`/${locale}`) },
         citation: pubs.slice(0, 5).map((x) => { const p = cat.pubBySlug.get(x.from.slice(4))!; return { '@type': 'ScholarlyArticle', name: p.title, url: p.url }; }),
-        hasDefinedTerm: reading ? [...new Map([...reading.hubs, ...reading.roots].map((h) => [h.iri, h])).values()].slice(0, 12).map((h) => ({ '@type': 'DefinedTerm', name: h.label, termCode: h.iri.replace(r.namespace, `${r.prefix}:`), url: h.iri, description: h.comment || undefined })) : undefined,
+        hasDefinedTerm: outline ? outline.nodes.slice(0, 12).map((h) => { const x = terms?.classes.find((c) => c.iri === h.iri); return { '@type': 'DefinedTerm', name: h.label, termCode: h.iri.replace(r.namespace, `${r.prefix}:`), url: h.iri, description: x?.comment || undefined }; }) : reading ? [...new Map([...reading.hubs, ...reading.roots].map((h) => [h.iri, h])).values()].slice(0, 12).map((h) => ({ '@type': 'DefinedTerm', name: h.label, termCode: h.iri.replace(r.namespace, `${r.prefix}:`), url: h.iri, description: h.comment || undefined })) : undefined,
       }} />
       <JsonLd data={breadcrumb([['Axioth Ontology Hub', `/${locale}`], [t('nav.ontologies'), `/${locale}/ontologies`], [r.name, `/${locale}/ontologies/${r.slug}`]])} />
       <div className="page-head">
@@ -155,8 +167,8 @@ export default async function OntologyDetail({ params }: Props) {
         <p className="small muted">{t('ready.note')} <Link href={`/${locale}/blog/persistent-iris`}>{t('ready.guide')}</Link></p>
       </section>
       <nav className="subnav" aria-label={t('detail.sections')}>
-        {reading && <a href="#reading">{t('detail.reading')}</a>}
-        {tree.length > 0 && <a href="#tree">{t('tree.title')}</a>}
+        {((reading && r.stats) || outline) && <a href="#reading">{t('detail.reading')}</a>}
+        {(tree.length > 0 || fullIndex?.[r.slug] || outline) && <a href="#tree">{t('tree.title')}</a>}
         {graph && <a href="#graph">{t('detail.graph')}</a>}
         <a href="#relations">{t('detail.relations')}</a>
         <a href="#similar">{t('detail.similar')}</a>
@@ -164,24 +176,45 @@ export default async function OntologyDetail({ params }: Props) {
         <a href="#files">{t('detail.files')}</a>
       </nav>
 
-      {reading && r.stats && (
+      {((reading && r.stats) || outline) && (
         <section className="section" id="reading">
           <h2>{t('detail.reading')}</h2>
           <p className="section-note">{t('reading.note')}</p>
           <dl className="figures">
-            <div><dt>{t('stats.classes')}</dt><dd>{r.stats.classes.toLocaleString(locale)}</dd></div>
-            <div><dt>{t('stats.properties')}</dt><dd>{r.stats.properties.toLocaleString(locale)}</dd></div>
-            {r.stats.triples != null && <div><dt>{t('stats.triples')}</dt><dd>{r.stats.triples.toLocaleString(locale)}</dd></div>}
+            <div><dt>{t('stats.classes')}</dt><dd>{(outline ? outline.classes : r.stats!.classes).toLocaleString(locale)}</dd></div>
+            <div><dt>{t('stats.properties')}</dt><dd>{(outline ? outline.properties : r.stats!.properties).toLocaleString(locale)}</dd></div>
+            {r.stats?.triples != null && <div><dt>{t('stats.triples')}</dt><dd>{r.stats.triples.toLocaleString(locale)}</dd></div>}
             <div><dt>{t('detail.relations')}</dt><dd>{(uses.length + usedBy.length).toLocaleString(locale)}</dd></div>
             <div><dt>{t('detail.publications')}</dt><dd>{pubs.length.toLocaleString(locale)}</dd></div>
           </dl>
-          <p className="small muted" style={{ marginTop: 6 }}>{r.stats.basis === 'ols4' ? t('stats.basisOls') : t('stats.basis', { external: r.stats.externalClasses + r.stats.externalProperties })}</p>
+          <p className="small muted" style={{ marginTop: 6 }}>{outline ? t('outline.basis') : r.stats!.basis === 'ols4' ? t('stats.basisOls') : t('stats.basis', { external: r.stats!.externalClasses + r.stats!.externalProperties })}</p>
+          {outline && main && main.total > 1 && (
+            <p style={{ marginTop: 16 }}>
+              {t('outline.summary', { classes: outline.classes.toLocaleString(locale), branches: main.total.toLocaleString(locale), depth: outline.depth, top: main.branches[0].label, size: main.branches[0].s.toLocaleString(locale) })}
+              {main.umbrella.length > 0 && ` ${t('outline.umbrella', { names: main.umbrella.map((u) => u.label).join(' › ') })}`}
+            </p>
+          )}
+          {outline && fullIndex?.[r.slug]?.[2] === 1 && <p className="small muted">{t('outline.partial', { classes: outline.classes.toLocaleString(locale), total: (fullIndex[r.slug][1] || outline.classes).toLocaleString(locale) })}</p>}
           <div className="cols" style={{ marginTop: 20 }}>
+            {outline && main ? (
+              <div>
+                <h3>{t('outline.branches')}</h3>
+                <p className="small muted">{t('outline.branchesNote')}</p>
+                <div className="chips">{main.branches.slice(0, 16).map((b) => <span className="chip" key={b.iri} lang="en">{b.label}<small>{b.s.toLocaleString(locale)}</small></span>)}{main.total > Math.min(16, main.branches.length) && <span className="chip"><small>{t('tree.more', { count: main.total - Math.min(16, main.branches.length) })}</small></span>}</div>
+              </div>
+            ) : reading && (
             <div>
               {reading.hubs.length > 0 && <><h3>{t('reading.hubs')}</h3><p className="small muted">{t('reading.hubsNote')}</p><div className="chips">{reading.hubs.map((h) => <span className="chip" key={h.iri} lang={termLabel(h, locale).lang}>{termLabel(h, locale).text}</span>)}</div></>}
               {reading.roots.length > 0 && <><h3 style={{ marginTop: 20 }}>{t('reading.roots')}</h3><p className="small muted">{t('reading.rootsNote')}</p><div className="chips">{reading.roots.map((h) => <span className="chip" key={h.iri} lang={termLabel(h, locale).lang}>{termLabel(h, locale).text}</span>)}</div></>}
             </div>
-            {reading.stmts.length > 0 && (
+            )}
+            {outlineStmts.length > 0 ? (
+              <div>
+                <h3>{t('reading.statements')}</h3>
+                <p className="small muted">{t('outline.linksNote')}</p>
+                <ul className="stmts">{outlineStmts.map((s, i) => <li className="stmt" key={i}><span className="n" lang="en">{s.s}</span><span className="p" lang="en">{s.p}</span><span className="n" lang="en">{s.o}</span></li>)}</ul>
+              </div>
+            ) : reading && reading.stmts.length > 0 && (
               <div>
                 <h3>{t('reading.statements')}</h3>
                 <p className="small muted">{t('reading.statementsNote')}</p>
@@ -192,12 +225,21 @@ export default async function OntologyDetail({ params }: Props) {
         </section>
       )}
 
-      {(fullIndex?.[r.slug] || tree.length > 0) && (
+      {(fullIndex?.[r.slug] || tree.length > 0 || outline) && (
         <section className="section" id="tree">
           <h2>{t('tree.title')}</h2>
+          {outline && outline.nodes.length > 0 && (
+            <>
+              {/* 뼈대: 서버에서 HTML로 나가므로 검색엔진도 구조를 읽는다. */}
+              <h3>{t('outline.title')}</h3>
+              <p className="section-note">{t('outline.note')}</p>
+              <OutlineTree o={outline} locale={locale} more={(count) => t('tree.more', { count })} />
+            </>
+          )}
           {fullIndex?.[r.slug] ? (
             <>
-              {/* 수집한 용어 전체를 한 층씩 불러와 보여 준다(자르지 않은 용어 파일). */}
+              {/* 수집한 용어 전체를 한 층씩 불러와 보여 준다(데이터베이스). */}
+              {outline && <h3 style={{ marginTop: 28 }}>{t('outline.allTitle')}</h3>}
               <p className="section-note">{t('ftree.note')}</p>
               <FullTree slug={r.slug} locale={locale} s={Object.fromEntries((['title', 'classes', 'properties', 'search', 'searchId', 'byId', 'none', 'more', 'moreFound', 'partial', 'loading', 'obsolete'] as const).map((k) => [k, t(`ftree.${k}`, { count: '{count}', known: '{known}', total: '{total}' })]))} />
             </>

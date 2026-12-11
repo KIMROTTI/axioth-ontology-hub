@@ -1,7 +1,7 @@
 // 수집한 용어 전체를 Supabase(Postgres)에서 읽는다. 표: hub.ontology, hub.term, hub.edge, hub.prop_ref (scripts/store/db/schema.sql).
 // 사이트는 읽기 전용 역할(hub_reader)로 트랜잭션 풀러에 붙는다. 트랜잭션 풀러는 연결을 나눠 쓰므로 준비된 문장(prepared statement)을 끈다.
 import postgres from 'postgres';
-import { DEPRECATED, type Neighbour, type Ontology, type Relations, type TreeItem } from './fullterms';
+import { DEPRECATED, type Neighbour, type Ontology, type Outline, type Relations, type TreeItem } from './fullterms';
 
 let client: postgres.Sql | null = null;
 const db = () => (client ??= postgres(process.env.DATABASE_URL!, { ssl: 'require', prepare: false, max: 3, idle_timeout: 20, connect_timeout: 10 }));
@@ -21,6 +21,25 @@ export function dbOntology(slug: string): Promise<OntoRow | null> {
     hit.catch(() => ontos.delete(slug));
   }
   return hit;
+}
+
+const outlines = new Map<string, { at: number; hit: Promise<Outline | null> }>();
+/** 온톨로지의 뼈대. 10분 동안 기억한다. 데이터베이스가 없거나 아직 계산하지 않았으면 null. */
+export function dbOutline(slug: string): Promise<Outline | null> {
+  if (!hasDb()) return Promise.resolve(null);
+  const c = outlines.get(slug);
+  let hit = c && Date.now() - c.at < KEEP_MS ? c.hit : undefined;
+  if (!hit) {
+    hit = db()`select outline from hub.ontology where slug = ${slug}`.then((r) => {
+      const o = r[0]?.outline as Outline | string | null | undefined;
+      const v = typeof o === 'string' ? (JSON.parse(o) as Outline) : o;
+      return v && Array.isArray(v.nodes) ? v : null;
+    });
+    outlines.set(slug, { at: Date.now(), hit });
+    if (outlines.size > 500) outlines.delete(outlines.keys().next().value!);
+    hit.catch(() => outlines.delete(slug));
+  }
+  return hit.catch(() => null);
 }
 
 type Row = { iri: string; label: string | null; kids: number; flags: number; kind: number; total?: string };
