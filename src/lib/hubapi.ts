@@ -153,7 +153,7 @@ export async function describeIris(input: string[]) {
   return { results: out };
 }
 
-// IRI의 관계: 상위, 하위, 맨 위까지의 길, 속성이면 정의역과 치역. 자르지 않은 용어 파일(src/lib/fullterms.ts)에서 읽는다.
+// IRI의 관계: 상위, 하위, 맨 위까지의 길, 속성이면 정의역과 치역. 데이터베이스(src/lib/termdb.ts)에서 읽는다.
 //   found: true(있음), false(그 온톨로지를 다 알고 있는데 없음), null(온톨로지를 모르거나 일부만 알아서 판단할 수 없음)
 export async function relateIris(input: string[]) {
   const locate = await locator();

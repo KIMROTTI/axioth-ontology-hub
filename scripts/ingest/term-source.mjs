@@ -1,4 +1,4 @@
-// 온톨로지마다 수집한 용어 전체를 꺼내 주는 곳. 파일 만들기(full-terms.mjs)와 데이터베이스 넣기(scripts/store/db.mjs)가 같이 쓴다.
+// 온톨로지마다 수집한 용어 전체를 꺼내 주는 곳. 데이터베이스 넣기(scripts/store/db.mjs)가 쓴다.
 // 어디서 오는가: 큰 파일 수집(big.mjs)의 결과가 있으면 그것, 없으면 기본 수집이 남긴 추출 결과(data-cache/ex, data-cache/ols).
 import { createReadStream, existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';

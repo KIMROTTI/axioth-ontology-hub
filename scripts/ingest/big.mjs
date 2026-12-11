@@ -1,6 +1,6 @@
 // 큰 정의 파일을 통째로 읽는다. 기본 수집(run.mjs)은 파일을 메모리에 올려 읽어 크기 상한(64MB)을 두고, 넘으면 OLS에서 표본 500개만 받는다.
 // 이 스크립트는 그런 온톨로지의 원본 파일을 디스크로 받고, 흘려 읽으며(OBO는 줄 단위, RDF/XML·Turtle은 스트림 파서) 이름, 상위, 폐기 여부만 남긴다.
-// 결과: data-cache/big/<slug>.ndjson.gz (용어 한 줄에 하나) 와 data-cache/big/status.json. full-terms.mjs 가 이것을 먼저 읽는다.
+// 결과: data-cache/big/<slug>.ndjson.gz (용어 한 줄에 하나) 와 data-cache/big/status.json. term-source.mjs 가 이것을 먼저 읽는다.
 //   node --max-old-space-size=14000 scripts/ingest/big.mjs            대상 전부
 //   node ... scripts/ingest/big.mjs go hp ncbitaxon                  고른 것만
 // 받은 원본은 data-cache/big-dl/ 에 남겨 두고, 다음에는 크기가 같으면 다시 받지 않는다.

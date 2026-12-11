@@ -13,8 +13,6 @@
     "ingest": "node --max-old-space-size=6000 scripts/ingest/run.mjs",
     "data:push": "node scripts/store/blob.mjs push",
     "data:pull": "node scripts/store/blob.mjs pull",
-    "data:full": "node scripts/ingest/full-terms.mjs",
-    "data:push-full": "node scripts/store/blob.mjs push-full",
     "validate:messages": "node scripts/validate/messages.mjs",
     "map": "node scripts/ingest/map.mjs",
     "labels": "node scripts/ingest/labels.mjs",

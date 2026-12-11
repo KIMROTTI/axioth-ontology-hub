@@ -1,5 +1,3 @@
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -40,13 +38,12 @@ export default async function OntologyDetail({ params }: Props) {
   const r = cat.bySlug.get(slug);
   if (!r) notFound();
   const [terms, simAll] = await Promise.all([getTerms(slug), getSimilar()]);
-  // 자르지 않은 용어 파일이 온톨로지마다 얼마나 담고 있는지(없으면 안내에서 그 부분을 뺀다).
+  // 데이터베이스가 이 온톨로지의 용어를 얼마나 담고 있는지(없으면 안내에서 그 부분을 뺀다).
   let fullIndex: Record<string, [number, number, number]> | null = null;
   if (hasDb()) {
-    // 데이터베이스에 있으면 그 수를 쓴다.
     const o = await dbOntology(slug).catch(() => null);
     if (o) fullIndex = { [slug]: [o.classes, o.total, o.partial ? 1 : 0] };
-  } else try { fullIndex = JSON.parse(await readFile(path.join(process.cwd(), 'data', 'full-index.json'), 'utf8')); } catch { /* 아직 만들지 않았다 */ }
+  }
   const sim = simAll[slug] || { ontologies: [], publications: [] };
   const out = cat.relations.filter((x) => x.from === slug && ONTO_RELATIONS.includes(x.type));
   const inc = cat.relations.filter((x) => x.to === slug && ONTO_RELATIONS.includes(x.type));
