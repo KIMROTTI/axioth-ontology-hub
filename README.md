@@ -35,6 +35,10 @@ The interface is available in English, Korean, Japanese and Simplified Chinese.
 
 Figures are as of the collection run on 2026-12-09 and change with every run.
 
+### Recover a local draft
+
+Open [your project](https://www.axioth.com/en/make/flow) or [your questions](https://www.axioth.com/en/make/questions) on the same Hub origin and browser profile where you worked. Download the project JSON or `questions.json` there. Signing in to Workspace does not transfer browser data. The [route inventory](docs/adr/0021-workspace-login.md) lists the other tools and aliases.
+
 ## Getting started
 
 Requirements: Node.js 20.9 or later (developed on Node 24).

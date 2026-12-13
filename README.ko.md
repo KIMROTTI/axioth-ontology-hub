@@ -35,6 +35,10 @@
 
 수치는 2026-12-09 수집 기준이며 수집할 때마다 달라집니다.
 
+### 브라우저에 저장한 초안 찾기
+
+작업할 때 쓴 허브 주소와 브라우저 프로필에서 [프로젝트](https://www.axioth.com/ko/make/flow) 또는 [질문](https://www.axioth.com/ko/make/questions)을 열어 프로젝트 JSON이나 `questions.json`을 내려받습니다. Workspace에 로그인해도 브라우저의 자료가 옮겨지지 않습니다. 다른 도구와 이전 주소는 [경로 목록](docs/adr/0021-workspace-login.md)에 있습니다.
+
 ## 시작하기
 
 필요한 것: Node.js 20.9 이상 (Node 24에서 개발했습니다).
