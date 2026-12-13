@@ -9,6 +9,7 @@ export const SITE_URL = (
   (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '') ||
   'http://localhost:3000'
 ).replace(/\/$/, '');
+export const WORKSPACE_URL = process.env.NEXT_PUBLIC_WORKSPACE_URL || 'https://axioth-workspace.vercel.app/';
 export const SITE_NAME = 'Axioth Ontology Hub';
 export const REPO_URL = 'https://github.com/KIMROTTI/axioth-ontology-hub';
 export const CONTACT_EMAIL = 'kimrotti6239@gmail.com';

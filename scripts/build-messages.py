@@ -1047,6 +1047,7 @@ M.update({
  "blog.read": ["Read the post", "阅读全文", "記事を読む", "글 읽기"],
  "blog.all": ["All posts", "全部文章", "すべての記事", "글 전체"],
  "blog.rss": ["RSS feed", "RSS 订阅", "RSS フィード", "RSS 구독"],
+ "nav.login": ["Login", "登录", "ログイン", "로그인"],
  "nav.make": ["Build", "构建", "作る", "만들기"],
  "nav.make.fromData": ["From a database schema to an ontology, a mapping and tests", "从数据库结构到本体、映射和测试", "DB スキーマからオントロジー・マッピング・テストまで", "DB 스키마로 온톨로지·매핑·테스트까지"],
  "terms.viaSynonym": ["Found by its synonym:", "通过同义词找到：", "同義語で見つかりました:", "동의어로 찾음:"],

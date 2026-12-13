@@ -12,7 +12,7 @@ import { getCatalog } from '@/lib/catalog';
 import { formatDate, getT, isLocale } from '@/lib/i18n';
 import { LOCALES } from '@/lib/locales';
 import { PAGE_NAV } from '../../../content/pages';
-import { CONTACT_EMAIL, REPO_URL, SITE_NAME, SITE_URL } from '@/lib/site';
+import { CONTACT_EMAIL, REPO_URL, SITE_NAME, SITE_URL, WORKSPACE_URL } from '@/lib/site';
 
 type Props = { children: React.ReactNode; params: Promise<{ locale: string }> };
 
@@ -92,6 +92,7 @@ export default async function LocaleLayout({ children, params }: Props) {
               <Link href={L('/cases')}>{t('nav.cases')}</Link>
               <Link href={L('/map')}>{t('nav.map')}</Link>
               <NavMenu label={t('nav.learnMenu')} items={learn} />
+              <a href={WORKSPACE_URL} rel="noreferrer">{t('nav.login')}</a>
             </nav>
             <Suspense><LangSwitch locale={locale} label={t('nav.language')} /></Suspense>
             <ThemeToggle toDark={t('nav.theme.toDark')} toLight={t('nav.theme.toLight')} />
