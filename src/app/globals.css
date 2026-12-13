@@ -699,9 +699,10 @@ table.triples thead th { position: sticky; top: 0; }
   .rows .side { text-align: left; align-items: center; flex-direction: row; flex-wrap: wrap; }
   .hero { padding-top: 48px; }
   .frame-body { height: 340px; }
-  .site-head .nav { order: 3; flex: 1 0 100%; flex-wrap: wrap; }
-  .site-head .nav a { white-space: nowrap; }
-  /* 좁은 화면에서는 메뉴가 따로 한 줄을 쓰므로 조금 줄여야 한 줄에 들어간다. */
+  .site-head .nav { order: 3; flex: 1 0 100%; position: relative; }
+  .site-head .nav > a { white-space: nowrap; }
+  .site-head .menu { position: static; }
+  .site-head .menu-pop { min-width: 0; width: min(360px, 100%); max-height: 55dvh; overflow-y: auto; }
   .site-head .nav a, .site-head .menu > button { font-size: 0.9rem; padding: 6px 8px; }
   .site-head .brand-a { font-size: 1.1rem; }
   .site-head .brand-b { font-size: 0.95rem; }
@@ -1220,6 +1221,10 @@ button.linklike { background: none; border: 0; padding: 0; font: inherit; color:
 .dt-adv-kind.event, .dt-adv-kind.time, .dt-adv-kind.role, .dt-adv-kind.selfref { background: var(--bg-3); color: var(--fg-2); }
 @media (max-width: 720px) { .dt-advice li { grid-template-columns: minmax(0, 1fr); } }
 
+/* 로그인만 다음 줄로 밀리지 않도록 좁은 화면에서는 세 항목씩 배치한다. */
+@media (max-width: 460px) {
+  .site-head .nav { display: grid; grid-template-columns: repeat(3, auto); justify-items: start; }
+}
 /* 아주 좁은 화면에서는 언어 버튼에 지구본과 화살표만 남긴다. 로고, 언어, 밝기 버튼이 한 줄에 들어가게 하려는 것이고, 언어 이름은 버튼의 이름표(aria-label)에 남아 있다. */
 @media (max-width: 430px) { .lang-btn span { display: none; } }
 .nums { font-variant-numeric: tabular-nums; }

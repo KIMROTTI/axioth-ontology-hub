@@ -270,6 +270,7 @@ Vercel용 `vercel.json` 이 들어 있습니다. 빌드는 수집하지 않습�
 
 | 변수 | 용도 |
 | --- | --- |
+| `NEXT_PUBLIC_WORKSPACE_URL` | 헤더의 로그인 링크에 쓰는 Workspace 주소. 기본값은 https://axioth-workspace-production.up.railway.app/ 입니다 |
 | `NEXT_PUBLIC_SITE_URL` | canonical 주소, sitemap, `llms.txt` 에 쓰는 사이트 주소. 자체 도메인을 쓸 때 지정합니다. 없으면 Vercel이 알려 주는 주소를 씁니다 |
 | `GITHUB_TOKEN` | 수집기가 저장소 설명·라이선스·최근 변경일을 읽는 데 씁니다. 없으면 그 단계를 건너뜁니다. 빌드가 아니라 수집할 때 씁니다 |
 | `BLOB_READ_WRITE_TOKEN` | Vercel 밖에서 `data:push`, `data:pull` 을 쓸 때만 필요합니다. Vercel에서는 연결된 Blob 저장소로 접근합니다 |

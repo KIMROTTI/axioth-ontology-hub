@@ -283,6 +283,7 @@ Environment variables, all optional:
 
 | Variable | Purpose |
 | --- | --- |
+| `NEXT_PUBLIC_WORKSPACE_URL` | Workspace sign-in URL for the header Login link. Defaults to https://axioth-workspace-production.up.railway.app/ |
 | `NEXT_PUBLIC_SITE_URL` | Public address used in canonical URLs, the sitemap and `llms.txt`. Set it when using a custom domain; otherwise the address Vercel provides is used |
 | `GITHUB_TOKEN` | Lets the collector read repository descriptions, licences and last-change dates. Without it that step is skipped. Used when collecting, not when building |
 | `BLOB_READ_WRITE_TOKEN` | Only for `data:push` and `data:pull` outside Vercel. On Vercel the connected Blob store provides access |
