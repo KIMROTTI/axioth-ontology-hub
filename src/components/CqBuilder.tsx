@@ -7,30 +7,10 @@ import { lint } from '../../packages/axioth/src/cq/scope.mjs';
 import { infer, makeStore, passed, runQuery, validateShacl, type Outcome, type ShaclReport } from '@/lib/rdfrun';
 import { ciWorkflow } from '@/lib/cqci';
 import { SAMPLE_EVENT } from '@/components/CqSamples';
+import { questionDraftFile, type ConceptRef, type Question, type Persona, type Draft, type Voices, type Discussion, type Panel, type Candidate, type Plan, type Run, type Test, type Saved } from '@/lib/cqDraft';
 
-type ConceptRef = { id: string; kind: 'class' | 'property'; label: string; count: number; signature: string | null; generic: boolean; terms: { slug: string; iri: string }[] };
-type Tier = 'common' | 'some' | 'none';
-type Question = {
-  question: string; orig: string; type: string; role: 'scoping' | 'validating' | null; layer: 'abox' | 'tbox' | 'axiom' | null; tier: Tier; concepts: ConceptRef[]; together: { slug: string; name: string }[]; togetherCount: number;
-  standards: { slug: string; name: string; standard: string }[]; mostReused: { slug: string; name: string; reusedBy: number } | null;
-  keep: boolean; priority: '' | 'must' | 'should' | 'could'; n: number; run: number;
-  /** 전문가 패널로 만든 질문이면 누가 제안·동의·반대했는지. */
-  voices?: Voices;
-};
-// 전문가 패널. 언어 모델이 흉내 내는 관점이며 실제 사람이 아니다.
-type Persona = { id: string; role: string; concerns: string };
-type Draft = { persona: string; questions: { question: string; why: string }[] };
-type Voices = { from: string[]; support: string[]; objections: { persona: string; reason: string }[] };
-type Discussion = { personas: Persona[]; drafts: Draft[]; issues: { topic: string; positions: { persona: string; view: string }[] }[]; notes: { persona: string; says: string }[] };
-type Panel = { purpose: string; personas: Persona[] };
-type Source = { slug: string; name: string; prefix: string; version: string | null; iri: string | null; sha256: string | null; standard: string | null; reusedBy: number };
-type Candidate = { slug: string; name: string; prefix: string; score?: number; shared?: string[]; picked: boolean };
-type Plan = { purpose: string; keywords: string[]; ticket: string; ontologies: Candidate[] };
-type Run = { at: string; method?: 'single' | 'panel'; language: string; count: number; promptVersion: string; model: string; keywordModel: string; temperature: number; catalogue: string; focus: string | null; avoided: number; wide: number; sources: Source[] };
 type Sheet = { name: string; s: Record<string, string>; types: Record<string, string> };
 type Props = { locale: string; s: Record<string, string>; types: Record<string, string>; sheets: Record<string, Sheet>; starters?: { label: string; title: string; items: { title: string; purpose: string }[] }; children?: ReactNode };
-type Test = { form: string; query: string; note: string; vocab: 'draft' | 'skeleton' };
-type Saved = { v: 2; lang: string; purpose: string; count: number; plan: Plan | null; questions: Question[]; runs: Run[]; design?: Record<string, string>; tests?: Record<number, Test>; mineText?: string; usePanel?: boolean; panel?: Panel | null; discussion?: Discussion | null };
 const NS = 'https://example.org/my-ontology#';
 const GROUPS: DesignGroup[] = ['foundational', 'metaproperty', 'relationship', 'constraint'];
 const PANEL_IDS = 'ABCDE';
@@ -469,6 +449,11 @@ export default function CqBuilder({ locale, s, types, sheets, starters, children
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   };
+  const exportDraft = () => {
+    const file = questionDraftFile({ v: 2, lang, purpose, count, plan, questions, runs, design, tests, mineText, usePanel, panel, discussion });
+    if (file === null) { window.alert(s.draftTooLarge); return; }
+    save('questions.axioth.cq.json', 'application/json', file);
+  };
   const cell = (v: string) => v.replace(/\|/g, '\\|').replace(/\s+/g, ' ');
   const head = () => [out.s.colNo, out.s.colQuestion, out.s.colType, out.s.colEvidence, out.s.colVerdict, out.s.colImportance, out.s.colRewrite];
   const markdown = () => [
@@ -598,6 +583,12 @@ ${designQs.length ? `<h2>${esc(out.s.designTitle)}</h2><p class="small">${esc(ou
         </div>
       )}
       <p className="small muted cq-privacy">{s.privacy}{(plan || questions.length > 0) && <> <button type="button" className="cq-link" onClick={reset}>{s.reset}</button></>}</p>
+      {loaded && (purpose.trim() || plan || panel || questions.length || mineText) && (
+        <div className="cq-export">
+          <button type="button" className="btn ghost sm" disabled={!!busy || !!checking} aria-describedby="cq-draft-note" onClick={exportDraft}>{s.exportDraft}</button>
+          <span className="small muted" id="cq-draft-note">{s.draftNote}</span>
+        </div>
+      )}
       {error && <p className="cq-note" role="alert">{error}</p>}
 
       {panelHere && (
