@@ -23,13 +23,23 @@ const summary = (root) => {
   if (!c.resources?.length) throw new Error('data/catalog.json has no resources');
   return `collected ${c.generatedAt}: ${c.resources.length} resources, ${c.publications.length} publications, ${c.relations.length} relations`;
 };
+// 묶음에 실제 파일이 들어 있는지 본다. 링크만 든 묶음은 만든 컴퓨터에서는 풀려도 빌드에서는 비어 있다.
+const verify = (file) => {
+  const entries = execFileSync('tar', ['-tvzf', file], { maxBuffer: 256 * 1024 * 1024 }).toString().split('\n').filter(Boolean);
+  const links = entries.filter((l) => l.startsWith('l') || l.startsWith('h'));
+  if (links.length) throw new Error(`the bundle holds ${links.length} link(s) instead of files, e.g. ${links[0].replace(/^.*\d\d:\d\d /, '')}`);
+  if (!entries.some((l) => l.startsWith('-') && /(^| )data\/catalog\.json$/.test(l))) throw new Error('the bundle has no data/catalog.json');
+};
 const pack = (file) => {
   const folders = FOLDERS.filter((f) => existsSync(path.join(ROOT, f)));
   console.log(summary(ROOT));
-  execFileSync('tar', ['-czf', file, ...folders], { cwd: ROOT });
+  // -h: 작업 폴더에서 data 와 public/map 이 다른 곳을 가리키는 링크여도 그 안의 파일을 담는다.
+  execFileSync('tar', ['-czhf', file, ...folders], { cwd: ROOT });
+  verify(file);
   console.log(`packed ${folders.join(', ')} (${(statSync(file).size / 1048576).toFixed(1)} MB)`);
 };
 const unpack = (file, into) => {
+  verify(file);
   execFileSync('tar', ['-xzf', file], { cwd: into });
   console.log(summary(into));
 };
