@@ -103,11 +103,13 @@ const CLI_KO: Page = {
       ] },
     ] } },
 
+    { p: '설치는 어느 폴더에서 해도 됩니다. 저장소 안에는 아무것도 만들지 않고, 컴퓨터 전체에서 쓰는 `axioth` 명령만 생깁니다.' },
+
     { h: 'CLI 업데이트하기', id: 'update' },
     { p: '설치 명령을 다시 실행하면 최신 버전으로 바뀝니다. 로그인과 프로젝트 연결은 그대로 남습니다.' },
 
     { h: '처음 올리기', id: 'first-push' },
-    { p: '온톨로지 저장소의 맨 위 폴더에서 실행합니다.' },
+    { p: '온톨로지 저장소의 맨 위 폴더에서 실행합니다. 처음 실행한 폴더에 연결 파일(`.axioth/project.json`)이 생기기 때문입니다([어디에 무엇이 생기나](#where)).' },
     { code: 'cd ~/work/kmeta-demo\naxioth push', copy: true },
     { h3: '1. 브라우저에서 허용하기', id: 'sign-in' },
     { p: '브라우저가 열리고 이 컴퓨터의 CLI를 허용할까요? 화면이 나옵니다. Workspace에 로그인하지 않았다면 로그인부터 합니다. 화면의 확인 코드가 터미널에 찍힌 코드와 같은지 보고 허용을 누릅니다. 브라우저를 닫고 터미널로 돌아가면 됩니다.' },
@@ -140,6 +142,20 @@ const CLI_KO: Page = {
       ['`vendor/` 아래 파일', '`.git` `.venv` `node_modules` `dist` 같은 도구 폴더'],
     ] } },
     { p: '경로는 연결한 폴더 이름으로 시작합니다(`backend/ontology/kmeta.ttl`). Workspace 파일 탭에 그 폴더를 끌어다 놓은 것과 같은 경로라서 두 방법을 섞어 써도 됩니다. 프로젝트 하나에 파일 500개, 합계 50 MB까지 둘 수 있습니다.' },
+
+    { h: '어디에 무엇이 생기나', id: 'where' },
+    { table: { head: ['무엇', '위치', '언제 생기나'], rows: [
+      ['CLI', '`~/.local/bin/axioth` (Windows: `%LOCALAPPDATA%\\axioth`)', '설치할 때. 컴퓨터에 하나이고, 어느 폴더에서 설치해도 같습니다.'],
+      ['로그인', '`~/.config/axioth/credentials.json` (본인만 읽기)', '처음 로그인할 때. 컴퓨터에 하나라서 저장소마다 다시 로그인하지 않습니다.'],
+      ['프로젝트 연결', '`<처음 push한 폴더>/.axioth/project.json`', '그 저장소에서 처음 `axioth push`(또는 `axioth link`)를 실행할 때.'],
+    ] } },
+    { p: '연결 파일에는 Workspace 주소, 프로젝트 id와 이름, 올릴 폴더(예: `backend`)만 있고 비밀은 없습니다. 올릴 폴더는 이 파일이 있는 폴더를 기준으로 적힙니다.' },
+    { ul: [
+      '처음 `push`는 저장소 맨 위에서 합니다. 하위 폴더(예: `backend/queries`)에서 처음 실행하면 연결 파일이 거기에 생기고, 올릴 폴더도 그 기준으로 정해집니다.',
+      '그다음부터는 저장소 안 어느 하위 폴더에서 실행해도 됩니다. CLI가 현재 폴더에서 위로 올라가며 가장 가까운 `.axioth/project.json`을 찾습니다.',
+      '다른 저장소에서 처음 `push`하면 로그인은 묻지 않고 프로젝트만 고릅니다.',
+    ] },
+    { note: '연결 파일을 저장소에 남기지 않으려면 그 저장소에서 `echo .axioth/ >> .git/info/exclude`를 한 번 실행합니다. 다른 사람과 나누는 `.gitignore`는 바뀌지 않습니다. CI에서 올리려면 반대로 커밋합니다(아래 CI 절).' },
 
     { h: '다른 프로젝트나 폴더로 바꾸기', id: 'relink' },
     { code: LINK, copy: true },
@@ -229,11 +245,13 @@ const CLI_EN: Page = {
       ] },
     ] } },
 
+    { p: 'Install from any folder. Nothing is written into your repository; you get one `axioth` command for the whole computer.' },
+
     { h: 'Updating the CLI', id: 'update' },
     { p: 'Run the install command again to get the latest version. Your sign-in and project link stay.' },
 
     { h: 'Your first push', id: 'first-push' },
-    { p: 'Run it at the top of your ontology repository.' },
+    { p: 'Run it at the top of your ontology repository: the link file (`.axioth/project.json`) is created in the folder where you first run it ([where things go](#where)).' },
     { code: 'cd ~/work/kmeta-demo\naxioth push', copy: true },
     { h3: '1. Allow it in the browser', id: 'sign-in' },
     { p: 'Your browser opens on Allow the CLI on this computer? (sign in to Workspace first if needed). Check that the code matches the one in the terminal and press Allow. Then close the page and go back to the terminal.' },
@@ -266,6 +284,20 @@ const CLI_EN: Page = {
       ['Files under `vendor/`', 'Tool folders such as `.git` `.venv` `node_modules` `dist`'],
     ] } },
     { p: 'Paths start with the linked folder’s name (`backend/ontology/kmeta.ttl`), the same as dropping that folder on the Workspace Files tab, so you can mix both. A project holds up to 500 files, 50 MB in all.' },
+
+    { h: 'Where things go', id: 'where' },
+    { table: { head: ['What', 'Where', 'Created'], rows: [
+      ['The CLI', '`~/.local/bin/axioth` (Windows: `%LOCALAPPDATA%\\axioth`)', 'When you install. One per computer, whichever folder you install from.'],
+      ['Sign-in', '`~/.config/axioth/credentials.json` (readable only by you)', 'At the first sign-in. One per computer, so you do not sign in again for each repository.'],
+      ['Project link', '`<folder of the first push>/.axioth/project.json`', 'The first time you run `axioth push` (or `axioth link`) in that repository.'],
+    ] } },
+    { p: 'The link file holds the Workspace address, the project id and name, and the folder to upload (for example `backend`), relative to the folder the file is in. No secret.' },
+    { ul: [
+      'Make the first `push` at the top of the repository. Run it first in a subfolder (say `backend/queries`) and the link file lands there, with the upload folder decided from there.',
+      'After that, run it from any subfolder: the CLI walks up from the current folder to the nearest `.axioth/project.json`.',
+      'The first `push` in another repository asks only for the project, not for a sign-in.',
+    ] },
+    { note: 'To keep the link file out of the repository, run `echo .axioth/ >> .git/info/exclude` there once; the shared `.gitignore` is not touched. To push from CI, commit it instead (see the CI section).' },
 
     { h: 'Using another project or folder', id: 'relink' },
     { code: LINK_EN, copy: true },
