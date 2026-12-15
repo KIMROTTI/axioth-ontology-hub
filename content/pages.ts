@@ -19,7 +19,7 @@ export type PageBlock =
   | { sources: true }
   | { art: ArtName }
   | { qa: { title: string; items: { q: string; a: string }[] } }
-  | { code: string; lab?: string }
+  | { code: string; lab?: string; copy?: boolean }
   // 같은 자리에 갈아 끼우는 내용(클라이언트별 설정 등). group이 같은 탭은 고른 것을 함께 기억한다.
   | { tabs: { group: string; items: { id: string; label: string; blocks: PageBlock[] }[] } }
   | { fig: FigName };

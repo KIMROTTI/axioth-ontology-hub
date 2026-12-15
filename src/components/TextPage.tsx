@@ -6,6 +6,7 @@ import { ART_TEXT, PAGES, type PageBlock } from '../../content/pages';
 import BlogFigure from '@/components/BlogFigure';
 import McpFigure, { type McpFigName } from '@/components/McpFigure';
 import CodeTabs from '@/components/CodeTabs';
+import CopyButton from '@/components/CopyButton';
 import WhyArt from '@/components/WhyArt';
 import { ONTO_RELATIONS } from '@/lib/catalog';
 import { formatDate, isLocale } from '@/lib/i18n';
@@ -18,6 +19,8 @@ import type { Catalog } from '@/lib/catalog';
 type Name = keyof typeof PAGES;
 type Params = Promise<{ locale: string }>;
 
+const COPY_LABEL: Record<Locale, string> = { en: 'Copy', 'zh-Hans': '复制', ja: 'コピー', ko: '복사' };
+const COPIED_LABEL: Record<Locale, string> = { en: 'Copied', 'zh-Hans': '已复制', ja: 'コピーしました', ko: '복사했습니다' };
 const REFS_LABEL: Record<Locale, string> = { en: 'References', 'zh-Hans': '参考文献', ja: '参考文献', ko: '참고 문헌' };
 
 // `코드`와 [글](주소)만 처리한다. '/'로 시작하는 주소에는 언어 경로를 붙인다.
@@ -66,6 +69,7 @@ export function blockRenderer({ locale, t, cat }: { locale: Locale; t: T; cat: C
     if ('code' in b) return (
       <div key={i} className="code-block">
         <pre className="lab-code" lang="en"><code>{b.code}</code></pre>
+        {b.copy && <CopyButton text={b.code} label={COPY_LABEL[locale]} done={COPIED_LABEL[locale]} />}
         {b.lab && <p className="small" style={{ margin: '6px 0 0' }}><Link href={`/${locale}/make/check#ttl=${deflateRawSync(Buffer.from(b.code)).toString('base64url')}`}>{b.lab} →</Link></p>}
       </div>
     );

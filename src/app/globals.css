@@ -2368,3 +2368,33 @@ select.fw-cell { border-color: var(--border); background: var(--bg); }
 }
 .fw-props td:first-child, .fw-tree td:first-child { white-space: nowrap; }
 .fw-props td:first-child .tag { margin-left: 4px; }
+
+/* 코드 블록 복사 버튼(src/components/CopyButton.tsx) */
+.code-block { position: relative; }
+.code-block:has(.code-copy) .lab-code { padding-right: 88px; }
+.code-copy { position: absolute; top: 7px; right: 7px; }
+/* 좁은 화면에서는 코드가 가로로 흘러 버튼 밑으로 가므로, 버튼 자리를 코드 위에 따로 둔다. */
+@media (max-width: 640px) { .code-block:has(.code-copy) .lab-code { padding-right: 14px; padding-top: 46px; } }
+
+/* 가이드(/guides): 왼쪽에 가이드 목록과 이 글의 차례, 오른쪽에 글. 왼쪽도 글과 함께 스크롤한다. */
+.guide { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 48px; align-items: start; padding-top: 32px; }
+.guide-nav { font-size: 0.875rem; }
+.guide-nav h2 { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--fg-3, var(--fg-2)); margin: 0 0 8px; }
+.guide-nav ul { list-style: none; margin: 0 0 28px; padding: 0; display: grid; gap: 2px; }
+.guide-nav a { display: block; padding: 5px 10px; border-radius: var(--r); color: var(--fg-2); text-decoration: none; }
+.guide-nav a:hover { color: var(--fg); background: var(--bg-2); }
+.guide-nav a[aria-current='page'] { color: var(--fg); background: var(--bg-2); font-weight: 500; }
+.guide-nav .toc a { padding: 3px 10px; }
+.guide .page-head { padding-top: 0; }
+.guide .prose h2 { scroll-margin-top: 80px; }
+.guide-list { list-style: none; margin: 24px 0 0; padding: 0; display: grid; gap: 12px; max-width: 760px; }
+.guide-list a { display: block; padding: 18px 20px; border: 1px solid var(--border); border-radius: var(--r); color: inherit; text-decoration: none; }
+.guide-list a:hover { border-color: var(--fg); }
+.guide-list h2 { font-size: 1.0625rem; margin: 0 0 4px; }
+.guide-list p { margin: 0; color: var(--fg-2); font-size: 0.9rem; }
+@media (max-width: 860px) {
+  .guide { grid-template-columns: minmax(0, 1fr); gap: 8px; padding-top: 16px; }
+  .guide-nav .toc-block { display: none; }
+  .guide-nav ul { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .guide-nav a { border: 1px solid var(--border); }
+}
