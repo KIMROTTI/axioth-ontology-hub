@@ -232,6 +232,7 @@ The catalogue holds 2,628 entries: 862 from LOV, 713 from Bioregistry, 644 from 
 | `packages/axioth/` | `axioth cq`, a command-line question board: reads a project's competency questions, queries, ontology and constraints, and reports which questions are answerable, which concepts are still missing and which terms no question reaches. Runs locally, sends nothing ([README](packages/axioth/README.md), Korean) |
 | `docs/adr/` | Decision records: what was decided and why (Korean) |
 | `docs/data-sources.md` | Every data source: status, what it returned, API keys, and how fields are assigned (Korean) |
+| `docs/data-source-candidates.md` | Candidate sources not collected yet, surveyed on 2026-12-15: registered counts, overlap with the catalogue, and a suggested order (Korean) |
 | `docs/` | The planning document this project started from (Korean) |
 
 Built with Next.js (App Router), React, d3-force and N3.js. Data is stored as JSON files; the optional Redis holds only counters.

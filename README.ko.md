@@ -219,6 +219,7 @@ Vercel 빌드는 프로젝트에 연결된 Blob 저장소로 인증합니다. �
 | `content/reading.ts` | 수업 목차 아래의 더 읽을거리. 서지정보는 DOI의 Crossref·DataCite 기록에서 가져옴 |
 | `content/walks.ts` | 따라 쓰기 단계. 결과는 `src/lib/walk.ts` 가 계산하고, 질의는 `src/lib/sparql.ts` 의 작은 SPARQL 엔진(OPTIONAL, FILTER, UNION, 집계, 속성 경로, ASK, CONSTRUCT)이 실행한다 |
 | `docs/data-sources.md` | 데이터 수집원 정리: 상태, 수집 결과, API 키, 분야를 정하는 방식 |
+| `docs/data-source-candidates.md` | 수집원 후보(2026-12-15 조사): 아직 수집하지 않는 원천의 등록 수, 카탈로그와 겹치는 정도, 제안 순서 |
 | `docs/` | 이 프로젝트의 출발점이 된 기획 문서 |
 
 Next.js(App Router), React, d3-force, N3.js로 만들었습니다. 데이터는 JSON 파일로 저장하며 데이터베이스는 없습니다.
