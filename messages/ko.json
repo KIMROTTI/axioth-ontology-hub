@@ -1680,9 +1680,9 @@
   "make.flow.out": "점검한 질문, 온톨로지(Turtle), 제약(SHACL), 예시 데이터, 질문마다의 SPARQL과 답, 프로젝트 파일(axioth.project.json).",
   "cq.toFlow": "이 질문으로 이어 만들기",
   "cq.toFlowNote": "남긴 질문을 한 흐름으로 만들기로 넘겨 점검, 의미계층, 질의를 이어 갑니다.",
-  "guides.title": "가이드",
-  "guides.lede": "Axioth 도구를 처음 설정하는 단계별 안내입니다. Workspace CLI, AI 에이전트 연결 등.",
-  "guides.onThisPage": "이 문서에서",
-  "nav.guides": "가이드",
-  "nav.guides.note": "CLI 설치, AI 에이전트 연결"
+  "docs.title": "문서",
+  "docs.lede": "Axioth 도구를 처음 설정하는 단계별 안내입니다. Workspace CLI, AI 에이전트 연결 등.",
+  "docs.onThisPage": "이 문서에서",
+  "nav.docs": "문서",
+  "nav.docs.note": "CLI 설치, AI 에이전트 연결"
 }

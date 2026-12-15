@@ -1,4 +1,4 @@
-// 가이드(/guides): 도구를 처음 쓰는 사람을 위한 단계별 안내. 형식은 content/pages.ts의 Page와 같다.
+// 문서(/docs): 도구를 처음 쓰는 사람을 위한 단계별 안내. 형식은 content/pages.ts의 Page와 같다.
 // 한국어와 영어로 쓰고, 다른 언어는 영어를 보여 준다(WRITTEN_LOCALES).
 // workspace-cli는 Supabase CLI의 "Getting started" 구성을 따랐다: 설치 → 업데이트 → 처음 실행 → 확인 → CI → 명령 → 문제 해결.
 // 명령과 출력은 axioth-workspace의 sdk/axioth-workspace.mjs(2026-12-15)와 맞춘다. 출력 예시는 실제 실행 결과를 줄인 것이다.
@@ -65,7 +65,7 @@ axioth:
     - curl -fsSO ${WS}/sdk/axioth-workspace.mjs
     - node axioth-workspace.mjs push --prune`;
 
-export type Guide = { slug: string; page: { en: Page; ko: Page } };
+export type Doc = { slug: string; page: { en: Page; ko: Page } };
 
 const CLI_KO: Page = {
   title: 'Axioth CLI 시작하기',
@@ -186,7 +186,7 @@ const CLI_KO: Page = {
 
     { h: '다음 단계', id: 'next' },
     { go: [
-      { href: '/guides', title: '다른 가이드', note: 'AI 에이전트 연결, 공개 온톨로지 찾기' },
+      { href: '/docs', title: '다른 문서', note: 'AI 에이전트 연결, 공개 온톨로지 찾기' },
       { href: '/mcp', title: 'AI 에이전트 연결 (MCP)', note: 'Claude Code, Codex, Cursor에서 Hub의 용어를 찾고 확인합니다.' },
       { href: '/make/board', title: '질문 보드', note: 'CQ로 온톨로지의 범위와 진척을 봅니다.' },
     ] },
@@ -312,17 +312,17 @@ const CLI_EN: Page = {
 
     { h: 'Next steps', id: 'next' },
     { go: [
-      { href: '/guides', title: 'More guides', note: 'Connect AI agents, find public ontologies' },
+      { href: '/docs', title: 'More docs', note: 'Connect AI agents, find public ontologies' },
       { href: '/mcp', title: 'Connect AI agents (MCP)', note: 'Look up and check Hub terms from Claude Code, Codex or Cursor.' },
       { href: '/make/board', title: 'Question board', note: 'See an ontology’s scope and progress through its CQs.' },
     ] },
   ],
 };
 
-export const GUIDES: Guide[] = [{ slug: 'workspace-cli', page: { en: CLI_EN, ko: CLI_KO } }];
+export const DOCS: Doc[] = [{ slug: 'workspace-cli', page: { en: CLI_EN, ko: CLI_KO } }];
 
 // 가이드 목록에 함께 보이는, 다른 곳에 있는 안내.
-export const OTHER_GUIDES: { href: string; title: { en: string; ko: string }; note: { en: string; ko: string } }[] = [
+export const OTHER_DOCS: { href: string; title: { en: string; ko: string }; note: { en: string; ko: string } }[] = [
   {
     href: '/mcp',
     title: { en: 'Connect AI agents (MCP)', ko: 'AI 에이전트 연결 (MCP)' },
