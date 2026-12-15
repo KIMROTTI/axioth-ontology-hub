@@ -135,7 +135,12 @@ a.brand:hover .brand-b { color: var(--fg); }
 .section-tabs { margin-top: 28px; }
 .section-tabs + .page-head { padding-top: 28px; }
 /* 좁은 화면에서는 탭을 접지 않고 한 줄로 두고 옆으로 넘긴다. */
-@media (max-width: 760px) { .tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .tabs::-webkit-scrollbar { display: none; } .tabs a { flex: none; white-space: nowrap; } }
+/* 넘치는 쪽 끝은 흐리게 해서 더 있다는 것을 보인다. 지금 화면의 탭은 TabsIntoView가 보이는 자리로 민다. */
+@media (max-width: 760px) {
+  .tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; } .tabs a { flex: none; white-space: nowrap; }
+  .tabs::after { content: ''; flex: none; width: 24px; }
+}
 .lang { position: relative; }
 .theme-btn { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--fg-2); cursor: pointer; transition: color 0.15s, border-color 0.15s; }
 .theme-btn:hover { color: var(--fg); border-color: var(--border-2); }
@@ -1648,7 +1653,7 @@ nav.tags .tag:hover { text-decoration-color: var(--fg); }
 .ak-user { margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 10px 8px 2px; border-top: 1px solid var(--side-line); }
 .ak-avatar { width: 28px; height: 28px; border-radius: 999px; background: var(--a-soft); color: var(--a); display: grid; place-items: center; font-size: 0.6875rem; font-weight: 700; flex: none; }
 .ak-badge-demo { font-size: 0.75rem; color: var(--side-ink2); }
-.ak-body { display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; min-height: 0; }
+.ak-body { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); min-width: 0; min-height: 0; }
 .ak-top > .ak-body { grid-template-rows: minmax(0, 1fr); }
 .ak-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 56px; padding: 0 24px; background: var(--panel); border-bottom: 1px solid var(--line); }
 .ak-bar h1, .ak-pagehead h1 { font-size: 1.0625rem; font-weight: 600; letter-spacing: -0.01em; margin: 0; }
@@ -1722,8 +1727,17 @@ pre.ak-code { min-height: 0; margin: 0; }
 .ak-dim { color: var(--ink3); }
 @media (max-width: 900px) {
   .ak-side { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
-  .ak-side > .ak-side { flex-direction: row; align-items: center; padding: 8px 10px; border-right: 0; border-bottom: 1px solid var(--side-line); overflow-x: auto; gap: 8px; }
-  .ak-side > .ak-side nav { display: flex; gap: 2px; } .ak-side > .ak-side .ak-group { flex-direction: row; margin: 0; } .ak-group-t, .ak-user, .ak-brand-t span { display: none; } .ak-brand { padding: 0 6px 0 0; }
+  /* 좁은 화면: 이름은 윗줄, 메뉴는 아랫줄 전체 폭에서 옆으로 넘긴다. 한 줄에 같이 두면 이름이 눌려 한 글자씩 꺾인다. */
+  .ak-side > .ak-side { flex-direction: row; flex-wrap: wrap; align-items: center; padding: 8px 10px 4px; border-right: 0; border-bottom: 1px solid var(--side-line); overflow: visible; gap: 4px 8px; }
+  .ak-side > .ak-side .ak-brand, .ak-topnav .ak-brand { flex: none; }
+  .ak-brand-t strong { white-space: nowrap; }
+  .ak-side > .ak-side nav { display: flex; gap: 2px; flex-basis: 100%; min-width: 0; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; }
+  /* 표는 좁혀 꺾지 않고 패널 안에서 옆으로 넘긴다. */
+  .ak-panel:has(> .ak-table), .ak-panel:has(> div > .ak-table) { overflow-x: auto; }
+  .ak-table { min-width: 560px; }
+  .ak-table th:first-child, .ak-table td:first-child { min-width: 150px; }
+  .ak-side > .ak-side nav::after, .ak-topnav nav::after { content: ''; flex: none; width: 24px; }
+  .ak-side > .ak-side nav::-webkit-scrollbar, .ak-topnav nav::-webkit-scrollbar { display: none; } .ak-side > .ak-side .ak-group { flex-direction: row; margin: 0; } .ak-group-t, .ak-user, .ak-brand-t span { display: none; } .ak-brand { padding: 0 6px 0 0; }
   .ak nav a > span:nth-child(2) { flex: none; }
   .ak-bar { padding: 0 14px; height: 48px; } .ak-page { padding: 16px 12px 40px; } .ak-cols, .ak-cols.wide-r, .ak-cols.list { grid-template-columns: minmax(0, 1fr); }
   .ak-topnav { flex-wrap: wrap; height: auto; padding: 8px 12px 0; gap: 8px; } .ak-topnav nav { order: 5; flex-basis: 100%; } .ak-topnav .ak-badge-demo { display: none; } .ak-topnav .ak-close { margin-left: auto; }
@@ -2398,3 +2412,8 @@ select.fw-cell { border-color: var(--border); background: var(--bg); }
   .guide-nav ul { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
   .guide-nav a { border: 1px solid var(--border); }
 }
+
+/* 한 줄로 넘기는 탭과 메뉴: 더 넘길 것이 있는 쪽만 흐리게 한다. 표시는 TabsIntoView가 단다. */
+[data-more='right'] { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); }
+[data-more='left'] { -webkit-mask-image: linear-gradient(90deg, transparent, #000 32px); mask-image: linear-gradient(90deg, transparent, #000 32px); }
+[data-more='both'] { -webkit-mask-image: linear-gradient(90deg, transparent, #000 32px, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, transparent, #000 32px, #000 calc(100% - 32px), transparent); }

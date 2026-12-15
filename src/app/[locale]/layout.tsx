@@ -8,6 +8,7 @@ import { CompareTray } from '@/components/Compare';
 import LangSwitch from '@/components/LangSwitch';
 import ThemeToggle from '@/components/ThemeToggle';
 import NavMenu from '@/components/NavMenu';
+import TabsIntoView from '@/components/TabsIntoView';
 import { getCatalog } from '@/lib/catalog';
 import { formatDate, getT, isLocale } from '@/lib/i18n';
 import { LOCALES } from '@/lib/locales';
@@ -91,6 +92,7 @@ export default async function LocaleLayout({ children, params }: Props) {
           </div>
         </header>
         <main id="main">{children}</main>
+        <TabsIntoView />
         <footer className="site-foot">
           <div className="wrap">
             <p className="brand" style={{ marginBottom: 14 }}><span className="brand-a">axioth</span><span className="brand-sep" aria-hidden="true">/</span><span className="brand-b">Ontology Hub</span></p>
