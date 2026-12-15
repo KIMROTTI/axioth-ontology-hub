@@ -1680,9 +1680,9 @@
   "make.flow.out": "检查过的问题、本体(Turtle)、约束(SHACL)、示例数据、每个问题的 SPARQL 与答案，以及项目文件(axioth.project.json)。",
   "cq.toFlow": "用这些问题继续构建",
   "cq.toFlowNote": "把保留的问题交给“一气呵成地构建”，继续检查、构建语义层级和查询。",
-  "guides.title": "指南",
-  "guides.lede": "Axioth 工具的分步设置指南：Workspace CLI、AI 代理等。",
-  "guides.onThisPage": "本页内容",
-  "nav.guides": "指南",
-  "nav.guides.note": "安装 CLI，连接 AI 代理"
+  "docs.title": "文档",
+  "docs.lede": "Axioth 工具的分步设置指南：Workspace CLI、AI 代理等。",
+  "docs.onThisPage": "本页内容",
+  "nav.docs": "文档",
+  "nav.docs.note": "安装 CLI，连接 AI 代理"
 }

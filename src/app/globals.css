@@ -2376,7 +2376,7 @@ select.fw-cell { border-color: var(--border); background: var(--bg); }
 /* 좁은 화면에서는 코드가 가로로 흘러 버튼 밑으로 가므로, 버튼 자리를 코드 위에 따로 둔다. */
 @media (max-width: 640px) { .code-block:has(.code-copy) .lab-code { padding-right: 14px; padding-top: 46px; } }
 
-/* 가이드(/guides): 왼쪽에 가이드 목록과 이 글의 차례, 오른쪽에 글. 왼쪽도 글과 함께 스크롤한다. */
+/* 문서(/docs): 왼쪽에 문서 목록과 이 글의 차례, 오른쪽에 글. 왼쪽도 글과 함께 스크롤한다. */
 .guide { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 48px; align-items: start; padding-top: 32px; }
 .guide-nav { font-size: 0.875rem; }
 .guide-nav h2 { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--fg-3, var(--fg-2)); margin: 0 0 8px; }

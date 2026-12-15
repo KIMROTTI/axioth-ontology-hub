@@ -1680,9 +1680,9 @@
   "make.flow.out": "点検した質問、オントロジー(Turtle)、制約(SHACL)、例のデータ、質問ごとの SPARQL と答え、プロジェクトファイル(axioth.project.json)。",
   "cq.toFlow": "この質問で続けて作る",
   "cq.toFlowNote": "残した質問を「ひと続きで作る」に渡し、点検、意味の階層、問い合わせを続けます。",
-  "guides.title": "ガイド",
-  "guides.lede": "Axioth ツールを初めて設定するための手順です。Workspace CLI、AI エージェント接続など。",
-  "guides.onThisPage": "このページ",
-  "nav.guides": "ガイド",
-  "nav.guides.note": "CLI の導入、AI エージェント接続"
+  "docs.title": "ドキュメント",
+  "docs.lede": "Axioth ツールを初めて設定するための手順です。Workspace CLI、AI エージェント接続など。",
+  "docs.onThisPage": "このページ",
+  "nav.docs": "ドキュメント",
+  "nav.docs.note": "CLI の導入、AI エージェント接続"
 }
