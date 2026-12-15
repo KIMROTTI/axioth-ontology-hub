@@ -1754,5 +1754,10 @@
   "make.flow.in": "A purpose and competency questions. Also takes questions from Start from questions, a question file, or an ontology you have (Turtle).",
   "make.flow.out": "Checked questions, an ontology (Turtle), constraints (SHACL), sample data, a SPARQL query and answers per question, and a project file (axioth.project.json).",
   "cq.toFlow": "Continue with these questions",
-  "cq.toFlowNote": "Sends the kept questions to Build it end to end to check them, build the model and query."
+  "cq.toFlowNote": "Sends the kept questions to Build it end to end to check them, build the model and query.",
+  "guides.title": "Guides",
+  "guides.lede": "Step-by-step setup for the Axioth tools: the Workspace CLI, AI agents and more.",
+  "guides.onThisPage": "On this page",
+  "nav.guides": "Guides",
+  "nav.guides.note": "Set up the CLI, connect AI agents"
 }
