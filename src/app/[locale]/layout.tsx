@@ -1,3 +1,4 @@
+import WorkspaceLink from '@/components/WorkspaceLink';
 import SiteAnalytics from '@/components/SiteAnalytics';
 import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
@@ -87,7 +88,7 @@ export default async function LocaleLayout({ children, params }: Props) {
             <div className="head-actions">
               <Suspense><LangSwitch locale={locale} label={t('nav.language')} /></Suspense>
               <ThemeToggle toDark={t('nav.theme.toDark')} toLight={t('nav.theme.toLight')} />
-              <a className="btn" href={WORKSPACE_URL} rel="noreferrer">{t('nav.login')}</a>
+              <WorkspaceLink href={WORKSPACE_URL} login={t('nav.login')} open={t('nav.openWorkspace')} />
             </div>
           </div>
         </header>
