@@ -2417,3 +2417,9 @@ select.fw-cell { border-color: var(--border); background: var(--bg); }
 [data-more='right'] { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); }
 [data-more='left'] { -webkit-mask-image: linear-gradient(90deg, transparent, #000 32px); mask-image: linear-gradient(90deg, transparent, #000 32px); }
 [data-more='both'] { -webkit-mask-image: linear-gradient(90deg, transparent, #000 32px, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, transparent, #000 32px, #000 calc(100% - 32px), transparent); }
+
+.workspace-link span:last-child { display: none; }
+@media (max-width: 540px) {
+  .workspace-link span:first-child { display: none; }
+  .workspace-link span:last-child { display: inline; }
+}
