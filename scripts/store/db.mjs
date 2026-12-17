@@ -97,7 +97,7 @@ function rows(o, ontoId, nextId) {
 const name = local ? 'axioth_hub' : await hubSchema(sql);
 const schema = sql(name);
 function ddl(file) {
-  const source = readFileSync(path.join(ROOT, 'scripts/store/db', file), 'utf8');
+  const source = readFileSync(path.join(ROOT, 'db/migrations', file), 'utf8');
   return name === 'hub' ? source.replaceAll(/\baxioth_hub\b/g, 'hub') : source;
 }
 const INDEXES = [`${name}.term_onto_iri`, `${name}.term_top`, `${name}.edge_parent`, `${name}.prop_ref_term`];
@@ -106,7 +106,7 @@ try {
     const only = ['foaf', 'skos', 'org', 'prov-o', 'schema-org'];
     await sql.begin(async tx => {
       await tx.unsafe('CREATE SCHEMA IF NOT EXISTS extensions');
-      await tx.unsafe(readFileSync(path.join(ROOT, 'scripts/store/db/schema.sql'), 'utf8'));
+      await tx.unsafe(readFileSync(path.join(ROOT, 'db/migrations/schema.sql'), 'utf8'));
       await tx`CREATE TABLE IF NOT EXISTS axioth_hub.reuse (
         slug text PRIMARY KEY REFERENCES axioth_hub.ontology(slug) ON DELETE CASCADE,
         name text NOT NULL, source text NOT NULL, license text NOT NULL, sha text NOT NULL,

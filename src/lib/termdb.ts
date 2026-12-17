@@ -1,4 +1,4 @@
-// 수집한 용어 전체를 Supabase(Postgres)에서 읽는다. 표: axioth_hub.ontology, axioth_hub.term, axioth_hub.edge, axioth_hub.prop_ref (scripts/store/db/schema.sql).
+// 수집한 용어 전체를 Supabase(Postgres)에서 읽는다. 표: axioth_hub.ontology, axioth_hub.term, axioth_hub.edge, axioth_hub.prop_ref (db/migrations/schema.sql).
 // 사이트는 읽기 전용 역할(hub_reader)로 트랜잭션 풀러에 붙는다. 트랜잭션 풀러는 연결을 나눠 쓰므로 준비된 문장(prepared statement)을 끈다.
 import { hubSchema } from './hub-schema.mjs';
 import postgres from 'postgres';
