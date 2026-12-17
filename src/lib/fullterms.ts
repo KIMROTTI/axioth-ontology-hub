@@ -36,7 +36,7 @@ export async function openOntology(slug: string): Promise<Ontology | null> {
 }
 
 /**
- * 온톨로지의 뼈대(scripts/store/outline.mjs 가 수집한 전체 용어로 계산해 hub.ontology.outline 에 둔다).
+ * 온톨로지의 뼈대(scripts/store/outline.mjs 가 수집한 전체 용어로 계산해 axioth_hub.ontology.outline 에 둔다).
  * nodes[i].p 는 부모의 번호(-1은 맨 위), s 는 그 아래 전체 클래스 수(자기 포함, 상위가 여럿이면 한 갈래에만 센다), k 는 바로 아래 자식 수.
  */
 export type OutlineNode = { iri: string; label: string; s: number; k: number; p: number };

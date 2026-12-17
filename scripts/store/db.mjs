@@ -14,11 +14,15 @@ import { ontologies } from '../ingest/term-source.mjs';
 import { outline, OUTLINE_VERSION } from './outline.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-process.loadEnvFile(path.join(ROOT, '.env.local'));
-if (!process.env.DATABASE_URL_DIRECT) throw new Error('DATABASE_URL_DIRECT is missing in .env.local');
-const sql = postgres(process.env.DATABASE_URL_DIRECT, { ssl: 'require', max: 1, onnotice: () => {}, connection: { statement_timeout: 0, idle_in_transaction_session_timeout: 0 } });
-const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 const cmd = process.argv[2];
+const local = cmd === 'local-sample';
+if (!local) process.loadEnvFile(path.join(ROOT, '.env.local'));
+const database = local ? process.env.AXIOTH_SAMPLE_DB : process.env.DATABASE_URL_DIRECT;
+if (!database || (local && !/^postgres:\/\/postgres:[a-f0-9]{64}@127\.0\.0\.1:15440\/axioth_(local|test_[a-f0-9]+)$/.test(database)))
+  throw new Error('Missing or invalid database configuration');
+const sql = postgres(database, { ssl: local ? false : 'require', max: 1, onnotice: () => {}, connection: { statement_timeout: 0, idle_in_transaction_session_timeout: 0 } });
+const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
+
 
 // COPY 텍스트 형식의 값. NULL은 \N, 역슬래시·탭·줄바꿈은 이스케이프한다.
 const cell = (v) => (v == null ? '\\N' : String(v).replace(/\\/g, '\\\\').replace(/\t/g, '\\t').replace(/\n/g, '\\n').replace(/\r/g, '\\r'));
@@ -47,10 +51,10 @@ const ONTO_COLS = 'id, slug, classes, properties, total, partial, source, finger
 const ontoRow = (o, id) => row(id, o.r.slug, o.counts.classes, o.counts.properties, o.counts.of, o.counts.partial, o.source || null, fingerprint(o), JSON.stringify(outline(o.ex)));
 /** 온톨로지 하나의 행을 모두 지운다. */
 async function deleteOntology(db, id) {
-  await db`delete from hub.prop_ref where term in (select id from hub.term where onto = ${id})`;
-  await db`delete from hub.edge where child in (select id from hub.term where onto = ${id})`;
-  await db`delete from hub.term where onto = ${id}`;
-  await db`delete from hub.ontology where id = ${id}`;
+  await db`delete from axioth_hub.prop_ref where term in (select id from axioth_hub.term where onto = ${id})`;
+  await db`delete from axioth_hub.edge where child in (select id from axioth_hub.term where onto = ${id})`;
+  await db`delete from axioth_hub.term where onto = ${id}`;
+  await db`delete from axioth_hub.ontology where id = ${id}`;
 }
 // sync가 확인 없이 바꾸는 크기의 상한. 넘으면 수집이 잘못됐을 수 있으니 멈추고 사람이 본다(--force로 넘긴다).
 // 한 번에 수백만 줄을 지우고 넣으면 쓰기 기록(WAL)과 죽은 줄이 디스크(8GB)를 압박한다.
@@ -89,29 +93,65 @@ function rows(o, ontoId, nextId) {
   return { terms, edges, refs, nextId: id };
 }
 
-const INDEXES = ['hub.term_onto_iri', 'hub.term_top', 'hub.edge_parent', 'hub.prop_ref_term'];
+const INDEXES = ['axioth_hub.term_onto_iri', 'axioth_hub.term_top', 'axioth_hub.edge_parent', 'axioth_hub.prop_ref_term'];
 try {
-  if (cmd === 'load') {
+  if (local) {
+    const only = ['foaf', 'skos', 'org', 'prov-o', 'schema-org'];
+    await sql.begin(async tx => {
+      await tx.unsafe('CREATE SCHEMA IF NOT EXISTS extensions');
+      await tx.unsafe(readFileSync(path.join(ROOT, 'scripts/store/db/schema.sql'), 'utf8'));
+      await tx`CREATE TABLE IF NOT EXISTS axioth_hub.reuse (
+        slug text PRIMARY KEY REFERENCES axioth_hub.ontology(slug) ON DELETE CASCADE,
+        name text NOT NULL, source text NOT NULL, license text NOT NULL, sha text NOT NULL,
+        terms jsonb NOT NULL)`;
+      await tx`LOCK TABLE axioth_hub.ontology IN SHARE ROW EXCLUSIVE MODE`;
+      let [{ oid, tid }] = await tx`SELECT coalesce(max(id),0)+1 AS oid,
+        (SELECT coalesce(max(id),0)+1 FROM axioth_hub.term) AS tid FROM axioth_hub.ontology`;
+      tid = Number(tid);
+      let n = 0;
+      for await (const o of ontologies({ only })) {
+        const r = o.r;
+        const [old] = await tx`SELECT id FROM axioth_hub.ontology WHERE slug=${r.slug}`;
+        if (old) await deleteOntology(tx, old.id);
+        if (o.skipped || !r.license?.label || !r.check?.sha256 || !r.homepage) continue;
+        const id = old?.id ?? oid++;
+        const batch = rows(o,id,tid);
+        tid = batch.nextId;
+        await copy('axioth_hub.ontology', ONTO_COLS, [ontoRow(o,id)], tx);
+        await copy('axioth_hub.term', 'id, onto, iri, label, kind, flags, kids, top',batch.terms,tx);
+        await copy('axioth_hub.edge','child, parent',batch.edges,tx);
+        await copy('axioth_hub.prop_ref','term, role, target',batch.refs,tx);
+        const terms = [...o.ex.classes.map(c=>({...c,kind:'class'})), ...o.ex.properties]
+          .filter(t=>t.own!==false && !t.deprecated)
+          .map(({iri,label,kind,parents,domain,range})=>({iri,label,kind,parents,domain,range}));
+        await tx`INSERT INTO axioth_hub.reuse VALUES(${r.slug},${r.name},${r.homepage},${r.license.label},${r.check.sha256},${tx.json(terms)})`;
+        log(r.slug, terms.length); n++;
+      }
+      if(n!==only.length) throw Error('Incomplete sample, rolling back');
+      await tx`GRANT USAGE ON SCHEMA axioth_hub TO axioth_workspace_app`;
+      await tx`GRANT SELECT ON axioth_hub.reuse TO axioth_workspace_app`;
+    });
+  } else if (cmd === 'load') {
     const only = process.argv.slice(3);
     await sql.unsafe(readFileSync(path.join(ROOT, 'scripts/store/db/schema.sql'), 'utf8'));
     // 전부 넣을 때는 색인을 내려 두고 넣는다(훨씬 빠르다). 일부만 바꿀 때는 색인을 그대로 두고 그 온톨로지의 행만 바꾼다
     // (색인을 모두 다시 만들면 쓰기 기록이 수 GB 늘어 디스크를 압박한다).
     if (!only.length) {
       for (const ix of INDEXES) await sql.unsafe(`drop index if exists ${ix}`);
-      await sql.unsafe('alter table hub.edge drop constraint if exists edge_pkey');
-      await sql.unsafe('alter table hub.term drop constraint if exists term_onto_fk');
+      await sql.unsafe('alter table axioth_hub.edge drop constraint if exists edge_pkey');
+      await sql.unsafe('alter table axioth_hub.term drop constraint if exists term_onto_fk');
     }
     let ontoId, nextId;
     const keepId = new Map();
     if (only.length) {
-      const old = await sql`select id, slug from hub.ontology where slug in ${sql(only)}`;
+      const old = await sql`select id, slug from axioth_hub.ontology where slug in ${sql(only)}`;
       // 다시 넣는 온톨로지는 번호를 그대로 둔다. 사이트가 번호를 잠시 기억하므로 바뀌면 옛 번호로 묻게 된다.
       for (const { id, slug } of old) keepId.set(slug, Number(id));
       for (const { id } of old) await deleteOntology(sql, id);
-      [{ ontoId, nextId }] = await sql`select coalesce(max(o.id), 0) + 1 as "ontoId", (select coalesce(max(id), 0) + 1 from hub.term) as "nextId" from hub.ontology o`;
+      [{ ontoId, nextId }] = await sql`select coalesce(max(o.id), 0) + 1 as "ontoId", (select coalesce(max(id), 0) + 1 from axioth_hub.term) as "nextId" from axioth_hub.ontology o`;
       ontoId = Number(ontoId); nextId = Number(nextId);
     } else {
-      await sql`truncate hub.prop_ref, hub.edge, hub.term, hub.ontology`;
+      await sql`truncate axioth_hub.prop_ref, axioth_hub.edge, axioth_hub.term, axioth_hub.ontology`;
       ontoId = 1; nextId = 1;
     }
     let n = 0, terms = 0, edges = 0, skipped = 0;
@@ -119,10 +159,10 @@ try {
     let batch = { terms: [], edges: [], refs: [], onto: [] };
     const flush = async () => {
       if (!batch.onto.length) return;
-      await copy('hub.ontology', ONTO_COLS, batch.onto);
-      await copy('hub.term', 'id, onto, iri, label, kind, flags, kids, top', batch.terms);
-      await copy('hub.edge', 'child, parent', batch.edges);
-      if (batch.refs.length) await copy('hub.prop_ref', 'term, role, target', batch.refs);
+      await copy('axioth_hub.ontology', ONTO_COLS, batch.onto);
+      await copy('axioth_hub.term', 'id, onto, iri, label, kind, flags, kids, top', batch.terms);
+      await copy('axioth_hub.edge', 'child, parent', batch.edges);
+      if (batch.refs.length) await copy('axioth_hub.prop_ref', 'term, role, target', batch.refs);
       batch = { terms: [], edges: [], refs: [], onto: [] };
     };
     for await (const o of ontologies({ only: only.length ? only : undefined })) {
@@ -140,7 +180,7 @@ try {
     await flush();
     log(`loaded ${n} ontologies, ${terms.toLocaleString('en')} terms, ${edges.toLocaleString('en')} edges; ${skipped} skipped`);
     if (only.length) {
-      for (const tb of ['ontology', 'term', 'edge', 'prop_ref']) await sql.unsafe(`analyze hub.${tb}`);
+      for (const tb of ['ontology', 'term', 'edge', 'prop_ref']) await sql.unsafe(`analyze axioth_hub.${tb}`);
       log('statistics refreshed');
     } else {
       const t0 = Date.now();
@@ -159,7 +199,7 @@ try {
     //   --force  상한(SYNC_MAX_TERMS, SYNC_MAX_GONE)을 넘어도 한다
     const dry = process.argv.includes('--dry'), adopt = process.argv.includes('--adopt'), force = process.argv.includes('--force');
     await sql.unsafe(readFileSync(path.join(ROOT, 'scripts/store/db/schema.sql'), 'utf8'));
-    const have = new Map((await sql`select id, slug, fingerprint, (outline->>'v')::int as ov from hub.ontology`).map((r) => [r.slug, { id: Number(r.id), fp: r.fingerprint, ov: r.ov }]));
+    const have = new Map((await sql`select id, slug, fingerprint, (outline->>'v')::int as ov from axioth_hub.ontology`).map((r) => [r.slug, { id: Number(r.id), fp: r.fingerprint, ov: r.ov }]));
     // 1차: 지문만 계산한다(용어를 쥐고 있지 않는다). 내용은 그대로인데 뼈대가 없거나 계산 방식(OUTLINE_VERSION)이 바뀌었으면 뼈대만 다시 적는다.
     const seen = new Set(), changed = [];
     let changedTerms = 0, adopted = 0, skipped = 0, outlined = 0;
@@ -169,10 +209,10 @@ try {
       const h = have.get(o.r.slug);
       const fp = fingerprint(o);
       if (h && h.fp === fp) {
-        if (h.ov !== OUTLINE_VERSION) { if (!dry) await sql`update hub.ontology set outline = (${JSON.stringify(outline(o.ex))}::text)::jsonb where id = ${h.id}`; outlined++; }
+        if (h.ov !== OUTLINE_VERSION) { if (!dry) await sql`update axioth_hub.ontology set outline = (${JSON.stringify(outline(o.ex))}::text)::jsonb where id = ${h.id}`; outlined++; }
         continue;
       }
-      if (adopt && h) { if (!dry) await sql`update hub.ontology set fingerprint = ${fp} where id = ${h.id}`; adopted++; continue; }
+      if (adopt && h) { if (!dry) await sql`update axioth_hub.ontology set fingerprint = ${fp} where id = ${h.id}`; adopted++; continue; }
       changed.push(o.r.slug);
       changedTerms += (o.ex.classes?.length || 0) + (o.ex.properties?.length || 0);
     }
@@ -192,18 +232,18 @@ try {
         const h = have.get(o.r.slug);
         const n = await sql.begin(async (tx) => {
           if (h) await deleteOntology(tx, h.id);
-          const [{ onto, term }] = await tx`select (select coalesce(max(id), 0) + 1 from hub.ontology) as onto, (select coalesce(max(id), 0) + 1 from hub.term) as term`;
+          const [{ onto, term }] = await tx`select (select coalesce(max(id), 0) + 1 from axioth_hub.ontology) as onto, (select coalesce(max(id), 0) + 1 from axioth_hub.term) as term`;
           const id = h?.id ?? Number(onto);
           const r = rows(o, id, Number(term));
-          await copy('hub.ontology', ONTO_COLS, [ontoRow(o, id)], tx);
-          await copy('hub.term', 'id, onto, iri, label, kind, flags, kids, top', r.terms, tx);
-          await copy('hub.edge', 'child, parent', r.edges, tx);
-          if (r.refs.length) await copy('hub.prop_ref', 'term, role, target', r.refs, tx);
+          await copy('axioth_hub.ontology', ONTO_COLS, [ontoRow(o, id)], tx);
+          await copy('axioth_hub.term', 'id, onto, iri, label, kind, flags, kids, top', r.terms, tx);
+          await copy('axioth_hub.edge', 'child, parent', r.edges, tx);
+          if (r.refs.length) await copy('axioth_hub.prop_ref', 'term, role, target', r.refs, tx);
           return r.terms.length;
         });
         log(`  ${h ? 'replaced' : 'added'} ${o.r.slug}: ${n.toLocaleString('en')} terms`);
       }
-      for (const tb of ['ontology', 'term', 'edge', 'prop_ref']) await sql.unsafe(`analyze hub.${tb}`);
+      for (const tb of ['ontology', 'term', 'edge', 'prop_ref']) await sql.unsafe(`analyze axioth_hub.${tb}`);
       log('sync done; statistics refreshed');
     }
   } else if (cmd === 'reader') {
@@ -211,12 +251,12 @@ try {
     const pw = randomBytes(24).toString('base64url');
     const exists = (await sql`select 1 from pg_roles where rolname = 'hub_reader'`).length > 0;
     await sql.unsafe(`${exists ? 'alter' : 'create'} role hub_reader with login password '${pw}'`);
-    await sql.unsafe('grant usage on schema hub to hub_reader');
-    await sql.unsafe('grant select on all tables in schema hub to hub_reader');
-    await sql.unsafe('alter default privileges in schema hub grant select on tables to hub_reader');
+    await sql.unsafe('grant usage on schema axioth_hub to hub_reader');
+    await sql.unsafe('grant select on all tables in schema axioth_hub to hub_reader');
+    await sql.unsafe('alter default privileges in schema axioth_hub grant select on tables to hub_reader');
     for (const t of ['ontology', 'term', 'edge', 'prop_ref']) {
-      await sql.unsafe(`drop policy if exists read_all on hub.${t}`);
-      await sql.unsafe(`create policy read_all on hub.${t} for select to hub_reader using (true)`);
+      await sql.unsafe(`drop policy if exists read_all on axioth_hub.${t}`);
+      await sql.unsafe(`create policy read_all on axioth_hub.${t} for select to hub_reader using (true)`);
     }
     await sql.unsafe("alter role hub_reader set statement_timeout = '8s'");
     const env = path.join(ROOT, '.env.local');
@@ -229,7 +269,7 @@ try {
     writeFileSync(env, lines.join('\n'));
     log('hub_reader ready; DATABASE_URL in .env.local now uses it (transaction pooler, read only)');
   } else if (cmd === 'stats') {
-    const rows2 = await sql`select relname, n_live_tup::bigint as rows, pg_size_pretty(pg_total_relation_size(relid)) as size from pg_stat_user_tables where schemaname = 'hub' order by pg_total_relation_size(relid) desc`;
+    const rows2 = await sql`select relname, n_live_tup::bigint as rows, pg_size_pretty(pg_total_relation_size(relid)) as size from pg_stat_user_tables where schemaname = 'axioth_hub' order by pg_total_relation_size(relid) desc`;
     for (const r of rows2) log(`${r.relname}: ${Number(r.rows).toLocaleString('en')} rows, ${r.size}`);
     const [d] = await sql`select pg_size_pretty(pg_database_size(current_database())) as db`;
     log(`database: ${d.db}`);
