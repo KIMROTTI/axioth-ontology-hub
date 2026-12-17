@@ -8,11 +8,12 @@ const WS = 'https://workspace.axioth.com';
 const INSTALL_SH = `curl -fsSL ${WS}/install.sh | sh`;
 const INSTALL_PS = `irm ${WS}/install.ps1 | iex`;
 const NO_INSTALL = `curl -fsSO ${WS}/sdk/axioth-workspace.mjs
-node axioth-workspace.mjs push`;
+node axioth-workspace.mjs connect ${WS}`;
 const QUICK = `${INSTALL_SH}
 cd my-ontology-repo
-axioth push`;
-const FIRST_OUT = `$ axioth push
+axioth connect ${WS}`;
+const FIRST_OUT = `$ axioth connect ${WS}
+Workspace  ${WS}
 Opened your browser to sign in to ${WS}:
 
   ${WS}/cli/login?d=4b17627f…&n=my-laptop
@@ -23,13 +24,14 @@ Which project should this folder go to?
    1) KMeta
    2) Library
 Number (1-2): 1
-Linked to "KMeta". Folder: backend (62 model files found; change with --dir).
+Preview for "KMeta". Folder: backend (62 model files found; change with --dir).
+Project    ${WS}/projects/5cff64a8-…
 + backend/ontology/kmeta.ttl
 + backend/ontology/shapes.ttl
 + backend/queries/cq-01.rq
-  … and 59 more
-Pushed: 62 new, 0 changed, 0 unchanged
-${WS}/projects/5cff64a8-…`;
+  …
+Would push: 62 new, 0 changed, 0 unchanged
+No files uploaded. Review the list before running axioth push.`;
 const AGAIN_OUT = `$ axioth push
 + backend/queries/cq-47.rq
 ~ backend/ontology/kmeta.ttl
@@ -54,31 +56,31 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: curl -fsSO ${WS}/sdk/axioth-workspace.mjs
-      - run: node axioth-workspace.mjs push --prune
+      - run: node axioth-workspace.mjs push --env prod
         env:
-          AXIOTH_TOKEN: \${{ secrets.AXIOTH_TOKEN }}`;
+          AXIOTH_PROD_TOKEN: \${{ secrets.AXIOTH_PROD_TOKEN }}`;
 const GL = `# .gitlab-ci.yml
 axioth:
   image: node:22
   rules: [{ if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH }]
   script:
     - curl -fsSO ${WS}/sdk/axioth-workspace.mjs
-    - node axioth-workspace.mjs push --prune`;
+    - node axioth-workspace.mjs push --env prod`;
 
 export type Doc = { slug: string; page: { en: Page; ko: Page } };
 
 const CLI_KO: Page = {
   title: 'Axioth CLI 시작하기',
   seoTitle: 'Axioth CLI 시작하기: 저장소의 온톨로지를 Workspace에 올리기',
-  lede: '저장소의 온톨로지, SHACL, SPARQL 질의, CQ 목록을 Axioth Workspace 프로젝트에 올리는 명령줄 도구입니다. 설치하고 axioth push 한 번이면 로그인과 프로젝트 연결까지 끝납니다.',
+  lede: '저장소의 온톨로지, SHACL, SPARQL 질의, CQ 목록을 Axioth Workspace 프로젝트에 올리는 명령줄 도구입니다. axioth connect로 대상과 전송 목록을 먼저 확인하세요.',
   description: 'axioth CLI를 설치하고, 브라우저에서 한 번 허용해 로그인하고, axioth push로 저장소의 온톨로지 파일을 Workspace 프로젝트에 올리는 방법.',
   published: '2026-12-15',
-  updated: '2026-12-15',
+  updated: '2026-12-17',
   keywords: ['axioth CLI', 'Axioth Workspace', '온톨로지 저장소', 'SHACL', 'SPARQL', 'CI'],
   blocks: [
     { h: '요약', id: 'quick-start' },
     { code: QUICK, copy: true },
-    { p: '처음 `axioth push`는 브라우저에서 로그인을 허용받고, 올릴 프로젝트를 고른 뒤, 모델 파일을 올립니다. 그다음부터는 같은 명령이 바뀐 파일만 올립니다.' },
+    { p: '브라우저에서 로그인을 허용하고 프로젝트를 고르세요. `axioth connect`는 연결을 저장하고 파일 목록만 보여 줍니다. 확인 후 `axioth push`를 실행하세요.' },
 
     { h: '준비물', id: 'prerequisites' },
     { ul: [
@@ -109,16 +111,17 @@ const CLI_KO: Page = {
     { p: '설치 명령을 다시 실행하면 최신 버전으로 바뀝니다. 로그인과 프로젝트 연결은 그대로 남습니다.' },
 
     { h: '처음 올리기', id: 'first-push' },
-    { p: '온톨로지 저장소의 맨 위 폴더에서 실행합니다. 처음 실행한 폴더에 연결 파일(`.axioth/project.json`)이 생기기 때문입니다([어디에 무엇이 생기나](#where)).' },
-    { code: 'cd ~/work/kmeta-demo\naxioth push', copy: true },
+    { p: '저장소 최상위 폴더에서 실행하세요. Workspace 프로젝트의 파일 탭에서 복사한 명령을 쓰면 해당 프로젝트가 바로 선택됩니다.' },
+    { code: `cd ~/work/kmeta-demo\naxioth connect ${WS}`, copy: true },
     { h3: '1. 브라우저에서 허용하기', id: 'sign-in' },
     { p: '브라우저가 열리고 이 컴퓨터의 CLI를 허용할까요? 화면이 나옵니다. Workspace에 로그인하지 않았다면 로그인부터 합니다. 화면의 확인 코드가 터미널에 찍힌 코드와 같은지 보고 허용을 누릅니다. 브라우저를 닫고 터미널로 돌아가면 됩니다.' },
     { note: '토큰은 이 컴퓨터에서 만들어지고, 브라우저에는 그 지문만 갑니다. 코드가 다르거나 다른 사람이 보낸 링크라면 허용하지 마세요.' },
     { h3: '2. 프로젝트 고르기', id: 'link' },
-    { p: '프로젝트가 여러 개면 번호로 고릅니다. 모델 파일이 든 폴더(예: `backend`)는 CLI가 찾습니다. 고른 내용은 저장소의 `.axioth/project.json`에 남고, 다음부터는 묻지 않습니다.' },
-    { h3: '3. 올리기', id: 'upload' },
+    { p: '주소에 프로젝트가 없으면 목록에서 고릅니다. 프로젝트가 하나면 자동으로 선택됩니다. CLI가 모델 폴더를 찾고 연결 정보를 `.axioth/`에 저장합니다.' },
+    { h3: '3. 전송 목록 확인', id: 'upload' },
     { code: FIRST_OUT },
-    { p: '마지막 줄의 주소를 열면 Workspace의 파일, 질문, 실행 탭에서 올린 파일을 볼 수 있습니다.' },
+    { p: '주소와 파일 목록을 확인한 뒤 아래 명령으로 올리세요. 연결이 여러 개면 전송할 프로젝트를 다시 선택하세요.' },
+    { code: 'axioth push', copy: true },
 
     { h: '고친 뒤 다시 올리기', id: 'push' },
     { code: 'axioth push', copy: true },
@@ -147,13 +150,13 @@ const CLI_KO: Page = {
     { table: { head: ['무엇', '위치', '언제 생기나'], rows: [
       ['CLI', '`~/.local/bin/axioth` (Windows: `%LOCALAPPDATA%\\axioth`)', '설치할 때. 컴퓨터에 하나이고, 어느 폴더에서 설치해도 같습니다.'],
       ['로그인', '`~/.config/axioth/credentials.json` (본인만 읽기)', '처음 로그인할 때. 컴퓨터에 하나라서 저장소마다 다시 로그인하지 않습니다.'],
-      ['프로젝트 연결', '`<처음 push한 폴더>/.axioth/project.json`', '그 저장소에서 처음 `axioth push`(또는 `axioth link`)를 실행할 때.'],
+      ['프로젝트 연결', '`.axioth/project.prod.json` / `.axioth/project.dev.json`', '`axioth connect`'],
     ] } },
     { p: '연결 파일에는 Workspace 주소, 프로젝트 id와 이름, 올릴 폴더(예: `backend`)만 있고 비밀은 없습니다. 올릴 폴더는 이 파일이 있는 폴더를 기준으로 적힙니다.' },
     { ul: [
-      '처음 `push`는 저장소 맨 위에서 합니다. 하위 폴더(예: `backend/queries`)에서 처음 실행하면 연결 파일이 거기에 생기고, 올릴 폴더도 그 기준으로 정해집니다.',
-      '그다음부터는 저장소 안 어느 하위 폴더에서 실행해도 됩니다. CLI가 현재 폴더에서 위로 올라가며 가장 가까운 `.axioth/project.json`을 찾습니다.',
-      '다른 저장소에서 처음 `push`하면 로그인은 묻지 않고 프로젝트만 고릅니다.',
+      '처음 `connect`는 저장소 맨 위에서 합니다. 하위 폴더(예: `backend/queries`)에서 처음 실행하면 연결 파일이 거기에 생기고, 올릴 폴더도 그 기준으로 정해집니다.',
+      '그다음부터는 저장소 안 어느 하위 폴더에서 실행해도 됩니다. CLI가 현재 폴더에서 위로 올라가며 가장 가까운 `.axioth/`을 찾습니다.',
+      '다른 저장소에서 처음 `connect`하면 로그인은 묻지 않고 프로젝트만 고릅니다.',
     ] },
     { note: '연결 파일을 저장소에 남기지 않으려면 그 저장소에서 `echo .axioth/ >> .git/info/exclude`를 한 번 실행합니다. 다른 사람과 나누는 `.gitignore`는 바뀌지 않습니다. CI에서 올리려면 반대로 커밋합니다(아래 CI 절).' },
 
@@ -165,8 +168,8 @@ const CLI_KO: Page = {
     { p: 'CI에는 브라우저가 없으니 토큰을 직접 넣습니다.' },
     { ul: [
       'Workspace → 계정 관리 → API 토큰에서 CI용 토큰을 만듭니다.',
-      '저장소 비밀 변수 `AXIOTH_TOKEN`에 넣습니다.',
-      '`.axioth/project.json`을 커밋합니다. 비밀은 들어 있지 않습니다.',
+      '저장소 비밀 변수 `AXIOTH_PROD_TOKEN`에 넣습니다.',
+      '`.axioth/project.prod.json`을 커밋합니다. 비밀은 들어 있지 않습니다.',
     ] },
     { tabs: { group: 'ci', items: [
       { id: 'ci-github', label: 'GitHub Actions', blocks: [{ code: GH, copy: true }] },
@@ -179,13 +182,14 @@ const CLI_KO: Page = {
 
     { h: '명령', id: 'commands' },
     { table: { head: ['명령', '하는 일'], rows: [
+      ['`axioth connect <URL>`', 'Workspace 또는 프로젝트 주소로 연결하고 전송 목록을 확인합니다.'],
       ['`axioth push`', '바뀐 모델 파일을 올립니다. 처음에는 로그인과 연결도 합니다. `--dry-run`, `--prune`'],
       ['`axioth status`', '로그인, 연결된 프로젝트, 올릴 변경'],
       ['`axioth open`', '연결된 프로젝트를 브라우저에서 엽니다'],
       ['`axioth login`', '브라우저로 로그인합니다. `--no-browser`는 주소만 출력합니다'],
       ['`axioth link [프로젝트]`', '프로젝트와 폴더를 바꿉니다. `--dir`, `--as`'],
       ['`axioth logout`', '로그아웃하고 토큰을 폐기합니다'],
-      ['`axioth unlink`', '`.axioth/project.json`을 지웁니다'],
+      ['`axioth unlink --env prod`', '`.axioth/project.prod.json`을 지웁니다'],
       ['`axioth help`', '모든 명령'],
     ] } },
 
@@ -194,7 +198,7 @@ const CLI_KO: Page = {
       ['`axioth: command not found`', '설치 뒤 새 터미널을 엽니다. 그래도 안 되면 `~/.local/bin`(Windows는 `%LOCALAPPDATA%\\axioth`)이 PATH에 있는지 봅니다.'],
       ['브라우저가 열리지 않는다', 'SSH, 원격 서버, 컨테이너에서는 열 브라우저가 없습니다. 터미널에 찍힌 주소를 아무 컴퓨터의 브라우저에서 열고 허용합니다.'],
       ['"API 토큰이 이미 10개입니다"', '계정 관리 → API 토큰에서 안 쓰는 토큰을 폐기하고 다시 허용합니다.'],
-      ['`Not signed in`', 'CI나 파이프에서는 로그인을 묻지 않습니다. `AXIOTH_TOKEN`을 넣습니다.'],
+      ['`Not signed in`', 'CI나 파이프에서는 로그인을 묻지 않습니다. `AXIOTH_PROD_TOKEN`을 넣습니다.'],
       ['`This account cannot open project`', '다른 계정으로 로그인했거나 프로젝트가 보관되었습니다. `axioth link`로 내 프로젝트를 고릅니다.'],
       ['`Pushed: 0 new` 인데 파일이 없다', '연결한 폴더에 모델 파일이 없습니다. `axioth status`로 폴더를 보고 `axioth link --dir <폴더>`로 바꿉니다.'],
       ['`SyntaxError`가 나며 멈춘다', 'Node.js가 너무 오래되었습니다. 20 이상으로 올립니다.'],
@@ -212,15 +216,15 @@ const CLI_KO: Page = {
 const CLI_EN: Page = {
   title: 'Getting started with the Axioth CLI',
   seoTitle: 'Getting started with the Axioth CLI: push an ontology repository to Workspace',
-  lede: 'A command-line tool that uploads the ontology, SHACL shapes, SPARQL queries and CQ list in your repository to an Axioth Workspace project. Install it and run axioth push once: it signs you in and links the project on the way.',
+  lede: 'A command-line tool that uploads the ontology, SHACL shapes, SPARQL queries and CQ list in your repository to an Axioth Workspace project. Use axioth connect to preview the destination and files.',
   description: 'Install the axioth CLI, sign in by allowing it once in the browser, and upload your repository’s ontology files to a Workspace project with axioth push.',
   published: '2026-12-15',
-  updated: '2026-12-15',
+  updated: '2026-12-17',
   keywords: ['axioth CLI', 'Axioth Workspace', 'ontology repository', 'SHACL', 'SPARQL', 'CI'],
   blocks: [
     { h: 'Quick start', id: 'quick-start' },
     { code: QUICK, copy: true },
-    { p: 'The first `axioth push` asks you to allow the sign-in in your browser, lets you pick the project, and uploads the model files. After that the same command uploads only what changed.' },
+    { p: 'Approve sign-in in your browser and choose a project. `axioth connect` saves the link and previews files. Review them before running `axioth push`.' },
 
     { h: 'Prerequisites', id: 'prerequisites' },
     { ul: [
@@ -251,16 +255,17 @@ const CLI_EN: Page = {
     { p: 'Run the install command again to get the latest version. Your sign-in and project link stay.' },
 
     { h: 'Your first push', id: 'first-push' },
-    { p: 'Run it at the top of your ontology repository: the link file (`.axioth/project.json`) is created in the folder where you first run it ([where things go](#where)).' },
-    { code: 'cd ~/work/kmeta-demo\naxioth push', copy: true },
+    { p: 'Run from the repository root. Copy the command from the project’s Files tab in Workspace to select that project directly.' },
+    { code: `cd ~/work/kmeta-demo\naxioth connect ${WS}`, copy: true },
     { h3: '1. Allow it in the browser', id: 'sign-in' },
     { p: 'Your browser opens on Allow the CLI on this computer? (sign in to Workspace first if needed). Check that the code matches the one in the terminal and press Allow. Then close the page and go back to the terminal.' },
     { note: 'The token is made on your computer; only its fingerprint goes to the browser. If the code differs, or someone else sent you the link, do not allow it.' },
     { h3: '2. Pick the project', id: 'link' },
-    { p: 'With several projects, pick one by number. The CLI finds the folder that holds the model files (for example `backend`). The choice is saved in `.axioth/project.json` in your repository, so it is not asked again.' },
-    { h3: '3. Upload', id: 'upload' },
+    { p: 'With a Workspace address, choose from the list or use the only available project automatically. The CLI detects the model folder and saves the link under `.axioth/`.' },
+    { h3: '3. Preview files', id: 'upload' },
     { code: FIRST_OUT },
-    { p: 'Open the address on the last line to see the files in the Files, Questions and Run tabs of Workspace.' },
+    { p: 'Check the address and files before uploading. If several links exist, select the same project when prompted.' },
+    { code: 'axioth push', copy: true },
 
     { h: 'Pushing changes', id: 'push' },
     { code: 'axioth push', copy: true },
@@ -289,13 +294,13 @@ const CLI_EN: Page = {
     { table: { head: ['What', 'Where', 'Created'], rows: [
       ['The CLI', '`~/.local/bin/axioth` (Windows: `%LOCALAPPDATA%\\axioth`)', 'When you install. One per computer, whichever folder you install from.'],
       ['Sign-in', '`~/.config/axioth/credentials.json` (readable only by you)', 'At the first sign-in. One per computer, so you do not sign in again for each repository.'],
-      ['Project link', '`<folder of the first push>/.axioth/project.json`', 'The first time you run `axioth push` (or `axioth link`) in that repository.'],
+      ['Project link', '`.axioth/project.prod.json` / `.axioth/project.dev.json`', '`axioth connect`'],
     ] } },
     { p: 'The link file holds the Workspace address, the project id and name, and the folder to upload (for example `backend`), relative to the folder the file is in. No secret.' },
     { ul: [
-      'Make the first `push` at the top of the repository. Run it first in a subfolder (say `backend/queries`) and the link file lands there, with the upload folder decided from there.',
-      'After that, run it from any subfolder: the CLI walks up from the current folder to the nearest `.axioth/project.json`.',
-      'The first `push` in another repository asks only for the project, not for a sign-in.',
+      'Make the first `connect` at the top of the repository. Run it first in a subfolder (say `backend/queries`) and the link file lands there, with the upload folder decided from there.',
+      'After that, run it from any subfolder: the CLI walks up from the current folder to the nearest `.axioth/`.',
+      'The first `connect` in another repository asks only for the project, not for a sign-in.',
     ] },
     { note: 'To keep the link file out of the repository, run `echo .axioth/ >> .git/info/exclude` there once; the shared `.gitignore` is not touched. To push from CI, commit it instead (see the CI section).' },
 
@@ -307,8 +312,8 @@ const CLI_EN: Page = {
     { p: 'CI has no browser, so give it a token.' },
     { ul: [
       'In Workspace, create a token for CI under Account → API tokens.',
-      'Store it as the `AXIOTH_TOKEN` secret of the repository.',
-      'Commit `.axioth/project.json`. It holds no secret.',
+      'Store it as the `AXIOTH_PROD_TOKEN` secret of the repository.',
+      'Commit `.axioth/project.prod.json`. It holds no secret.',
     ] },
     { tabs: { group: 'ci', items: [
       { id: 'ci-github', label: 'GitHub Actions', blocks: [{ code: GH, copy: true }] },
@@ -321,13 +326,14 @@ const CLI_EN: Page = {
 
     { h: 'Commands', id: 'commands' },
     { table: { head: ['Command', 'What it does'], rows: [
+      ['`axioth connect <URL>`', 'Link by Workspace or project URL and preview files.'],
       ['`axioth push`', 'Uploads changed model files; the first time it also signs in and links. `--dry-run`, `--prune`'],
       ['`axioth status`', 'Sign-in, linked project and pending changes'],
       ['`axioth open`', 'Opens the linked project in the browser'],
       ['`axioth login`', 'Signs in through the browser. `--no-browser` only prints the address'],
       ['`axioth link [project]`', 'Changes the project and folder. `--dir`, `--as`'],
       ['`axioth logout`', 'Signs out and revokes the token'],
-      ['`axioth unlink`', 'Removes `.axioth/project.json`'],
+      ['`axioth unlink --env prod`', 'Removes `.axioth/project.prod.json`'],
       ['`axioth help`', 'All commands'],
     ] } },
 
@@ -336,7 +342,7 @@ const CLI_EN: Page = {
       ['`axioth: command not found`', 'Open a new terminal after installing. If it persists, check that `~/.local/bin` (Windows: `%LOCALAPPDATA%\\axioth`) is on your PATH.'],
       ['The browser does not open', 'Over SSH, on a remote server or in a container there is no browser. Open the printed address in a browser on any computer and allow it.'],
       ['"You already have 10 API tokens"', 'Revoke an unused token under Account → API tokens, then allow again.'],
-      ['`Not signed in`', 'In CI or a pipe the CLI does not ask to sign in. Set `AXIOTH_TOKEN`.'],
+      ['`Not signed in`', 'In CI or a pipe the CLI does not ask to sign in. Set `AXIOTH_PROD_TOKEN`.'],
       ['`This account cannot open project`', 'You signed in with another account, or the project was archived. Run `axioth link` to pick one of yours.'],
       ['`Pushed: 0 new` and no files', 'The linked folder has no model files. Check the folder with `axioth status` and change it with `axioth link --dir <folder>`.'],
       ['It stops with `SyntaxError`', 'Node.js is too old. Use 20 or later.'],
