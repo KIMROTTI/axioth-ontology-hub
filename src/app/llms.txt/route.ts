@@ -5,6 +5,8 @@ import { GLOSSARY } from '../../../content/glossary';
 import { getCatalog } from '@/lib/catalog';
 import { CONTACT_EMAIL, REPO_URL, SITE_NAME, SITE_URL } from '@/lib/site';
 
+export const dynamic = 'force-static';
+
 // llms.txt: 언어 모델이 이 사이트를 빠르게 파악하도록 핵심 설명과 주요 주소를 일반 텍스트로 제공한다.
 export async function GET() {
   const cat = await getCatalog();
@@ -40,6 +42,11 @@ How to read the data:
 - [Blog](${u('/blog')}): practical notes on running ontologies and knowledge graphs
 - [Papers and standards](${u('/publications')})
 - [Repositories](${u('/tools')})
+
+## Languages
+- [한국어 홈](${SITE_URL}/ko)
+- [日本語ホーム](${SITE_URL}/ja)
+- [简体中文首页](${SITE_URL}/zh-Hans)
 
 Each ontology has a page at ${SITE_URL}/en/ontologies/{slug}, for example [PROV-O](${u('/ontologies/prov-o')}), [Gene Ontology](${u('/ontologies/go')}) and [DCAT](${u('/ontologies/dcat')}).
 

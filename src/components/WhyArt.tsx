@@ -258,7 +258,7 @@ function Quadrant({ t }: { t: ArtText['quadrant'] }) {
     const on = i === 1;
     return (
       <div key={i} style={{ ...panelStyle, background: on ? accentSoft : bg, borderColor: on ? accent : 'var(--border)', minHeight: 96 }}>
-        <p style={{ ...headStyle, color: on ? accent : fg, margin: 0 }}>{t.cells[i].t}</p>
+        <p style={{ ...headStyle, color: fg, margin: 0 }}>{t.cells[i].t}</p>
         <p style={{ ...subStyle, margin: '4px 0 0' }}>{t.cells[i].d}</p>
       </div>
     );

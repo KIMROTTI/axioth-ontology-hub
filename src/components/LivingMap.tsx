@@ -1,12 +1,11 @@
 'use client';
 // 홈의 첫 화면(히어로) "살아 있는 지도": 화면을 온톨로지 지도로 채운다. 그 아래는 보통의 정보 섹션이다(src/app/[locale]/home.tsx).
 // 점 하나가 온톨로지, 선 하나가 재사용 관계다(지도 화면과 같은 /map/map.json). 꾸민 그림이 아니라 실제 데이터다.
-//   - 들어올 때 한 번: 점들이 가운데에서 제자리로 퍼진다.
 //   - 커서: 가까운 점들이 밀려났다 돌아오고, 가장 가까운 점과 그 이웃이 밝아진다.
 //   - 점을 누르면 카메라가 그 점으로 부드럽게 들어간다. 왼쪽 글이 그 온톨로지의 이름, 연결 수, 이웃으로 바뀐다.
 //     이웃을 누르면 그쪽으로 건너가고, 빈 곳이나 Esc, "전체 지도로"를 누르면 다시 물러난다.
 // 스크롤은 페이지를 내릴 뿐이다. 스크롤로 확대하거나 화면을 붙잡아 두지 않는다.
-// 움직임을 줄이도록 설정한 기기에서는 퍼지는 장면과 흔들림을 빼고 카메라를 바로 옮긴다. 화면에 보일 때만 그린다.
+// 움직임을 줄이도록 설정한 기기에서는 흔들림을 빼고 카메라를 바로 옮긴다. 화면에 보이고 바뀔 때만 그린다.
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isDark } from '@/components/ThemeToggle';
@@ -14,7 +13,7 @@ import { areasOf } from '@/lib/areas';
 import { areaColor } from '@/lib/domains';
 
 type RawMap = { areas: [string, string, number][]; nodes: [string, string, string, number, number, number, number, number, number][]; rel: [number, number, number][] };
-type Node = { slug: string; prefix: string; name: string; deg: number; x: number; y: number; delay: number; near: number[]; color: string; tint: string; domain: string };
+type Node = { slug: string; prefix: string; name: string; deg: number; x: number; y: number; near: number[]; color: string; tint: string; domain: string };
 export type LegendItem = { code: string; label: string; count: number; color: string };
 type Model = { nodes: Node[]; rel: [number, number][]; labelled: number[]; bounds: { x0: number; x1: number; y0: number; y1: number } };
 export type LivingMapText = {
@@ -34,7 +33,6 @@ const PALETTE = {
   dark: { ink: '255,255,255', pick: '50,145,255', near: 'rgba(150,200,255,0.95)' as string | null, nearLabel: 'rgba(190,220,255,0.9)', strong: '#fff', line: 0.05, glow: 0.05, dim: 0.28, lift: 0.62, hue: false },
   light: { ink: '23,23,23', pick: '23,23,23', near: null as string | null, nearLabel: 'rgba(23,23,23,0.92)', strong: '#000', line: 0.055, glow: 0, dim: 0.62, lift: 0.3, hue: true },
 };
-const ease = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.pow(1 - t, 4));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const fill = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ''));
 
@@ -43,14 +41,11 @@ function toModel(raw: RawMap): Model {
   const colors = raw.areas.map(([code, domain]) => { const list = areasOf(domain); return areaColor(domain, list.indexOf(code), list.length); });
   // 어두운 화면용: 같은 색상을 밝고 옅게. 빛나는 흰 점의 느낌을 지키면서 분야 색이 은은하게 돈다.
   const tints = colors.map((color) => { const hue = /hsl\(([\d.]+)/.exec(color); return hue ? `hsl(${hue[1]} 82% 80%)` : '#fff'; });
-  const nodes: Node[] = raw.nodes.map(([slug, prefix, name, area, deg, x, y]) => ({ slug, prefix, name, deg, x, y, delay: 0, near: [], color: colors[area], tint: tints[area], domain: raw.areas[area][1] }));
+  const nodes: Node[] = raw.nodes.map(([slug, prefix, name, area, deg, x, y]) => ({ slug, prefix, name, deg, x, y, near: [], color: colors[area], tint: tints[area], domain: raw.areas[area][1] }));
   const rel = raw.rel.map(([a, c]) => [a, c] as [number, number]);
   for (const [a, c] of rel) { nodes[a].near.push(c); nodes[c].near.push(a); }
   const xs = nodes.map((n) => n.x), ys = nodes.map((n) => n.y);
   const bounds = { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
-  const cx = (bounds.x0 + bounds.x1) / 2, cy = (bounds.y0 + bounds.y1) / 2, far = Math.hypot(bounds.x1 - cx, bounds.y1 - cy);
-  // 가운데에 가까운 점부터 퍼진다.
-  for (const n of nodes) n.delay = 0.15 + (Math.hypot(n.x - cx, n.y - cy) / far) * 0.9;
   const byDeg = nodes.map((_, i) => i).sort((a, c) => nodes[c].deg - nodes[a].deg);
   return { nodes, rel, labelled: byDeg.slice(0, 260), bounds };
 }
@@ -61,23 +56,24 @@ export default function LivingMap({ locale, text, count, legend }: { locale: str
   const tip = useRef<HTMLDivElement>(null);
   const copy = useRef<HTMLDivElement>(null); // 지금 보이는 글 묶음
   const picked = useRef(-1); // 누른 점. 그리기 쪽이 매 프레임 읽는다.
+  const redraw = useRef<(duration?: number) => void>(() => {});
   // 범례에서 가리키거나 누른 분야. 그 분야의 점만 제 색으로 밝히고 나머지는 흐리게 한다. 가리킨 것이 누른 것보다 먼저다.
   const spot = useRef({ hover: '', pin: '' });
   const [pin, setPin] = useState('');
   const [model, setModel] = useState<Model | null>(null);
   const [sel, setSel] = useState(-1);
-  const pick = useCallback((i: number) => { picked.current = i; setSel(i); }, []);
+  const pick = useCallback((i: number) => { picked.current = i; setSel(i); redraw.current(1100); }, []);
 
   useEffect(() => {
     const cv = canvas.current, box = hero.current;
     const ctx = cv?.getContext('2d');
     if (!cv || !ctx || !box) return;
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let m: Model | null = null, W = 0, H = 0, raf = 0, alive = true, visible = false, started = 0, hover = -1, ready = false;
-    let ox = new Float32Array(0), oy = new Float32Array(0), vx = new Float32Array(0), vy = new Float32Array(0), sx = new Float32Array(0), sy = new Float32Array(0), al = new Float32Array(0);
-    const cam = { x: 0, y: 0, s: 1, ax: 0.5, ay: 0.5 }, mouse = { x: -9999, y: -9999, on: false };
+    let m: Model | null = null, W = 0, H = 0, raf = 0, alive = true, visible = false, animateUntil = 0, hover = -1;
+    let ox = new Float32Array(0), oy = new Float32Array(0), vx = new Float32Array(0), vy = new Float32Array(0), sx = new Float32Array(0), sy = new Float32Array(0);
+    const cam = { x: 0, y: 0, s: 1, ax: 0.5, ay: 0.5 }, mouse = { x: -9999, y: -9999, on: false, movedAt: -Infinity };
     let c = PALETTE[isDark() ? 'dark' : 'light'];
-    const retheme = () => { c = PALETTE[isDark() ? 'dark' : 'light']; };
+    const retheme = () => { c = PALETTE[isDark() ? 'dark' : 'light']; run(); };
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     mq.addEventListener('change', retheme); window.addEventListener('themechange', retheme);
 
@@ -86,6 +82,7 @@ export default function LivingMap({ locale, text, count, legend }: { locale: str
       W = r.width; H = r.height;
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      run();
     };
     // 카메라가 향할 곳. 고른 점이 없으면 전체 지도, 있으면 그 점과 이웃이 화면에 들어오는 배율.
     // 넓은 화면에서는 글이 가운데 폭(.wrap)의 왼쪽에, 지도의 중심이 그 폭의 오른쪽에 온다. 화면이 아무리 넓어도 둘이 나란히 선다.
@@ -108,15 +105,13 @@ export default function LivingMap({ locale, text, count, legend }: { locale: str
 
     const draw = (now: number) => {
       raf = 0;
-      if (!alive || !visible || !m) return;
-      raf = requestAnimationFrame(draw);
-      const { nodes, rel, labelled } = m, to = target(m), moving = !still;
+      if (!alive || !visible || !m || !W || !H) return;
+      const { nodes, rel, labelled } = m, to = target(m), moving = now < animateUntil;
       // 카메라는 목표로 조금씩 다가간다. 배율은 곱으로 이어야 들어가는 속도가 고르게 느껴진다.
-      const f = !ready || still ? 1 : 0.075;
+      const f = moving ? 0.075 : 1;
       cam.x = mix(cam.x, to.x, f); cam.y = mix(cam.y, to.y, f); cam.ax = mix(cam.ax, to.ax, f); cam.ay = mix(cam.ay, to.ay, f);
       cam.s = f === 1 ? to.s : cam.s * Math.pow(to.s / cam.s, f);
-      ready = true;
-      const zoom = cam.s / to.fit, t = (now - started) / 1000, cx = W * cam.ax, cy = H * cam.ay, chosen = picked.current;
+      const zoom = cam.s / to.fit, cx = W * cam.ax, cy = H * cam.ay, chosen = picked.current;
       const field = spot.current.hover || spot.current.pin;
 
       ctx.clearRect(0, 0, W, H);
@@ -126,30 +121,29 @@ export default function LivingMap({ locale, text, count, legend }: { locale: str
         const b = copy.current.getBoundingClientRect(), o = cv.getBoundingClientRect(), mx = mouse.x + o.left, my = mouse.y + o.top;
         if (mx > b.left - 40 && mx < b.right + 60 && my > b.top - 30 && my < b.bottom + 30) pointing = false;
       }
-      // 점의 화면 자리: 카메라, 들어오는 장면, 커서에 밀린 만큼, 느린 흔들림.
+      // 점의 화면 자리: 카메라와 커서에 밀린 만큼.
       let best = -1, bestD = 26 * 26;
       for (let i = 0; i < nodes.length; i++) {
-        const n = nodes[i], e = moving ? ease((t - n.delay) / 1.5) : 1;
-        let x = (n.x - cam.x) * cam.s * e + cx, y = (n.y - cam.y) * cam.s * e + cy;
+        const n = nodes[i];
+        let x = (n.x - cam.x) * cam.s + cx, y = (n.y - cam.y) * cam.s + cy;
         if (moving) {
-          if (mouse.on) {
+          if (pointing && now - mouse.movedAt < 100) {
             const dx = x + ox[i] - mouse.x, dy = y + oy[i] - mouse.y, d2 = dx * dx + dy * dy, R = 150;
             // 커서 바로 아래(34px 안)의 점은 밀지 않는다. 누르려는 점이 도망가면 안 된다.
             if (d2 < R * R && d2 > 34 * 34) { const d = Math.sqrt(d2), push = Math.pow(1 - d / R, 2) * 2.2; vx[i] += (dx / d) * push; vy[i] += (dy / d) * push; }
           }
           vx[i] += -ox[i] * 0.07; vy[i] += -oy[i] * 0.07; vx[i] *= 0.8; vy[i] *= 0.8; ox[i] += vx[i]; oy[i] += vy[i];
-          x += ox[i] + Math.sin(t * 0.55 + i * 1.7) * 1.1; y += oy[i] + Math.cos(t * 0.45 + i * 2.3) * 1.1;
-        }
-        sx[i] = x; sy[i] = y; al[i] = e;
-        if (pointing && e > 0.9) { const dx = x - mouse.x, dy = y - mouse.y, d2 = dx * dx + dy * dy; if (d2 < bestD) { bestD = d2; best = i; } }
+          x += ox[i]; y += oy[i];
+        } else { ox[i] = oy[i] = vx[i] = vy[i] = 0; }
+        sx[i] = x; sy[i] = y;
+        if (pointing) { const dx = x - mouse.x, dy = y - mouse.y, d2 = dx * dx + dy * dy; if (d2 < bestD) { bestD = d2; best = i; } }
       }
       hover = best;
       const focus = best >= 0 ? best : chosen;
 
       // 선: 한 번에 그린다. 들어갈수록 조금 진해진다.
-      const linesIn = moving ? Math.min(1, Math.max(0, (t - 1.1) / 1.2)) : 1;
       ctx.lineWidth = 0.6;
-      ctx.strokeStyle = `rgba(${c.ink},${(c.line + Math.min(0.07, (zoom - 1) * 0.012)) * linesIn * (field ? 0.45 : 1)})`;
+      ctx.strokeStyle = `rgba(${c.ink},${(c.line + Math.min(0.07, (zoom - 1) * 0.012)) * (field ? 0.45 : 1)})`;
       ctx.beginPath();
       // 들어간 뒤에는 화면 밖 멀리까지 뻗는 긴 선이 수천 개라 느려진다. 양쪽 끝이 화면 가까이에 있는 선만 그린다.
       const inside = (i: number) => sx[i] > -400 && sx[i] < W + 400 && sy[i] > -400 && sy[i] < H + 400;
@@ -174,18 +168,18 @@ export default function LivingMap({ locale, text, count, legend }: { locale: str
         const x = sx[i], y = sy[i];
         if (x < -20 || x > W + 20 || y < -20 || y > H + 20) continue;
         const n = nodes[i], r = radius(n.deg), hot = i === focus || i === chosen, warm = lit.has(i);
-        if ((c.glow && n.deg > 60) || hot) { ctx.fillStyle = hot ? `rgba(${c.pick},0.14)` : `rgba(${c.ink},${c.glow * al[i]})`; ctx.beginPath(); ctx.arc(x, y, r * 2.6, 0, 6.2832); ctx.fill(); }
+        if ((c.glow && n.deg > 60) || hot) { ctx.fillStyle = hot ? `rgba(${c.pick},0.14)` : `rgba(${c.ink},${c.glow})`; ctx.beginPath(); ctx.arc(x, y, r * 2.6, 0, 6.2832); ctx.fill(); }
         if (field && !hot) {
           // 범례에서 고른 분야: 그 분야의 점은 제 색으로 또렷하게, 나머지는 흐리게. 어두운 화면에서도 이때는 색을 쓴다.
           const mine = n.domain === field;
-          ctx.globalAlpha = (mine ? 0.95 : c.hue ? 0.1 : 0.12) * al[i];
+          ctx.globalAlpha = mine ? 0.95 : c.hue ? 0.1 : 0.12;
           ctx.fillStyle = mine ? n.color : c.hue ? n.color : n.tint;
         } else if (c.hue && !hot) {
           // 분야 색. 이웃은 제 색을 그대로 진하게, 나머지는 연결 수에 따라.
-          ctx.globalAlpha = warm ? 1 : (c.dim + Math.min(c.lift, n.deg / 46)) * al[i];
+          ctx.globalAlpha = warm ? 1 : c.dim + Math.min(c.lift, n.deg / 46);
           ctx.fillStyle = n.color;
         } else if (hot || (warm && c.near)) ctx.fillStyle = hot ? `rgb(${c.pick})` : c.near!;
-        else { ctx.globalAlpha = (c.dim + Math.min(c.lift, n.deg / 46)) * al[i]; ctx.fillStyle = n.tint; }
+        else { ctx.globalAlpha = c.dim + Math.min(c.lift, n.deg / 46); ctx.fillStyle = n.tint; }
         ctx.beginPath(); ctx.arc(x, y, hot ? r + 1.5 : r, 0, 6.2832); ctx.fill();
         ctx.globalAlpha = 1;
       }
@@ -196,7 +190,7 @@ export default function LivingMap({ locale, text, count, legend }: { locale: str
       const label = (i: number, always = false) => {
         if (named.has(i)) return;
         const n = nodes[i], r = radius(n.deg);
-        if (al[i] < 0.95 || sx[i] < 0 || sx[i] > W || sy[i] < 0 || sy[i] > H) return;
+        if (sx[i] < 0 || sx[i] > W || sy[i] < 0 || sy[i] > H) return;
         const x0 = sx[i] + r + 5, y0 = sy[i] - 7, x1 = x0 + n.prefix.length * 6.5 + 4, y1 = sy[i] + 7;
         if (!always && placed.some((b) => x0 < b[2] && x1 > b[0] && y0 < b[3] && y1 > b[1])) return;
         placed.push([x0, y0, x1, y1]); named.add(i);
@@ -218,12 +212,17 @@ export default function LivingMap({ locale, text, count, legend }: { locale: str
         } else tp.style.opacity = '0';
       }
       cv.style.cursor = best >= 0 ? 'pointer' : chosen >= 0 ? 'zoom-out' : 'default';
+      if (moving) raf = requestAnimationFrame(draw);
     };
-    const run = () => { if (!raf && alive && visible && m) raf = requestAnimationFrame(draw); };
+    const run = (duration = 0) => {
+      if (duration && !still) animateUntil = Math.max(animateUntil, performance.now() + duration);
+      if (!raf && alive && visible && m) raf = requestAnimationFrame(draw);
+    };
+    redraw.current = run;
 
     const at = (e: PointerEvent | MouseEvent) => { const r = cv.getBoundingClientRect(); mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top; };
-    const move = (e: PointerEvent) => { at(e); mouse.on = e.pointerType !== 'touch'; };
-    const leave = () => { mouse.on = false; };
+    const move = (e: PointerEvent) => { at(e); mouse.on = e.pointerType !== 'touch'; mouse.movedAt = performance.now(); run(500); };
+    const leave = () => { mouse.on = false; run(500); };
     // 점을 누르면 그 점으로 들어가고, 빈 곳을 누르면 물러난다. 손가락으로 누를 때는 가리킨 점이 없으므로 누른 자리에서 가장 가까운 점을 찾는다.
     const click = (e: MouseEvent) => {
       if (!m) return;
@@ -242,11 +241,9 @@ export default function LivingMap({ locale, text, count, legend }: { locale: str
       if (!alive) return;
       m = toModel(raw);
       const n = m.nodes.length;
-      ox = new Float32Array(n); oy = new Float32Array(n); vx = new Float32Array(n); vy = new Float32Array(n); sx = new Float32Array(n); sy = new Float32Array(n); al = new Float32Array(n);
+      ox = new Float32Array(n); oy = new Float32Array(n); vx = new Float32Array(n); vy = new Float32Array(n); sx = new Float32Array(n); sy = new Float32Array(n);
       setModel(m);
       size();
-      started = performance.now();
-      run();
     }).catch(() => { /* 지도를 받지 못해도 글과 검색은 그대로 쓸 수 있다. */ });
 
     return () => { alive = false; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); cv.removeEventListener('pointermove', move); cv.removeEventListener('pointerleave', leave); cv.removeEventListener('click', click); window.removeEventListener('keydown', key); mq.removeEventListener('change', retheme); window.removeEventListener('themechange', retheme); };
@@ -262,7 +259,7 @@ export default function LivingMap({ locale, text, count, legend }: { locale: str
       <div className="lm-copy wrap">
         <div className="lm-panel" data-on={!node} ref={node ? undefined : copy}>
           <Link className="lm-pill" href={`/${locale}/ontologies`} tabIndex={node ? -1 : 0}><span className="lm-dot" aria-hidden="true" />{text.eyebrow}</Link>
-          <h1 className="lm-title">{text.title.map((line, j) => <span key={j}>{fill(line, { count: count.toLocaleString(locale) })}</span>)}</h1>
+          <h1 className="lm-title">{text.title.map((line, j) => <span key={j}>{j > 0 && ' '}{fill(line, { count: count.toLocaleString(locale) })}</span>)}</h1>
           <p className="lm-body">{text.body.split('|').map((line, j) => <span key={j}>{line}{' '}</span>)}</p>
           <form className="lm-search" action={`/${locale}/ontologies`} role="search">
             <label className="sr-only" htmlFor="lm-q">{text.searchLabel}</label>
@@ -297,9 +294,9 @@ export default function LivingMap({ locale, text, count, legend }: { locale: str
           {legend.map((f) => (
             <li key={f.code}>
               <button type="button" aria-pressed={pin === f.code}
-                onMouseEnter={() => { spot.current.hover = f.code; }} onMouseLeave={() => { spot.current.hover = ''; }}
-                onFocus={() => { spot.current.hover = f.code; }} onBlur={() => { spot.current.hover = ''; }}
-                onClick={() => { const next = pin === f.code ? '' : f.code; spot.current.pin = next; setPin(next); }}>
+                onMouseEnter={() => { spot.current.hover = f.code; redraw.current(); }} onMouseLeave={() => { spot.current.hover = ''; redraw.current(); }}
+                onFocus={() => { spot.current.hover = f.code; redraw.current(); }} onBlur={() => { spot.current.hover = ''; redraw.current(); }}
+                onClick={() => { const next = pin === f.code ? '' : f.code; spot.current.pin = next; setPin(next); redraw.current(); }}>
                 <i style={{ background: f.color }} />{f.label}<span>{f.count.toLocaleString(locale)}</span>
               </button>
             </li>

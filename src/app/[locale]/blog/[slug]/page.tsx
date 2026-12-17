@@ -74,7 +74,7 @@ export default async function BlogPost({ params }: Props) {
       </div>
       <footer className="blog-foot">
         <p className="blog-tags">{post.tags.map((x) => <span key={x} className="tag">{x}</span>)}</p>
-        {others.length > 0 && <ul>{others.map((o) => <li key={o.slug}><Link href={`/${locale}/blog/${o.slug}`}>{postPage(o, locale).title}</Link></li>)}</ul>}
+        {others.length > 0 && <ul>{others.map((o) => <li key={o.slug}><Link href={`/${locale}/blog/${o.slug}`} prefetch={false}>{postPage(o, locale).title}</Link></li>)}</ul>}
         <p className="small"><Link href={`/${locale}/blog`}>{t('blog.all')}</Link> · <a href={`/${locale === 'ko' ? 'ko' : 'en'}/blog/rss.xml`}>{t('blog.rss')}</a></p>
       </footer>
     </div>

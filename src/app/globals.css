@@ -19,8 +19,8 @@
   --graph-line-weak: rgba(0, 0, 0, 0.07);
   --graph-label-bg: rgba(255, 255, 255, 0.9);
   --grid: rgba(0, 0, 0, 0.045);
-  --sans: 'IBM Plex Sans', 'IBM Plex Sans KR', 'IBM Plex Sans JP', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
-  --mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --sans: var(--plex-sans, system-ui), var(--cjk, sans-serif), sans-serif;
+  --mono: var(--plex-mono, ui-monospace), ui-monospace, 'SFMono-Regular', Menlo, monospace;
   --w: 1160px;
   /* 모서리는 세 가지(작은 표시 4, 카드·버튼·입력칸 8, 큰 틀 12)와 알약(999px)뿐이다. 누르는 것의 높이는 두 가지다. */
   --r-s: 4px;
@@ -30,6 +30,9 @@
   --ctl-s: 32px;
   color-scheme: light dark;
 }
+:root:lang(ko) { --cjk: 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans CJK KR'; }
+:root:lang(ja) { --cjk: 'Hiragino Sans', 'Yu Gothic', 'Noto Sans CJK JP'; }
+:root:lang(zh-Hans) { --cjk: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC'; }
 /* 어두운 값. 기기 설정을 따르되, 머리말의 버튼으로 고르면 그것이 이긴다(<html data-theme>). */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {

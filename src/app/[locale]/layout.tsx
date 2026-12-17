@@ -1,6 +1,7 @@
 import WorkspaceLink from '@/components/WorkspaceLink';
 import SiteAnalytics from '@/components/SiteAnalytics';
 import type { Metadata, Viewport } from 'next';
+import { IBM_Plex_Mono, IBM_Plex_Sans } from 'next/font/google';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
@@ -17,6 +18,8 @@ import { PAGE_NAV } from '../../../content/pages';
 import { CONTACT_EMAIL, REPO_URL, SITE_NAME, SITE_URL, WORKSPACE_URL } from '@/lib/site';
 
 type Props = { children: React.ReactNode; params: Promise<{ locale: string }> };
+const sans = IBM_Plex_Sans({ subsets: ['latin'], variable: '--plex-sans' });
+const mono = IBM_Plex_Mono({ weight: ['400', '500'], preload: false, variable: '--plex-mono' });
 
 // 네 언어의 경로를 빌드할 때 미리 만든다. 검색어처럼 요청마다 달라지는 값이 없는 화면(홈, 학습 등)은 정적으로 제공된다.
 // 브라우저 주소창의 색을 화면 바탕색에 맞춘다(기기의 밝기 설정을 따른다).
@@ -61,19 +64,16 @@ export default async function LocaleLayout({ children, params }: Props) {
     { href: `/${locale}/tools`, label: t('nav.tools'), note: t('nav.tools.note') },
   ];
   return (
-    <html lang={locale} data-scroll-behavior="smooth" suppressHydrationWarning>
+    <html lang={locale} className={`${sans.variable} ${mono.variable}`} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         {/* 고른 밝기를 첫 그림 전에 적용한다. 늦으면 밝은 화면이 잠깐 보였다가 어두워진다. */}
         <script dangerouslySetInnerHTML={{ __html: "try{var t=localStorage.getItem('theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}" }} />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Sans+JP:wght@400;500;600;700&display=swap" />
       </head>
       <body>
         <a className="skip" href="#main">{t('nav.skip')}</a>
         <header className="site-head">
           <div className="wrap">
-            <Link className="brand" href={`/${locale}`} aria-label="Axioth Ontology Hub">
+            <Link className="brand" href={`/${locale}`} prefetch={false} aria-label="Axioth Ontology Hub">
               <svg width="20" height="20" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 3L19 18H3z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" /><circle cx="11" cy="3" r="2.6" fill="currentColor" /><circle cx="19" cy="18" r="2.6" fill="currentColor" /><circle cx="3" cy="18" r="2.6" fill="currentColor" /></svg>
               <span className="brand-a">axioth</span>
               <span className="brand-sep" aria-hidden="true">/</span>
