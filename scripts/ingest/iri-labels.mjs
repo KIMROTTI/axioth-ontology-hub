@@ -41,7 +41,7 @@ export async function writeLabels(dataDir, slug, rows) {
 async function rebuild() {
   const cat = JSON.parse(await readFile(path.join(ROOT, 'data/catalog.json'), 'utf8'));
   const exDir = path.join(ROOT, 'data-cache/ex');
-  if (!existsSync(exDir)) throw new Error('no data-cache/ex: run npm run ingest first');
+  if (!existsSync(exDir)) throw new Error('no data-cache/ex: run pnpm run ingest first');
   const bySha = new Map();
   for (const f of await readdir(exDir)) { const sha = f.split('-')[0]; if (!bySha.has(sha)) bySha.set(sha, []); bySha.get(sha).push(f); }
   const stat = { written: 0, rows: 0, noCache: 0, noTerms: 0 };

@@ -1,7 +1,7 @@
 // 온톨로지마다 정의 파일이 owl:imports로 적은 IRI 목록(catalog.json 의 resources[].imports)을 지난 수집의 캐시로 다시 채운다.
 // 수집(run.mjs)도 같은 목록을 만든다. 이 스크립트는 수집을 새로 하지 않고 기존 data/ 에 목록을 더할 때 쓴다.
 //
-//   node scripts/ingest/imports.mjs   data/catalog.json 을 data-cache/ex 로 고쳐 쓴다(올리려면 이어서 npm run data:push).
+//   node scripts/ingest/imports.mjs   data/catalog.json 을 data-cache/ex 로 고쳐 쓴다(올리려면 이어서 pnpm run data:push).
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

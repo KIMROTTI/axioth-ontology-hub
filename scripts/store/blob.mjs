@@ -70,7 +70,7 @@ try {
     } else {
       const got = await withAccess(async (access) => {
         const r = await blob.get(NAME, { access, useCache: false });
-        if (!r?.stream) throw new Error(`${NAME} was not found in the Blob store. Run "npm run ingest" and "npm run data:push" first.`);
+        if (!r?.stream) throw new Error(`${NAME} was not found in the Blob store. Run "pnpm run ingest" and "pnpm run data:push" first.`);
         return r;
       });
       await pipeline(Readable.fromWeb(got.stream), createWriteStream(file));

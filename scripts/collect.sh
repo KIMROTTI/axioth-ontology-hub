@@ -23,7 +23,7 @@ if [ -z "$JAVA_BIN" ]; then
 fi
 
 # 처음 받은 저장소라면 마지막 수집본부터 내려받아 변경 이력과 캐시 비교의 기준으로 삼는다.
-if [ ! -f data/catalog.json ]; then npm run -s data:pull; fi
+if [ ! -f data/catalog.json ]; then pnpm -s run data:pull; fi
 
 ARGS=()
 for a in "$@"; do [ "$a" = "--no-cache" ] && ARGS+=("--no-cache"); done
@@ -34,7 +34,7 @@ echo "수집 완료: $(( ($(date +%s) - START) / 60 ))분"
 
 node scripts/build/term-index.mjs
 node scripts/store/blob.mjs check
-npm run -s data:push
+pnpm -s run data:push
 
 # 용어 데이터베이스(Supabase, ADR 0019)를 이번 수집에 맞춘다. 바뀐 온톨로지만 다시 넣는다.
 # 변경이 너무 크면 sync가 멈춘다(수집이 잘못됐을 수 있다). 실패해도 파일 업로드와 재배포는 그대로 하고, 사이트는 지난번 데이터를 보여 준다.

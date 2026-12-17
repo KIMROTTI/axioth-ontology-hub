@@ -1,5 +1,5 @@
 // 익명 집계 읽기(src/lib/signal.ts). Upstash Redis 환경 변수가 필요하다: vercel env pull 로 받은 .env.local 등.
-// 실행: npm run signals -- [일수, 기본 30]
+// 실행: pnpm run signals [일수, 기본 30]
 import { existsSync, readFileSync } from 'node:fs';
 for (const f of ['.env.local', '.env']) if (existsSync(f)) for (const line of readFileSync(f, 'utf8').split('\n')) { const m = line.match(/^([A-Z0-9_]+)=(.*)$/); if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^"|"$/g, ''); }
 const URL_ = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;

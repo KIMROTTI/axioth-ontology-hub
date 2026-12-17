@@ -2,5 +2,5 @@
   "git": { "deploymentEnabled": { "**": false, "prod": true } },
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
-  "buildCommand": "npm run data:pull && npm run build"
+  "buildCommand": "pnpm run data:pull && pnpm run build"
 }

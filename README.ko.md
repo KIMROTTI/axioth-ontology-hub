@@ -46,16 +46,16 @@
 ```bash
 git clone https://github.com/KIMROTTI/axioth-ontology-hub.git
 cd axioth-ontology-hub
-npm install
-npm run ingest     # 카탈로그를 data/ 에 수집 (처음에는 25–35분, 네트워크 필요)
-npm run dev        # http://localhost:3000
+pnpm install --frozen-lockfile
+pnpm run ingest     # 카탈로그를 data/ 에 수집 (처음에는 25–35분, 네트워크 필요)
+pnpm run dev        # http://localhost:3000
 ```
 
-수집한 데이터는 저장소에 포함되어 있지 않으므로, `npm run ingest` 를 한 번 돌려야 사이트에 내용이 나옵니다. 프로젝트의 Blob 저장소에 접근할 수 있으면 `npm run data:pull` 로 마지막 수집본을 대신 내려받을 수 있습니다. 운영 빌드는 `npm run build && npm start` 입니다.
+수집한 데이터는 저장소에 포함되어 있지 않으므로, `pnpm run ingest` 를 한 번 돌려야 사이트에 내용이 나옵니다. 프로젝트의 Blob 저장소에 접근할 수 있으면 `pnpm run data:pull` 로 마지막 수집본을 대신 내려받을 수 있습니다. 운영 빌드는 `pnpm run build && npm start` 입니다.
 
 ### 데이터 수집
 
-`npm run ingest` 는 레지스트리 메타데이터와 정의 파일을 받아 파싱하고, 관계를 도출하고, 유사도를 계산해 `data/` 에 JSON으로 씁니다. 단계별로 건너뛸 수 있습니다.
+`pnpm run ingest` 는 레지스트리 메타데이터와 정의 파일을 받아 파싱하고, 관계를 도출하고, 유사도를 계산해 `data/` 에 JSON으로 씁니다. 단계별로 건너뛸 수 있습니다.
 
 | 옵션 | 효과 |
 | --- | --- |
@@ -71,7 +71,7 @@ npm run dev        # http://localhost:3000
 메타데이터만으로 빠르게 처음 돌려 보려면:
 
 ```bash
-npm run ingest -- --skip-obo-files --skip-lov-files --skip-bioregistry-files --skip-tib-files --skip-aberowl-files
+pnpm run ingest --skip-obo-files --skip-lov-files --skip-bioregistry-files --skip-tib-files --skip-aberowl-files
 ```
 
 수집기는 HTTP(S)로만 받고, 내부 주소를 거부하며, 리다이렉트 횟수를 제한하고, 파일당 12MB에서 멈춥니다. 받은 것을 실행하지 않습니다.
@@ -142,16 +142,16 @@ Upstash가 없으면 요청 수를 각 서버 인스턴스의 메모리에서 �
 배포된 사이트는 빌드하면서 수집하지 않습니다. 수집한 `data/` 폴더를 묶음 하나로 Vercel Blob 저장소에 올려 두고, 빌드가 그것을 내려받습니다.
 
 ```bash
-npm run ingest      # 로컬에서 수집
-npm run data:push   # data/를 묶어 Blob 저장소에 올림
-npm run data:pull   # 내려받아 풂 (Vercel 빌드가 실행하는 명령)
+pnpm run ingest      # 로컬에서 수집
+pnpm run data:push   # data/를 묶어 Blob 저장소에 올림
+pnpm run data:pull   # 내려받아 풂 (Vercel 빌드가 실행하는 명령)
 ```
 
 Vercel 빌드는 프로젝트에 연결된 Blob 저장소로 인증합니다. 로컬에서는 `BLOB_READ_WRITE_TOKEN`을 `.env.local`에 적습니다. 사이트는 마지막으로 올린 데이터를 보여 주므로, 새로 수집한 내용은 `data:push` 후 다시 배포해야 반영됩니다.
 
-### 수집 실행 (`npm run collect`)
+### 수집 실행 (`pnpm run collect`)
 
-`npm run collect`(= `bash scripts/collect.sh`)가 수집 한 번을 처음부터 끝까지 돌립니다. ROBOT과 Java 21을 `~/.local/share/axioth-tools`에 받아 두고(처음 한 번), 수집(ROBOT·OLS4·Wikidata 포함, 파일 상한 64MB) → 묶음 검사 → `data:push` → 재배포 순서로 진행합니다. 재배포는 `.env.local`에 `VERCEL_DEPLOY_HOOK`이 있으면 그 훅으로, 없고 `--redeploy-commit`을 주면 `prod`에 빈 커밋을 푸시해서 합니다. 원격 prod와 일치하는 prod 또는 분리된 HEAD에서만 재배포합니다. 훅도 prod를 대상으로 설정하세요. 수집 기록은 `data-collect.log`에 남습니다.
+`pnpm run collect`(= `bash scripts/collect.sh`)가 수집 한 번을 처음부터 끝까지 돌립니다. ROBOT과 Java 21을 `~/.local/share/axioth-tools`에 받아 두고(처음 한 번), 수집(ROBOT·OLS4·Wikidata 포함, 파일 상한 64MB) → 묶음 검사 → `data:push` → 재배포 순서로 진행합니다. 재배포는 `.env.local`에 `VERCEL_DEPLOY_HOOK`이 있으면 그 훅으로, 없고 `--redeploy-commit`을 주면 `prod`에 빈 커밋을 푸시해서 합니다. 원격 prod와 일치하는 prod 또는 분리된 HEAD에서만 재배포합니다. 훅도 prod를 대상으로 설정하세요. 수집 기록은 `data-collect.log`에 남습니다.
 
 로컬 Orca의 "axioth 수집 봇"이 이 스크립트를 실행하고 결과를 그 봇 채팅에 보고합니다. 봇에 연결된 자동화 "axioth 데이터 수집"으로 실행합니다. 일정은 꺼 두었으므로 Orca의 자동화 화면에서 실행하거나 `orca automations run --id 31862b93-8c96-460d-a7ed-68b106fb4b5a`로 실행합니다. 배포된 사이트(Vercel)에서 돌리지 않는 이유는, 수집이 30–90분과 메모리 최대 12GB, Java(ROBOT)를 쓰는데 Vercel 함수는 한 번에 최대 약 13분, 메모리 4GB이고 Java를 쓸 수 없기 때문입니다.
 
@@ -161,7 +161,7 @@ Vercel 빌드는 프로젝트에 연결된 Blob 저장소로 인증합니다. �
 
 - **증분 수집**: 주소마다 ETag·Last-Modified·SHA-256을, 파일마다 추출 결과를 `data-cache/` 에 남깁니다. 서버가 "바뀌지 않음"이라 하거나 받은 파일이 같으면 다시 파싱하지 않습니다. `--no-cache` 로 끕니다.
 - **다른 OWL 문법**: `ROBOT_JAR`(robot.jar 경로)와 Java가 있으면 OWL/XML, 함수형, 맨체스터, OBO 형식을 ROBOT으로 Turtle로 바꿔 읽습니다. 가져오기(imports)는 따라가지 않습니다.
-- **파일 크기 상한**: 기본 12MB, `INGEST_MAX_MB` 로 늘립니다(`npm run collect`는 64MB).
+- **파일 크기 상한**: 기본 12MB, `INGEST_MAX_MB` 로 늘립니다(`pnpm run collect`는 64MB).
 - **EBI OLS4 보충**: 정의 파일을 읽지 못한 항목 중 OLS4에 있는 것은 규모와 상위 구조(클래스 최대 500개)를 OLS4 API에서 받습니다. `--skip-ols`.
 - **Wikidata**: 공식 사이트 주소나 LOV 식별자가 같은 항목에서 한국어·일본어·중국어 이름과 Wikidata 링크를 붙입니다. `--skip-wikidata`.
 
@@ -228,7 +228,7 @@ Next.js(App Router), React, d3-force, N3.js로 만들었습니다. 데이터는 
 
 1. `src/lib/locales.ts` 에 locale 코드를 추가합니다.
 2. `scripts/build-messages.py` 에 해당 언어 열을 추가하고 `python3 scripts/build-messages.py` 를 실행합니다.
-3. `npm run validate:messages` 를 실행합니다.
+3. `pnpm run validate:messages` 를 실행합니다.
 
 수업과 용어집은 현재 한국어와 영어만 있습니다. 다른 언어에서는 영어로 대체되고 화면에 그 사실이 표시됩니다.
 
@@ -236,7 +236,7 @@ Next.js(App Router), React, d3-force, N3.js로 만들었습니다. 데이터는 
 
 - 온톨로지 설명은 원문 언어(대부분 영어)로 표시합니다.
 - 유사도(설명으로 검색, 유사도 후보)는 영어 단어 기준이며 약한 신호입니다.
-- 2,628개 중 2,389개를 파싱했습니다. 2,170개는 정의 파일을 직접 읽었고(Turtle, N-Triples, RDF/XML, SKOS 개념 체계), 146개는 ROBOT으로 OWL/XML·함수형·맨체스터·OBO 문법을 바꿔 읽었으며, 73개는 EBI OLS4 API에서 규모와 상위 구조(클래스 최대 500개)만 받았습니다. 크기 상한(`npm run collect` 64MB)을 넘는 10개는 파싱하지 않으며, 파싱하지 못한 것 중 105개는 레지스트리가 알려 준 규모만 보여 줍니다.
+- 2,628개 중 2,389개를 파싱했습니다. 2,170개는 정의 파일을 직접 읽었고(Turtle, N-Triples, RDF/XML, SKOS 개념 체계), 146개는 ROBOT으로 OWL/XML·함수형·맨체스터·OBO 문법을 바꿔 읽었으며, 73개는 EBI OLS4 API에서 규모와 상위 구조(클래스 최대 500개)만 받았습니다. 크기 상한(`pnpm run collect` 64MB)을 넘는 10개는 파싱하지 않으며, 파싱하지 못한 것 중 105개는 레지스트리가 알려 준 규모만 보여 줍니다.
 - 같은 온톨로지가 두 번 들어 있는 경우가 있습니다. AberOWL에 잘 알려진 어휘(DCAT, DCMI Terms, Schema.org, QUDT, OM, SWEET)의 사본이 다른 이름이나 약칭으로 등록되어 있어 기존 항목과 합쳐지지 않았습니다.
 - 여러 모듈로 나뉘어 배포되는 온톨로지 하나가 분야를 부풀립니다. SWEET가 환경 분야에 약 225개로 들어 있습니다.
 - 분석 도구는 Turtle, TriG, N-Triples, N-Quads만 읽고 RDF/XML과 JSON-LD는 읽지 못합니다.
@@ -261,15 +261,15 @@ Next.js(App Router), React, d3-force, N3.js로 만들었습니다. 데이터는 
 
 ```bash
 npx tsc --noEmit
-npm run validate:messages
-npm run build
+pnpm run validate:messages
+pnpm run build
 ```
 
 UI 문구는 생성된 JSON이 아니라 `scripts/build-messages.py` 에 있으니 거기서 고쳐 주세요.
 
 ## 배포
 
-Vercel용 `vercel.json` 이 들어 있습니다. 빌드는 수집하지 않습니다. 프로젝트에 연결된 Vercel Blob 저장소에서 마지막 수집본을 내려받아(`npm run data:pull`) 빌드하며, 1분 정도 걸립니다. 새 수집본을 반영하려면 로컬에서 `npm run ingest` 와 `npm run data:push` 를 실행한 뒤 다시 배포합니다(위의 '배포에 쓰는 데이터' 참고).
+Vercel용 `vercel.json` 이 들어 있습니다. 빌드는 수집하지 않습니다. 프로젝트에 연결된 Vercel Blob 저장소에서 마지막 수집본을 내려받아(`pnpm run data:pull`) 빌드하며, 1분 정도 걸립니다. 새 수집본을 반영하려면 로컬에서 `pnpm run ingest` 와 `pnpm run data:push` 를 실행한 뒤 다시 배포합니다(위의 '배포에 쓰는 데이터' 참고).
 
 환경 변수는 모두 선택입니다.
 

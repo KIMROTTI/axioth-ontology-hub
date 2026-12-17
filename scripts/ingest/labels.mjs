@@ -1,5 +1,5 @@
 // 용어 이름을 온톨로지 사이에서 견주기 위한 정규화와, 이름마다 그것을 정의한 온톨로지 수(data/label-df.json).
-// 역량 질문 화면이 "어느 분야에나 나오는 이름"을 가려내는 데 쓴다. 수집 끝에 만들고, 따로 실행할 수도 있다: npm run labels
+// 역량 질문 화면이 "어느 분야에나 나오는 이름"을 가려내는 데 쓴다. 수집 끝에 만들고, 따로 실행할 수도 있다: pnpm run labels
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

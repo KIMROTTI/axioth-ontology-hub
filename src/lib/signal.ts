@@ -1,7 +1,7 @@
 import 'server-only';
 // 기능이 실제로 쓰이는지 알기 위한 최소한의 익명 집계. 주소·세션·식별자는 남기지 않고, 날짜별 사건 수만 센다.
 // 결과가 없는 용어 검색은 무엇이 빠졌는지 알아야 하므로 정규화한 이름(keyOf)만 달별로 센다.
-// Upstash Redis(요청 수 세기와 같은 것)가 없으면 아무것도 하지 않는다. 읽기: npm run signals
+// Upstash Redis(요청 수 세기와 같은 것)가 없으면 아무것도 하지 않는다. 읽기: pnpm run signals
 const URL_ = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
 const TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
 const KEEP_SEC = 180 * 86_400;

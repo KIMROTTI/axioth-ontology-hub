@@ -73,7 +73,7 @@ export async function buildMap(root) {
   return { nodes: map.nodes.length, rel: rel.length, sim: simLinks.length, areas: areas.length };
 }
 
-// 직접 실행하면 이미 수집된 data/ 로부터 지도 파일만 다시 만든다: npm run map
+// 직접 실행하면 이미 수집된 data/ 로부터 지도 파일만 다시 만든다: pnpm run map
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
   const t = Date.now();

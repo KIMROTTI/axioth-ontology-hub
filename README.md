@@ -46,16 +46,16 @@ Requirements: Node.js 20.9 or later (developed on Node 24).
 ```bash
 git clone https://github.com/KIMROTTI/axioth-ontology-hub.git
 cd axioth-ontology-hub
-npm install
-npm run ingest     # collect the catalogue into data/ (25–35 minutes the first time, needs network access)
-npm run dev        # http://localhost:3000
+pnpm install --frozen-lockfile
+pnpm run ingest     # collect the catalogue into data/ (25–35 minutes the first time, needs network access)
+pnpm run dev        # http://localhost:3000
 ```
 
-The collected data is not part of the repository, so `npm run ingest` must run once before the site has anything to show. With access to the project's Blob store, `npm run data:pull` downloads the last collection instead. For a production build use `npm run build && npm start`.
+The collected data is not part of the repository, so `pnpm run ingest` must run once before the site has anything to show. With access to the project's Blob store, `pnpm run data:pull` downloads the last collection instead. For a production build use `pnpm run build && npm start`.
 
 ### Collecting data
 
-`npm run ingest` downloads registry metadata and definition files, parses them, derives relations, computes similarity, and writes JSON into `data/`. Each step can be skipped:
+`pnpm run ingest` downloads registry metadata and definition files, parses them, derives relations, computes similarity, and writes JSON into `data/`. Each step can be skipped:
 
 | Flag | Effect |
 | --- | --- |
@@ -71,7 +71,7 @@ The collected data is not part of the repository, so `npm run ingest` must run o
 Example for a quick first run with metadata only:
 
 ```bash
-npm run ingest -- --skip-obo-files --skip-lov-files --skip-bioregistry-files --skip-tib-files --skip-aberowl-files
+pnpm run ingest --skip-obo-files --skip-lov-files --skip-bioregistry-files --skip-tib-files --skip-aberowl-files
 ```
 
 The collector only fetches over HTTP(S), refuses internal addresses, limits redirects, and stops at 12 MB per file. It never executes anything it downloads.
@@ -142,8 +142,8 @@ An MCP server (Streamable HTTP, stateless) at `/api/mcp` offers the same as tool
 To tell whether features are used, the site keeps anonymous counts in the same Upstash Redis (`src/lib/signal.ts`). It records no address, session or identifier: only how many times each event happened per day, and, for term searches with no result, the normalised name searched, per month. Events from the "from a database" page are finding reuse candidates, choosing a candidate (by close match, subclass or same thing), seeing the upper ontology or inference warning, and choosing a close match while a warning is shown. Counts are kept for 180 days. Without Redis nothing is recorded.
 
 ```bash
-npm run signals        # last 30 days; needs the Redis variables in .env.local
-npm run signals -- 7   # last 7 days
+pnpm run signals        # last 30 days; needs the Redis variables in .env.local
+pnpm run signals 7   # last 7 days
 ```
 
 ### Deployed data
@@ -151,16 +151,16 @@ npm run signals -- 7   # last 7 days
 The deployed site does not collect anything while it builds. The collected `data/` folder is kept as one archive in a Vercel Blob store, and the build downloads it:
 
 ```bash
-npm run ingest      # collect locally
-npm run data:push   # pack data/ and upload it to the Blob store
-npm run data:pull   # download and unpack it (this is what the Vercel build runs)
+pnpm run ingest      # collect locally
+pnpm run data:push   # pack data/ and upload it to the Blob store
+pnpm run data:pull   # download and unpack it (this is what the Vercel build runs)
 ```
 
 On Vercel the build authenticates through the Blob store connected to the project. Locally, put `BLOB_READ_WRITE_TOKEN` in `.env.local`. The site shows whatever was last pushed, so a new collection reaches the site only after `data:push` and a redeploy. Each collection also compares every ontology's full term list with the previous run when its definition file changed, and keeps the added and removed terms in `data/history.json` (shown on the ontology page as changes between collections); keep `data/` from the previous run, or `data:pull` it first, for this to work.
 
-### Running a collection (`npm run collect`)
+### Running a collection (`pnpm run collect`)
 
-`npm run collect` (= `bash scripts/collect.sh`) runs one collection end to end. It keeps ROBOT and a Java 21 runtime in `~/.local/share/axioth-tools` (downloaded once), then collects (with ROBOT, OLS4 and Wikidata, 64 MB file limit) → checks the archive → `data:push` → redeploys. It redeploys through `VERCEL_DEPLOY_HOOK` in `.env.local` when set, otherwise, with `--redeploy-commit`, by pushing an empty commit to `prod` (only from a matching prod or detached checkout, with any hook also targeting prod). The run's output goes to `data-collect.log`.
+`pnpm run collect` (= `bash scripts/collect.sh`) runs one collection end to end. It keeps ROBOT and a Java 21 runtime in `~/.local/share/axioth-tools` (downloaded once), then collects (with ROBOT, OLS4 and Wikidata, 64 MB file limit) → checks the archive → `data:push` → redeploys. It redeploys through `VERCEL_DEPLOY_HOOK` in `.env.local` when set, otherwise, with `--redeploy-commit`, by pushing an empty commit to `prod` (only from a matching prod or detached checkout, with any hook also targeting prod). The run's output goes to `data-collect.log`.
 
 A local Orca bot, "axioth 수집 봇", runs this script and reports the result in its chat, through its automation "axioth 데이터 수집". Its schedule is off; start it from Orca's automations view or with `orca automations run --id 31862b93-8c96-460d-a7ed-68b106fb4b5a`. It does not run on Vercel: a collection takes 30–90 minutes, up to 12 GB of memory and Java (for ROBOT), while a Vercel function runs for at most about 13 minutes with 4 GB and no Java.
 
@@ -170,7 +170,7 @@ Putting `BIOPORTAL_API_KEY`, `AGROPORTAL_API_KEY`, `ECOPORTAL_API_KEY` or `MATPO
 
 - **Incremental**: ETag, Last-Modified and SHA-256 per address, and the extraction result per file, are kept in `data-cache/`. When a server answers "not modified" or the file is unchanged, it is not parsed again. `--no-cache` turns this off.
 - **Other OWL syntaxes**: with `ROBOT_JAR` (path to robot.jar) and Java, OWL/XML, functional, Manchester and OBO files are converted to Turtle with ROBOT. Imports are not followed.
-- **File size limit**: 12 MB by default, raised with `INGEST_MAX_MB` (64 MB in `npm run collect`).
+- **File size limit**: 12 MB by default, raised with `INGEST_MAX_MB` (64 MB in `pnpm run collect`).
 - **EBI OLS4**: entries whose definition file could not be read but which OLS4 serves get their size and the top of their hierarchy (up to 500 classes) from the OLS4 API. `--skip-ols`.
 - **Wikidata**: entries whose official website or LOV id matches a Wikidata item get its Korean, Japanese and Chinese names and a Wikidata link. `--skip-wikidata`.
 
@@ -215,7 +215,7 @@ The catalogue holds 2,628 entries: 862 from LOV, 713 from Bioregistry, 644 from 
 | `src/components/` | Map, class graph, analyser tools, learning demos |
 | `src/lib/` | Catalogue loader, i18n, term analysis shared by server and browser |
 | `scripts/ingest/` | Collector (`run.mjs`), RDF extraction (`extract.mjs`), field rules (`domains.mjs`), similarity (`similarity.mjs`), map layout (`map.mjs`), how common each term name is across the catalogue (`labels.mjs`), the IRI → label table (`iri-labels.mjs`) |
-| `data/labels/` | Every term an ontology defines, as IRI, label, the first 100 characters of its definition, whether it is deprecated, whether it is a class or a property, up to two parents and its exact synonyms (`oboInOwl:hasExactSynonym`, `skos:altLabel`), one gzipped file per ontology. The term name index includes these names: those missing from the term files go to small files by their first two letters (`data/term-index-labels/`), so a server reads only the piece a search needs and opens a label table only for such a name, term search and the API find them, and parent chains run through them. `data/terms/` keeps only a sample of a large ontology's terms; this table keeps them all, so numeric IRIs such as `FOODON_00001261` can be read. The largest ontologies that are read through the OLS API (GO, ChEBI, NCBITaxon and others) have no table. `npm run iri-labels` rebuilds it from the collection cache without collecting again |
+| `data/labels/` | Every term an ontology defines, as IRI, label, the first 100 characters of its definition, whether it is deprecated, whether it is a class or a property, up to two parents and its exact synonyms (`oboInOwl:hasExactSynonym`, `skos:altLabel`), one gzipped file per ontology. The term name index includes these names: those missing from the term files go to small files by their first two letters (`data/term-index-labels/`), so a server reads only the piece a search needs and opens a label table only for such a name, term search and the API find them, and parent chains run through them. `data/terms/` keeps only a sample of a large ontology's terms; this table keeps them all, so numeric IRIs such as `FOODON_00001261` can be read. The largest ontologies that are read through the OLS API (GO, ChEBI, NCBITaxon and others) have no table. `pnpm run iri-labels` rebuilds it from the collection cache without collecting again |
 | `scripts/store/blob.mjs` | Packs `data/` into one archive and uploads it to, or downloads it from, the Vercel Blob store |
 | `scripts/eval/cq.mjs` | Evaluation of drafted competency questions against a published question set |
 | `scripts/build-messages.py` | Source table for UI messages; writes `messages/{locale}.json` |
@@ -241,7 +241,7 @@ Built with Next.js (App Router), React, d3-force and N3.js. Data is stored as JS
 
 1. Add the locale code to `src/lib/locales.ts`.
 2. Add a column for it in `scripts/build-messages.py` and run `python3 scripts/build-messages.py`.
-3. Run `npm run validate:messages`.
+3. Run `pnpm run validate:messages`.
 
 Lessons and the glossary currently exist in Korean and English; other locales fall back to English and say so on the page.
 
@@ -249,7 +249,7 @@ Lessons and the glossary currently exist in Korean and English; other locales fa
 
 - Ontology descriptions are shown in their original language, mostly English.
 - Similarity (search by description, similarity candidates) works on English words only and is a weak signal.
-- Of 2,628 entries, 2,389 are parsed: 2,170 directly from the definition file (Turtle, N-Triples, RDF/XML, or SKOS concept schemes), 146 after ROBOT converted OWL/XML, functional, Manchester or OBO syntax, and 73 from the EBI OLS4 API, which gives only counts and the top of the hierarchy (up to 500 classes). Files over the size limit (64 MB in `npm run collect`, 10 entries) are not parsed; for 105 of the unparsed entries only a size reported by a registry is shown.
+- Of 2,628 entries, 2,389 are parsed: 2,170 directly from the definition file (Turtle, N-Triples, RDF/XML, or SKOS concept schemes), 146 after ROBOT converted OWL/XML, functional, Manchester or OBO syntax, and 73 from the EBI OLS4 API, which gives only counts and the top of the hierarchy (up to 500 classes). Files over the size limit (64 MB in `pnpm run collect`, 10 entries) are not parsed; for 105 of the unparsed entries only a size reported by a registry is shown.
 - Some ontologies are listed twice. AberOWL registers copies of well-known vocabularies (DCAT, DCMI Terms, Schema.org, QUDT, OM, SWEET) under names or acronyms that do not match the existing entries, so they were not merged.
 - One ontology published as many modules inflates its field: SWEET appears as about 225 entries in Environment.
 - The analyser reads Turtle, TriG, N-Triples and N-Quads, not RDF/XML or JSON-LD.
@@ -274,15 +274,15 @@ Before opening a pull request, please run:
 
 ```bash
 npx tsc --noEmit
-npm run validate:messages
-npm run build
+pnpm run validate:messages
+pnpm run build
 ```
 
 UI text lives in `scripts/build-messages.py`, not in the generated JSON files, so edit it there.
 
 ## Deploying
 
-The repository includes a `vercel.json` for Vercel. The build does not collect anything: it downloads the last collection from the Vercel Blob store connected to the project (`npm run data:pull`) and then builds, which takes about a minute. To publish a new collection, run `npm run ingest` and `npm run data:push` locally, then redeploy (see Deployed data above).
+The repository includes a `vercel.json` for Vercel. The build does not collect anything: it downloads the last collection from the Vercel Blob store connected to the project (`pnpm run data:pull`) and then builds, which takes about a minute. To publish a new collection, run `pnpm run ingest` and `pnpm run data:push` locally, then redeploy (see Deployed data above).
 
 Environment variables, all optional:
 
