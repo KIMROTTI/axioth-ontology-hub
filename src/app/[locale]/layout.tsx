@@ -9,6 +9,8 @@ import '../globals.css';
 import { CompareTray } from '@/components/Compare';
 import LangSwitch from '@/components/LangSwitch';
 import ThemeToggle from '@/components/ThemeToggle';
+import ToolLinks from '@/components/ToolLinks';
+import './make/tools.css';
 import NavMenu from '@/components/NavMenu';
 import TabsIntoView from '@/components/TabsIntoView';
 import { getCatalog } from '@/lib/catalog';
@@ -81,7 +83,9 @@ export default async function LocaleLayout({ children, params }: Props) {
             </Link>
             <nav className="nav" aria-label={t('nav.label')}>
               <NavMenu label={t('nav.ontologies')} items={catalogue} />
-              <Link href={L('/make')}>{t('toolbox.nav')}</Link>
+              <NavMenu label={t('toolbox.nav')} items={[{ href: L('/make'), label: t('toolbox.all') }]}>
+                <ToolLinks locale={locale} t={t} compact />
+              </NavMenu>
               <Link href={L('/cases')}>{t('nav.cases')}</Link>
               <Link href={L('/map')}>{t('nav.map')}</Link>
               <NavMenu label={t('nav.learnMenu')} items={learn} />

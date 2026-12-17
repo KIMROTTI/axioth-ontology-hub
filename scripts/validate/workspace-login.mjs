@@ -27,10 +27,16 @@ for (const [locale, label] of Object.entries(labels)) {
     const nav = header.match(/<nav\b[^>]*>([\s\S]*?)<\/nav>/)?.[1];
     assert.ok(nav, response.url);
     const menus = [...nav.matchAll(/<button\b[^>]*>([^<]+)/g)].map(([, text]) => text);
-    assert.deepEqual(menus, [messages['nav.ontologies'], messages['nav.learnMenu']], response.url);
+    assert.deepEqual(menus, [messages['nav.ontologies'], messages['toolbox.nav'], messages['nav.learnMenu']], response.url);
     const paths = [...nav.matchAll(/<a\b[^>]*href="([^"]+)"/g)].map(([, href]) => href);
-    assert.deepEqual(paths, ['make', 'cases', 'map'].map((path) => new URL(url(path)).pathname), response.url);
+    assert.deepEqual(paths, ['cases', 'map'].map((path) => new URL(url(path)).pathname), response.url);
 
+    if (path === 'make') {
+      const tools = [...html.matchAll(/<a class="tool-action"[^>]*href="([^"]+)"/g)].map(([, href]) => href);
+      assert.deepEqual(tools, ['make/flow', 'make/questions', 'make/from-data', 'make/board', 'mcp',
+        'make/check', 'make/check?tab=query', 'make/check?tab=sparql', 'make/check?tab=convert', 'make/check?local=1']
+        .map(dest => '/' + locale + '/' + dest), response.url);
+    }
     const links = [...header.matchAll(/<a\b([^>]*)>([^<]*)<\/a>/g)].filter(([, , text]) => text === label || text === 'Workspace');
     assert.equal(links.length, 1, response.url);
     const attrs = links[0][1];

@@ -16,6 +16,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function Lab({ params, searchParams }: Props) {
   const { locale, t } = await pageContext(params);
   const sp = await searchParams;
+  const tab = sp.tab === 'query' || sp.tab === 'convert' || sp.tab === 'sparql' ? sp.tab : null;
+  const title = sp.local === '1' ? t('toolbox.compare') : tab ? t('toolbox.' + tab) : t('lab.title');
+  const note = sp.local === '1' ? t('toolbox.localNote') : tab ? t('toolbox.' + tab + 'Note') : t('lab.lede');
   // 분석 화면 문구는 브라우저에서 값을 끼워 넣으므로 자리표시자를 그대로 남겨 전달한다.
   const keep = Object.fromEntries(['count', 'total', 'term', 'bad', 'pass', 'list', 'url', 'reason', 'lines', 'chars', 'ext', 'name', 'line', 'message'].map((k) => [k, `{${k}}`]));
   const lab = ['input', 'placeholder', 'analyze', 'analyzing', 'sample', 'file', 'drop', 'privacy', 'errorParse', 'errorXml', 'errorEmpty', 'errorLarge', 'noTerms', 'result', 'ontologyIri', 'ownNs', 'titleField', 'contact', 'reuse', 'reuseNote', 'reuseNone', 'usedTerms', 'unmatched', 'alreadyUsed', 'hubError', 'comparing',
@@ -44,8 +47,8 @@ export default async function Lab({ params, searchParams }: Props) {
       }} />
       <JsonLd data={breadcrumb([['Axioth Ontology Hub', `/${locale}`], [t('nav.make'), `/${locale}/make`], [t('lab.title'), `/${locale}/make/check`]])} />
       <MakeSteps locale={locale} t={t} current="check" />
-      <div className="page-head"><h1>{sp.local === '1' ? s.local : t('lab.title')}</h1><p>{sp.local === '1' ? s.localNote : t('lab.lede')}</p></div>
-      {sp.local !== '1' && <p className="small"><Link href={'/' + locale + '/make/check?local=1'}>{s.local}</Link></p>}
+      <div className="page-head"><h1>{title}</h1><p>{note}</p></div>
+      {!tab && sp.local !== '1' && <p className="small"><Link href={'/' + locale + '/make/check?local=1'}>{s.local}</Link></p>}
       <LabAnalyzer localOnly={sp.local === '1'} key={sp.local + ':' + sp.tab} locale={locale} s={s} autoSample={sp.sample === '1'} load={sp.load && /^[a-z0-9-]+$/.test(sp.load) ? sp.load : undefined} url={sp.url && /^https?:\/\//.test(sp.url) ? sp.url.slice(0, 2000) : undefined} initialTab={sp.tab}>
       <section className="lab-intro" aria-label={t('lab.howTitle')}>
         <div className="cells">
