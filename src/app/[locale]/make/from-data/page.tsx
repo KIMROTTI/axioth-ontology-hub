@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import DataToOntology from '@/components/DataToOntology';
 import { getT, isLocale } from '@/lib/i18n';
 import { abs, breadcrumb, JsonLd, pageMeta, PUBLISHER } from '@/lib/site';
-import { graphStrings, MakeDefinition, MakeSteps, pageContext } from '@/lib/view';
+import { graphStrings, MakeDefinition, pageContext } from '@/lib/view';
 import en from '../../../../../messages/en.json';
 
 type Props = { params: Promise<{ locale: string }> };
@@ -24,13 +24,11 @@ export default async function FromData({ params }: Props) {
     ...Object.fromEntries(Object.entries(graphStrings(t)).map(([k, v]) => [`graph_${k}`, v])),
   };
   return (
-    <div className="wrap">
+    <div className="wrap tool-page tp-from-data">
       <JsonLd data={{ '@context': 'https://schema.org', '@type': 'WebApplication', name: t('dt.title'), description: t('dt.lede'), url: abs(`/${locale}/make/from-data`), applicationCategory: 'DeveloperApplication', operatingSystem: 'Any', isAccessibleForFree: true, publisher: PUBLISHER }} />
       <JsonLd data={breadcrumb([['Axioth Ontology Hub', `/${locale}`], [t('nav.make'), `/${locale}/make`], [t('dt.title'), `/${locale}/make/from-data`]])} />
-      <MakeSteps locale={locale} t={t} current="from-data" />
       <div className="page-head">
         <h1>{t('dt.title')}</h1>
-        <p>{t('dt.lede')}</p>
       </div>
       <DataToOntology s={s} locale={locale} />
       <MakeDefinition locale={locale} t={t} page="from-data" next="board" />

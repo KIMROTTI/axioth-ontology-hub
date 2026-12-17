@@ -6,7 +6,7 @@ import { CQ_TYPES } from '@/lib/cq';
 import { getT, isLocale } from '@/lib/i18n';
 import { LOCALE_NAMES, LOCALES } from '@/lib/locales';
 import { breadcrumb, JsonLd, pageMeta } from '@/lib/site';
-import { MakeDefinition, MakeSteps, pageContext } from '@/lib/view';
+import { MakeDefinition, pageContext } from '@/lib/view';
 
 type Props = { params: Promise<{ locale: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -94,32 +94,34 @@ export default async function Questions({ params }: Props) {
     return [l, { name: LOCALE_NAMES[l], s: Object.fromEntries(SHEET_KEYS.map((k) => [k, tl(`cq.${k}`, keep)])), types: Object.fromEntries(CQ_TYPES.map((k) => [k, tl(`cq.type.${k}`)])) }] as const;
   })));
   return (
-    <div className="wrap">
+    <div className="wrap tool-page tp-questions">
       <JsonLd data={breadcrumb([['Axioth Ontology Hub', `/${locale}`], [t('nav.make'), `/${locale}/make`], [t('cq.title'), `/${locale}/make/questions`]])} />
-      <MakeSteps locale={locale} t={t} current="questions" />
       <div className="page-head">
-        <h1>{t('cq.title')}</h1>
-        <p>{t('cq.lede')}</p>
+        <h1>{t('cq.title')}</h1><p>{t('toolbox.goal')}</p>
       </div>
       <CqBuilder
         locale={locale} s={s} types={types} sheets={sheets}
         starters={{ label: SAMPLE_TEXT[locale].starters, title: SAMPLE_TEXT[locale].tryTitle, items: Object.values(SAMPLES).map((v) => ({ title: v[locale].title, purpose: v[locale].purpose })) }}
       >
-      <CqSamples
-        locale={locale}
-        samples={Object.fromEntries(Object.entries(SAMPLES).map(([id, v]) => [id, v[locale]])) as Record<SampleId, (typeof SAMPLES)[SampleId][typeof locale]>}
-        text={{ ...SAMPLE_TEXT[locale], note: SAMPLE_TEXT[locale].note.replace('{date}', SAMPLE_META.date).replace('{model}', SAMPLE_META.model) }}
-        types={types}
-        tiers={{ common: t('cq.tier_common'), some: t('cq.tier_some'), none: t('cq.tier_none') }}
-      />
+        <details className="tool-info">
+          <summary>{t('toolbox.results')}</summary>
+          <CqSamples
+            locale={locale}
+            samples={Object.fromEntries(Object.entries(SAMPLES).map(([id, v]) => [id, v[locale]])) as Record<SampleId, (typeof SAMPLES)[SampleId][typeof locale]>}
+            text={{ ...SAMPLE_TEXT[locale], note: SAMPLE_TEXT[locale].note.replace('{date}', SAMPLE_META.date).replace('{model}', SAMPLE_META.model) }}
+            types={types}
+            tiers={{ common: t('cq.tier_common'), some: t('cq.tier_some'), none: t('cq.tier_none') }}
+          />
+        </details>
+      </CqBuilder>
+      <MakeDefinition locale={locale} t={t} page="questions" next="board">
         <section className="cq-how" aria-labelledby="cq-how-h">
-          <h2 id="cq-how-h">{t('lab.howTitle')}</h2>
+          <h2 className="sr-only" id="cq-how-h">{t('lab.howTitle')}</h2>
           <div className="cells">
             {[1, 2, 3].map((n) => <div key={n}><HowArt n={n} /><h3>{t(`cq.how${n}.title`)}</h3><p>{t(`cq.how${n}.body`)}</p></div>)}
           </div>
         </section>
-      </CqBuilder>
-      <MakeDefinition locale={locale} t={t} page="questions" next="board" />
+      </MakeDefinition>
     </div>
   );
 }

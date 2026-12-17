@@ -30,7 +30,23 @@ const slug = (p: Project) => (p.title || 'project').toLowerCase().replace(/[^\p{
 // 글처럼 보이다가 누르면 고치는 칸. 내용만큼 높이를 늘린다.
 function Grow({ value, onChange, placeholder, className: cn, label }: { value: string; onChange: (v: string) => void; placeholder?: string; className?: string; label?: string }) {
   const ref = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => { const el = ref.current; if (el) { el.style.height = '0'; el.style.height = `${el.scrollHeight}px`; } }, [value]);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () => {
+      el.style.height = '0';
+      el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
+    };
+    fit();
+    let width = el.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (el.clientWidth === width) return;
+      width = el.clientWidth;
+      fit();
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [value]);
   return <textarea ref={ref} rows={1} className={`fw-grow ${cn ?? ''}`} value={value} placeholder={placeholder} aria-label={label} onChange={(e) => onChange(e.target.value)} />;
 }
 
@@ -198,17 +214,14 @@ export default function FlowWorkbench({ t, lang, locale, destination, labels }: 
         </div>
       )}
 
-      <ol className="fw-steps">
-        {STEPS.map((s) => (
-          <li key={s}>
-            <button type="button" aria-current={s === step ? 'step' : undefined} className={done[s] ? 'done' : ''} onClick={() => go(s)}>
-              <span className="fw-num">{done[s] ? '✓' : s}</span>
-              <span className="fw-step-name">{stepName(s)}</span>
-              <span className="fw-step-meta">{meta[s]}</span>
-            </button>
-          </li>
-        ))}
-      </ol>
+      <div className="flow-stage">
+        <label>{t.stageLabel}
+          <select value={step} onChange={e => go(Number(e.target.value) as Step)}>
+            {STEPS.map(n => <option key={n} value={n}>{n}. {stepName(n)}{done[n] ? ' ✓' : ''}</option>)}
+          </select>
+        </label>
+        <span className="small muted">{meta[step]}</span>
+      </div>
 
       <div className="fw-main">
         <section className="fw-work" aria-label={stepName(step)}>
@@ -307,10 +320,10 @@ function StepQuestions({ t, p, set, setQ, locale }: { t: FlowText; p: Project; l
   };
   return (
     <>
-      <Head title={t.purpose} hint={t.purposeHint} />
+      <Head title={t.purpose} />
       <Grow className="fw-purpose" value={p.purpose} onChange={(v) => set({ purpose: v })} label={t.purpose} />
 
-      <Head title={t.questions} hint={t.questionsHint}>
+      <Head title={t.questions}>
         <button type="button" className="btn ghost sm" onClick={() => setPaste(paste === null ? '' : null)}>{t.paste}</button>
       </Head>
       {paste !== null && (

@@ -87,27 +87,11 @@ export async function CatalogueTabs({ locale, t, current }: { locale: Locale; t:
   );
 }
 
-// 만들기의 네 화면을 오가는 탭 (ADR 0015). 순서가 아니라 두 갈래다: 시작하는 두 길(질문에서, 데이터에서)과 점검하는 두 길(질문으로, 파일을).
-// 한 흐름(0020)은 앞의 네 화면을 한 프로젝트로 잇는 작업 공간이라 따로 맨 앞에 둔다.
-const MAKE_PAGES = [['flow', ['flow']], ['start', ['questions', 'from-data']], ['check', ['board', 'check']]] as const;
 const MAKE_TITLE = { flow: 'fw.title', questions: 'cq.title', 'from-data': 'dt.title', board: 'qb.title', check: 'lab.title' } as const;
 type MakePage = keyof typeof MAKE_TITLE;
-export function MakeSteps({ locale, t, current }: { locale: Locale; t: T; current: MakePage }) {
-  return (
-    <nav className="tabs section-tabs make-tabs" aria-label={t('nav.make')}>
-      {MAKE_PAGES.map(([group, pages]) => (
-        <span key={group} className="make-group">
-          <span className="make-group-name">{t(`make.group.${group}`)}</span>
-          {pages.map((k) => <Link key={k} href={`/${locale}/make/${k}`} aria-current={k === current ? 'page' : undefined}>{t(MAKE_TITLE[k])}</Link>)}
-        </span>
-      ))}
-    </nav>
-  );
-}
-
 // 화면의 정의: 언제 쓰나, 넣는 것, 얻는 것. 네 화면이 같은 꼴로 적어 서로 무엇이 다른지 보이게 한다.
 // next: 이 화면 다음에 흔히 가는 화면.
-export function MakeDefinition({ locale, t, page, next }: { locale: Locale; t: T; page: MakePage; next?: MakePage }) {
+export function MakeDefinition({ locale, t, page, next, children }: { children?: ReactNode; locale: Locale; t: T; page: MakePage; next?: MakePage }) {
   const rows = (
     <dl className="make-def">
       {(['when', 'in', 'out'] as const).map((k) => <div key={k}><dt>{t(`make.def.${k}`)}</dt><dd>{t(`make.${page}.${k}`)}</dd></div>)}
@@ -115,10 +99,9 @@ export function MakeDefinition({ locale, t, page, next }: { locale: Locale; t: T
     </dl>
   );
   // 늘 접어 두고 작업대 아래에 둔다: 화면은 설명보다 넣는 곳을 먼저 보인다. 궁금한 사람만 편다.
-  return <details className="make-def-fold"><summary>{t('make.def.summary')}</summary>{rows}</details>;
+  return <details className="make-def-fold"><summary>{t('make.def.summary')}</summary>{rows}{children}</details>;
 }
 
-// 사례 화면들(실제 활용 사례, 데모 두 개)을 오가는 탭.
 // 분야별 기본 세트의 칩. 분야 안에서 몇 개의 온톨로지가 그것을 기반으로 삼는지 함께 적는다.
 export async function KitChips({ items, locale, t }: { items: { slug: string; users: number }[]; locale: Locale; t: T }) {
   const cat = await getCatalog();

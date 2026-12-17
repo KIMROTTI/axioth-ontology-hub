@@ -188,7 +188,7 @@ export default function DataToOntology({ s, locale }: { s: S; locale: string }) 
         <div className="dt-samples"><span className="small muted">{s.samples}</span>{(['label', 'shop'] as const).map((k) => <button key={k} type="button" className="chip" onClick={() => { setSql(SAMPLE_DDL[k]); setNs(`https://example.org/${k}#`); make(SAMPLE_DDL[k], `https://example.org/${k}#`, s[`sample_${k}`]); }}>{s[`sample_${k}`]}</button>)}</div>
         <textarea className="dt-sql mono" value={sql} onChange={(e) => setSql(e.target.value)} spellCheck={false} placeholder={s.placeholder} aria-label={s.step1} />
         <div className="dt-opts">
-          <label>{s.title}<input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={s.defaultTitle} /></label>
+          <label>{s.modelName}<input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={s.defaultTitle} /></label>
           <label>{s.namespace}<input className="mono" value={ns} onChange={(e) => { setNs(e.target.value); if (draft) update((d) => ({ ...d, ns: e.target.value })); }} /></label>
           <button type="button" className="btn" onClick={() => make()} disabled={!sql.trim()}>{s.make}</button>
         </div>

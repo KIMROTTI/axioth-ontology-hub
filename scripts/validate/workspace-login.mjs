@@ -22,6 +22,12 @@ for (const [locale, label] of Object.entries(labels)) {
     assert.equal(response.status, 200, url(path));
     assert.equal(response.url, url(redirects.get(path) ?? path));
     const html = await response.text();
+    if (path.startsWith('make/') || path === 'mcp') {
+      assert.doesNotMatch(html, /class="[^"]*\b(make-tabs|fw-steps)\b/, response.url);
+      assert.match(html, /class="wrap tool-page tp-/, response.url);
+    }
+    if (path === 'make/flow') assert.match(html, /class="flow-stage"/, response.url);
+    if (path === 'mcp') assert.match(html, /class="tool-selector"/, response.url);
     const header = html.match(/<header\b[^>]*>([\s\S]*?)<\/header>/)?.[1];
     assert.ok(header, response.url);
     const nav = header.match(/<nav\b[^>]*>([\s\S]*?)<\/nav>/)?.[1];

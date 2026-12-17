@@ -4,7 +4,7 @@ import type { Metadata } from 'next';
 import QuestionBoard from '@/components/QuestionBoard';
 import { getT, isLocale } from '@/lib/i18n';
 import { abs, breadcrumb, JsonLd, pageMeta, PUBLISHER, REPO_URL } from '@/lib/site';
-import { MakeDefinition, MakeSteps, pageContext } from '@/lib/view';
+import { MakeDefinition, pageContext } from '@/lib/view';
 import en from '../../../../../messages/en.json';
 import { analyze } from '../../../../../packages/axioth/src/cq/analyze.mjs';
 import { boardData } from '../../../../../packages/axioth/src/cq/board-html.mjs';
@@ -53,13 +53,11 @@ export default async function Board({ params }: Props) {
   const example = await exampleBoard(lang);
   const tool = `${REPO_URL}/tree/main/packages/axioth`;
   return (
-    <div className="wrap">
+    <div className="wrap tool-page tp-board">
       <JsonLd data={{ '@context': 'https://schema.org', '@type': 'WebApplication', name: t('qb.title'), description: t('qb.lede'), url: abs(`/${locale}/make/board`), applicationCategory: 'DeveloperApplication', operatingSystem: 'Any', isAccessibleForFree: true, publisher: PUBLISHER }} />
       <JsonLd data={breadcrumb([['Axioth Ontology Hub', `/${locale}`], [t('nav.make'), `/${locale}/make`], [t('qb.title'), `/${locale}/make/board`]])} />
-      <MakeSteps locale={locale} t={t} current="board" />
       <div className="page-head">
         <h1>{t('qb.title')}</h1>
-        <p>{t('qb.lede')}</p>
       </div>
       <QuestionBoard s={s} lang={lang} locale={locale} css={css} tokens={tokens} client={client} example={example} />
       <details className="make-aside">

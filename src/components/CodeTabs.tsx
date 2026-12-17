@@ -4,7 +4,7 @@
 // 주소의 #id가 탭 id와 같으면 그 탭을 열고, 고른 탭은 같은 group끼리 기억한다.
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 
-export default function CodeTabs({ group, tabs, children }: { group: string; tabs: { id: string; label: string }[]; children: ReactNode[] }) {
+export default function CodeTabs({ group, tabs, children, selectorLabel }: { selectorLabel?: string; group: string; tabs: { id: string; label: string }[]; children: ReactNode[] }) {
   const [on, setOn] = useState(0);
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const key = `tabs:${group}`;
@@ -40,16 +40,22 @@ export default function CodeTabs({ group, tabs, children }: { group: string; tab
 
   return (
     <div className="code-tabs">
-      <div role="tablist" className="code-tabs-bar" onKeyDown={onKey}>
+      {selectorLabel ? (
+        <label className="tool-selector">{selectorLabel}
+          <select value={on} onChange={event => choose(Number(event.target.value))}>
+            {tabs.map((tab, i) => <option key={tab.id} value={i}>{tab.label}</option>)}
+          </select>
+        </label>
+      ) : <div role="tablist" className="code-tabs-bar" onKeyDown={onKey}>
         {tabs.map((t, i) => (
           <button key={t.id} id={t.id} ref={(el) => { refs.current[i] = el; }} role="tab" type="button"
             aria-selected={i === on} aria-controls={`${t.id}-panel`} tabIndex={i === on ? 0 : -1} onClick={() => choose(i)}>
             {t.label}
           </button>
         ))}
-      </div>
+      </div>}
       {children.map((c, i) => (
-        <div key={tabs[i].id} id={`${tabs[i].id}-panel`} role="tabpanel" aria-labelledby={tabs[i].id} hidden={i !== on} className="code-tabs-panel">
+        <div key={tabs[i].id} id={`${tabs[i].id}-panel`} role={selectorLabel ? 'region' : 'tabpanel'} aria-label={selectorLabel ? tabs[i].label : undefined} aria-labelledby={selectorLabel ? undefined : tabs[i].id} hidden={i !== on} className="code-tabs-panel">
           {c}
         </div>
       ))}

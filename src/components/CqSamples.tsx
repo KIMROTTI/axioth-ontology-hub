@@ -81,7 +81,7 @@ export default function CqSamples({ locale, samples, text, types, tiers }: Props
   const use = () => window.dispatchEvent(new CustomEvent(SAMPLE_EVENT, { detail: { purpose: s.purpose, lang: locale } }));
   return (
     <section className="cq-samples" aria-labelledby="cq-samples-h">
-      <h2 id="cq-samples-h">{text.title}</h2>
+      <h2 className="sr-only" id="cq-samples-h">{text.title}</h2>
       <div className="cq-sample-tabs" role="tablist" aria-label={text.title}>
         {ids.map((id) => (
           <button key={id} type="button" role="tab" id={`cq-tab-${id}`} aria-selected={id === on} aria-controls="cq-sample-panel" className={id === on ? 'on' : undefined} onClick={() => setOn(id)}>

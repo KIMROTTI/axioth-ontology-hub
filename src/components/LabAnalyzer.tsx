@@ -407,8 +407,8 @@ export default function LabAnalyzer({ localOnly = false, locale, s, autoSample, 
         />
         <div className="lab-input-bar">
           <label className="btn ghost sm" style={{ cursor: 'pointer' }}>{s.file}<input type="file" accept=".ttl,.trig,.nt,.nq,.n3,.json,text/turtle" className="sr" onChange={(e) => load(e.target.files?.[0])} /></label>
-          <span className="small muted lab-drop">{s.drop} · .axioth.project.json</span>
-          <button className="btn" type="submit" disabled={busy || !text.trim()}>{busy ? s.analyzing : s.analyze}</button>
+          <span className="small muted lab-drop">{s.drop}</span>
+          <button className="btn" type="submit" disabled={busy || !text.trim()}>{busy ? s.analyzing : initialTab && initialTab !== 'analyze' ? s.openData : s.analyze}</button>
         </div>
       </form>
       {!parsed && (

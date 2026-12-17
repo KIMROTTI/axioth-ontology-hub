@@ -40,7 +40,7 @@ export function blockRenderer({ locale, t, cat }: { locale: Locale; t: T; cat: C
   const n = (v: number) => v.toLocaleString(locale);
   const render = (b: PageBlock, i: number): ReactNode => {
     if ('tabs' in b) return (
-      <CodeTabs key={i} group={b.tabs.group} tabs={b.tabs.items.map(({ id, label }) => ({ id, label }))}>
+      <CodeTabs key={i} selectorLabel={b.tabs.group === 'mcp-client' ? {ko:'연결할 앱', en:'Client', ja:'接続先', 'zh-Hans':'客户端'}[locale] : undefined} group={b.tabs.group} tabs={b.tabs.items.map(({ id, label }) => ({ id, label }))}>
         {b.tabs.items.map((x) => <div key={x.id}>{x.blocks.map(render)}</div>)}
       </CodeTabs>
     );
@@ -144,10 +144,10 @@ export async function TextPage({ name, params }: { name: Name; params: Params })
         },
       }];
   return (
-    <div className="wrap">
+    <div className={name === 'mcp' ? 'wrap tool-page tp-mcp' : 'wrap'}>
       {ld.map((d, i) => <JsonLd key={i} data={d} />)}
       <JsonLd data={breadcrumb([['Axioth Ontology Hub', `/${locale}`], [page.title, `/${locale}/${name}`]])} />
-      <div className="page-head"><h1>{page.title}</h1><p>{page.lede}</p></div>
+      <div className="page-head"><h1>{page.title}</h1>{name !== 'mcp' && <p>{page.lede}</p>}</div>
       <article className="prose">{page.blocks.map(render)}</article>
     </div>
   );
