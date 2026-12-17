@@ -62,7 +62,7 @@ export default async function Ontologies({ params, searchParams }: Props) {
       }} />
       <JsonLd data={breadcrumb([['Axioth Ontology Hub', `/${locale}`], [t('nav.ontologies'), `/${locale}/ontologies`]])} />
       <CatalogueTabs locale={locale} t={t} current="ontologies" />
-      <div className="page-head">
+      <div className="page-head ontology-list-head">
         <h1>{t('nav.ontologies')}</h1>
         <p>{t('ontologies.lede')}</p>
       </div>

@@ -201,6 +201,8 @@ a.brand:hover .brand-b { color: var(--fg); }
 .section-note { color: var(--fg-2); margin-bottom: 20px; }
 .page-head { padding: 48px 0 8px; }
 .page-head p { margin-top: 10px; color: var(--fg-2); font-size: 1.05rem; }
+.ontology-list-head h1 { letter-spacing: -0.02em; }
+.ontology-list-head p { color: color-mix(in srgb, var(--fg) 20%, var(--fg-2)); }
 .crumbs { font-size: 0.8667rem; margin-bottom: 12px; color: var(--fg-2); }
 .cols { display: grid; gap: 40px; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
 .cells { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; background: var(--bg); }
