@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 로컬 수집 한 번: 도구 준비 → 수집(ROBOT·OLS4·Wikidata 포함) → 묶음 검사 → Blob 업로드 → 용어 데이터베이스 맞추기 → 재배포.
 #   bash scripts/collect.sh                    재배포는 .env.local 의 VERCEL_DEPLOY_HOOK 이 있을 때만
-#   bash scripts/collect.sh --redeploy-commit  훅이 없으면 빈 커밋을 main에 푸시해 재배포
+#   bash scripts/collect.sh --redeploy-commit  훅이 없으면 빈 커밋을 prod에 푸시해 재배포
 #   bash scripts/collect.sh --no-cache         캐시 없이 모든 파일을 다시 받음
 # Orca 봇 "axioth 데이터 수집"이 이 스크립트를 실행한다. 지난 data/ 를 지우지 않아야 변경 이력이 이어진다.
 set -euo pipefail
@@ -49,14 +49,24 @@ fi
 echo "용어 데이터베이스: $DB_SYNC"
 
 HOOK="${VERCEL_DEPLOY_HOOK:-$(grep -E '^VERCEL_DEPLOY_HOOK=' .env.local 2>/dev/null | cut -d= -f2- || true)}"
-if [ -n "$HOOK" ]; then
-  curl -fsS -X POST "$HOOK" > /dev/null && echo "재배포 요청함 (배포 훅)"
-elif [[ " $* " == *" --redeploy-commit "* ]]; then
-  # 대화형 인증을 기다리며 멈추지 않도록 gh 로그인을 자격 증명으로 쓰고, 프롬프트를 끄고, 시간 제한을 둔다.
-  git commit --allow-empty -q -m "Redeploy with the collection of $(date +%Y-%m-%d)"
-  GIT_TERMINAL_PROMPT=0 timeout 120 git -c credential.helper= -c credential.helper='!gh auth git-credential' push -q origin HEAD:main \
-    && echo "재배포 요청함 (빈 커밋 $(git rev-parse --short HEAD))" \
-    || echo "빈 커밋을 푸시하지 못함: 직접 'git push origin main' 을 실행하세요 (데이터 업로드는 끝남)"
+if [[ -n "$HOOK" || " $* " == *" --redeploy-commit "* ]]; then
+  # 배포는 원격 prod와 일치하는 전용 체크아웃에서만 허용한다.
+  auth_git() {
+    GIT_TERMINAL_PROMPT=0 timeout 120 git -c credential.helper= -c credential.helper='!gh auth git-credential' "$@"
+  }
+  branch="$(git branch --show-current)"
+  prod="$(auth_git ls-remote --exit-code origin refs/heads/prod | cut -f1)"
+  if [[ ( -n "$branch" && "$branch" != prod ) || "$(git rev-parse HEAD)" != "$prod" ]]; then
+    echo "재배포 생략: origin/prod와 일치하는 prod 또는 분리된 HEAD가 필요합니다."
+  elif [[ -n "$HOOK" ]]; then
+    curl -fsS -X POST "$HOOK" > /dev/null && echo "재배포 요청함 (prod 배포 훅)"
+  else
+    # 인덱스에 있는 다른 파일이 배포되지 않도록 prod 트리를 그대로 쓴다.
+    revision="$(git commit-tree "$prod^{tree}" -p "$prod" -m "Redeploy with the collection of $(date +%Y-%m-%d)")"
+    auth_git push -q origin "$revision:refs/heads/prod"
+    git merge --ff-only --quiet "$revision"
+    echo "재배포 요청함 (빈 커밋 $revision)"
+  fi
 else
   echo "재배포하지 않음: VERCEL_DEPLOY_HOOK 이 없음. 다음 배포 때 반영된다."
 fi
