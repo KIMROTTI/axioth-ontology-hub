@@ -50,3 +50,5 @@ NCBITaxon으로 파일 조각 방식을 재 보니 맞지 않았다.
 4. 문제가 있으면 쓰기를 중단하고 기존 읽기 앱으로 복귀한 뒤 [롤백 SQL](../../scripts/store/db/rollback-hub.sql)을 실행한다. 다른 의존성이 생기면 강제 삭제하지 않고 중단한다.
 
 로컬에서 bash scripts/store/db/test-rename.sh로 격리된 전환과 복귀를 재현한다. db.mjs local-sample은 별도 Workspace 개발 환경을 위한 명령으로, 수집 캐시에서 제한된 다섯 자료를 골라 전용 DB의 axioth_hub 테이블 및 reuse에 기록한다. 일반 운영 sync에는 reuse가 포함되지 않는다.
+
+전환 기간에는 조회 앱과 수집기가 PostgreSQL 카탈로그에서 ontology 실테이블이 있는 스키마를 찾는다. 기존 설치는 hub, 신규 설치와 전환 후에는 axioth_hub를 사용한다. 호환 뷰는 선택하지 않으며 두 곳 모두에 실테이블이 있으면 중단한다. 코드 배포만으로 운영 스키마 이름은 바뀌지 않는다.
