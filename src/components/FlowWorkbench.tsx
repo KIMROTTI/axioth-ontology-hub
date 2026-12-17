@@ -3,6 +3,7 @@
 // 프로젝트는 이 브라우저(localStorage)에 저장하고, 파일 하나(axioth.project.json)로 내려받고 연다.
 // 질의는 브라우저의 Oxigraph로 돌린다. 공개 용어 찾기만 클래스·관계 이름을 허브로 보낸다.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import WorkspaceTransfer from './WorkspaceTransfer';
 import { EXAMPLE, type FlowText } from '../../content/flow';
 import {
   ancestors, boardFiles, check, className, DATATYPES, dataTurtle, emptyProject, fillGaps, gaps, isDatatype, needs, nextId, ontologyTurtle, parseProject,
@@ -35,7 +36,7 @@ function Grow({ value, onChange, placeholder, className: cn, label }: { value: s
 
 type Results = { runs: Record<string, Run>; counts: Record<string, number>; inferred: number; shacl: ShaclReport | null; shapes: number; error?: string };
 
-export default function FlowWorkbench({ t, lang, locale }: { t: FlowText; lang: 'ko' | 'en'; locale: string }) {
+export default function FlowWorkbench({ t, lang, locale, destination, labels }: { destination: string; labels: { handoff: string; wait: string; failed: string }; t: FlowText; lang: 'ko' | 'en'; locale: string }) {
   const [p, setP] = useState<Project>(EXAMPLE[lang]);
   const [step, setStep] = useState<Step>(1);
   const [loaded, setLoaded] = useState(false);
@@ -184,6 +185,7 @@ export default function FlowWorkbench({ t, lang, locale }: { t: FlowText; lang: 
           <button type="button" className="btn ghost sm" onClick={() => fileRef.current?.click()}>{t.open}</button>
           <button type="button" className="btn ghost sm" onClick={() => download(`${slug(p)}.axioth.project.json`, serialize(p), 'application/json')}>{t.save}</button>
           <button type="button" className="btn ghost sm" onClick={() => replace(emptyProject(lang), t.freshConfirm)}>{t.fresh}</button>
+          {loaded && <WorkspaceTransfer origin={destination} locale={locale} snapshot={() => serialize(p)} labels={labels} />}
           <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) openFile(f); e.target.value = ''; }} />
         </span>
       </div>

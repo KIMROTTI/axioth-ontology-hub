@@ -81,6 +81,7 @@ export default async function LocaleLayout({ children, params }: Props) {
             </Link>
             <nav className="nav" aria-label={t('nav.label')}>
               <NavMenu label={t('nav.ontologies')} items={catalogue} />
+              <Link href={L('/make')}>{t('toolbox.nav')}</Link>
               <Link href={L('/cases')}>{t('nav.cases')}</Link>
               <Link href={L('/map')}>{t('nav.map')}</Link>
               <NavMenu label={t('nav.learnMenu')} items={learn} />

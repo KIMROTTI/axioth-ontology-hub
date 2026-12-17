@@ -1,0 +1,14 @@
+.wrap.toolbox { max-width: 1080px; padding-bottom: 64px; }
+.toolbox-start, .toolbox-tabs { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.toolbox-start { justify-content: space-between; background: var(--bg-2); border: 1px solid var(--border); padding: clamp(18px, 3vw, 30px); border-radius: 12px; margin: 28px 0 44px; gap: 20px; }
+.toolbox-start p { flex: 1 1 380px; max-width: 62ch; margin: 0; line-height: 1.7; }
+.toolbox-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(32px, 6vw, 80px); }
+.toolbox-columns h2 { margin: 0 0 14px; font-size: 1.25rem; letter-spacing: -.025em; }
+.toolbox-row { display: grid; gap: 5px; padding: 20px 0; border-top: 1px solid var(--border); text-decoration: none; color: var(--fg); }
+.toolbox-row span { color: var(--fg-2); font-size: .92rem; line-height: 1.6; }
+.toolbox-row:is(:hover,:focus-visible) strong { text-decoration: underline; text-underline-offset: 4px; }
+.toolbox-tabs { gap: 8px; margin-bottom: 24px; }
+@media (max-width: 760px) { .toolbox-columns { grid-template-columns: 1fr; } }
+
+.toolbox-start .btn, .toolbox-tabs .btn { height: auto; min-height: var(--ctl); white-space: normal; padding-block: 8px; }
+.toolbox-tabs .btn { min-height: 36px; }

@@ -35,6 +35,8 @@
 
 수치는 2026-12-09 수집 기준이며 수집할 때마다 달라집니다.
 
+[공개 도구](https://www.axioth.com/ko/make)에서 로그인 없이 시작합니다. 통합 작업대에서 **Workspace에서 이어가기**를 눌러 새 탭으로 초안을 보낸 뒤 **초안 가져오기**를 선택하세요. [전체 도구와 프로젝트 기능의 구분](docs/adr/0022-public-tools.md)
+
 ### 브라우저에 저장한 초안 찾기
 
 작업할 때 쓴 허브 주소와 브라우저 프로필에서 [프로젝트](https://www.axioth.com/ko/make/flow) 또는 [질문](https://www.axioth.com/ko/make/questions)을 열어 프로젝트 JSON이나 `questions.json`을 내려받습니다. Workspace에 로그인해도 브라우저의 자료가 옮겨지지 않습니다. 다른 도구와 이전 주소는 [경로 목록](docs/adr/0021-workspace-login.md)에 있습니다.
@@ -275,7 +277,7 @@ Vercel용 `vercel.json` 이 들어 있습니다. 빌드는 수집하지 않습�
 
 | 변수 | 용도 |
 | --- | --- |
-| `NEXT_PUBLIC_WORKSPACE_URL` | 헤더의 로그인 링크에 쓰는 Workspace 주소. 기본값은 https://axioth-workspace.vercel.app/ 입니다 |
+| `NEXT_PUBLIC_WORKSPACE_URL` | 헤더의 로그인 링크에 쓰는 Workspace 주소. 기본값은 https://workspace.axioth.com/ 입니다 |
 | `NEXT_PUBLIC_SITE_URL` | canonical 주소, sitemap, `llms.txt` 에 쓰는 사이트 주소. 자체 도메인을 쓸 때 지정합니다. 없으면 Vercel이 알려 주는 주소를 씁니다 |
 | `GITHUB_TOKEN` | 수집기가 저장소 설명·라이선스·최근 변경일을 읽는 데 씁니다. 없으면 그 단계를 건너뜁니다. 빌드가 아니라 수집할 때 씁니다 |
 | `BLOB_READ_WRITE_TOKEN` | Vercel 밖에서 `data:push`, `data:pull` 을 쓸 때만 필요합니다. Vercel에서는 연결된 Blob 저장소로 접근합니다 |

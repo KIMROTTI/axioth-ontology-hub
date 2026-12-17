@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const hub = new URL(process.argv[2] || 'http://localhost:3000');
-const workspace = process.env.NEXT_PUBLIC_WORKSPACE_URL || 'https://axioth-workspace.vercel.app/';
+const workspace = process.env.NEXT_PUBLIC_WORKSPACE_URL || 'https://workspace.axioth.com/';
 const labels = { en: 'Login', ko: '로그인', ja: 'ログイン', 'zh-Hans': '登录' };
 const pages = ['', 'ontologies', 'compare', 'cases', 'learn', 'map', 'mcp',
-  'make/flow', 'make/from-data', 'make/questions', 'make/board', 'make/check'];
+  'make', 'make/flow', 'make/from-data', 'make/questions', 'make/board', 'make/check'];
 const redirects = new Map([
-  ['make', 'make/questions'],
+  ['lab/questions', 'make/questions'],
   ['lab?load=prov-o&tab=query', 'make/check?load=prov-o&tab=query'],
   ['lab/from-data', 'make/from-data'],
   ['questions', 'make/questions'],
@@ -29,9 +29,9 @@ for (const [locale, label] of Object.entries(labels)) {
     const menus = [...nav.matchAll(/<button\b[^>]*>([^<]+)/g)].map(([, text]) => text);
     assert.deepEqual(menus, [messages['nav.ontologies'], messages['nav.learnMenu']], response.url);
     const paths = [...nav.matchAll(/<a\b[^>]*href="([^"]+)"/g)].map(([, href]) => href);
-    assert.deepEqual(paths, ['cases', 'map'].map((path) => new URL(url(path)).pathname), response.url);
+    assert.deepEqual(paths, ['make', 'cases', 'map'].map((path) => new URL(url(path)).pathname), response.url);
 
-    const links = [...header.matchAll(/<a\b([^>]*)>([^<]*)<\/a>/g)].filter(([, , text]) => text === label);
+    const links = [...header.matchAll(/<a\b([^>]*)>([^<]*)<\/a>/g)].filter(([, , text]) => text === label || text === 'Workspace');
     assert.equal(links.length, 1, response.url);
     const attrs = links[0][1];
     assert.equal(attrs.match(/href="([^"]+)"/)?.[1], workspace, response.url);

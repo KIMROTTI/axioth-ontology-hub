@@ -15,7 +15,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     locales.map((l) => ({ url: `${SITE_URL}/${l}${path}`, lastModified }));
   return [
     ...['', '/ontologies', '/map', '/publications', '/tools'].flatMap((p) => entry(p, LOCALES, cat.generatedAt)),
-    ...['/terms', '/kits', '/make/check', '/make/questions', '/about', '/mcp', '/cases/medication-safety', '/cases/plant-monitor', '/make/from-data', '/make/board', '/make/flow'].flatMap((p) => entry(p, LOCALES)),
+    ...['/terms', '/kits', '/make', '/make/check', '/make/questions', '/about', '/mcp', '/cases/medication-safety', '/cases/plant-monitor', '/make/from-data', '/make/board', '/make/flow'].flatMap((p) => entry(p, LOCALES)),
     ...['/cases', '/learn', '/learn/glossary', '/blog', '/docs'].flatMap((p) => entry(p, WRITTEN_LOCALES)),
     ...DEMO_CARDS.flatMap((d) => entry(`/cases/${d.path}`, WRITTEN_LOCALES)),
     ...DOCS.flatMap((g) => entry(`/docs/${g.slug}`, WRITTEN_LOCALES)),

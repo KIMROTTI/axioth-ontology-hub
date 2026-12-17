@@ -1,4 +1,6 @@
 'use client';
+import { keyOf } from '../../scripts/ingest/names.mjs';
+import { parseProject, ontologyTurtle, dataTurtle } from '@/lib/flow';
 import Link from 'next/link';
 import { Parser, type N3Quad } from 'n3';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -134,11 +136,48 @@ function QualityReport({ checks, locale, s }: { checks: QualityCheck[]; locale: 
 type AlignCand = { slug: string; prefix: string; name: string; namespace: string; iri: string; label: string; comment: string | null };
 type AlignMatch = { iri: string; label: string; kind: 'class' | 'property'; candidates: AlignCand[] };
 const PREDICATES = ['skos:closeMatch', 'skos:exactMatch', 'skos:broadMatch', 'skos:narrowMatch'] as const;
-function AlignPanel({ res, s }: { res: Result; s: S }) {
+function AlignPanel({ res, s, localOnly }: { res: Result; s: S; localOnly: boolean }) {
   const [state, setState] = useState<'idle' | 'loading' | 'error' | AlignMatch[]>('idle');
   const [pick, setPick] = useState<Record<string, string>>({});
   const own = [...res.extracted.classes.map((x) => ({ x, kind: 'class' as const })), ...res.extracted.properties.map((x) => ({ x, kind: 'property' as const }))]
     .filter(({ x }) => x.iri.startsWith(res.ownNs) && !x.deprecated);
+  const [fileError, setFileError] = useState('');
+  async function compare(file?: File) {
+    if (!file) return;
+    setFileError('');
+    setPick({});
+    setState('loading');
+    try {
+      if (file.size > 8 * 1024 * 1024) throw new Error(s.errorLarge);
+      const { quads } = await parseAll(await file.text());
+      const ref = extract(quads, '') as { classes: Term[]; properties: Term[] };
+      const index = new Map<string, AlignCand[]>();
+      const namespaces = new Map<string, string>();
+      const keys = (x: Term) => [...new Set([keyOf(x.label || ''), keyOf(x.iri.replace(/^.*[#/]/, ''))])].filter(k => k.length >= 3);
+      for (const [kind, terms] of [['class', ref.classes], ['property', ref.properties]] as const) {
+        for (const x of terms) {
+          if (x.deprecated || !/^https?:/.test(x.iri)) continue;
+          const ns = nsOf(x.iri);
+          if (!namespaces.has(ns)) namespaces.set(ns, 'ref' + (namespaces.size + 1));
+          for (const key of keys(x)) {
+            const id = kind + ':' + key;
+            const list = index.get(id) || [];
+            if (list.length < 4) list.push({ slug: '', name: file.name, prefix: namespaces.get(ns)!, namespace: ns,
+              iri: x.iri, label: x.label || '', comment: x.comment || null });
+            index.set(id, list);
+          }
+        }
+      }
+      setState(own.slice(0, 300).flatMap(({x, kind}) => {
+        const hits = keys(x).flatMap(key => index.get(kind + ':' + key) || []).filter(c => c.iri !== x.iri);
+        const candidates = [...new Set(hits)].slice(0, 3);
+        return candidates.length ? [{ iri: x.iri, label: x.label || '', kind, candidates }] : [];
+      }));
+    } catch {
+      setFileError(file.size > 8 * 1024 * 1024 ? s.errorLarge : s.loadError);
+      setState('idle');
+    }
+  }
   const find = () => {
     setState('loading');
     fetch('/api/align', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ns: res.ownNs, terms: own.slice(0, 300).map(({ x, kind }) => ({ iri: x.iri, label: x.label, kind })) }) })
@@ -164,12 +203,17 @@ function AlignPanel({ res, s }: { res: Result; s: S }) {
   if (!own.length) return null;
   return (
     <section className="section" style={{ paddingTop: 48 }} id="align">
-      <h2>{s.alTitle}</h2>
+      <h2>{localOnly ? s.local : s.alTitle}</h2>
+      {localOnly ? <>
+        <label className="btn ghost">{s.local}<input className="sr" type="file" disabled={state === 'loading'} accept=".ttl,.trig,.nt,.nq,.n3" onChange={e => { compare(e.target.files?.[0]); e.target.value = ''; }} /></label>
+        {fileError && <p role="alert">{fileError}</p>}
+      </> : <>
       <p className="section-note">{s.alNote}</p>
       {state === 'idle' && <button type="button" className="btn ghost" onClick={find}>{s.alFind.replace('{count}', String(Math.min(own.length, 300)))}</button>}
+      </>}
       {state === 'loading' && <p className="muted">{s.alLoading}</p>}
       {state === 'error' && <p className="notice warn">{s.hubError}</p>}
-      {Array.isArray(state) && (state.length === 0 ? <p className="empty">{s.alNone}</p> : (
+      {Array.isArray(state) && (state.length === 0 ? <p className="empty">{localOnly ? s.localNone : s.alNone}</p> : (
         <>
           <div className="table-scroll" style={{ marginTop: 12 }}>
             <table className="align-table">
@@ -239,7 +283,7 @@ const fromB64 = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace
 async function pack(text: string) { return toB64(new Uint8Array(await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer())); }
 async function unpack(code: string) { return new Response(new Blob([fromB64(code)]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text(); }
 
-export default function LabAnalyzer({ locale, s, autoSample, load: loadSlug, url: loadUrlParam, initialTab, children }: { locale: string; s: S; autoSample?: boolean; load?: string; url?: string; initialTab?: string; children?: ReactNode }) {
+export default function LabAnalyzer({ localOnly = false, locale, s, autoSample, load: loadSlug, url: loadUrlParam, initialTab, children }: { localOnly?: boolean; locale: string; s: S; autoSample?: boolean; load?: string; url?: string; initialTab?: string; children?: ReactNode }) {
   const [parsed, setParsed] = useState<{ quads: N3Quad[]; prefixes: Record<string, string> } | null>(null);
   const [tab, setTab] = useState<Tab>(initialTab === 'query' || initialTab === 'sparql' || initialTab === 'convert' ? initialTab : 'analyze');
   const [noTerms, setNoTerms] = useState<number | null>(null);
@@ -271,6 +315,7 @@ export default function LabAnalyzer({ locale, s, autoSample, load: loadSlug, url
         const r = analyze(p.quads, locale);
         if (!('views' in r)) { setNoTerms(r.triples); return; }
         setRes(r);
+        if (localOnly) return;
         setHub('loading');
         try {
           const resp = await fetch('/api/lab', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ namespaces: Object.fromEntries([...r.namespaces].map(([ns, x]) => [ns, x.count])), terms: r.external, text: r.text }) });
@@ -285,7 +330,23 @@ export default function LabAnalyzer({ locale, s, autoSample, load: loadSlug, url
     }, 30);
   };
   const forget = () => { setLoaded(null); setFromUrl(null); setHubSlug(null); setShareMsg(null); };
-  const load = (file: File | undefined) => { if (!file) return; forget(); file.text().then((t) => { setText(t); run(t); }); };
+  async function load(file?: File) {
+    if (!file) return;
+    forget();
+    setParsed(null); setRes(null); setNoTerms(null); setHub(null); setText('');
+    if (file.size > 8 * 1024 * 1024) return setError(s.errorLarge);
+    try {
+      let value = await file.text();
+      if (/\.json$/i.test(file.name)) {
+        const raw = JSON.parse(value);
+        const project = parseProject(value, locale === 'ko' ? 'ko' : 'en');
+        if (!project || raw.format !== 'axioth.project' || raw.version !== 1) throw new Error();
+        value = ontologyTurtle(project) + '\n' + dataTurtle(project);
+      }
+      setText(value);
+      run(value);
+    } catch { setError(/\.json$/i.test(file.name) ? s.jsonError : s.loadError); }
+  }
   // 공개된 파일을 URL로 불러온다. 다른 사이트는 브라우저에서 직접 받을 수 없는 경우가 많아 이 사이트 서버를 거친다.
   const loadUrl = (u: string) => {
     forget(); setError(null); setBusy(true);
@@ -316,9 +377,9 @@ export default function LabAnalyzer({ locale, s, autoSample, load: loadSlug, url
   };
   useEffect(() => {
     const shared = location.hash.startsWith('#ttl=') ? location.hash.slice(5) : null;
-    if (loadSlug) {
+    if (!localOnly && loadSlug) {
       loadHub(loadSlug);
-    } else if (loadUrlParam) {
+    } else if (!localOnly && loadUrlParam) {
       loadUrl(loadUrlParam);
     } else if (shared) {
       unpack(shared).then((t) => { setText(t); run(t); }).catch(() => setError(s.shareBroken));
@@ -334,19 +395,19 @@ export default function LabAnalyzer({ locale, s, autoSample, load: loadSlug, url
     <>
       {/* 이 화면의 주인공. 붙여 넣는 칸을 제목 바로 아래에 크게 두고, 파일 고르기와 분석 버튼은 칸 안 아래쪽에 모은다. 칸 전체에 파일을 끌어다 놓을 수 있다. */}
       <form
-        className={`lab-input${over ? ' over' : ''}`} onSubmit={(e) => { e.preventDefault(); const v = text.trim(); if (/^https?:\/\/\S+$/.test(v)) loadUrl(v); else run(text); }}
+        className={`lab-input${over ? ' over' : ''}`} onSubmit={(e) => { e.preventDefault(); const v = text.trim(); if (!localOnly && /^https?:\/\/\S+$/.test(v)) loadUrl(v); else run(text); }}
         onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(false); }}
         onDrop={(e) => { e.preventDefault(); setOver(false); load(e.dataTransfer.files[0]); }}
       >
         <label className="sr-only" htmlFor="lab-text">{s.input}</label>
         <textarea
-          id="lab-text" lang="en" spellCheck={false} value={text} placeholder={`${s.input}\n${s.urlTip}\n\n${s.placeholder}`}
+          id="lab-text" lang="en" spellCheck={false} value={text} placeholder={localOnly ? s.input : `${s.input}\n${s.urlTip}\n\n${s.placeholder}`}
           onChange={(e) => { setText(e.target.value); forget(); }}
           onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }}
         />
         <div className="lab-input-bar">
-          <label className="btn ghost sm" style={{ cursor: 'pointer' }}>{s.file}<input type="file" accept=".ttl,.trig,.nt,.nq,.n3,text/turtle" className="sr" onChange={(e) => load(e.target.files?.[0])} /></label>
-          <span className="small muted lab-drop">{s.drop}</span>
+          <label className="btn ghost sm" style={{ cursor: 'pointer' }}>{s.file}<input type="file" accept=".ttl,.trig,.nt,.nq,.n3,.json,text/turtle" className="sr" onChange={(e) => load(e.target.files?.[0])} /></label>
+          <span className="small muted lab-drop">{s.drop} · .axioth.project.json</span>
           <button className="btn" type="submit" disabled={busy || !text.trim()}>{busy ? s.analyzing : s.analyze}</button>
         </div>
       </form>
@@ -354,10 +415,10 @@ export default function LabAnalyzer({ locale, s, autoSample, load: loadSlug, url
         <div className="cq-starters">
           <span>{s.starters}</span>
           <button type="button" onClick={() => { setLoaded(null); setText(SAMPLE); run(SAMPLE); }}>{s.sampleChip}</button>
-          {HUB_STARTERS.map(([slug, name]) => <button key={slug} type="button" lang="en" onClick={() => loadHub(slug)}>{name}</button>)}
+          {!localOnly && HUB_STARTERS.map(([slug, name]) => <button key={slug} type="button" lang="en" onClick={() => loadHub(slug)}>{name}</button>)}
         </div>
       )}
-      <p className="small muted cq-privacy">{s.privacy}</p>
+      {!localOnly && <p className="small muted cq-privacy">{s.privacy}</p>}
 
       <div ref={out} aria-live="polite">
         {error && <p className="notice warn" style={{ marginTop: 20 }}>{error}</p>}
@@ -388,7 +449,7 @@ export default function LabAnalyzer({ locale, s, autoSample, load: loadSlug, url
                 <div><dt>{s.classes}</dt><dd>{res.classes.toLocaleString(locale)}</dd></div>
                 <div><dt>{s.properties}</dt><dd>{res.properties.toLocaleString(locale)}</dd></div>
                 <div><dt>{s.triples}</dt><dd>{res.triples.toLocaleString(locale)}</dd></div>
-                <div><dt>{s.reuse}</dt><dd>{hub && typeof hub === 'object' ? hub.reuse.length : '…'}</dd></div>
+                <div><dt>{s.reuse}</dt><dd>{hub && typeof hub === 'object' ? hub.reuse.length : localOnly ? '—' : '…'}</dd></div>
               </dl>
               <p className="small muted" style={{ marginTop: 8 }}>{s.figNote}</p>
               <p className="lab-doc">
@@ -408,7 +469,7 @@ export default function LabAnalyzer({ locale, s, autoSample, load: loadSlug, url
             </section>
 
             {!loaded && <QualityReport checks={res.quality} locale={locale} s={s} />}
-            {!loaded && <AlignPanel key={res.triples + res.ownNs} res={res} s={s} />}
+            {!loaded && <AlignPanel localOnly={localOnly} key={res.triples + res.ownNs} res={res} s={s} />}
 
             <section className="section" style={{ paddingTop: 48 }}>
               <h2>{s.reading}</h2>
@@ -443,7 +504,7 @@ export default function LabAnalyzer({ locale, s, autoSample, load: loadSlug, url
               </section>
             )}
 
-            <section className="section" style={{ paddingTop: 48 }}>
+            {!localOnly && <section className="section" style={{ paddingTop: 48 }}>
               <h2>{s.contact}</h2>
               <p className="section-note">{s.contactNote}</p>
               {hub === 'loading' && <p className="muted">{s.comparing}</p>}
@@ -503,11 +564,11 @@ export default function LabAnalyzer({ locale, s, autoSample, load: loadSlug, url
                   </div>
                 </>
               )}
-            </section>
+            </section>}
           </>
         )}
       </div>
-      {!parsed && !busy && children}
+      {!localOnly && !parsed && !busy && children}
     </>
   );
 }

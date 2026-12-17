@@ -1244,7 +1244,9 @@ button.linklike { background: none; border: 0; padding: 0; font: inherit; color:
   .site-head .brand svg { grid-row: span 2; }
   .site-head .brand-sep { display: none; }
   .site-head .brand-b { font-size: 0.75rem; }
-  .site-head .nav { display: grid; grid-template-columns: repeat(2, 1fr); justify-items: start; }
+  .site-head .nav { gap: 2px; justify-content: space-between; }
+  .site-head .nav > a, .site-head .menu > button { padding-inline: 5px; min-height: 36px; }
+  .site-head .menu > button { gap: 2px; white-space: nowrap; }
 }
 .nums { font-variant-numeric: tabular-nums; }
 

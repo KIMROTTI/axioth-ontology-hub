@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import FlowWorkbench from '@/components/FlowWorkbench';
 import { getT, isLocale } from '@/lib/i18n';
-import { abs, breadcrumb, JsonLd, pageMeta, PUBLISHER } from '@/lib/site';
+import { abs, breadcrumb, JsonLd, pageMeta, PUBLISHER, WORKSPACE_URL } from '@/lib/site';
 import { MakeDefinition, MakeSteps, pageContext } from '@/lib/view';
 import { TEXT } from '../../../../../content/flow';
 
@@ -27,7 +27,8 @@ export default async function Flow({ params }: Props) {
         <h1>{t('fw.title')}</h1>
         <p>{t('fw.lede')}</p>
       </div>
-      <FlowWorkbench t={TEXT[lang]} lang={lang} locale={locale} />
+      <FlowWorkbench destination={new URL(WORKSPACE_URL).origin}
+        labels={{ handoff: t('toolbox.handoff'), wait: t('toolbox.wait'), failed: t('toolbox.failed') }} t={TEXT[lang]} lang={lang} locale={locale} />
       <MakeDefinition locale={locale} t={t} page="flow" next="board" />
     </div>
   );
