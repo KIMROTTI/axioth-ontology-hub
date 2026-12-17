@@ -1,5 +1,6 @@
-// 수집한 용어 전체를 Supabase(Postgres)에서 읽는다. 표: hub.ontology, hub.term, hub.edge, hub.prop_ref (scripts/store/db/schema.sql).
+// 수집한 용어 전체를 Supabase(Postgres)에서 읽는다. 표: axioth_hub.ontology, axioth_hub.term, axioth_hub.edge, axioth_hub.prop_ref (scripts/store/db/schema.sql).
 // 사이트는 읽기 전용 역할(hub_reader)로 트랜잭션 풀러에 붙는다. 트랜잭션 풀러는 연결을 나눠 쓰므로 준비된 문장(prepared statement)을 끈다.
+import { hubSchema } from './hub-schema.mjs';
 import postgres from 'postgres';
 import { DEPRECATED, type Neighbour, type Ontology, type Outline, type Relations, type TreeItem } from './fullterms';
 
@@ -16,7 +17,7 @@ export function dbOntology(slug: string): Promise<OntoRow | null> {
   const c = ontos.get(slug);
   let hit = c && Date.now() - c.at < KEEP_MS ? c.hit : undefined;
   if (!hit) {
-    hit = db()`select id, classes, properties, total, partial from hub.ontology where slug = ${slug}`.then((r) => (r[0] as unknown as OntoRow) ?? null);
+    hit = hubSchema(db()).then(name => db()`select id, classes, properties, total, partial from ${db()(name)}.ontology where slug = ${slug}`).then((r) => (r[0] as unknown as OntoRow) ?? null);
     ontos.set(slug, { at: Date.now(), hit });
     hit.catch(() => ontos.delete(slug));
   }
@@ -30,7 +31,7 @@ export function dbOutline(slug: string): Promise<Outline | null> {
   const c = outlines.get(slug);
   let hit = c && Date.now() - c.at < KEEP_MS ? c.hit : undefined;
   if (!hit) {
-    hit = db()`select outline from hub.ontology where slug = ${slug}`.then((r) => {
+    hit = hubSchema(db()).then(name => db()`select outline from ${db()(name)}.ontology where slug = ${slug}`).then((r) => {
       const o = r[0]?.outline as Outline | string | null | undefined;
       const v = typeof o === 'string' ? (JSON.parse(o) as Outline) : o;
       return v && Array.isArray(v.nodes) ? v : null;
@@ -62,10 +63,11 @@ export async function openDbOntology(slug: string): Promise<Ontology | null> {
   const o = await dbOntology(slug);
   if (!o) return null;
   const sql = db();
-  const idOf = async (iri: string) => (await sql`select id, kind from hub.term where onto = ${o.id} and iri = ${iri}`)[0] as { id: string; kind: number } | undefined;
+  const schema = sql(await hubSchema(sql));
+  const idOf = async (iri: string) => (await sql`select id, kind from ${schema}.term where onto = ${o.id} and iri = ${iri}`)[0] as { id: string; kind: number } | undefined;
 
   const pathTo = async (iri: string): Promise<string[]> => {
-    const me = await sql`select id, kind, top from hub.term where onto = ${o.id} and iri = ${iri}`;
+    const me = await sql`select id, kind, top from ${schema}.term where onto = ${o.id} and iri = ${iri}`;
     if (!me.length) return [];
     if (me[0].top === 2) return [DEPRECATED];
     // 자체 상위 하나를 따라 맨 위까지 올라간다(갈래가 있으면 번호가 작은 쪽).
@@ -75,25 +77,25 @@ export async function openDbOntology(slug: string): Promise<Ontology | null> {
         union all
         select p.parent, up.depth + 1 from up
         cross join lateral (
-          select e.parent from hub.edge e join hub.term pt on pt.id = e.parent
+          select e.parent from ${schema}.edge e join ${schema}.term pt on pt.id = e.parent
           where e.child = up.id and pt.flags & 1 = 1 and pt.kind = ${me[0].kind}
           order by e.parent limit 1
         ) p
         where up.depth < 60
       )
-      select t.iri from up join hub.term t on t.id = up.id where up.depth > 0 order by up.depth desc`;
+      select t.iri from up join ${schema}.term t on t.id = up.id where up.depth > 0 order by up.depth desc`;
     return rows.map((r) => r.iri as string);
   };
 
   const lineage = async (iri: string) => {
     const rows = await sql`
       with recursive up(id) as (
-        select id from hub.term where onto = ${o.id} and iri = ${iri}
+        select id from ${schema}.term where onto = ${o.id} and iri = ${iri}
         union
-        select e.parent from hub.edge e join up on e.child = up.id join hub.term pt on pt.id = e.parent where pt.flags & 1 = 1 and pt.kind = 0
+        select e.parent from ${schema}.edge e join up on e.child = up.id join ${schema}.term pt on pt.id = e.parent where pt.flags & 1 = 1 and pt.kind = 0
       )
-      select t.iri, t.label, coalesce(array(select p.iri from hub.edge e join hub.term p on p.id = e.parent where e.child = t.id and p.flags & 1 = 1 and p.kind = 0), '{}') as parents
-      from up join hub.term t on t.id = up.id limit 2000`;
+      select t.iri, t.label, coalesce(array(select p.iri from ${schema}.edge e join ${schema}.term p on p.id = e.parent where e.child = t.id and p.flags & 1 = 1 and p.kind = 0), '{}') as parents
+      from up join ${schema}.term t on t.id = up.id limit 2000`;
     return rows.map((r) => ({ iri: r.iri as string, label: r.label as string | null, parents: r.parents as string[] }));
   };
 
@@ -106,19 +108,19 @@ export async function openDbOntology(slug: string): Promise<Ontology | null> {
       let rows: Row[];
       if (!parent || parent === DEPRECATED) {
         const top = parent === DEPRECATED ? 2 : 1;
-        rows = (await sql`select t.iri, t.label, t.kids, t.flags, t.kind, count(*) over () as total from hub.term t
+        rows = (await sql`select t.iri, t.label, t.kids, t.flags, t.kind, count(*) over () as total from ${schema}.term t
           where t.onto = ${o.id} and t.kind = ${k} and t.top = ${top} order by ${by} offset ${offset} limit ${limit}`) as unknown as Row[];
       } else {
         const p = await idOf(parent);
         if (!p) return { total: 0, items: [] };
-        rows = (await sql`select t.iri, t.label, t.kids, t.flags, t.kind, count(*) over () as total from hub.edge e join hub.term t on t.id = e.child
+        rows = (await sql`select t.iri, t.label, t.kids, t.flags, t.kind, count(*) over () as total from ${schema}.edge e join ${schema}.term t on t.id = e.child
           where e.parent = ${p.id} and t.kind = ${k} and t.flags & 1 = 1 order by ${by} offset ${offset} limit ${limit}`) as unknown as Row[];
       }
       const items = rows.map(toItem);
       let total = rows.length ? Number(rows[0].total) : 0;
       // 상위가 없는 폐기 용어는 맨 위에 한 가지로 묶어 보인다.
       if (!parent && k === 0) {
-        const [{ n }] = await sql`select count(*)::int as n from hub.term where onto = ${o.id} and kind = 0 and top = 2`;
+        const [{ n }] = await sql`select count(*)::int as n from ${schema}.term where onto = ${o.id} and kind = 0 and top = 2`;
         if (n > 0) { items.push({ iri: DEPRECATED, label: null, kids: n, deprecated: true, kind: 'class' }); total += 1; }
       }
       return { total, items };
@@ -129,32 +131,32 @@ export async function openDbOntology(slug: string): Promise<Ontology | null> {
       // 번호나 주소로 찾기(NCBITaxon:9606, NCBITaxon_9606, 주소 전체, 주소 끝). (온톨로지, IRI) 색인을 쓴다.
       const candidates = idCandidates(raw);
       if (candidates.length) {
-        const rows = (await sql`select t.iri, t.label, t.kids, t.flags, t.kind from hub.term t where t.onto = ${o.id} and t.iri in ${sql(candidates)} and t.flags & 1 = 1`) as unknown as Row[];
+        const rows = (await sql`select t.iri, t.label, t.kids, t.flags, t.kind from ${schema}.term t where t.onto = ${o.id} and t.iri in ${sql(candidates)} and t.flags & 1 = 1`) as unknown as Row[];
         if (rows.length) return { total: rows.length, items: rows.map(toItem) };
       }
       // 이름으로 찾기는 작은 온톨로지에서만 한다. 부분 일치 색인을 두지 않았으므로 그 온톨로지의 줄을 훑는다(5만 개까지).
       if (o.classes + o.properties > NAME_SEARCH_MAX) return { total: 0, items: [], byIdOnly: true } as { total: number; items: TreeItem[] };
       const needle = raw.toLowerCase();
       const esc = needle.replace(/[\\%_]/g, (c) => '\\' + c);
-      const rows = (await sql`select t.iri, t.label, t.kids, t.flags, t.kind from hub.term t
+      const rows = (await sql`select t.iri, t.label, t.kids, t.flags, t.kind from ${schema}.term t
         where t.onto = ${o.id} and t.flags & 1 = 1 and t.label is not null and lower(t.label) like ${'%' + esc + '%'}
         order by (lower(t.label) like ${esc + '%'}) desc, length(t.label), t.label limit ${limit}`) as unknown as Row[];
-      const [{ n }] = await sql`select count(*)::int as n from (select 1 from hub.term t where t.onto = ${o.id} and t.flags & 1 = 1 and t.label is not null and lower(t.label) like ${'%' + esc + '%'} limit 1000) x`;
+      const [{ n }] = await sql`select count(*)::int as n from (select 1 from ${schema}.term t where t.onto = ${o.id} and t.flags & 1 = 1 and t.label is not null and lower(t.label) like ${'%' + esc + '%'} limit 1000) x`;
       return { total: n, items: rows.map(toItem) };
     },
     pathTo,
     relations: async (iri): Promise<Relations | null> => {
-      const t = (await sql`select id, label, kind, flags from hub.term where onto = ${o.id} and iri = ${iri}`)[0];
+      const t = (await sql`select id, label, kind, flags from ${schema}.term where onto = ${o.id} and iri = ${iri}`)[0];
       if (!t) return null;
-      const parents = (await sql`select p.iri, p.label from hub.edge e join hub.term p on p.id = e.parent where e.child = ${t.id} order by p.label`) as unknown as Neighbour[];
-      const kids = (await sql`select c.iri, c.label, count(*) over () as total from hub.edge e join hub.term c on c.id = e.child
+      const parents = (await sql`select p.iri, p.label from ${schema}.edge e join ${schema}.term p on p.id = e.parent where e.child = ${t.id} order by p.label`) as unknown as Neighbour[];
+      const kids = (await sql`select c.iri, c.label, count(*) over () as total from ${schema}.edge e join ${schema}.term c on c.id = e.child
         where e.parent = ${t.id} and c.flags & 1 = 1 and c.kind = ${t.kind} order by coalesce(c.label, c.iri) limit 40`) as unknown as (Neighbour & { total: string })[];
       const up = await pathTo(iri);
-      const names = up.length ? ((await sql`select iri, label from hub.term where onto = ${o.id} and iri in ${sql(up)}`) as unknown as Neighbour[]) : [];
+      const names = up.length ? ((await sql`select iri, label from ${schema}.term where onto = ${o.id} and iri in ${sql(up)}`) as unknown as Neighbour[]) : [];
       const byIri = new Map(names.map((x) => [x.iri, x.label]));
       let domain: Neighbour[] | undefined, range: Neighbour[] | undefined;
       if (t.kind === 1) {
-        const refs = await sql`select r.role, r.target as iri, x.label from hub.prop_ref r left join hub.term x on x.onto = ${o.id} and x.iri = r.target where r.term = ${t.id}`;
+        const refs = await sql`select r.role, r.target as iri, x.label from ${schema}.prop_ref r left join ${schema}.term x on x.onto = ${o.id} and x.iri = r.target where r.term = ${t.id}`;
         domain = refs.filter((r) => r.role === 'd').map((r) => ({ iri: r.iri, label: r.label }));
         range = refs.filter((r) => r.role === 'r').map((r) => ({ iri: r.iri, label: r.label }));
       }

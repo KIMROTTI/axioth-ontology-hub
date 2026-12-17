@@ -18,10 +18,10 @@ NCBITaxon으로 파일 조각 방식을 재 보니 맞지 않았다.
 ## 결정
 
 - Supabase Pro 조직(Kliffy)에 프로젝트 `axioth-terms`를 둔다. 지역은 미국 동부(서버 함수가 iad1에서 돈다). Postgres 17, Micro 컴퓨트.
-- 표는 `hub` 스키마에 둔다(`scripts/store/db/schema.sql`). Data API는 `public`만 내보내므로 자동 API로 열리지 않는다. 모든 표에 RLS를 켜고, 읽기 전용 역할 `hub_reader`에만 읽기 정책을 준다.
-  - `hub.ontology`: 온톨로지마다 수와 원본.
-  - `hub.term`: 용어 한 줄(IRI, 이름, 클래스·속성, 자체 용어·폐기 표시, 자식 수, 맨 위 표시).
-  - `hub.edge`: 상위 관계. `hub.prop_ref`: 속성의 정의역과 치역.
+- 표는 `axioth_hub` 스키마에 둔다(`scripts/store/db/schema.sql`). Data API는 `public`만 내보내므로 자동 API로 열리지 않는다. 모든 표에 RLS를 켜고, 읽기 전용 역할 `hub_reader`에만 읽기 정책을 준다.
+  - `axioth_hub.ontology`: 온톨로지마다 수와 원본.
+  - `axioth_hub.term`: 용어 한 줄(IRI, 이름, 클래스·속성, 자체 용어·폐기 표시, 자식 수, 맨 위 표시).
+  - `axioth_hub.edge`: 상위 관계. `axioth_hub.prop_ref`: 속성의 정의역과 치역.
 - 색인: (온톨로지, IRI) 유일 색인, 맨 위 부분 색인, 부모 색인(트리 한 층), 상위 관계 기본 키. 넣은 뒤에 만든다(`scripts/store/db/indexes.sql`).
 - 이름의 부분 일치 검색 색인(`pg_trgm` GIN)은 두지 않는다. 1,250만 줄에 1.5GB 넘게 들고, 대량으로 넣은 뒤의 쓰기 기록(WAL, Supabase 설정상 최대 4GB)과 합쳐 기본 디스크를 넘겼다. 대신 다 보여 주지 않고 나눠 보여 준다.
   - 트리는 한 층씩, 한 층에 200개씩 "더 보기"로 불러온다.
@@ -39,3 +39,16 @@ NCBITaxon으로 파일 조각 방식을 재 보니 맞지 않았다.
 - 데이터베이스가 내려가면 트리와 검색, 관계 API가 멈춘다. 카탈로그와 상세 화면의 나머지는 지금처럼 파일로 돈다.
 - 수집한 뒤에 `db.mjs load`를 따로 돌려야 한다. 정기 수집(`scripts/collect.sh`)에 아직 넣지 않았다.
 - Blob의 `full/` 파일(0018)은 더 쓰지 않는다. 지울지는 따로 정한다.
+
+## 2026-12-17 스키마 이름 변경안
+
+로컬 PostgreSQL 17에서 검증했다. 운영 반영은 별도 승인 대상이다. 기존 hub_reader 역할은 유지한다. DB 이름과 접속 환경 변수도 유지한다.
+
+1. PostgreSQL 15 이상인지, 기존 hub의 네 테이블·읽기 정책·hub_reader 권한과 백업, 새 이름의 부재를 확인한다. 두 스키마 모두 Data API 노출 대상에서 제외한다.
+2. 이전 버전의 수집기와 쓰기 작업을 멈추고 [이름 변경 SQL](../../scripts/store/db/rename-hub.sql)을 오류 즉시 중지 모드로 실행한다. 테이블을 복사하지 않는다. 기존 조회용 호환 뷰는 호출자의 권한과 RLS를 따른다. 예전 적재 명령은 뷰에서 실행하지 않는다.
+3. 기존·신규 이름으로 hub_reader가 보는 네 테이블의 건수와 대표 용어, 상위 관계를 대조한다. Hub와 수집 전용 체크아웃을 함께 전환하고 sync --dry 결과를 확인한 뒤 수집을 재개한다. 새 설치는 schema.sql부터 시작한다.
+4. 문제가 있으면 쓰기를 중단하고 기존 읽기 앱으로 복귀한 뒤 [롤백 SQL](../../scripts/store/db/rollback-hub.sql)을 실행한다. 다른 의존성이 생기면 강제 삭제하지 않고 중단한다.
+
+로컬에서 bash scripts/store/db/test-rename.sh로 격리된 전환과 복귀를 재현한다. db.mjs local-sample은 별도 Workspace 개발 환경을 위한 명령으로, 수집 캐시에서 제한된 다섯 자료를 골라 전용 DB의 axioth_hub 테이블 및 reuse에 기록한다. 일반 운영 sync에는 reuse가 포함되지 않는다.
+
+전환 기간에는 조회 앱과 수집기가 PostgreSQL 카탈로그에서 ontology 실테이블이 있는 스키마를 찾는다. 기존 설치는 hub, 신규 설치와 전환 후에는 axioth_hub를 사용한다. 호환 뷰는 선택하지 않으며 두 곳 모두에 실테이블이 있으면 중단한다. 코드 배포만으로 운영 스키마 이름은 바뀌지 않는다.

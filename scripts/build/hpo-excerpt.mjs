@@ -5,6 +5,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { hubSchema } from '../../src/lib/hub-schema.mjs';
 import postgres from 'postgres';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -17,23 +18,24 @@ const iri = (curie) => OBO + curie.replace(':', '_');
 const curie = (x) => x.slice(OBO.length).replace('_', ':');
 const scenario = [...new Set([...readFileSync(path.join(ROOT, 'content/demos/pheno.ts'), 'utf8').matchAll(/HP:\d{7}/g)].map((m) => m[0]))];
 
-const [onto] = await sql`select id, classes, (outline->>'classes')::int as live from hub.ontology where slug = 'hp'`;
+const schema = sql(await hubSchema(sql));
+const [onto] = await sql`select id, classes, (outline->>'classes')::int as live from ${schema}.ontology where slug = 'hp'`;
 if (!onto) throw new Error('hp is not in the database');
 // 시나리오 용어와 모든 상위 용어
 const up = await sql`
   with recursive up(id) as (
-    select id from hub.term where onto = ${onto.id} and iri in ${sql(scenario.map(iri))}
+    select id from ${schema}.term where onto = ${onto.id} and iri in ${sql(scenario.map(iri))}
     union
-    select e.parent from hub.edge e join up on e.child = up.id join hub.term pt on pt.id = e.parent where pt.onto = ${onto.id} and pt.flags & 1 = 1 and pt.kind = 0
+    select e.parent from ${schema}.edge e join up on e.child = up.id join ${schema}.term pt on pt.id = e.parent where pt.onto = ${onto.id} and pt.flags & 1 = 1 and pt.kind = 0
   ) select id from up`;
 const ids = up.map((r) => r.id);
 // 그 상위 용어들의 바로 아래 용어(둘러보기와 찾기에 쓴다)
-const kids = await sql`select distinct e.child as id from hub.edge e join hub.term c on c.id = e.child where e.parent in ${sql(ids)} and c.onto = ${onto.id} and c.flags & 1 = 1 and c.kind = 0`;
+const kids = await sql`select distinct e.child as id from ${schema}.edge e join ${schema}.term c on c.id = e.child where e.parent in ${sql(ids)} and c.onto = ${onto.id} and c.flags & 1 = 1 and c.kind = 0`;
 const all = [...new Set([...ids, ...kids.map((r) => r.id)])];
 const rows = await sql`
   select t.iri, t.label, t.kids,
-    coalesce(array(select p.iri from hub.edge e join hub.term p on p.id = e.parent where e.child = t.id and p.onto = ${onto.id} and p.flags & 1 = 1 and p.kind = 0 order by p.iri), '{}') as parents
-  from hub.term t where t.id in ${sql(all)} order by t.iri`;
+    coalesce(array(select p.iri from ${schema}.edge e join ${schema}.term p on p.id = e.parent where e.child = t.id and p.onto = ${onto.id} and p.flags & 1 = 1 and p.kind = 0 order by p.iri), '{}') as parents
+  from ${schema}.term t where t.id in ${sql(all)} order by t.iri`;
 await sql.end();
 
 const terms = {};
