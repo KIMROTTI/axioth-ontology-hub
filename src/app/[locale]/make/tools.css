@@ -31,6 +31,7 @@
 .tool-page :is(.cq-form,.lab-input,.dt-opts) { line-height: 1.5; }
 .tool-page :is(.lab-input textarea,.dt-sql) { min-height: 230px; font-size: .91rem; line-height: 1.7; }
 .tool-page .cq { margin-top: 0; }
+.wrap.tp-questions { max-width: 880px; }
 .tool-page .cq-form textarea { min-height: 144px; font-size: 1rem; line-height: 1.7; }
 .tool-page :is(.lab-input-bar,.cq-form-bar) { padding: 14px 18px; border-top: 1px solid var(--border); background: var(--bg-2); border-radius: 0 0 12px 12px; }
 .tool-page :is(.cq-starters,.dt-samples) { margin: 18px 0; gap: 10px; }

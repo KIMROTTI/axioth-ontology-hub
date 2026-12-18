@@ -55,7 +55,7 @@ export default async function Ontologies({ params, searchParams }: Props) {
   const kit = sp.domain && !q && page === 1 ? (await getKits()).byDomain.get(sp.domain) : undefined;
   const domains = [...new Set(cat.resources.map((r) => r.domain))].map((d) => [d, domainLabel(t, d)] as const).sort((a, b) => collator.compare(a[1], b[1]));
   return (
-    <div className="wrap">
+    <div className="wrap ontology-catalog">
       <JsonLd data={{
         '@context': 'https://schema.org', '@type': 'CollectionPage', name: t('nav.ontologies'), url: abs(`/${locale}/ontologies`), description: t('meta.ontologies', { count: cat.resources.length }),
         mainEntity: { '@type': 'ItemList', numberOfItems: list.length, itemListElement: list.slice((page - 1) * PER, page * PER).map(({ r }, i) => ({ '@type': 'ListItem', position: (page - 1) * PER + i + 1, name: r.name, url: abs(`/${locale}/ontologies/${r.slug}`) })) },
@@ -66,21 +66,23 @@ export default async function Ontologies({ params, searchParams }: Props) {
         <h1>{t('nav.ontologies')}</h1>
         <p>{t('ontologies.lede')}</p>
       </div>
-      <form className="filters" role="search">
-        <label style={{ flex: '1 1 260px' }}>{t('search.label')}<input type="search" name="q" defaultValue={q} placeholder={t('search.placeholder')} /></label>
-        <label>{t('filter.domain')}
-          <select name="domain" defaultValue={sp.domain || ''}><option value="">{t('filter.all')}</option>{domains.map(([d, label]) => <option key={d} value={d}>{label}</option>)}</select>
-        </label>
-        <label>{t('filter.source')}
-          <select name="source" defaultValue={sp.source || ''}><option value="">{t('filter.all')}</option><option value="curated">{t('source.curated')}</option><option value="obo">{t('source.obo')}</option><option value="lov">{t('source.lov')}</option><option value="bioregistry">{t('source.bioregistry')}</option><option value="tib">{t('source.tib')}</option><option value="aberowl">{t('source.aberowl')}</option></select>
-        </label>
-        <label>{t('filter.definition')}
-          <select name="def" defaultValue={sp.def || ''}><option value="">{t('filter.all')}</option><option value="parsed">{t('filter.parsedOnly')}</option></select>
-        </label>
-        <label>{t('filter.status')}
-          <select name="status" defaultValue={sp.status || ''}><option value="">{t('filter.all')}</option><option value="active">{t('filter.activeOnly')}</option><option value="recent">{t('filter.recentOnly')}</option></select>
-        </label>
+      <form className="filters ontology-filters" role="search">
+        <label className="ontology-search">{t('search.label')}<input type="search" name="q" defaultValue={q} placeholder={t('search.placeholder')} /></label>
         <button className="btn" type="submit">{t('search.submit')}</button>
+        <div className="ontology-filter-options">
+          <label>{t('filter.domain')}
+            <select name="domain" defaultValue={sp.domain || ''}><option value="">{t('filter.all')}</option>{domains.map(([d, label]) => <option key={d} value={d}>{label}</option>)}</select>
+          </label>
+          <label>{t('filter.source')}
+            <select name="source" defaultValue={sp.source || ''}><option value="">{t('filter.all')}</option><option value="curated">{t('source.curated')}</option><option value="obo">{t('source.obo')}</option><option value="lov">{t('source.lov')}</option><option value="bioregistry">{t('source.bioregistry')}</option><option value="tib">{t('source.tib')}</option><option value="aberowl">{t('source.aberowl')}</option></select>
+          </label>
+          <label>{t('filter.definition')}
+            <select name="def" defaultValue={sp.def || ''}><option value="">{t('filter.all')}</option><option value="parsed">{t('filter.parsedOnly')}</option></select>
+          </label>
+          <label>{t('filter.status')}
+            <select name="status" defaultValue={sp.status || ''}><option value="">{t('filter.all')}</option><option value="active">{t('filter.activeOnly')}</option><option value="recent">{t('filter.recentOnly')}</option></select>
+          </label>
+        </div>
       </form>
       {kit && (
         <section className="kit-panel">
@@ -89,7 +91,7 @@ export default async function Ontologies({ params, searchParams }: Props) {
           <p className="small muted" style={{ margin: '8px 0 0' }}>{t('kits.panelNote')} <Link href={`/${locale}/kits`}>{t('kits.all')}</Link></p>
         </section>
       )}
-      <p className="small muted" aria-live="polite">{t('search.count', { count: list.length })}</p>
+      <p className="ontology-result-count" aria-live="polite">{t('search.count', { count: list.length })}</p>
       {list.length === 0 && similar.length > 0 ? (
         <p className="notice warn" style={{ marginTop: 12 }}>{t('search.noNameMatch')}</p>
       ) : list.length === 0 ? (
