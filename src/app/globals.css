@@ -2235,15 +2235,13 @@ pre.ak-code { min-height: 0; margin: 0; }
 .fw-title { flex: 1 1 260px; min-width: 0; font: inherit; font-size: 1.15rem; font-weight: 600; border: 1px solid transparent; border-radius: var(--r); padding: 6px 8px; margin-left: -8px; background: transparent; color: var(--fg); }
 .fw-title:hover { border-color: var(--border); }
 .fw-title:focus { outline: none; border-color: var(--accent); background: var(--bg); }
-.fw-saved { white-space: nowrap; }
-.fw-saved::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); margin-right: 6px; vertical-align: middle; }
 .fw-bar-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .fw-notice { margin: 12px 0; padding: 10px 12px; border-radius: var(--r); background: var(--danger-soft); color: var(--danger); font-size: 0.875rem; white-space: pre-wrap; }
 .fw-handoff { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 14px 0 0; padding: 12px 14px; border-radius: var(--r); background: var(--accent-soft); font-size: 0.9rem; }
 .fw-handoff span { flex: 1 1 240px; }
 
 
-.fw-main { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 28px; margin-top: 24px; align-items: start; }
+.fw-main { margin-top: 30px; }
 .fw-work { min-width: 0; }
 .fw-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 28px 0 10px; }
 .fw-work > .fw-head:first-child, .fw-work > .fw-gap:first-child { margin-top: 0; }
@@ -2272,10 +2270,6 @@ pre.ak-code { min-height: 0; margin: 0; }
 .fw-paste textarea, .fw-codein { width: 100%; font: inherit; font-size: 0.85rem; padding: 10px; border: 1px solid var(--border-2); border-radius: var(--r); background: var(--bg); color: var(--fg); }
 .fw-codein { font-family: var(--mono); font-size: 0.78rem; line-height: 1.55; }
 .fw-empty { padding: 18px; border: 1px dashed var(--border-2); border-radius: var(--r-l); color: var(--fg-2); font-size: 0.9rem; margin: 10px 0 0; }
-.fw-sources { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 28px; }
-.fw-sources > div { border: 1px solid var(--border); border-radius: var(--r-l); padding: 14px 16px; background: var(--bg-2); }
-.fw-sources h3 { font-size: 0.92rem; margin: 0 0 4px; }
-.fw-sources p { margin: 0 0 10px; }
 
 .fw-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .fw-qcard { border: 1px solid var(--border); border-radius: var(--r-l); padding: 12px 14px; background: var(--bg); }
@@ -2345,9 +2339,6 @@ select.fw-cell { border-color: var(--border); background: var(--bg); }
 .fw-nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--border); }
 .fw-nav .btn:only-child { margin-left: auto; }
 
-.fw-side { display: grid; gap: 14px; }
-.fw-card { border: 1px solid var(--border); border-radius: var(--r-l); padding: 14px 16px; background: var(--bg); }
-.fw-card h3 { font-size: 0.92rem; margin: 0 0 10px; }
 .fw-bar-chart { display: flex; height: 8px; border-radius: 999px; overflow: hidden; gap: 2px; background: var(--bg-3); }
 .fw-bar-chart span { display: block; min-width: 4px; }
 .fw-legend { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--fg-2); }
@@ -2370,11 +2361,8 @@ select.fw-cell { border-color: var(--border); background: var(--bg); }
 .fw-privacy { margin: 10px 0 0; }
 
 @media (max-width: 900px) {
-  .fw-main { grid-template-columns: 1fr; }
-  .fw-sources { grid-template-columns: 1fr; }
 }
 @media (max-width: 520px) {
-  /* 단계는 2×2로: 네 줄로 쌓으면 작업 화면이 한 화면 아래로 밀린다. */
   .fw-bar { padding: 8px 0 12px; }
   .fw-bar-actions .btn.sm { height: 30px; padding: 0 10px; font-size: 0.78rem; }
   .fw-qcard { padding: 12px; }

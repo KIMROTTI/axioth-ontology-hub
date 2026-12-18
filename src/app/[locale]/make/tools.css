@@ -53,7 +53,6 @@
 .flow-stage select,.tool-selector select { font: inherit; font-weight: 500; padding: 0 12px; height: 38px; color: var(--fg); background: var(--bg); border: 1px solid var(--border-2); border-radius: 8px; }
 .tool-page .fw-head { margin-bottom: 12px; }
 .tool-page .fw-grow { line-height: 1.6; }
-.tool-page .fw-card { padding: 18px; }
 .tp-mcp.wrap { max-width: 900px; }
 .tp-mcp .prose { max-width: 100%; }
 .tp-mcp .prose > .key { margin-top: 0; overflow-wrap: anywhere; font-size: .9rem; }
@@ -67,3 +66,34 @@
   .tool-page .fw-title { flex-basis: 100%; }
   .tool-page .fw-nav .btn { white-space: normal; min-height: 40px; height: auto; }
 }
+
+/* The workbench puts project controls and exports behind disclosures. */
+.wrap.tp-flow { max-width: 960px; }
+.tp-flow .fw-bar { justify-content: space-between; align-items: baseline; position: relative; }
+.tp-flow .flow-stage { padding-top: 0; }
+.tp-flow .flow-stage label > span { color: var(--fg-2); font-variant-numeric: tabular-nums; }
+.tp-flow .fw-purpose { display: block; background: var(--bg-2); }
+.tp-flow .fw-add :is(input,.btn) { height: 44px; }
+.fw-project > summary { display: inline-flex; list-style: none; }
+.fw-project > summary::-webkit-details-marker { display: none; }
+.fw-project-body {
+  position: absolute;
+  inset: calc(100% - 8px) 0 auto auto;
+  z-index: 3;
+  width: min(100%, 350px);
+  padding: 16px;
+  border: 1px solid var(--border-2);
+  border-radius: var(--r-l);
+  background: var(--bg);
+}
+.fw-project-body label { display: grid; gap: 6px; font-size: .875rem; }
+.tp-flow .fw-project-body .fw-title { width: 100%; margin: 0; }
+.fw-project-body .fw-bar-actions { margin-top: 12px; }
+.fw-question-options { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.fw-secondary { margin-top: 32px; }
+.fw-disclosure { padding: 12px 0; border-top: 1px solid var(--border); }
+.fw-disclosure > summary { cursor: pointer; font-weight: 500; }
+.fw-disclosure > summary span { margin-inline-start: 8px; font-size: .875rem; font-weight: 400; color: var(--fg-2); }
+.fw-disclosure[open] > summary { margin-bottom: 14px; }
+.fw-disclosure .fw-exports { display: flex; flex-wrap: wrap; gap: 8px; }
+.fw-transfer { margin-top: 16px; }
