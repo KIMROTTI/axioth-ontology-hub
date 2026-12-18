@@ -35,6 +35,8 @@ The interface is available in English, Korean, Japanese and Simplified Chinese.
 
 Figures are as of the collection run on 2026-12-09 and change with every run.
 
+Start with [public tools](https://www.axioth.com/en/make) without signing in. In the end-to-end flow, choose **Continue in Workspace**, then **Import draft** in the new tab. [Tool inventory](docs/adr/0022-public-tools.md)
+
 ### Recover a local draft
 
 Open [your project](https://www.axioth.com/en/make/flow) or [your questions](https://www.axioth.com/en/make/questions) on the same Hub origin and browser profile where you worked. Download the project JSON or `questions.json` there. Signing in to Workspace does not transfer browser data. The [route inventory](docs/adr/0021-workspace-login.md) lists the other tools and aliases.
@@ -288,7 +290,7 @@ Environment variables, all optional:
 
 | Variable | Purpose |
 | --- | --- |
-| `NEXT_PUBLIC_WORKSPACE_URL` | Workspace sign-in URL for the header Login link. Defaults to https://axioth-workspace.vercel.app/ |
+| `NEXT_PUBLIC_WORKSPACE_URL` | Workspace sign-in URL for the header Login link. Defaults to https://workspace.axioth.com/ |
 | `NEXT_PUBLIC_SITE_URL` | Public address used in canonical URLs, the sitemap and `llms.txt`. Set it when using a custom domain; otherwise the address Vercel provides is used |
 | `GITHUB_TOKEN` | Lets the collector read repository descriptions, licences and last-change dates. Without it that step is skipped. Used when collecting, not when building |
 | `BLOB_READ_WRITE_TOKEN` | Only for `data:push` and `data:pull` outside Vercel. On Vercel the connected Blob store provides access |

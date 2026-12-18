@@ -121,11 +121,8 @@ function build(l: L): Page {
     published: '2026-12-08', updated: '2026-12-09',
     blocks: [
       { key: l.key },
-      { fig: 'mcp-how' },
-      { ul: l.toc },
 
       { h: l.h.quick, id: 'quick-start' },
-      { p: l.quick[0] },
       { tabs: { group: 'mcp-client', items: [
         { id: 'claude-code', label: 'Claude Code', blocks: [code(CC_ADD), { p: l.cc[0] }, code(CC_SCOPE), { p: l.cc[1] }, code(CC_JSON), { p: l.cc[2] }] },
         { id: 'codex', label: 'Codex', blocks: [code(CODEX_ADD), { p: l.codex[0] }, code(CODEX_TOML), { p: l.codex[1] }] },
@@ -136,6 +133,8 @@ function build(l: L): Page {
         { id: 'other', label: l.other[0], blocks: [{ p: l.other[1] }, code(URL_)] },
       ] } },
       { p: l.quick[1] },
+      { ul: l.toc },
+      { fig: 'mcp-how' },
 
       { h: l.h.verify, id: 'verify' },
       { p: l.verify }, code(INSPECTOR),

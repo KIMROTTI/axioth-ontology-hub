@@ -31,8 +31,7 @@ const nextConfig = {
       { source: '/:locale(en|ko|ja|zh-Hans)/questions', destination: '/:locale/make/questions', permanent: true },
       { source: '/:locale(en|ko|ja|zh-Hans)/examples', destination: '/:locale/cases', permanent: true },
       { source: '/:locale(en|ko|ja|zh-Hans)/learn/examples', destination: '/:locale/cases', permanent: true },
-      // /make 자체에는 화면이 없으므로 작업 순서의 첫 화면으로 보낸다. 빵부스러기 목록이 이 주소를 가리킨다.
-      { source: '/:locale(en|ko|ja|zh-Hans)/make', destination: '/:locale/make/questions', permanent: false },
+      { source: '/:locale(en|ko|ja|zh-Hans)/lab/questions', destination: '/:locale/make/questions', permanent: false },
     ];
   },
 };

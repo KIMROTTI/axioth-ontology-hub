@@ -3,17 +3,17 @@ import type { Project } from '@/lib/flow';
 
 export const TEXT = {
   ko: {
-    step1: '질문에서 시작하기', step2: '질문 점검', step3: '의미계층 제작하기', step4: '질문 질의하기',
+    stageLabel: '단계', step1: '질문 작성', step2: '질문 검토', step3: '모델 설계', step4: '질의 실행',
     step1_meta: '질문 {n}개', step2_meta: '점검 {a}/{b}', step3_meta: '빠진 개념 {n}개', step3_done: '개념 갖춤', step4_meta: '답 {a}/{b}',
-    untitled: '이름 없는 프로젝트', titleLabel: '프로젝트 이름', saved: '이 브라우저에 저장됨', example: '예시 열기', open: '파일 열기', save: '프로젝트 내려받기', fresh: '새로 시작',
+    untitled: '이름 없는 프로젝트', titleLabel: '프로젝트 이름', saved: '브라우저에 저장됨', example: '예시 열기', open: '파일 열기', save: '프로젝트 내려받기', fresh: '새로 시작',
     freshConfirm: '지금 프로젝트를 지우고 새로 시작할까요? 내려받지 않은 내용은 사라집니다.', exampleConfirm: '지금 프로젝트를 지우고 예시를 열까요?',
     openError: '프로젝트 파일이나 질문 파일(JSON)이 아닙니다.',
     handoff: '질문에서 시작하기 화면에서 질문 {n}개를 보냈습니다.', handoffOpen: '새 프로젝트로 열기', handoffLater: '두기',
-    next: '다음: {step}', prev: '이전',
+    next: '{step}', prev: '이전',
 
     // 1
     purpose: '목적', purposeHint: '이 온톨로지가 무엇에 답해야 하는지 한두 문장으로 적습니다.',
-    questions: '역량 질문', questionsHint: '온톨로지가 답해야 하는 질문입니다. 한 질문에 하나만 묻습니다.',
+    questions: '검증 질문', questionsHint: '온톨로지가 답해야 하는 질문입니다. 한 질문에 하나만 묻습니다.',
     addPlaceholder: '예: 이 회원이 빌린 자료는 무엇인가?', add: '추가', paste: '여러 줄 붙여 넣기', pastePlaceholder: '한 줄에 질문 하나', pasteAdd: '줄마다 질문으로 추가', remove: '지우기',
     pr_must: '반드시', pr_should: '되도록', pr_could: '있으면 좋음', priority: '우선순위',
     aiTitle: 'AI로 질문 초안 만들기', aiNote: '목적을 적으면 전문가 패널이 질문을 쓰고 공개 온톨로지의 개념에 맞춥니다. 거기서 "이 질문으로 이어 만들기"를 누르면 이 화면으로 돌아옵니다.', aiGo: '질문에서 시작하기 열기',
@@ -56,13 +56,13 @@ export const TEXT = {
     noRunnable: '질의할 질문이 없습니다. 2단계에서 점검을 마친 질문만 질의합니다.',
 
     // 진척
-    progress: '질문 진척', st_held: '보류', st_draft: '점검 전', st_checked: '개념 부족', st_modeled: '질의 전', st_answered2: '답 있음', st_empty2: '답 없음', st_error2: '오류',
+    progress: '질문별 상태', st_held: '보류', st_draft: '점검 전', st_checked: '개념 부족', st_modeled: '질의 전', st_answered2: '답 있음', st_empty2: '답 없음', st_error2: '오류',
     exportTitle: '내보내기', exportNote: '프로젝트 파일 하나에 질문, 의미계층, 데이터, 질의가 모두 담깁니다. 다른 도구(kmeta 등)가 그대로 읽습니다.',
     ex_project: '프로젝트 (JSON)', ex_ontology: '온톨로지 (.ttl)', ex_shapes: '제약 (.ttl)', ex_data: '데이터 (.ttl)', ex_questions: '질문 파일 (CLI)', toBoard: '질문 보드에서 보기',
     privacy: '모든 계산은 이 브라우저 안에서 합니다. 서버에 저장하지 않습니다.',
   },
   en: {
-    step1: 'Start from questions', step2: 'Check the questions', step3: 'Build the model', step4: 'Query the questions',
+    stageLabel: 'Step', step1: 'Write questions', step2: 'Check the questions', step3: 'Build the model', step4: 'Run queries',
     step1_meta: '{n} questions', step2_meta: '{a}/{b} checked', step3_meta: '{n} missing', step3_done: 'complete', step4_meta: '{a}/{b} answered',
     untitled: 'Untitled project', titleLabel: 'Project name', saved: 'Saved in this browser', example: 'Open example', open: 'Open file', save: 'Download project', fresh: 'Start over',
     freshConfirm: 'Clear this project and start over? Anything not downloaded is lost.', exampleConfirm: 'Clear this project and open the example?',

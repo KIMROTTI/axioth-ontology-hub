@@ -3,7 +3,7 @@
 // 계산과 그리기는 명령줄 도구와 같은 코드(packages/axioth/src/cq)를 쓴다. 파일은 브라우저 밖으로 나가지 않는다.
 // 보드는 그림자 뿌리(shadow root) 안에 그린다: 보드의 스타일과 사이트의 스타일이 서로 섞이지 않고,
 // 글꼴과 색 변수는 사이트의 것을 물려받아 한 화면처럼 보인다.
-import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react';
 import { analyze } from '../../packages/axioth/src/cq/analyze.mjs';
 import { renderBoard } from '../../packages/axioth/src/cq/board-client.js';
 import { boardData, documentFromData } from '../../packages/axioth/src/cq/board-html.mjs';
@@ -138,8 +138,15 @@ export default function QuestionBoard({ s, lang, locale, css, tokens, client, ex
 
   const data = mode === 'example' ? example : built && 'data' in built ? built.data : null;
   // 내려받는 파일은 명령줄 도구가 만드는 것과 같은 문서다.
-  const download = useMemo(() => (data ? URL.createObjectURL(new Blob([documentFromData(data, { css: tokens + css, client })], { type: 'text/html' })) : null), [data, css, tokens, client]);
-  useEffect(() => () => { if (download) URL.revokeObjectURL(download); }, [download]);
+  const download = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    const link = download.current;
+    if (!data || !link) return;
+    const html = documentFromData(data, { css: tokens + css, client });
+    const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+    link.href = url;
+    return () => URL.revokeObjectURL(url);
+  }, [data, css, tokens, client]);
 
   const drop = (e: DragEvent) => { e.preventDefault(); setOver(false); void add([...e.dataTransfer.files]); };
   const ready = items.some((x) => x.role === 'questions') && items.some((x) => x.role === 'ontology');
@@ -152,7 +159,7 @@ export default function QuestionBoard({ s, lang, locale, css, tokens, client, ex
           {mode === 'example' ? <span className="tag">{s.exampleTab}</span> : !handoff && <span className="tag">{s.mineTab}</span>}
           <button type="button" className={mode === 'example' ? 'btn sm' : 'btn ghost sm'} onClick={() => setMode(mode === 'example' ? 'mine' : 'example')}>{mode === 'example' ? s.useMine : s.viewExample}</button>
         </p>
-        {download && <a className="qb-link" href={download} download="question-board.html">{s.download} ↓</a>}
+        {data && <a className="qb-link" ref={download} download="question-board.html">{s.download} ↓</a>}
       </div>
 
 

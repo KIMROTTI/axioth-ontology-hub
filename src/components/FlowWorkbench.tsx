@@ -3,6 +3,7 @@
 // 프로젝트는 이 브라우저(localStorage)에 저장하고, 파일 하나(axioth.project.json)로 내려받고 연다.
 // 질의는 브라우저의 Oxigraph로 돌린다. 공개 용어 찾기만 클래스·관계 이름을 허브로 보낸다.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import WorkspaceTransfer from './WorkspaceTransfer';
 import { EXAMPLE, type FlowText } from '../../content/flow';
 import {
   ancestors, boardFiles, check, className, DATATYPES, dataTurtle, emptyProject, fillGaps, gaps, isDatatype, needs, nextId, ontologyTurtle, parseProject,
@@ -29,13 +30,29 @@ const slug = (p: Project) => (p.title || 'project').toLowerCase().replace(/[^\p{
 // 글처럼 보이다가 누르면 고치는 칸. 내용만큼 높이를 늘린다.
 function Grow({ value, onChange, placeholder, className: cn, label }: { value: string; onChange: (v: string) => void; placeholder?: string; className?: string; label?: string }) {
   const ref = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => { const el = ref.current; if (el) { el.style.height = '0'; el.style.height = `${el.scrollHeight}px`; } }, [value]);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () => {
+      el.style.height = '0';
+      el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
+    };
+    fit();
+    let width = el.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (el.clientWidth === width) return;
+      width = el.clientWidth;
+      fit();
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [value]);
   return <textarea ref={ref} rows={1} className={`fw-grow ${cn ?? ''}`} value={value} placeholder={placeholder} aria-label={label} onChange={(e) => onChange(e.target.value)} />;
 }
 
 type Results = { runs: Record<string, Run>; counts: Record<string, number>; inferred: number; shacl: ShaclReport | null; shapes: number; error?: string };
 
-export default function FlowWorkbench({ t, lang, locale }: { t: FlowText; lang: 'ko' | 'en'; locale: string }) {
+export default function FlowWorkbench({ t, lang, locale, destination, labels }: { destination: string; labels: { handoff: string; wait: string; failed: string }; t: FlowText; lang: 'ko' | 'en'; locale: string }) {
   const [p, setP] = useState<Project>(EXAMPLE[lang]);
   const [step, setStep] = useState<Step>(1);
   const [loaded, setLoaded] = useState(false);
@@ -184,6 +201,7 @@ export default function FlowWorkbench({ t, lang, locale }: { t: FlowText; lang: 
           <button type="button" className="btn ghost sm" onClick={() => fileRef.current?.click()}>{t.open}</button>
           <button type="button" className="btn ghost sm" onClick={() => download(`${slug(p)}.axioth.project.json`, serialize(p), 'application/json')}>{t.save}</button>
           <button type="button" className="btn ghost sm" onClick={() => replace(emptyProject(lang), t.freshConfirm)}>{t.fresh}</button>
+          {loaded && <WorkspaceTransfer origin={destination} locale={locale} snapshot={() => serialize(p)} labels={labels} />}
           <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) openFile(f); e.target.value = ''; }} />
         </span>
       </div>
@@ -196,17 +214,14 @@ export default function FlowWorkbench({ t, lang, locale }: { t: FlowText; lang: 
         </div>
       )}
 
-      <ol className="fw-steps">
-        {STEPS.map((s) => (
-          <li key={s}>
-            <button type="button" aria-current={s === step ? 'step' : undefined} className={done[s] ? 'done' : ''} onClick={() => go(s)}>
-              <span className="fw-num">{done[s] ? '✓' : s}</span>
-              <span className="fw-step-name">{stepName(s)}</span>
-              <span className="fw-step-meta">{meta[s]}</span>
-            </button>
-          </li>
-        ))}
-      </ol>
+      <div className="flow-stage">
+        <label>{t.stageLabel}
+          <select value={step} onChange={e => go(Number(e.target.value) as Step)}>
+            {STEPS.map(n => <option key={n} value={n}>{n}. {stepName(n)}{done[n] ? ' ✓' : ''}</option>)}
+          </select>
+        </label>
+        <span className="small muted">{meta[step]}</span>
+      </div>
 
       <div className="fw-main">
         <section className="fw-work" aria-label={stepName(step)}>
@@ -305,10 +320,10 @@ function StepQuestions({ t, p, set, setQ, locale }: { t: FlowText; p: Project; l
   };
   return (
     <>
-      <Head title={t.purpose} hint={t.purposeHint} />
+      <Head title={t.purpose} />
       <Grow className="fw-purpose" value={p.purpose} onChange={(v) => set({ purpose: v })} label={t.purpose} />
 
-      <Head title={t.questions} hint={t.questionsHint}>
+      <Head title={t.questions}>
         <button type="button" className="btn ghost sm" onClick={() => setPaste(paste === null ? '' : null)}>{t.paste}</button>
       </Head>
       {paste !== null && (
