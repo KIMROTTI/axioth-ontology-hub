@@ -29,6 +29,7 @@ Axioth에서 내린 중요한 결정과 그 이유를 남긴다. 코드는 "무�
 | [0021](0021-workspace-login.md) | Workspace 로그인을 먼저 연결하고 만들기 주소는 단계별로 검토한다 | 제안됨 | 2026-12-13 |
 | [0022](0022-public-tools.md) | 공개 도구 복구와 Workspace 연결 | dev 구현 | 2026-12-17 |
 | [0023](0023-public-packages.md) | 공개 패키지를 `@axioth/core`와 `axioth` 둘로 두고, CLI를 하나로 합친다 | 채택됨 | 2026-12-23 |
+| [0024](0024-read-your-database.md) | 사용자의 PostgreSQL은 사용자 컴퓨터에서 읽기 전용으로만 읽는다 | 채택됨 | 2026-12-23 |
 
 ## 계획 한눈에 보기
 
