@@ -19,9 +19,12 @@
     "iri-labels": "node --max-old-space-size=6000 scripts/ingest/iri-labels.mjs",
     "collect": "bash scripts/collect.sh",
     "signals": "node scripts/signals.mjs",
-    "test:cli": "node --test \"packages/axioth/test/*.test.mjs\""
+    "test:cli": "node --test \"packages/core/test/*.test.mjs\" \"packages/axioth/test/*.test.mjs\"",
+    "test:scripts": "node --test \"scripts/test/*.test.mjs\"",
+    "licenses": "node scripts/validate/licenses.mjs"
   },
   "dependencies": {
+    "@axioth/core": "workspace:*",
     "@vercel/analytics": "^2.0.1",
     "@vercel/blob": "^2.9.0",
     "@vercel/speed-insights": "^2.1.0",

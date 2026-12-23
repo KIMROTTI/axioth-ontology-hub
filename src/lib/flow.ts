@@ -4,7 +4,7 @@
 //   제작       질문이 요구하는 개념에서 클래스·속성을 만들고, Turtle·SHACL로 적는다.
 //   질의       질문마다 SPARQL을 만들고, 브라우저의 Oxigraph로 돌린 결과로 질문의 상태를 정한다.
 // 언어 모델을 부르지 않고 서버에 아무것도 보내지 않는다. 공개 용어 찾기만 이름을 보낸다(화면이 알린다).
-import { lint as lintQuestions } from '../../packages/axioth/src/cq/scope.mjs';
+import { lint as lintQuestions } from '@axioth/core/cq/scope.mjs';
 
 export type Priority = 'must' | 'should' | 'could';
 export const PRIORITIES: Priority[] = ['must', 'should', 'could'];

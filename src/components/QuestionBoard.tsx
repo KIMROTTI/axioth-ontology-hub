@@ -1,16 +1,16 @@
 'use client';
 // 질문 보드 화면(/make/board). 예시 보드를 보여 주고, 내 파일을 넣으면 같은 보드를 브라우저 안에서 만든다.
-// 계산과 그리기는 명령줄 도구와 같은 코드(packages/axioth/src/cq)를 쓴다. 파일은 브라우저 밖으로 나가지 않는다.
+// 계산과 그리기는 명령줄 도구와 같은 코드(packages/core/src/cq)를 쓴다. 파일은 브라우저 밖으로 나가지 않는다.
 // 보드는 그림자 뿌리(shadow root) 안에 그린다: 보드의 스타일과 사이트의 스타일이 서로 섞이지 않고,
 // 글꼴과 색 변수는 사이트의 것을 물려받아 한 화면처럼 보인다.
 import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react';
-import { analyze } from '../../packages/axioth/src/cq/analyze.mjs';
-import { renderBoard } from '../../packages/axioth/src/cq/board-client.js';
-import { boardData, documentFromData } from '../../packages/axioth/src/cq/board-html.mjs';
-import { asTurtle, questionsFromQueries } from '../../packages/axioth/src/cq/formats.mjs';
-import { loadData, loadOntology, loadShapes } from '../../packages/axioth/src/cq/ontology.mjs';
-import { publicMatches } from '../../packages/axioth/src/cq/public-terms.mjs';
-import { termsInSparql } from '../../packages/axioth/src/cq/sparql-terms.mjs';
+import { analyze } from '@axioth/core/cq/analyze.mjs';
+import { renderBoard } from '@axioth/core/cq/board-client.js';
+import { boardData, documentFromData } from '@axioth/core/cq/board-html.mjs';
+import { asTurtle, questionsFromQueries } from '@axioth/core/cq/formats.mjs';
+import { loadData, loadOntology, loadShapes } from '@axioth/core/cq/ontology.mjs';
+import { publicMatches } from '@axioth/core/cq/public-terms.mjs';
+import { termsInSparql } from '@axioth/core/cq/sparql-terms.mjs';
 
 type S = Record<string, string>;
 type Data = ReturnType<typeof boardData>;
