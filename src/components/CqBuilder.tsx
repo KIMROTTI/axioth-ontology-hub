@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Parser } from 'n3';
 import { keyOf } from '../../scripts/ingest/names.mjs';
 import { axioms, consequence, designQuestions, localName, shaclShapes, type DesignGroup } from '@/lib/cqdesign';
-import { lint } from '../../packages/axioth/src/cq/scope.mjs';
+import { lint } from '@axioth/core/cq/scope.mjs';
 import { infer, makeStore, passed, runQuery, validateShacl, type Outcome, type ShaclReport } from '@/lib/rdfrun';
 import { ciWorkflow } from '@/lib/cqci';
 import { SAMPLE_EVENT } from '@/components/CqSamples';

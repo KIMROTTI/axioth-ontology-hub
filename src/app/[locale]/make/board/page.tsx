@@ -6,12 +6,12 @@ import { getT, isLocale } from '@/lib/i18n';
 import { abs, breadcrumb, JsonLd, pageMeta, PUBLISHER, REPO_URL } from '@/lib/site';
 import { MakeDefinition, pageContext } from '@/lib/view';
 import en from '../../../../../messages/en.json';
-import { analyze } from '../../../../../packages/axioth/src/cq/analyze.mjs';
-import { boardData } from '../../../../../packages/axioth/src/cq/board-html.mjs';
-import { loadData, loadOntology, loadShapes } from '../../../../../packages/axioth/src/cq/ontology.mjs';
-import { termsInSparql } from '../../../../../packages/axioth/src/cq/sparql-terms.mjs';
+import { analyze } from '@axioth/core/cq/analyze.mjs';
+import { boardData } from '@axioth/core/cq/board-html.mjs';
+import { loadData, loadOntology, loadShapes } from '@axioth/core/cq/ontology.mjs';
+import { termsInSparql } from '@axioth/core/cq/sparql-terms.mjs';
 
-// 질문 보드: 역량 질문으로 온톨로지의 범위와 진척을 본다. 계산은 명령줄 도구(packages/axioth)와 같은 코드다.
+// 질문 보드: 역량 질문으로 온톨로지의 범위와 진척을 본다. 계산은 명령줄 도구(packages/axioth)와 같은 코드(@axioth/core)다.
 // 계산한 데이터를 화면에 넘기고, 화면이 같은 그리기 코드로 페이지 안에 그린다.
 // 예시 보드는 그 도구의 테스트 예제(도서관)로 만든다. 사용자의 파일은 브라우저에서만 읽는다(src/components/QuestionBoard.tsx).
 type Props = { params: Promise<{ locale: string }> };
@@ -26,8 +26,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 const KEYS = Object.keys(en).filter((k) => k.startsWith('qb.')).map((k) => k.slice(3));
 const KEEP = { n: '{n}', detail: '{detail}' };
 
+// 예제(도서관)는 명령줄 도구의 테스트 자료이고, 보드의 스타일과 스크립트는 @axioth/core에 있다.
 const TOOL = path.join(process.cwd(), 'packages/axioth');
+const CORE = path.join(process.cwd(), 'packages/core');
 const read = (file: string) => readFile(path.join(TOOL, file), 'utf8');
+const readCore = (file: string) => readFile(path.join(CORE, file), 'utf8');
 
 // 도서관 예제로 예시 보드의 데이터를 만든다. 질문 문장은 한국어 화면에는 한국어로, 그 밖에는 영어로 보여 준다.
 async function exampleBoard(lang: 'ko' | 'en') {
@@ -49,7 +52,7 @@ export default async function Board({ params }: Props) {
   const lang = locale === 'ko' ? 'ko' : 'en';
   const s = Object.fromEntries(KEYS.map((k) => [k, t(`qb.${k}`, KEEP)]));
   // 스타일은 페이지 안에 그릴 때 쓰고, 색·글꼴 값과 스크립트의 글은 내려받는 파일을 만들 때 쓴다.
-  const [css, tokens, client] = await Promise.all([read('src/cq/board.css'), read('src/cq/board-tokens.css'), read('src/cq/board-client.js')]);
+  const [css, tokens, client] = await Promise.all([readCore('src/cq/board.css'), readCore('src/cq/board-tokens.css'), readCore('src/cq/board-client.js')]);
   const example = await exampleBoard(lang);
   const tool = `${REPO_URL}/tree/main/packages/axioth`;
   return (

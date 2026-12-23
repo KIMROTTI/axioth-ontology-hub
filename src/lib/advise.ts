@@ -1,6 +1,6 @@
 // 초안을 보고 모델링 판단이 필요한 곳을 짚는다. 스키마 이름·타입·제약과 샘플 값의 분포만 보며, 모델은 부르지 않는다.
 // 바로 적용할 수 있는 것(코드 목록, 식별자 키, 단위)은 apply가 초안을 바꾸고, 나머지는 설계 패턴을 안내한다.
-import { pascal, type DProp, type Draft } from './draft';
+import { pascal, type DProp, type Draft } from '@axioth/core/draft';
 
 export type AdviceKind = 'codelist' | 'key' | 'unit' | 'time' | 'event' | 'role' | 'selfref';
 export type Advice = {
