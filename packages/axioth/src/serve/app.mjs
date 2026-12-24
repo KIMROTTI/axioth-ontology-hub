@@ -1,5 +1,6 @@
 // axioth serve의 HTTP 처리기. 웹 표준 Request를 받아 Response를 돌려주는 함수 하나다(소켓 없이도 부를 수 있다).
 // 이 컴퓨터의 브라우저가, 허락받은 출처의 페이지에서, 승인받은 범위만 읽는다. 쓰는 길은 없다: 적재를 시작하거나 지우는 주소가 없다.
+// LLM 실행(/v1/llm)은 serve를 --llm으로 띄웠을 때만 있다. 꺼져 있으면 그 주소들은 없는 주소다(404).
 //
 //   POST /v1/pair            짝짓기를 청한다 { scopes, client, version? } → 202 { request, server, salt, version, … }. 코드는 터미널에만 뜬다
 //   POST /v1/pair/token      사람이 입력한 코드로 만든 증명을 낸다 { request, proof } → 200 { token, scopes, expiresAt, proof } | 403 코드가 틀림
@@ -11,6 +12,10 @@
 //   GET  /v1/model           클래스와 속성의 요약, 클래스별 객체 수        graph:read
 //   GET  /v1/db/schema       테이블, 열, 키, 주석                          db:schema
 //   POST /v1/db/sample       표본 행 { table, rows?, mask? }              db:sample
+//   POST /mcp                MCP(에이전트용). 브라우저의 길이 아니다: 출처가 붙은 요청은 받지 않고, 설정 폴더의 로컬 토큰을 Bearer로 받는다
+//   GET  /v1/llm             쓸 수 있는 드라이버와 상태, 한도             llm:run
+//   POST /v1/llm/run         글 하나를 내 AI에 보내 JSON 하나를 받는다 { driver, model?, system, user, schema, maxTokens?, timeoutMs?, id? }   llm:run
+//   POST /v1/llm/cancel      이 토큰이 시작한 실행을 끊는다 { id? }       llm:run
 import { LIMITS as DDL_LIMITS, SAMPLE, schemaDdl, schemaProblems } from '@axioth/core/db-schema';
 import { safeIri } from '@axioth/core/inference';
 import { checkQuery } from '@axioth/core/sparql-read';
@@ -19,6 +24,7 @@ import { readSample, readSchema } from '../db/schema.mjs';
 import { openReadOnly } from '../db/session.mjs';
 import { listLoads, readCurrent } from '../loads.mjs';
 import { NoLoad, Timeout, describe } from './graph-host.mjs';
+import { bearerMatches } from '../mcp/token.mjs';
 import { hostAllowed } from './security.mjs';
 
 /** 질의 결과의 행 수: 기본값과 상한. 요청 본문의 크기 상한(바이트). */
@@ -36,18 +42,19 @@ const TERM = (t) => t && typeof t === 'object' && ['uri', 'literal'].includes(t.
 
 /**
  * @param {{ port: number, version: string, gate: ReturnType<typeof import('./security.mjs').gatekeeper>, graph: ReturnType<typeof import('./graph-host.mjs').graphHost>,
- *   dir: string, project: string, db: string | undefined, log?: (line: string) => void }} context
- *   dir: 적재본 보관 폴더. project: 프로젝트 폴더의 이름. db: 프로젝트 설정의 연결 이름. 없으면 DB를 열지 않는다.
+ *   dir: string, project: string, db: string | undefined, llm?: ReturnType<typeof import('./llm/runner.mjs').createLlm>, log?: (line: string) => void }} context
+ *   dir: 적재본 보관 폴더. project: 프로젝트 폴더의 이름. db: 프로젝트 설정의 연결 이름. 없으면 DB를 열지 않는다. llm: LLM 실행. 없으면 그 주소들이 없다.
+ *   mcp: { token, handle } 지금 통하는 로컬 토큰을 알려 주는 함수와 MCP 메시지 처리기. 없으면 /mcp를 열지 않는다.
  * @returns {(request: Request) => Promise<Response>}
  */
-export function createApp({ port, version, gate, graph, dir, project, db, log = () => {} }) {
+export function createApp({ port, version, gate, graph, dir, project, db, llm, mcp = null, log = () => {} }) {
   const json = (status, body, headers = {}) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...headers } });
 
-  async function body(request) {
+  async function body(request, any = false) {
     if (!(request.headers.get('content-type') ?? '').toLowerCase().startsWith('application/json')) throw { status: 415, error: 'json' };
     const text = await request.text();
     if (Buffer.byteLength(text) > MAX_BODY) throw { status: 413, error: 'too_large' };
-    try { const v = JSON.parse(text); if (!v || typeof v !== 'object' || Array.isArray(v)) throw 0; return v; } catch { throw { status: 400, error: 'json' }; }
+    try { const v = JSON.parse(text); if (!any && (!v || typeof v !== 'object' || Array.isArray(v))) throw 0; return v; } catch { throw { status: 400, error: 'json' }; }
   }
 
   // DB에는 요청마다 읽기 전용 세션을 열고 닫는다. 오류에는 주소도 비밀번호도 싣지 않는다.
@@ -55,7 +62,7 @@ export function createApp({ port, version, gate, graph, dir, project, db, log = 
   // 환경 변수에 주소가 있어도 열지 않는다: 페이지가 읽는 DB는 사용자가 이 프로젝트의 것이라고 적은 것이어야 하고, status가 말하는 것과 같아야 한다.
   let dbSessions = 0;
   async function withDb(work) {
-    if (!db) throw { status: 409, error: 'no_db', detail: 'axioth db add로 연결을 저장하고 프로젝트 설정(.axioth/project.json)의 db에 그 이름을 적으세요.' };
+    if (!db) throw { status: 409, error: 'no_db', detail: '프로젝트 폴더에서 axioth db add <이름>을 실행하고 axioth serve를 다시 띄우세요. 연결이 이미 있으면 프로젝트 설정(.axioth/project.json)의 db에 그 이름을 적으세요.' };
     // 페이지가 사용자의 DB 연결 자리를 다 쓰지 못하게, 한 번에 여는 세션의 수를 묶는다.
     if (dbSessions >= DB_SESSIONS) throw { status: 429, error: 'db_busy', detail: `DB 요청은 한 번에 ${DB_SESSIONS}개까지 받습니다. 앞의 요청이 끝난 뒤 다시 청하세요.` };
     dbSessions++;
@@ -119,6 +126,13 @@ export function createApp({ port, version, gate, graph, dir, project, db, log = 
       return { table: `${s.schema}.${s.name}`, asOf: s.asOf, columns: s.columns.map(({ name, type, hidden }) => ({ name, type, ...(hidden ? { hidden } : {}) })),
         rows: kept, ...(kept.length < all.length ? { truncated: true, maxBytes: MAX_SAMPLE_BYTES } : {}) };
     }) },
+    // LLM 실행. 켜지 않았으면 표에 넣지 않는다: 토큰이 있든 없든 없는 주소(404)다.
+    // 그래프와 이어지지 않는다: 이 세 주소는 graph도 withDb도 부르지 않고, 답은 { status, body }로 runner가 정한다(raw).
+    ...(llm ? {
+      'GET /v1/llm': { scope: 'llm:run', run: () => llm.describe() },
+      'POST /v1/llm/run': { scope: 'llm:run', raw: true, run: (input, _url, { session, signal, origin }) => llm.run(session, input, { signal, origin }) },
+      'POST /v1/llm/cancel': { scope: 'llm:run', raw: true, run: (input, _url, { session }) => llm.cancel(session, input) },
+    } : {}),
   };
 
   return async function handle(request) {
@@ -132,6 +146,22 @@ export function createApp({ port, version, gate, graph, dir, project, db, log = 
     try {
       // 1. Host: 우리가 연 주소로 온 요청만.
       if (!hostAllowed(request.headers.get('host') ?? '', port)) return done(json(421, { error: 'host' }));
+      // /mcp는 에이전트의 길이다. 브라우저에서는 부를 수 없게 한다: 출처가 붙은 요청은 허용 목록에 있어도 받지 않고(CORS 머리도, 사전 요청의 허락도 없다),
+      // 페이지에서 나온 요청에 브라우저가 붙이는 Sec-Fetch-Site(cross-site, same-site, same-origin)가 있어도 받지 않는다.
+      // (Sec-Fetch-Mode는 보지 않는다: Node의 fetch도 붙이므로 에이전트의 요청과 가려낼 수 없다.)
+      // 그 다음에 로컬 토큰을 본다. 짝짓기로 받은 브라우저 토큰은 여기서 통하지 않는다.
+      if (url.pathname === '/mcp') {
+        const site = request.headers.get('sec-fetch-site');
+        if (origin !== null || request.method === 'OPTIONS' || (site !== null && site !== 'none')) return done(json(403, { error: 'origin' }));
+        if (!mcp) return done(json(404, { error: 'not_found' }));
+        if (!bearerMatches(request.headers.get('authorization'), await mcp.token())) return done(json(401, { error: 'token' }, { 'www-authenticate': 'Bearer' }));
+        if (request.method !== 'POST') return done(json(405, { error: 'method' }, { allow: 'POST' }));
+        let message;
+        try { message = await body(request, true); } catch (e) { return done(json(e.status ?? 400, { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } })); }
+        const answer = await mcp.handle(message);
+        // 알림에는 답이 없다.
+        return done(answer === null ? new Response(null, { status: 202 }) : json(200, answer));
+      }
       // 2. Origin: 허용 목록에 글자 그대로 있는 출처만. 출처가 없는 요청(브라우저가 아닌 것)은 CORS 머리 없이 받되, 토큰이 출처에 묶여 있어 읽을 수 있는 것이 없다.
       const known = origin !== null && gate.originAllowed(origin);
       if (origin !== null && !known) return done(json(403, { error: 'origin' }));
@@ -152,7 +182,7 @@ export function createApp({ port, version, gate, graph, dir, project, db, log = 
           const base = { name: 'axioth', version, api: 1 };
           if (!session) return reply(200, base);
           const load = await graph.current().catch((e) => (e instanceof NoLoad ? null : Promise.reject(e)));
-          return reply(200, { ...base, project, load, db: db ?? null, scopes: session.scopes, expiresAt: new Date(session.expires).toISOString() });
+          return reply(200, { ...base, project, load, db: db ?? null, llm: Boolean(llm), scopes: session.scopes, expiresAt: new Date(session.expires).toISOString() });
         }
         if (key === 'POST /v1/pair' || key === 'POST /v1/pair/token') {
           if (!known) return reply(403, { error: 'origin' });
@@ -167,7 +197,8 @@ export function createApp({ port, version, gate, graph, dir, project, db, log = 
         if (!session) return reply(401, { error: 'token' });
         if (!session.scopes.includes(route.scope)) return reply(403, { error: 'scope', needs: route.scope });
         const input = request.method === 'POST' ? await body(request) : {};
-        return reply(200, await route.run(input, url));
+        const result = await route.run(input, url, { session, signal: request.signal, origin });
+        return route.raw ? reply(result.status, result.body) : reply(200, result);
       } catch (e) {
         if (e instanceof Timeout) return reply(504, { error: 'timeout', detail: e.message });
         if (e instanceof NoLoad) return reply(409, { error: 'no_load', detail: e.message });

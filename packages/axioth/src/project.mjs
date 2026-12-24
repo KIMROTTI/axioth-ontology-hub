@@ -6,8 +6,8 @@ import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { MAX_FILE, SKIP, TEXT, kindOf } from '@axioth/core/file-kinds';
 import { readJson } from './config.mjs';
 
-/** 로컬 프로그램의 설정 항목: 기준 IRI, DB 연결의 이름, 지난 적재본을 몇 개 남길지, 추론(프로필, 규칙 스위치, 제외할 용어, 파생 상한). */
-export const SETTINGS = ['base', 'db', 'keep', 'inference'];
+/** 로컬 프로그램의 설정 항목: 기준 IRI, DB 연결의 이름, 지난 적재본을 몇 개 남길지, 추론(프로필, 규칙 스위치, 제외할 용어, 파생 상한), MCP(행 값을 내줄지, 행 상한, 가릴 열). */
+export const SETTINGS = ['base', 'db', 'keep', 'inference', 'mcp'];
 
 export async function findRoot(from = process.cwd()) {
   for (let dir = resolve(from); ; dir = dirname(dir)) {
@@ -53,6 +53,24 @@ export async function writeSettings(root, changes) {
   await mkdir(dirname(file), { recursive: true });
   await writeFile(file, JSON.stringify(all, null, 2) + '\n');
   return file;
+}
+
+/**
+ * 기본 DB가 비어 있으면 연결의 이름을 적는다. 이미 있으면 그대로 둔다.
+ * @param {string} name 저장한 연결의 이름(접속 정보는 여기에 쓰지 않는다)
+ * @param {{ create?: boolean, from?: string }} [options] create: 프로젝트 폴더가 아니면 지금 폴더를 프로젝트 폴더로 만든다
+ * @returns {Promise<{ state: 'written' | 'same' | 'kept' | 'no-project', file: string, db?: unknown }>} db: 이미 적혀 있던 것(kept)
+ */
+export async function defaultDb(name, { create = false, from } = {}) {
+  const root = await findRoot(from);
+  const file = settingsFile(root);
+  if (!create && !(await stat(dirname(file)).then((s) => s.isDirectory(), () => false))) return { state: 'no-project', file };
+  const all = (await readJson(file)) ?? {};
+  if (typeof all !== 'object' || Array.isArray(all)) throw new Error(`${file}의 내용이 설정({ … })이 아닙니다.`);
+  if (all.db === name) return { state: 'same', file };
+  if (all.db !== undefined && all.db !== null && all.db !== '') return { state: 'kept', file, db: all.db };
+  await writeSettings(root, { db: name });
+  return { state: 'written', file };
 }
 
 /**

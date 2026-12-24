@@ -46,6 +46,8 @@ export function graphHost(dir, { timeoutSeconds, startSeconds = 600 }) {
   async function sync() {
     if (closed) throw new Error('닫혔습니다.');
     const pointer = await readCurrent(dir);
+    // 포인터를 읽는 사이에 닫혔으면 일꾼을 띄우지 않는다: close()는 이미 지나가서 아무도 끝내지 않는다.
+    if (closed) throw new Error('닫혔습니다.');
     if (!pointer?.id) { if (active && !active.dead) return active; throw new NoLoad('적재본이 없습니다. axioth load로 만드세요.'); }
     if (active && !active.dead && active.id === pointer.id) return active;
     switching ??= spawn(pointer.id).then((slot) => {
@@ -106,11 +108,18 @@ export function graphHost(dir, { timeoutSeconds, startSeconds = 600 }) {
   };
 }
 
-/** 응답에 싣는 적재본의 요약: 어느 적재본이, 언제 기준으로, 온전한지. */
+// 절대 경로나 폴더 밖을 가리키는 경로가 manifest에 있어도 파일 이름만 내보낸다: 이 컴퓨터의 폴더 구조가 페이지로 가지 않는다.
+const shown = (path) => (/^([\\/]|[A-Za-z]:)|(^|[\\/])\.\.([\\/]|$)/.test(path) ? path.split(/[\\/:]/).at(-1) : path);
+// 적어 두지 않은 것은 null이다. 빈 목록은 "그런 파일 없이 만들었다"는 뜻이라 다르다.
+const filesFrom = (files) => (Array.isArray(files) ? files.map((f) => ({ path: shown(String(f.path)), sha256: f.sha256 ?? null, contentHash: f.contentHash ?? null })) : null);
+
+/** 응답에 싣는 적재본의 요약: 어느 적재본이, 언제 기준으로, 무엇으로 만들었고, 온전한지. */
 export function describe(m) {
   return {
     id: m.id, asOf: m.asOf, createdAt: m.createdAt, ...(m.dataFrom ? { dataFrom: m.dataFrom } : {}),
     triples: m.triples, store: m.store,
+    // 무엇으로 만들었나: 페이지가 프로젝트의 지금 파일과 견준다(@axioth/core/content-hash). 옛 적재본에는 contentHash가 없다(null).
+    files: { mappings: filesFrom(m.mappings), model: filesFrom(m.model?.files) },
     // 일부만 추론된 적재본과 표본 적재본은 답이 전체와 다를 수 있다.
     partial: isPartial(m), sample: Boolean(m.limitRows), ...(m.limitRows ? { limitRows: m.limitRows } : {}),
     inference: m.inference ? { profile: m.inference.profile, derived: m.inference.derived, ruleSetHash: m.inference.ruleSetHash ?? null, capped: m.inference.capped ?? null } : null,

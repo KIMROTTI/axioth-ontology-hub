@@ -1,13 +1,13 @@
 // 적재 시점 추론: 모델에서 규칙을 만들고(@axioth/core/inference), 저장소에서 실행하고(GraphStore.derive), 파생 사실을 파일로 내려 쓴다.
 // 원본 그래프는 바꾸지 않는다. 파생 사실은 urn:axioth:load:<id>:derived에만 있다.
 import { createHash } from 'node:crypto';
-import { createWriteStream } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
-import { once } from 'node:events';
 import { Parser } from 'n3';
+import { contentHash } from '@axioth/core/content-hash';
 import { asTurtle } from '@axioth/core/cq/formats.mjs';
 import { LIMITS, compileRules, defaultMaxDerived, readAxioms, ruleSetHash } from '@axioth/core/inference';
 import { quadLine } from '@axioth/core/r2rml-values';
+import { writeOut } from './out-file.mjs';
 import { derivedGraph } from './store/graph-store.mjs';
 
 /**
@@ -36,10 +36,7 @@ export async function runInference(store, id, { files, settings, graphs, source,
   // 파생 사실을 파일로. 다시 읽을 때 이 파일을 원본과 함께 넣는다.
   let lines = 0;
   if (result.derived) {
-    const stream = createWriteStream(out.derived);
-    lines = await store.dump(id, graph, async (text) => { if (!stream.write(text)) await once(stream, 'drain'); });
-    stream.end();
-    await once(stream, 'finish');
+    lines = await writeOut(out.derived, (write) => store.dump(id, graph, write));
     if (lines !== result.derived) throw new Error(`파생 사실을 내려 쓰다 수가 어긋났습니다: 저장소 ${result.derived}개, 파일 ${lines}개.`);
   }
   // 설명(axioth explain)은 이 적재본을 만든 규칙으로만 한다: 규칙을 함께 보관한다.
@@ -65,6 +62,8 @@ export async function runInference(store, id, { files, settings, graphs, source,
 }
 
 export const sha256 = (text) => createHash('sha256').update(text).digest('hex');
+/** manifest에 적을 파일들: 경로, 파일 그대로의 해시, 내용 해시(만든 날짜와 줄바꿈을 뺀 것, @axioth/core/content-hash). */
+export const fileHashes = (files) => Promise.all(files.map(async (f) => ({ path: f.path, sha256: sha256(f.text), contentHash: await contentHash(f.text) })));
 const XSD_STRING = 'http://www.w3.org/2001/XMLSchema#string';
 
 /** 폴더에서 찾은 파일 가운데 모델을 이루는 것(온톨로지, 정렬, vendor, rules.json)과 그 해시. */
