@@ -1,0 +1,58 @@
+# 공개 패키지(@axioth/core, axioth)와 사이트 코드의 검사. 사이트 빌드는 수집 데이터가 필요해 여기서 돌리지 않는다(배포 때 Vercel이 한다).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [dev, prod, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # axioth db의 통합 테스트가 붙는 임시 PostgreSQL. 이 작업이 끝나면 사라지고, 비밀번호는 여기에서만 쓴다.
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: ci-only-not-a-secret
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      AXIOTH_TEST_PG_URL: postgres://postgres:ci-only-not-a-secret@127.0.0.1:5432/postgres
+      AXIOTH_TEST_PG_REQUIRED: '1'
+      # W3C R2RML 테스트 케이스는 저장소에 없다. 처음에 W3C에서 받아 캐시에 둔다(test/w3c/suite.mjs가 SHA-256을 확인한다).
+      AXIOTH_W3C_CACHE: ${{ github.workspace }}/.cache/axioth-w3c
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: W3C R2RML 테스트 케이스 캐시
+        uses: actions/cache@v4
+        with:
+          path: .cache/axioth-w3c
+          key: w3c-rdb2rdf-ts-128270b48304
+      - name: 의존성 라이선스
+        run: pnpm run licenses
+      - name: 타입 검사
+        run: pnpm exec tsc --noEmit
+      - name: 테스트 (core, CLI, PostgreSQL, W3C R2RML)
+        run: pnpm run test:cli
+      - name: 테스트 (스크립트)
+        run: pnpm run test:scripts

@@ -1,0 +1,25 @@
+{
+  "name": "@axioth/core",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Pure logic shared by the axioth CLI, the Axioth Hub site and Workspace: SQL DDL parser, ontology and R2RML draft, competency question analysis, project file kinds. Runs in the browser and in Node.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./ddl": "./src/ddl.ts",
+    "./draft": "./src/draft.ts",
+    "./file-kinds": "./src/file-kinds.mjs",
+    "./db-schema": "./src/db-schema.mjs",
+    "./sparql-read": "./src/sparql-read.mjs",
+    "./inference": "./src/inference.mjs",
+    "./r2rml": "./src/r2rml.mjs",
+    "./r2rml-plan": "./src/r2rml-plan.mjs",
+    "./r2rml-values": "./src/r2rml-values.mjs",
+    "./cq/*": "./src/cq/*"
+  },
+  "files": ["src", "LICENSE"],
+  "engines": { "node": ">=22" },
+  "scripts": { "test": "node --test \"test/*.test.mjs\"" },
+  "dependencies": { "n3": "^2.13.12", "rdfxml-streaming-parser": "^3.3.0" },
+  "license": "MIT"
+}

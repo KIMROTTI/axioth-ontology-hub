@@ -165,7 +165,7 @@ Axioth Ontology Hub의 화면을 만들 때 따르는 규칙이다. 새 화면�
 
 ## 11. 질문 보드
 
-`packages/axioth/src/cq/`. 보드는 파일 하나짜리 HTML로도, 사이트 안에서도(그림자 DOM) 같은 코드로 그린다.
+`packages/core/src/cq/`. 보드는 파일 하나짜리 HTML로도, 사이트 안에서도(그림자 DOM) 같은 코드로 그린다.
 
 - 부품의 모양은 `board.css`에 있고 모두 `.axb` 아래에 둔다.
 - 색과 글꼴은 `board-tokens.css`에 있고, 사이트 안에서는 이 파일 대신 사이트의 변수를 물려받는다.

@@ -1,4 +1,229 @@
-# axioth cq: 질문 보드
+# axioth
+
+Axioth의 명령줄 도구다. 다섯 가지 일을 한다.
+
+| 명령 | 하는 일 | 네트워크 |
+| --- | --- | --- |
+| `axioth cq` | 질문 보드: 역량 질문, 질의, 온톨로지를 읽어 답할 수 있는 질문과 아직 없는 개념을 알려 준다 | 쓰지 않는다(`--public`을 줬을 때만) |
+| `axioth db add`, `test`, `schema`, `sample` | 내 PostgreSQL에 읽기 전용으로 붙어 테이블, 열, 키, 주석과 표본 행을 읽는다 | 내 DB에만 접속한다. Axioth로는 아무것도 보내지 않는다 |
+| `axioth r2rml` | R2RML 매핑을 그 PostgreSQL에 실행해 N-Quads로 낸다 | 내 DB에만 접속한다 |
+| `axioth load`, `loads`, `infer`, `query`, `explain` | 매핑을 실행해 이 컴퓨터의 로컬 그래프에 적재하고 추론하고, 적재본을 바꾸고 되돌리고, 읽기 전용 SPARQL로 묻고, 사실의 근거를 본다 | 내 DB에만 접속한다. 질의는 네트워크를 쓰지 않는다 |
+| `axioth connect`, `login`, `link`, `push`, `status`, `open`, `review`, `files`, `version` | 저장소의 모델 파일을 Axioth Workspace 프로젝트에 올리고 검토 결과를 읽는다 | Workspace의 `/api/v1`만 호출한다 |
+
+`axioth --help`가 전체 명령을, `axioth cq --help`, `axioth db --help`, `axioth r2rml --help`가 각 명령의 옵션을 보여 준다. Node.js 22 이상이 필요하다.
+
+아직 npm에 올리지 않았다. 이 저장소에서 실행한다.
+
+```bash
+pnpm install
+node packages/axioth/bin/axioth.mjs --help
+```
+
+계산과 판정(질문 보드의 분석, 파일 종류 판별)은 [`@axioth/core`](../core/README.md)에 있고, 이 패키지는 파일을 읽고 명령을 받는 일만 한다. 사이트의 질문 보드 화면도 같은 `@axioth/core`를 쓴다.
+
+## Workspace 명령
+
+```bash
+axioth connect https://workspace.axioth.com   # 로그인하고 프로젝트를 고른 뒤 올릴 파일 목록만 보여 준다
+axioth push                                   # 새 파일과 바뀐 파일을 올린다
+axioth status                                 # 로그인, 연결된 프로젝트, 올릴 것
+```
+
+쓰는 법은 [Workspace CLI 문서](https://www.axioth.com/ko/docs/workspace-cli)에 있다. 이 명령들은 Workspace 앱이 `workspace.axioth.com/sdk/axioth-workspace.mjs`로 내려 주던 CLI를 옮겨 온 것이고, 명령, 옵션, 저장 파일이 같다.
+
+- 로그인: `axioth login`은 이 컴퓨터에서 토큰을 만들고 그 SHA-256 다이제스트만 승인 화면으로 보낸다. 토큰은 브라우저 주소에 실리지 않는다.
+- 저장 위치: 토큰은 `$AXIOTH_CONFIG_DIR`, 없으면 `$XDG_CONFIG_HOME/axioth`, 없으면 `~/.config/axioth`의 `credentials.json`(권한 0600)에 둔다. 폴더와 프로젝트의 연결은 저장소의 `.axioth/project*.json`에 두며 비밀값이 없다.
+- 올리는 파일: 모델 파일(RDF, SPARQL, `manifest.json`, `rules.json`, 판정 보고서)만 올린다. 판단은 `@axioth/core/file-kinds`가 한다.
+- 종료 코드: Workspace 명령은 실패하면 2, `axioth cq`는 오류가 있으면 1로 끝난다.
+
+서비스 코드에서 쓰는 클라이언트도 같은 패키지에 있다.
+
+```js
+import { sync } from 'axioth';
+sync('./ontology'); // AXIOTH_DSN이 있을 때만 올린다. 실패해도 서비스를 멈추지 않는다
+```
+
+## axioth db: 내 PostgreSQL 읽기
+
+```bash
+axioth db add main                    # 호스트, DB, 사용자, 비밀번호를 묻고 접속해 본 뒤 저장한다
+axioth db test                        # 읽기 전용인지, 이 역할이 무엇을 할 수 있는지
+axioth db schema --out schema.sql     # 테이블, 열, 키, 주석을 DDL로
+axioth db schema --json               # 같은 내용을 JSON으로(타입 원래 이름, 추정 행 수 포함)
+axioth db sample book -n 20 --mask email
+```
+
+`schema`가 내는 DDL은 `CREATE TABLE`과 `COMMENT ON`이고, `@axioth/core/ddl`의 파서와 Workspace의 표 구조 화면이 그대로 읽는다. 빈 PostgreSQL에서 실행할 수도 있다(기본값, 색인, 값 목록이 아닌 CHECK, enum이 아닌 사용자 정의 타입은 내지 않는다). `sample --insert`는 표본 행을 같은 파서가 읽는 `INSERT` 문으로 낸다.
+
+### 접속 정보
+
+- 연결은 이 컴퓨터의 설정 폴더에 `connections.json`(권한 0600)으로 저장한다. 위치는 로그인 토큰과 같다. Workspace와 프로젝트 파일에는 들어가지 않는다.
+- 비밀번호를 저장하지 않으려면 `--no-save-password`로 더하고 쓸 때 `PGPASSWORD`를 준다. `db add`가 `PGPASSWORD`에서 읽은 비밀번호는 저장하지 않는다. 드라이버(`pg`)는 `~/.pgpass`도 읽는다.
+- 저장 없이 쓰려면 `AXIOTH_PG_URL=postgres://사용자:비밀번호@호스트:포트/DB`를 준다(CI용). `--db <이름>`을 주지 않았을 때 이 값이 저장한 연결보다 먼저다.
+- 비밀번호를 명령줄 옵션으로 받지 않는다. 터미널에서 묻거나(`--password-stdin`이면 표준 입력에서) 환경 변수로 받는다. 화면과 오류 글에는 비밀번호를 내지 않는다.
+- 암호화: 내 컴퓨터(`localhost`)는 끄고, 그 밖의 호스트는 인증서까지 확인한다. `--ssl require`는 암호화만 하고 인증서를 확인하지 않는다.
+
+### 읽기 전용
+
+데이터베이스에 하는 일은 모두 읽기다. 다섯 겹으로 막는다.
+
+1. `db add`와 `db test`가 연결한 역할의 권한을 살핀다. 슈퍼유저이거나 쓸 수 있는 테이블이 있으면 알리고, SELECT만 가진 전용 역할을 만드는 SQL을 보여 준다. **이것이 실제 방어선이다.**
+2. 세션을 `default_transaction_read_only=on`으로 두고 `BEGIN TRANSACTION READ ONLY ISOLATION LEVEL REPEATABLE READ` 안에서만 질의한다. 이 트랜잭션의 시작 시각이 읽은 자료의 기준 시각이다.
+3. 문장 시간 제한(기본 30초, `--timeout`), 잠금 대기 제한(5초), 트랜잭션을 연 채 쉬는 시간 제한(60초)을 건다.
+4. 질의는 확장 프로토콜로 한 문장씩만 보낸다. 여러 문장을 한 번에 보내면 서버가 거부한다.
+5. 2~4는 `SELECT` 안에서 부르는 함수의 부작용까지 막지는 못한다. 그래서 1의 전용 역할을 쓰고, 가능하면 운영 DB가 아니라 읽기 복제본에 붙인다.
+
+### 한도
+
+Workspace의 표 구조 화면은 DDL 10만 자, 열과 외래 키 합계 1,500개까지 받고, 테이블을 스키마 없는 짧은 이름으로 구분한다. `db schema`는 이를 넘거나 같은 이름의 테이블이 여러 스키마에 있으면 스키마별 크기를 보여 주고 멈춘다. `--schema`, `--table`로 범위를 고르거나(터미널에서는 물어본다) `--no-limit`으로 그대로 낸다. 표본은 기본 5행, 최대 2,000행이다. `--mask`로 가린 열과 이진(`bytea`) 열은 데이터베이스에서 가져오지 않는다.
+
+### PostgreSQL에 대고 테스트하기
+
+`packages/axioth/test/db.pg.test.mjs`는 `AXIOTH_TEST_PG_URL`(DB와 역할을 만들 수 있는 관리자 주소)이 있을 때만 돈다. 테스트가 쓰는 DB와 역할은 스스로 만들고 지운다.
+
+```bash
+docker run -d --rm --name axioth-test-pg -e POSTGRES_PASSWORD=<임의의 값> -p 127.0.0.1:54329:5432 postgres:16-alpine
+AXIOTH_TEST_PG_URL=postgres://postgres:<그 값>@127.0.0.1:54329/postgres pnpm run test:cli
+```
+
+## axioth r2rml: 매핑 실행
+
+```bash
+axioth r2rml mappings/shop.r2rml.ttl --base https://example.org/data/ --out shop.nq
+axioth r2rml mappings/*.ttl --base https://example.org/data/ --only Order    # TriplesMap 하나만
+axioth r2rml mappings/shop.r2rml.ttl --base https://example.org/data/ --plan  # 접속하지 않고 실행할 SQL만 본다
+```
+
+[R2RML](https://www.w3.org/TR/r2rml/) 매핑을 `axioth db`의 연결에 실행해 N-Quads를 낸다. 위의 읽기 전용 세션(읽기 전용 트랜잭션, 시간 제한, 한 문장씩)에서 실행한다. 실행기를 직접 써 보는 명령이고, 결과를 로컬 그래프에 넣는 일은 하지 않는다.
+
+**매핑에 적힌 SQL은 그대로 실행된다. 믿을 수 있는 매핑만, SELECT 권한만 가진 역할로 실행하라.** 읽기 전용 트랜잭션은 테이블을 바꾸는 문장을 막지만, SQL 안에서 부르는 함수가 하는 일까지 막지는 못한다. 무엇이 되는지는 연결한 역할의 권한이 정한다(아래 "매핑의 SQL이 할 수 있는 일").
+
+- **계획과 실행을 나눴다.** 매핑을 읽어 SQL과 "행 → 쿼드" 함수로 바꾸는 일은 `@axioth/core/r2rml-plan`의 순수 함수가 하고(브라우저에서도 돈다), 이 패키지는 그 SQL을 실행한다. TriplesMap마다 질의 하나, 조인 조건이 있는 참조 목적어 맵마다 조인 질의 하나다.
+- **큰 테이블**: 커서(`DECLARE … CURSOR`, `FETCH`)로 2,000행씩 읽고 읽는 대로 쓴다. 20만 행과 200만 행(쿼드 800만 개, 884MB)에서 최대 메모리가 232MB와 238MB로 같았고 200만 행에 8.8초가 걸렸다(개발 장비, 2026-12-23).
+- **`rr:sqlQuery`**: `SELECT`, `WITH`, `VALUES`, `TABLE`로 시작하는 한 문장만 받는다(끝의 세미콜론과 그 뒤의 주석은 괜찮다). 하위 질의로 감싸 실행하므로 `INSERT`·`UPDATE`·`DELETE` 같은 문장이 숨어 있으면 PostgreSQL과 읽기 전용 트랜잭션이 막는다. 이 검사는 실수를 일찍 알려 주려는 것이고 방어선이 아니다. 결과에 같은 이름의 열이 둘 있는 질의는 그 열을 쓰지 않아도 받지 않는다(권고안 5.2절).
+- **이름**: 테이블과 열 이름은 매핑에 적힌 그대로 SQL에 들어간다. 큰따옴표 없는 이름은 PostgreSQL이 소문자로 읽고, 예약어나 대문자가 든 이름은 매핑에서 큰따옴표로 감싸야 한다(`rr:column "\"Name\""`).
+- **값**: SQL 타입의 자연 매핑을 따르고 XSD 정규형으로 적는다. 정수 → `xsd:integer`, `numeric` → `xsd:decimal`(`80.25`, `30.0`), `real`·`double precision` → `xsd:double`(`8.025E1`), `boolean`, `date`, `time`, `timestamp` → `xsd:dateTime`(`2009-10-10T12:12:22`), `timestamptz`는 UTC로(`…Z`), `bytea` → `xsd:hexBinary`. `char(n)`은 채움 공백까지 값이다. 그 밖의 타입(uuid, json, 배열, interval)은 데이터베이스가 적는 글 그대로의 리터럴이다. 세션의 날짜 형식과 시간대 설정에 영향받지 않는다.
+- **NULL**이 낀 용어는 만들지 않고 그 트리플도 만들지 않는다. 틀(`rr:template`)에 넣는 값은 IRI 안전하게 퍼센트 인코딩한다.
+- **그래프**: 그래프 맵이 하나도 없으면 기본 그래프에 넣는다. 그래프 맵이 있는데 어떤 행에서 모두 NULL이면 그 행의 그 트리플은 만들지 않는다(권고안 11.1절). 기본 그래프로 흘려보내지 않는다.
+- **오류**: 없는 테이블과 열, 잘못된 SQL은 첫 행을 쓰기 전에 드러난다. IRI가 될 수 없는 값, 지정한 데이터타입에 맞지 않는 값, XSD로 적을 수 없는 값(무한대인 날짜와 시각, 기원전 날짜, `numeric`의 NaN)을 만나면 그 행을 알리고 멈춘다. `--out`은 끝까지 성공했을 때만 파일을 만든다.
+- **같은 쿼드가 여러 번 나올 수 있다.** 행이 겹치거나 여러 맵이 같은 트리플을 만들면 그대로 낸다. RDF 데이터셋으로는 같다.
+- **하지 않는 것**: `rr:inverseExpression`(결과에 영향이 없는 힌트라 읽지 않는다), `rr:sqlVersion`에 따른 분기(`rr:SQL2008`과 `rr:PostgreSQL`만 받는다), PostgreSQL 밖의 데이터베이스.
+
+### 매핑의 SQL이 할 수 있는 일
+
+`rr:sqlQuery`는 읽는 문장 하나여야 하지만 그 안에서 어떤 함수를 부르는지는 검사하지 않는다. 세 가지 길을 슈퍼유저와 SELECT만 가진 역할(`axioth db add`가 안내하는 역할)에서 돌려 본 결과다(`test/r2rml.pg.test.mjs`).
+
+| SQL이 하려는 일 | 슈퍼유저 | SELECT만 가진 역할 |
+| --- | --- | --- |
+| `set_config()`로 시간 제한이나 읽기 전용 기본값을 푼다 | 부를 수 있다. 문장마다 앞에서 제한을 다시 걸므로 다음 문장에는 걸려 있다. 진행 중인 트랜잭션은 읽기 전용으로 남는다 | 같다 |
+| `dblink`로 새 연결을 열어 쓴다 | **된다.** 읽기 전용 트랜잭션 밖의 연결이라 막을 수 없다 | 안 된다(연결을 열어 주지 않는다, 2F003). 열린다 해도 쓸 권한이 없다 |
+| `pg_read_file()`로 서버의 파일을 읽는다 | **된다** | 안 된다(권한 없음, 42501) |
+
+그래서 남이 준 매핑을 슈퍼유저나 쓰기 권한이 있는 역할로 실행하면 안 된다. `axioth db test`가 지금 역할이 무엇을 할 수 있는지 알려 준다.
+
+### W3C 테스트 케이스
+
+[W3C RDB2RDF 테스트 케이스](https://www.w3.org/2001/sw/rdb2rdf/test-cases/)의 R2RML 케이스 **63개 가운데 63개를 통과한다(실패 0, 제외 0)**. PostgreSQL 16, 17, 18에서 같다. 결과를 기대하는 케이스가 50개, 오류가 나야 하는 케이스가 13개다. 케이스별 결과는 [`test/w3c/results.json`](test/w3c/results.json)에 있고, 테스트가 이 목록과 실제 결과가 같은지 본다.
+
+- 케이스마다 임시 DB를 만들어 `create.sql`을 넣고, 매핑을 실행해, 기대한 N-Quads와 RDF 데이터셋으로 같은지(빈 노드를 맞춰 보는 동형 비교) 본다. CI는 PostgreSQL 16에서 돌린다.
+- 오류가 나야 하는 케이스는 오류의 종류까지 본다: 매핑 오류, 자료 오류, PostgreSQL이 낸 오류(SQLSTATE). 접속 실패나 실행기의 고장 같은 다른 오류로 실패하면 통과가 아니다.
+- `create.sql`은 표준 SQL이라 한 곳만 PostgreSQL에 맞게 바꿔 넣는다: `VARBINARY(n)` → `BYTEA`, `X'…'` → `'\x…'::bytea`(D016). 기대 결과와 매핑은 바꾸지 않는다.
+- 오류 케이스 가운데 둘은 PostgreSQL이 큰따옴표 없는 이름을 소문자로 접기 때문에 케이스가 뜻한 것과 다른 이유로 먼저 실패한다. R2RMLTC0002h(같은 이름의 열이 둘인 질의)는 큰따옴표 없이 쓴 `ID`에서, R2RMLTC0002f(큰따옴표로 만든 이름을 따옴표 없이 가리킴)는 `Name`이 아니라 `id`에서 실패한다. 둘 다 없는 열(SQLSTATE 42703)이다. 같은 이름의 열이 둘이면 받지 않는다는 것은 `test/r2rml.pg.test.mjs`에서 따로 확인한다.
+- `rr:inverseExpression`이 든 케이스(R2RMLTC0014a~c)는 그 속성을 읽지 않고도 기대 결과가 나온다.
+- 케이스 파일은 이 저장소에 없다. W3C 문서 이용 조건을 따르는 파일이고 테스트 묶음용 라이선스 표기를 찾지 못했다. 테스트를 돌릴 때 W3C에서 받아(`test/w3c/suite.mjs`) SHA-256이 확인해 둔 값과 같은지 본다. `AXIOTH_W3C_ZIP`에 파일 경로를 주면 받지 않고 그 파일을 쓴다.
+
+```bash
+AXIOTH_TEST_PG_URL=postgres://… node --test packages/axioth/test/r2rml.w3c.test.mjs
+AXIOTH_W3C_WRITE=1 AXIOTH_TEST_PG_URL=postgres://… node --test packages/axioth/test/r2rml.w3c.test.mjs   # 결과 목록 다시 쓰기
+```
+
+## axioth load, loads, infer, query, explain: 로컬 그래프
+
+```bash
+axioth load --base https://example.org/data/ --db main --save   # 처음: 기준 IRI와 연결 이름을 프로젝트 설정에 적어 둔다
+axioth load                                                     # 다음부터: 매핑을 실행해 새 적재본을 만들고 그것으로 바꾼다
+axioth loads                                                    # 적재본 목록. *가 지금 쓰는 것
+axioth loads rollback                                           # 바로 전 적재본으로 되돌린다
+axioth query queries/q1.rq                                      # 지금 쓰는 적재본에 읽기 전용 SPARQL
+axioth query -e 'SELECT (COUNT(*) AS ?n) WHERE { ?s ?p ?o }'
+axioth query queries/q1.rq --scope asserted                     # 추론으로 얻은 사실을 빼고 본다
+axioth explain '<https://example.org/data/book/10>' '<https://example.org/ns#writtenBy>' '<https://example.org/data/author/1>'
+axioth infer                                                    # 모델만 바뀌었을 때: DB를 다시 읽지 않고 추론만 다시
+```
+
+`load`는 위의 R2RML 실행기로 내 PostgreSQL을 읽어 **적재본**을 만든다. 적재본은 한 번 만들면 바뀌지 않는 자료 한 벌이고, "지금 쓰는 적재본"은 그 가운데 하나를 가리키는 포인터다.
+
+### 적재본
+
+- **ID와 그래프**: ID는 시간순으로 정렬된다(`L-20261223-115824123-7f3a`, UTC). 원본 사실은 모두 그래프 `urn:axioth:load:<id>:data`에, 온톨로지 파일의 사실은 `urn:axioth:model:<모델 해시>`에, 추론으로 얻은 사실은 `urn:axioth:load:<id>:derived`에 넣는다. 질의는 셋을 한 그래프처럼 본다.
+- **매핑의 그래프 맵은 쓰지 않는다.** 매핑이 `rr:graph`나 `rr:graphMap`을 써도 모든 사실을 그 적재본의 그래프 하나에 넣고, 그랬다고 화면과 manifest에 알린다(그래프 맵이 NULL인 행의 사실도 들어간다). 매핑의 그래프를 그대로 보려면 `axioth r2rml`을 쓴다.
+- **빈 노드**의 이름에는 적재본 ID가 붙어, 다른 적재본의 빈 노드와 이름이 겹치지 않는다.
+- **manifest**(`manifest.json`): ID, 기준 시각(`asOf`: 데이터베이스를 읽은 트랜잭션의 시작), 만든 시각, 원천의 지문(호스트·포트·DB 이름의 해시)과 연결 이름, 매핑 파일마다 SHA-256, 모델 해시와 모델 파일, 실행기 버전, 저장소 종류, TriplesMap마다 읽은 행 수와 낸 쿼드 수, 총 수, 자료 파일의 크기와 SHA-256, 경고, 추론(`inference`: 프로필, 켠 규칙, 규칙 집합 해시, 규칙마다 만든 수, 회차, 걸린 시간, 상한에 걸렸는지). 주소와 비밀번호는 들어가지 않는다.
+- **수 대조**: 실행기가 낸 줄 수(`triples.emitted`. 같은 사실이 여러 번 나올 수 있다)와 저장소에 들어간 서로 다른 사실의 수(`triples.distinct`)를 둘 다 적는다. `distinct`가 0이거나 `emitted`보다 크면 그 적재본은 버린다.
+
+### 바꾸기, 실패, 되돌리기
+
+1. 새 적재본을 따로 만든다(`loads/.tmp-<id>/`). 실행기가 낸 사실을 파일로 쓰고, 그 파일을 저장소에 넣어 보고, 수를 대조한다.
+2. 다 되면 폴더 이름을 바꿔 목록에 올리고, 포인터 파일(`current.json`)을 옆에 쓴 뒤 이름을 바꿔 한 번에 교체한다.
+3. 그 전에 어디서 멈추든(자료 오류, 없는 열, 접속 실패, 강제 종료) 지금 쓰는 적재본과 목록은 그대로다. 만들다 만 것은 다음 `load`가 치운다. 적재는 한 번에 하나만 돈다.
+
+- **자료 오류**(IRI가 될 수 없는 값, XSD로 적을 수 없는 값)를 만나면 전체를 멈춘다. 일부만 적재한 것을 올리지 않는다.
+- `loads rollback`은 바로 전에 쓰던 적재본으로 포인터만 되돌린다. `loads use <id>`로 아무 적재본이나 고를 수 있다.
+- **보존**: 지금 쓰는 것과 그 밖의 가장 새것 2개를 남기고 지운다(바로 전에 쓰던 것은 그 안에서 지킨다). `--keep`이나 프로젝트 설정의 `keep`으로 바꾼다.
+- **`--only`**는 고른 TriplesMap만 실행한다. **`--limit-rows n`**은 TriplesMap의 논리 테이블마다 앞의 n행만 읽는 표본 적재다(어느 행이 앞인지는 정해져 있지 않다). 조인으로 잇는 관계(조인 조건이 있는 참조 목적어 맵)에서는 자식과 부모의 논리 테이블 양쪽에 n행 제한이 걸리므로, 자식 행의 짝이 부모의 그 n행 안에 없으면 이어지지 않는다. 그래서 표본의 관계 수는 전체의 비율만큼도 나오지 않을 수 있다. 표본 적재본은 manifest와 목록, 질의 결과에 표본이라고 적힌다.
+
+### 추론
+
+`load`는 사실을 넣은 뒤 같은 작업 안에서 규칙을 돌려, 모델이 말하는 바에 따라 나오는 사실을 미리 만들어 둔다. 질의할 때는 추론하지 않는다.
+
+| 규칙 (OWL 2 RL의 이름) | 스위치 | 뜻 |
+| --- | --- | --- |
+| scm-sco, cax-sco | `subclass` | 하위 클래스 전이, 타입 상속 |
+| scm-spo, prp-spo1 | `subproperty` | 하위 속성 전이, 상위 속성으로 전파 |
+| prp-dom, prp-rng | `domainRange` | 정의역, 치역(목적어가 리터럴이면 붙이지 않는다) |
+| cax-eqc, prp-eqp | `equivalence` | 동치 클래스, 동치 속성 |
+| prp-inv1, prp-inv2 | `inverse` | 역관계(양쪽으로) |
+| prp-symp | `symmetric` | 대칭 관계 |
+| prp-trp | `transitive` | 이행 관계(자기 자신은 만들지 않는다) |
+| prp-spo2 | `chains` | 속성 연쇄. `owl:propertyChainAxiom`과 `rules.json`의 `chains`를 둘 다 읽는다 |
+
+넣지 않는 것: `owl:sameAs` 전파, 함수적·역함수적 속성, 클래스 식(`someValuesFrom` 등), 불일치 검출.
+
+- **프로필**: `none`(추론 없음), `rdfs`(계층과 정의역·치역), `rdfs-plus`(위의 전부, 기본값). `axioth load --inference <프로필>`이나 프로젝트 설정으로 정한다.
+- **모델에서 규칙으로**: 온톨로지·정렬·vendor 파일과 `rules.json`에서 공리를 읽어 계층을 먼저 닫고, 공리마다 술어와 클래스가 정해진 규칙으로 바꾼다(`@axioth/core/inference`). 실행 순서는 계층 사실 → 속성 규칙(변화가 없을 때까지 되풀이) → 정의역·치역 → 타입 상속이다. 규칙은 원본·모델·파생 그래프의 합을 읽고, 이미 있는 사실은 빼고, **파생 그래프에만** 쓴다. 원본 그래프는 바뀌지 않고, 적재가 끝날 때 그것을 확인한다.
+- **`rules.json`**: `{ "subclasses": { "Sub": "Super" }, "properties": { "p": { "subPropertyOf": "q", "inverse": "r" } }, "chains": [{ "left": "p", "right": "q", "result": "r" }] }`. 짧은 이름은 모델에서 용어가 가장 많이 선언된 이름 공간에 붙이고, 온전한 IRI는 그대로 쓴다.
+- **상한**: 파생 사실의 총량(기본은 원본의 두 배. 10만 아래로는 내려가지 않고 500만을 넘지 않는다. 설정의 `maxDerived`), 속성 규칙의 회차 8, 규칙 하나의 시간 120초. 총량은 그 수를 넘겨 만들지 않는다. 내장 저장소는 돌고 있는 규칙을 끊지 못하므로 시간 상한은 넘긴 규칙이 끝난 뒤에 듣는다.
+- **상한에 걸린 적재본**은 일부만 추론된 것이라 답이 틀릴 수 있다. 목록에는 남지만 `--allow-partial` 없이는 지금 쓰는 것이 되지 않는다(`load`, `infer`, `loads use` 모두). 어느 규칙에서 걸렸는지는 manifest와 화면에 나온다.
+- **표본 적재본**(`--limit-rows`)에서 추론한 결과는 전체에서 추론한 것과 다르다. manifest(`inference.sample`)와 화면에 그렇게 적힌다.
+- **빈 노드**가 주어나 목적어인 파생 사실도 보관한다. 다시 읽을 때 원본의 같은 빈 노드와 이어진다(저장소가 파일에 적힌 이름을 지킨다).
+- **`axioth infer [--from <id>]`**: 모델이나 추론 설정만 바뀌었을 때, 데이터베이스를 다시 읽지 않고 있는 적재본의 원본 사실에 추론만 다시 돌려 새 적재본을 만든다. 원본 파일은 복사하지 않고 같은 파일을 가리킨다. manifest의 `dataFrom`에 원래 적재본이 적힌다.
+- **`axioth explain <주어> <술어> <목적어>`**: 그 사실이 원본인지 추론으로 얻은 것인지 알려 주고, 추론이면 한 단계를 되짚는다: 어떤 규칙이, 모델의 어떤 공리(파일과 줄)로, 어떤 사실에서 만들었는지. 전제가 다시 추론된 사실이면 그렇다고 표시하므로 그 사실로 한 번 더 물으면 된다. 유도 기록을 저장해 두는 것이 아니라, 그 적재본을 만든 규칙(`rules.json`)의 전제를 그래프에서 다시 찾는다. `--json`은 `{ asserted, derived, derivations: [{ rule, label, axiom: { text, file, line }, premises: [{ s, p, o, derived }] }] }`를 낸다. 빈 노드가 든 사실은 물을 수 없다.
+- **프로젝트 설정**(`.axioth/project.json`의 `inference`): 팀이 같은 규칙으로 보도록 설정을 프로젝트에 둔다.
+
+```json
+{ "inference": { "profile": "rdfs-plus", "rules": { "domainRange": true, "chains": true, "transitive": true }, "exclude": ["https://example.org/ns#relatedTo"], "maxDerived": 2000000 } }
+```
+
+`rules`는 프로필이 켠 규칙을 하나씩 끄거나 켠다. `exclude`에 적은 속성이나 클래스가 든 규칙은 빠진다(사실이 폭발하는 속성을 뺄 때 쓴다).
+
+- **실측**(개발 장비, 한 번, 2026-12-23): 원본 100만 사실에 규칙 9개(타입 상속 둘, 역관계, 치역, 연쇄, 이행 등)로 파생 80만 2천 사실. 추론 13.9초, `load` 전체 21.3초(추론 없이 5.2초), 최대 메모리 1.21GB(추론 없이 0.6GB), 파생 파일 126MB. 다시 읽어 질의하기는 6.4초·722MB. 원본 1,000만 사실은 추론 없이는 들어가지만(65초, 3.4GB) 같은 규칙으로 추론하면 내장 저장소의 메모리 한계(4GB)를 넘어 실패한다(지금 쓰는 적재본은 그대로다).
+- **기존 브라우저 추론과의 관계**: 연쇄를 끄면 사이트의 `infer()`(`src/lib/rdfrun.ts`)와 같은 사실 집합이 나온다(테스트로 확인). 다른 점이 하나 있다: `infer()`는 `owl:inverseOf`를 적힌 방향으로만 따르고, 여기서는 권고안대로 양쪽으로 따른다.
+
+### 어디에 두나
+
+- **자료**는 프로젝트 폴더 밖, 이 컴퓨터의 자료 폴더에 둔다: `$AXIOTH_DATA_DIR`, 없으면 `$XDG_DATA_HOME/axioth`, 없으면 `~/.local/share/axioth`의 `projects/<프로젝트 폴더 경로의 해시>/`. 데이터베이스에서 읽은 행이 저장소(git) 작업 폴더에 놓여 실수로 커밋되는 일을 피한다. 적재본마다 `data.nq`, `model.nq`, `derived.nq`(추론으로 얻은 사실), `rules.json`(그 추론에 쓴 규칙), `manifest.json`이 있다.
+- **설정**은 프로젝트 폴더의 `.axioth/project.json`에 둔다: `base`(기준 IRI), `db`(연결의 이름. 접속 정보는 `axioth db add`가 따로 보관한다), `keep`, `inference`(추론 설정). 명령줄 옵션이 설정보다 먼저다. 같은 파일에 Workspace 연결(`axioth link`)도 들어 있고, 서로의 항목을 지우지 않는다.
+- **매핑과 온톨로지 파일**은 프로젝트 폴더(Workspace에 연결한 폴더가 있으면 그 폴더)에서 찾는다. 판단은 Workspace의 올리기와 같다(`@axioth/core/file-kinds`). 매핑 파일을 명령에 직접 적을 수도 있다. **Workspace에만 있는 파일을 받아 오지는 않는다**: Workspace의 파일 API는 목록(경로, 해시, 크기)만 주고 본문을 주지 않는다.
+
+### 저장소와 질의
+
+- 저장소는 `GraphStore` 약속(적재본 넣기, 질의, 지우기, 세기) 뒤에 있다. 지금 구현은 내장 WASM Oxigraph 하나다. 설치할 것이 없지만 메모리에만 있어서, `query`는 실행할 때마다 적재본 파일을 다시 읽어 들인다.
+- 실측(개발 장비, 2026-12-23, 행마다 사실 4개): 10만 사실은 적재 0.7초·최대 메모리 237MB, 다시 읽어 질의하기 0.4초·157MB. 100만 사실(파일 155MB)은 적재 4.9초·687MB, 다시 읽어 질의하기 3.3초·542MB. 32비트 WASM의 메모리 한계가 있으므로 수백만 사실을 넘는 자료는 뒤에 더할 네이티브 저장소의 몫이다.
+- `query`는 `SELECT`, `ASK`, `CONSTRUCT`, `DESCRIBE`만 받는다. 바꾸는 질의(`INSERT`, `DELETE`, `LOAD`, `CLEAR`, `DROP`, `CREATE`, `ADD`, `MOVE`, `COPY`, `WITH`)와 바깥을 읽는 질의(`SERVICE`, `FROM`)는 실행하지 않는다. 검사는 `@axioth/core/sparql-read`가 하고, 저장소에는 갱신을 실행하는 길 자체가 없다.
+- 내장 저장소의 질의는 중간에 멈출 수 없다(시간 제한이 없다). 빈 노드는 질의 결과에서 저장소가 붙인 이름으로 나온다.
+- 추론으로 얻은 사실은 따로 둔다(아래 "추론"). `--scope asserted`는 원본 사실과 모델 사실만 본다.
+
+## axioth cq: 질문 보드
 
 역량 질문(CQ)으로 온톨로지의 범위와 진척을 보여 준다. 질문 파일, 질의, 온톨로지를 읽어 다음을 계산한다.
 
@@ -10,9 +235,7 @@
 
 설치 없이 보려면 [www.axioth.com/ko/make/board](https://www.axioth.com/ko/make/board)에서 예시 보드를 보거나 파일을 넣어 본다. 같은 코드가 브라우저 안에서 돈다.
 
-## 쓰기
-
-아직 npm에 올리지 않았다. 이 저장소에서 실행한다.
+### 쓰기
 
 ```bash
 node packages/axioth/bin/axioth.mjs cq --config path/to/axioth.cq.json --out board.html
@@ -35,7 +258,7 @@ node packages/axioth/bin/axioth.mjs cq --config path/to/axioth.cq.json --out boa
 
 `areas`는 지도에서 영역을 놓을 순서다. 적지 않으면 질문 파일에 나온 순서를 따른다.
 
-## 보드에서 보는 것
+### 보드에서 보는 것
 
 - **질문**: 묻는 사람·영역·층으로 묶은 카드. 상태로 거르고 글로 찾는다.
 - **지도**: 영역마다 부채꼴 하나, 질문마다 점 하나. 안쪽 고리는 답할 수 있음, 가운데는 준비 중, 바깥 점선은 범위 밖. 아래에 묻는 사람 × 영역 표가 붙는다.
@@ -46,7 +269,7 @@ node packages/axioth/bin/axioth.mjs cq --config path/to/axioth.cq.json --out boa
 출력: 기본은 터미널 요약, `--md`는 PR 설명에 붙일 마크다운, `--doc`은 질문 목록까지 담은 문서, `--json`은 전체 결과, `--out`은 파일 하나짜리 HTML 보드.
 오류(없는 질의 파일, 없는 제약, 겹치는 ID)가 있으면 종료 코드 1로 끝난다. `--strict`는 주의도 실패로 본다.
 
-## 질문 표를 문서로 만들기
+### 질문 표를 문서로 만들기
 
 ```bash
 node packages/axioth/bin/axioth.mjs cq --config axioth.cq.json --doc > docs/questions.md
@@ -54,7 +277,7 @@ node packages/axioth/bin/axioth.mjs cq --config axioth.cq.json --doc > docs/ques
 
 질문을 답할 수 있음(층별), 준비 중(아직 없는 용어와 함께), 범위 밖(뺀 이유와 함께)으로 나눈 표와, 만들 개념, 질문 없는 데이터, 닿지 않는 용어를 한 문서로 낸다. 손으로 쓰던 질문 표를 대신한다. 원본은 질문 파일 하나가 되고, 문서는 CI에서 다시 만든다.
 
-## 공개 온톨로지와 견주기
+### 공개 온톨로지와 견주기
 
 ```bash
 node packages/axioth/bin/axioth.mjs cq --config axioth.cq.json --public
@@ -64,7 +287,7 @@ node packages/axioth/bin/axioth.mjs cq --config axioth.cq.json --public
 
 **이 옵션을 줬을 때만 네트워크를 쓴다.** 보내는 것은 용어의 끝 이름, 영어 라벨, 종류(클래스·속성)뿐이다. 네임스페이스, 정의, 질문, 질의, 데이터는 보내지 않는다. 서버는 받은 이름을 저장하지 않는다. 이름이 같다고 뜻이 같은 것은 아니므로 정의를 읽고 판단한다.
 
-## 고친 뒤에 견주기
+### 고친 뒤에 견주기
 
 ```bash
 # 기준을 저장해 둔다
@@ -75,7 +298,7 @@ node packages/axioth/bin/axioth.mjs cq --config axioth.cq.json --compare cq-base
 
 새로 답할 수 있게 된 질문, 답할 수 없게 된 질문, 새 질문과 사라진 질문, 생기고 사라진 용어를 알려 준다. `--md` 출력은 PR 설명에 그대로 붙일 수 있다. 답할 수 있던 질문이 답할 수 없게 되면 종료 코드 1로 끝나므로 CI에서 막을 수 있다.
 
-## 질문 파일
+### 질문 파일
 
 질문의 배열이다. `test/fixtures/library/questions.json`이 예제다.
 
@@ -93,7 +316,7 @@ node packages/axioth/bin/axioth.mjs cq --config axioth.cq.json --compare cq-base
 | `buildsOn` | 먼저 답해야 하는 질문의 ID |
 | `expected.description`, `expected.values` | 어떤 답이 나오면 맞는지 |
 
-## 계산 방식과 한계
+### 계산 방식과 한계
 
 - 질의를 실행하지 않는다. 글에서 `접두어:이름`과 `<IRI>`를 뽑는다. 변수로만 가리키는 용어(`?x a ?type`)는 찾지 못한다.
 - "답할 수 있음"은 질문 파일의 `implemented`를 따른다. 실제로 통과하는지는 프로젝트의 테스트가 정한다.
@@ -104,5 +327,7 @@ node packages/axioth/bin/axioth.mjs cq --config axioth.cq.json --compare cq-base
 ## 테스트
 
 ```bash
-npm run test:cli
+pnpm run test:cli
 ```
+
+`@axioth/core`와 이 패키지의 테스트를 함께 돌린다. Workspace 명령의 테스트는 `fetch`를 가짜로 바꿔 돌리므로 네트워크를 쓰지 않는다.

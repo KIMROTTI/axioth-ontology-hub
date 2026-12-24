@@ -1,5 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // 공개 패키지(packages/core)는 TypeScript와 ESM 원본 그대로 가져와 사이트와 함께 묶는다.
+  transpilePackages: ['@axioth/core'],
   // 서버 함수가 읽는 데이터 파일을 배포 묶음에 포함한다. 용어 파일(약 95MB)은 그것을 읽는 경로에만 넣어 함수 크기를 줄인다.
   outputFileTracingIncludes: {
     '/**': ['./data/catalog.json', './data/foundations.json', './data/similar.json', './data/similarity-index.json', './messages/*'],
@@ -13,7 +15,7 @@ const nextConfig = {
     '/api/lab': ['./data/terms/**/*', './data/similarity-index.json'],
     '/api/cq': ['./data/terms/**/*', './data/label-df.json'],
     // 질문 보드 화면은 명령줄 도구의 스타일·스크립트와 예제(도서관)를 읽어 예시 보드를 만든다.
-    '/[locale]/make/board': ['./packages/axioth/src/cq/board.css', './packages/axioth/src/cq/board-tokens.css', './packages/axioth/src/cq/board-client.js', './packages/axioth/test/fixtures/library/**/*'],
+    '/[locale]/make/board': ['./packages/core/src/cq/board.css', './packages/core/src/cq/board-tokens.css', './packages/core/src/cq/board-client.js', './packages/axioth/test/fixtures/library/**/*'],
   },
   // 따로 있던 글 화면을 블로그로 옮겼다. 옛 주소는 영구 이동(308)으로 넘겨 링크와 검색 색인을 잇는다.
   async redirects() {
