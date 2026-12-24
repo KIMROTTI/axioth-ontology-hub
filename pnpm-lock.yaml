@@ -91,9 +91,16 @@ importers:
       n3:
         specifier: ^2.13.12
         version: 2.13.12
+      rdf-validate-shacl:
+        specifier: ^0.7.0
+        version: 0.7.0(@tpluscode/rdf-ns-builders@7.0.0)
       rdfxml-streaming-parser:
         specifier: ^3.3.0
         version: 3.3.0
+    devDependencies:
+      oxigraph:
+        specifier: ^0.5.13
+        version: 0.5.13
 
 packages:
 
