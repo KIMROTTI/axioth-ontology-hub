@@ -12,7 +12,7 @@ import { readJson } from '../config.mjs';
 import { RDF_TYPE } from '@axioth/core/inference';
 import { modelPartsOf } from '../inference.mjs';
 import { filesOf, readCurrent, readManifest, storeDir } from '../loads.mjs';
-import { findRoot, modelFiles, readSettings, uploadPrefix } from '../project.mjs';
+import { projectRoot, modelFiles, readSettings, uploadPrefix } from '../project.mjs';
 import { ask, tty } from '../prompt.mjs';
 import { blankKey } from '../publish/blank-key.mjs';
 import { buildSnapshot, survey } from '../publish/build.mjs';
@@ -176,7 +176,7 @@ export default async function publish(argv) {
   const budget = values.budget === undefined ? SNAPSHOT_LIMITS.bytes : Math.round(Number(values.budget) * MB);
   if (!(budget >= 1000 && budget <= SNAPSHOT_LIMITS.bytes)) throw new Error(`--budget은 0.001에서 ${SNAPSHOT_LIMITS.bytes / MB} 사이의 수(MB)입니다. 요청 하나에 다 담아 보내므로 더 늘릴 수 없습니다.`);
 
-  const root = await findRoot();
+  const root = await projectRoot();
   const dir = await storeDir(root);
   const id = (await readCurrent(dir))?.id;
   if (!id) throw new Error('적재본이 없습니다. `axioth load`로 만드세요.');

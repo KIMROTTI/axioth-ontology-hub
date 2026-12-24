@@ -21,7 +21,8 @@
     "signals": "node scripts/signals.mjs",
     "test:cli": "node --test \"packages/core/test/*.test.mjs\" \"packages/axioth/test/*.test.mjs\"",
     "test:scripts": "node --test \"scripts/test/*.test.mjs\"",
-    "licenses": "node scripts/validate/licenses.mjs"
+    "licenses": "node scripts/validate/licenses.mjs",
+    "build:cli": "node scripts/build/cli-dist.mjs"
   },
   "dependencies": {
     "@axioth/core": "workspace:*",
@@ -44,6 +45,8 @@
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "esbuild": "0.28.2",
+    "fflate": "0.8.4",
     "typescript": "^7.0.2"
   },
   "engines": {

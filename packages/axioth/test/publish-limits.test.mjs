@@ -1,5 +1,6 @@
 // axioth publish가 고르고 확인한 것만 보내는지: 빠져나갈 수 있는 길을 하나씩 막아 시험한다(추론, 객체의 주소, 빈 노드, 보낼 곳, 화면).
 // 보낸 것은 요청 전체에서 바이트로 찾는다. 주소에는 퍼센트로 바뀌어 들어가므로 그 꼴도 찾는다.
+import './helpers/guard.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';

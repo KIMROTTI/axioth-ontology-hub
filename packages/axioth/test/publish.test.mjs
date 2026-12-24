@@ -1,4 +1,5 @@
 // axioth publish: 데이터베이스 없이, 적재본 파일에서 시험용 Workspace까지. 진짜 PostgreSQL에서 시작하는 것은 publish.pg.test.mjs에 있다.
+import './helpers/guard.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';

@@ -1,5 +1,6 @@
 // axioth publish를 처음부터 끝까지: 진짜 PostgreSQL → axioth load → axioth publish → 시험용 Workspace. 건수는 데이터베이스와 axioth query에 따로 물어 견준다.
 // AXIOTH_TEST_PG_URL이 있을 때만 돈다.
+import './helpers/guard.mjs';
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
