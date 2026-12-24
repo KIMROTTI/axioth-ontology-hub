@@ -28,18 +28,21 @@ Axioth에서 내린 중요한 결정과 그 이유를 남긴다. 코드는 "무�
 | [0020](0020-end-to-end-flow.md) | 질문에서 질의까지를 한 작업 공간과 한 프로젝트 파일로 잇는다 | 채택됨 | 2026-12-11 |
 | [0021](0021-workspace-login.md) | Workspace 로그인을 먼저 연결하고 만들기 주소는 단계별로 검토한다 | 제안됨 | 2026-12-13 |
 | [0022](0022-public-tools.md) | 공개 도구 복구와 Workspace 연결 | dev 구현 | 2026-12-17 |
-| [0023](0023-public-packages.md) | 공개 패키지를 `@axioth/core`와 `axioth` 둘로 두고, CLI를 하나로 합친다 | 채택됨 | 2026-12-23 |
-| [0024](0024-read-your-database.md) | 사용자의 PostgreSQL은 사용자 컴퓨터에서 읽기 전용으로만 읽는다 | 채택됨 | 2026-12-23 |
-| [0025](0025-r2rml-executor.md) | R2RML 실행기를 직접 만들고 W3C 테스트 케이스로 확인한다 | 채택됨 | 2026-12-23 |
-| [0026](0026-local-loads.md) | 로컬 그래프는 바뀌지 않는 적재본과 포인터 하나로 둔다 | 채택됨 | 2026-12-23 |
-| [0027](0027-inference-at-load.md) | 추론은 적재할 때 한 번 돌려 파생 사실을 따로 둔다 | 채택됨 | 2026-12-23 |
-| [0028](0028-local-api.md) | 브라우저는 이 컴퓨터의 axioth에 직접 붙고, 터미널에 뜬 코드를 입력한 페이지만 읽는다 | 채택됨 | 2026-12-24 |
-| [0029](0029-cq-run-local.md) | 역량 질문의 판정은 브라우저와 로컬이 같은 코드로 하고, 추론 설정을 판정의 기준에 넣는다 | 채택됨 | 2026-12-24 |
-| [0030](0030-local-mcp.md) | 에이전트는 MCP로 모델과 로컬 그래프를 읽고, 행 값은 사람이 켠다 | 채택됨 | 2026-12-24 |
-| [0031](0031-local-llm-run.md) | 켰을 때만, 짝지은 페이지가 보낸 글 하나를 사용자의 AI로 실행한다 | 채택됨 | 2026-12-24 |
-| [0032](0032-publish-snapshot.md) | 고른 자료만, 사람이 확인한 뒤, 범위를 적어 발행한다 | 채택됨 | 2026-12-24 |
-| [0033](0033-cli-distribution.md) | CLI는 묶은 파일 하나로 나눠 주고, 판은 커밋을 말한다 | 채택됨 | 2026-12-24 |
-| [0034](0034-chatgpt-sign-in.md) | ChatGPT 요금제는 Codex 없이도, 사용자마다 발급되는 등록으로 직접 로그인해 쓴다 | 채택됨 | 2026-12-24 |
+| [0023](https://github.com/axioth-ontology/axioth-engine/blob/dev/docs/adr/0023-public-packages.md) | 공개 패키지를 `@axioth/core`와 `axioth` 둘로 두고, CLI를 하나로 합친다 | 채택됨 | 2026-12-23 |
+| [0024](https://github.com/axioth-ontology/axioth-engine/blob/dev/docs/adr/0024-read-your-database.md) | 사용자의 PostgreSQL은 사용자 컴퓨터에서 읽기 전용으로만 읽는다 | 채택됨 | 2026-12-23 |
+| [0025](https://github.com/axioth-ontology/axioth-engine/blob/dev/docs/adr/0025-r2rml-executor.md) | R2RML 실행기를 직접 만들고 W3C 테스트 케이스로 확인한다 | 채택됨 | 2026-12-23 |
+| [0026](https://github.com/axioth-ontology/axioth-engine/blob/dev/docs/adr/0026-local-loads.md) | 로컬 그래프는 바뀌지 않는 적재본과 포인터 하나로 둔다 | 채택됨 | 2026-12-23 |
+| [0027](https://github.com/axioth-ontology/axioth-engine/blob/dev/docs/adr/0027-inference-at-load.md) | 추론은 적재할 때 한 번 돌려 파생 사실을 따로 둔다 | 채택됨 | 2026-12-23 |
+| [0028](https://github.com/axioth-ontology/axioth-engine/blob/dev/docs/adr/0028-local-api.md) | 브라우저는 이 컴퓨터의 axioth에 직접 붙고, 터미널에 뜬 코드를 입력한 페이지만 읽는다 | 채택됨 | 2026-12-24 |
+| [0029](https://github.com/axioth-ontology/axioth-engine/blob/dev/docs/adr/0029-cq-run-local.md) | 역량 질문의 판정은 브라우저와 로컬이 같은 코드로 하고, 추론 설정을 판정의 기준에 넣는다 | 채택됨 | 2026-12-24 |
+| [0030](https://github.com/axioth-ontology/axioth-engine/blob/dev/docs/adr/0030-local-mcp.md) | 에이전트는 MCP로 모델과 로컬 그래프를 읽고, 행 값은 사람이 켠다 | 채택됨 | 2026-12-24 |
+| [0031](https://github.com/axioth-ontology/axioth-engine/blob/dev/docs/adr/0031-local-llm-run.md) | 켰을 때만, 짝지은 페이지가 보낸 글 하나를 사용자의 AI로 실행한다 | 채택됨 | 2026-12-24 |
+| [0032](https://github.com/axioth-ontology/axioth-engine/blob/dev/docs/adr/0032-publish-snapshot.md) | 고른 자료만, 사람이 확인한 뒤, 범위를 적어 발행한다 | 채택됨 | 2026-12-24 |
+| [0033](https://github.com/axioth-ontology/axioth-engine/blob/dev/docs/adr/0033-cli-distribution.md) | CLI는 묶은 파일 하나로 나눠 주고, 판은 커밋을 말한다 | 채택됨 | 2026-12-24 |
+| [0034](https://github.com/axioth-ontology/axioth-engine/blob/dev/docs/adr/0034-chatgpt-sign-in.md) | ChatGPT 요금제는 Codex 없이도, 사용자마다 발급되는 등록으로 직접 로그인해 쓴다 | 채택됨 | 2026-12-24 |
+| [0035](https://github.com/axioth-ontology/axioth-engine/blob/dev/docs/adr/0035-engine-repository.md) | 프로그램과 계산 코드를 Hub에서 떼어 axioth-engine 저장소에 둔다 | 채택됨 | 2026-12-24 |
+
+0023~0035는 `axioth` 프로그램에 관한 결정이고 [axioth-engine 저장소](https://github.com/axioth-ontology/axioth-engine/tree/dev/docs/adr)에 있다. 이 저장소의 다음 번호는 0036이고, 그 뒤로는 두 저장소가 번호를 따로 매긴다.
 
 ## 계획 한눈에 보기
 

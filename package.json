@@ -19,13 +19,11 @@
     "iri-labels": "node --max-old-space-size=6000 scripts/ingest/iri-labels.mjs",
     "collect": "bash scripts/collect.sh",
     "signals": "node scripts/signals.mjs",
-    "test:cli": "node --test \"packages/core/test/*.test.mjs\" \"packages/axioth/test/*.test.mjs\"",
     "test:scripts": "node --test \"scripts/test/*.test.mjs\"",
-    "licenses": "node scripts/validate/licenses.mjs",
-    "build:cli": "node scripts/build/cli-dist.mjs"
+    "licenses": "node scripts/validate/licenses.mjs"
   },
   "dependencies": {
-    "@axioth/core": "workspace:*",
+    "@axioth/core": "github:axioth-ontology/axioth-engine#1642350c3a01ab6e4e2a69dc7d30d78cb1cda786&path:/packages/core",
     "@vercel/analytics": "^2.0.1",
     "@vercel/blob": "^2.9.0",
     "@vercel/speed-insights": "^2.1.0",
@@ -45,8 +43,6 @@
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "esbuild": "0.28.2",
-    "fflate": "0.8.4",
     "typescript": "^7.0.2"
   },
   "engines": {
