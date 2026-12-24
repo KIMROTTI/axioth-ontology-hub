@@ -7,6 +7,8 @@
 | `@axioth/core/ddl` | SQL DDL(`CREATE TABLE`, 외래 키, `COMMENT ON`)과 `INSERT` 문 파서 |
 | `@axioth/core/draft` | 스키마에서 온톨로지 초안, R2RML 매핑, 예시 RDF, 기본 테스트 질의 만들기 |
 | `@axioth/core/cq/*` | 질문 보드: 질문 × 용어 분석(`analyze.mjs`), 온톨로지·제약·데이터 읽기(`ontology.mjs`), 질의에서 용어 뽑기(`sparql-terms.mjs`), 범위 검사(`scope.mjs`), 보고서(`report.mjs`), 두 시점 비교(`compare.mjs`), 보드 문서와 화면(`board-html.mjs`, `board-client.js`, `board.css`, `board-tokens.css`) |
+| `@axioth/core/cq/run.mjs` | 역량 질문의 실행과 판정: 입력값 묶기(`bindQuery`), 실행(`execute`), 기대한 답과 견주기(`judge`), 셰이프의 위반 질의(`shapeQueries`), SHACL Core(`coreShacl`), 질문 목록 전체 실행(`runAll`), 판정 보고서(`report`), 추론에 기대는 질문(`inferenceDependent`). Oxigraph Store처럼 생긴 저장소를 받는다. Workspace의 실행 탭과 `axioth cq run`이 같이 쓴다 |
+| `@axioth/core/cq/verdict.mjs` | 질문 목록(manifest)과 판정 보고서의 형식: 읽고 쓰기, 판정의 기준(`withBasis`, `changedSince`, `inputBasis`), 질문의 상태(`stateOf`, `verdictOf`) |
 | `@axioth/core/cq/public-terms.mjs` | 같은 이름의 공개 온톨로지 용어 찾기. 부를 때만 Axioth 공개 API에 용어 이름을 보낸다 |
 | `@axioth/core/db-schema` | 데이터베이스에서 읽은 스키마를 위 파서가 읽는 DDL로 내기(`schemaDdl`), 한도 세기(`schemaProblems`), 표본 행을 `INSERT` 문으로 내기(`rowsInsert`) |
 | `@axioth/core/r2rml-plan` | R2RML 실행 계획: 매핑 문서를 읽고 검사해(`readR2rml`) 실행할 SQL과 "행 → 쿼드" 함수로 바꾼다(`planR2rml`). 데이터베이스에 접속하지 않는다 |
@@ -14,6 +16,7 @@
 | `@axioth/core/r2rml` | R2RML 매핑과 코드 표를 화면에 보이려고 읽기(`readMapping`, `readCodes`, `readSources`). 사람이 볼 요약이고, 실행에는 위의 `r2rml-plan`을 쓴다 |
 | `@axioth/core/inference` | 추론 규칙 컴파일러: 모델 파일과 `rules.json`에서 공리를 읽고(`readAxioms`), 계층을 닫아 공리마다의 규칙으로 바꾸고(`compileRules`), SPARQL 갱신으로 쓴다(`ruleUpdate`). 사실 하나의 근거를 한 단계 되짚는 `explainTriple`도 여기 있다 |
 | `@axioth/core/sparql-read` | 읽기 전용 SPARQL 검사: 질의가 읽기만 하는지 글에서 가려낸다(`checkQuery`, `bare`). 바꾸는 질의와 바깥을 읽는 질의(SERVICE, FROM)를 거른다 |
+| `@axioth/core/pairing` | 페이지가 이 컴퓨터의 `axioth serve`와 짝짓는 함수(`pairWithLocal`). 포트 번호 하나로 주소를 정해 요청과 증명에 같이 쓰고, 열쇠를 만드는 계산은 버전에 묶인 상수이며, 서버의 증명이 맞아야만 토큰을 돌려준다. 브라우저와 Node에서 돈다(WebCrypto, fetch) |
 | `@axioth/core/file-kinds` | 프로젝트 파일의 종류(`kindOf`)와 올리기가 받는 파일(`isModelFile`, `readable`) |
 
 아직 npm에 올리지 않았다. 이 저장소 안에서는 pnpm 워크스페이스로 잇는다(`"@axioth/core": "workspace:*"`).

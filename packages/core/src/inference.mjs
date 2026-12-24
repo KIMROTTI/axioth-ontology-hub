@@ -36,7 +36,8 @@ const LABEL = {
 
 const short = (iri) => iri.replace(/^.*[#/]/, '') || iri;
 // SPARQL에 그대로 넣을 수 있는 IRI만 규칙에 쓴다.
-const safe = (iri) => typeof iri === 'string' && /^[A-Za-z][A-Za-z0-9+.\-]*:[^\s<>"{}|\\^`]*$/.test(iri);
+/** 질의 글에 꺾쇠로 싸서 넣어도 되는 IRI인가. */
+export const safeIri = (iri) => typeof iri === 'string' && /^[A-Za-z][A-Za-z0-9+.\-]*:[^\s<>"{}|\\^`]*$/.test(iri);
 
 /**
  * 설정에서 쓸 규칙을 정한다.
@@ -66,7 +67,7 @@ export function inferenceSettings(config = {}, profileOption) {
 export async function readAxioms(files) {
   const axioms = [], warnings = [], seen = new Set();
   const add = (type, terms, text, file, find) => {
-    if (!terms.flat().every(safe)) return;
+    if (!terms.flat().every(safeIri)) return;
     const key = type + '|' + terms.flat().join('|');
     if (seen.has(key)) return;
     seen.add(key);
@@ -247,6 +248,18 @@ export function compileRules(axioms, settings) {
   return { rules, loop, skipped };
 }
 
+/**
+ * 컴파일된 규칙 가운데 계층만 닫는 것: 하위 클래스·하위 속성의 전이(동치 포함), 타입 상속, 상위 속성으로 전파.
+ * SHACL 검증은 원본에 이것만 더한 사실을 본다. 정의역·치역으로 얻은 타입은 잘못 이어진 자료를 맞는 클래스로 만들어
+ * 검증을 통과시키므로 넣지 않고, 역관계·대칭·이행·연쇄로 얻은 사실도 넣지 않는다.
+ * @param {Rule[]} rules @returns {{ rules: Rule[], loop: boolean }}
+ */
+export function hierarchyRules(rules) {
+  const kept = rules.filter((r) => ['scm-sco', 'scm-spo', 'prp-spo1', 'cax-sco'].includes(r.rule));
+  // rdf:type의 하위 속성이 있으면 타입 상속의 결과가 다시 속성 전파를 움직인다.
+  return { rules: kept, loop: kept.some((r) => r.rule === 'prp-spo1' && (r.head.p === `<${RDF_TYPE}>` || r.values?.iris.includes(RDF_TYPE))) };
+}
+
 const pattern = (t) => `${t.s} ${t.p} ${t.o}`;
 
 /**
@@ -283,8 +296,13 @@ export async function ruleSetHash(rules) {
 const escapeLiteral = (s) => s.replace(/[\\"\n\r]/g, (c) => ({ '\\': '\\\\', '"': '\\"', '\n': '\\n', '\r': '\\r' })[c]);
 /** SPARQL JSON 꼴의 용어를 SPARQL 글로. 빈 노드는 질의에서 가리킬 수 없어 null. */
 export function termSparql(t) {
-  if (t.type === 'uri') return safe(t.value) ? `<${t.value}>` : null;
-  if (t.type === 'literal') return `"${escapeLiteral(t.value)}"${t['xml:lang'] ? '@' + t['xml:lang'] : t.datatype ? `^^<${t.datatype}>` : ''}`;
+  if (t.type === 'uri') return safeIri(t.value) ? `<${t.value}>` : null;
+  if (t.type === 'literal') {
+    // 언어 표시와 자료형도 바깥에서 온 글이다: 정해진 꼴이 아니면 용어로 쓰지 않는다(질의에 다른 글을 끼워 넣지 못하게).
+    if (t['xml:lang'] !== undefined && t['xml:lang'] !== null && !/^[A-Za-z]{1,8}(-[A-Za-z0-9]{1,8})*$/.test(t['xml:lang'])) return null;
+    if (!t['xml:lang'] && t.datatype !== undefined && t.datatype !== null && !safeIri(t.datatype)) return null;
+    return `"${escapeLiteral(t.value)}"${t['xml:lang'] ? '@' + t['xml:lang'] : t.datatype ? `^^<${t.datatype}>` : ''}`;
+  }
   return null;
 }
 
