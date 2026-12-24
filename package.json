@@ -19,7 +19,7 @@
     "iri-labels": "node --max-old-space-size=6000 scripts/ingest/iri-labels.mjs",
     "collect": "bash scripts/collect.sh",
     "signals": "node scripts/signals.mjs",
-    "test:cli": "node --import ./packages/axioth/test/helpers/guard.mjs --test \"packages/core/test/*.test.mjs\" \"packages/axioth/test/*.test.mjs\"",
+    "test:cli": "node --test \"packages/core/test/*.test.mjs\" \"packages/axioth/test/*.test.mjs\"",
     "test:scripts": "node --test \"scripts/test/*.test.mjs\"",
     "licenses": "node scripts/validate/licenses.mjs",
     "build:cli": "node scripts/build/cli-dist.mjs"
