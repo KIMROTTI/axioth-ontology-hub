@@ -14,6 +14,8 @@ public/vendor/
 # scripts/collect.sh 의 수집 기록
 data-collect.log
 data-db-sync.log
+# axioth CLI의 배포물 (pnpm run build:cli)
+dist/
 
 # 에이전트 도구가 설치한 스킬 (사이트 코드가 아니다)
 .agents/
