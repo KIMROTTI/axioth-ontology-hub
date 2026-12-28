@@ -36,8 +36,9 @@ const RULES = [
   'INSERT { ?s ?q ?o } WHERE { ?p rdfs:subPropertyOf ?q . ?s ?p ?o FILTER(isIRI(?q)) }',
   'INSERT { ?s a ?c } WHERE { ?p rdfs:domain ?c . ?s ?p ?o FILTER(isIRI(?c)) }',
   'INSERT { ?o a ?c } WHERE { ?p rdfs:range ?c . ?s ?p ?o FILTER(isIRI(?c) && !isLiteral(?o)) }',
+  // 역관계는 한 번 선언하면 양쪽으로 따른다(OWL 2 RL의 prp-inv1, prp-inv2): p의 사실에서 q의 사실을, q의 사실에서 p의 사실을.
   'INSERT { ?o ?q ?s } WHERE { ?p owl:inverseOf ?q . ?s ?p ?o FILTER(!isLiteral(?o)) }',
-  'INSERT { ?o ?p ?s } WHERE { ?q owl:inverseOf ?p . ?s ?q ?o FILTER(!isLiteral(?o)) }',
+  'INSERT { ?o ?p ?s } WHERE { ?p owl:inverseOf ?q . ?s ?q ?o FILTER(!isLiteral(?o)) }',
   'INSERT { ?o ?p ?s } WHERE { ?p a owl:SymmetricProperty . ?s ?p ?o FILTER(!isLiteral(?o)) }',
 ];
 export const MAX_INFERRED = 300_000;

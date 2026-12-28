@@ -53,14 +53,14 @@ function Grow({ value, onChange, placeholder, className: cn, label }: { value: s
 type Results = { runs: Record<string, Run>; counts: Record<string, number>; inferred: number; shacl: ShaclReport | null; shapes: number; error?: string };
 
 export default function FlowWorkbench({ t, lang, locale, destination, labels }: { destination: string; labels: { handoff: string; wait: string; failed: string }; t: FlowText; lang: 'ko' | 'en'; locale: string }) {
-  const [p, setP] = useState<Project>(EXAMPLE[lang]);
+  const [p, setP] = useState<Project>(() => emptyProject(lang));
   const [step, setStep] = useState<Step>(1);
   const [loaded, setLoaded] = useState(false);
   const [handoff, setHandoff] = useState<Project | null>(null);
   const [notice, setNotice] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
 
-  // 저장한 프로젝트와 넘겨받은 질문을 읽는다. 처음 온 사람은 예시를 본다.
+  // 저장한 프로젝트와 넘겨받은 질문을 읽는다. 처음 온 사람은 빈 프로젝트에서 시작한다.
   useEffect(() => {
     try {
       const saved = localStorage.getItem(KEY);
@@ -68,7 +68,7 @@ export default function FlowWorkbench({ t, lang, locale, destination, labels }: 
       if (got) setP(got);
       const h = localStorage.getItem(FLOW_HANDOFF);
       if (h) { const hp = parseProject(h, lang); if (hp?.questions.length) setHandoff(hp); }
-    } catch { /* 저장소를 못 쓰면 예시로 둔다 */ }
+    } catch { /* 저장소를 못 쓰면 빈 프로젝트로 둔다 */ }
     const m = /^#step-([1-4])$/.exec(window.location.hash);
     if (m) setStep(Number(m[1]) as Step);
     setLoaded(true);
@@ -163,7 +163,7 @@ export default function FlowWorkbench({ t, lang, locale, destination, labels }: 
     setP(got); setRes(null); setNotice(''); go(got.classes.length ? 2 : 1);
   };
   const replace = (next: Project, confirmText: string) => {
-    if (p.questions.length && !window.confirm(confirmText)) return;
+    if (serialize(p) !== serialize(emptyProject(lang)) && !window.confirm(confirmText)) return;
     setP(next); setRes(null); go(1);
   };
   const acceptHandoff = () => {
@@ -194,16 +194,27 @@ export default function FlowWorkbench({ t, lang, locale, destination, labels }: 
   return (
     <div className="fw" id="fw-top">
       <div className="fw-bar">
-        <input className="fw-title" value={p.title} placeholder={t.untitled} aria-label={t.titleLabel} onChange={(e) => set({ title: e.target.value })} />
-        <span className="fw-saved small muted">{t.saved}</span>
-        <span className="fw-bar-actions">
-          <button type="button" className="btn ghost sm" onClick={() => replace(EXAMPLE[lang], t.exampleConfirm)}>{t.example}</button>
-          <button type="button" className="btn ghost sm" onClick={() => fileRef.current?.click()}>{t.open}</button>
-          <button type="button" className="btn ghost sm" onClick={() => download(`${slug(p)}.axioth.project.json`, serialize(p), 'application/json')}>{t.save}</button>
-          <button type="button" className="btn ghost sm" onClick={() => replace(emptyProject(lang), t.freshConfirm)}>{t.fresh}</button>
-          {loaded && <WorkspaceTransfer origin={destination} locale={locale} snapshot={() => serialize(p)} labels={labels} />}
-          <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) openFile(f); e.target.value = ''; }} />
-        </span>
+        <div className="flow-stage">
+          <label><span>{fill(t.stepOf, { step })}</span>
+            <select aria-label={t.stageLabel} value={step} onChange={e => go(Number(e.target.value) as Step)}>
+              {STEPS.map(n => <option key={n} value={n}>{n}. {stepName(n)}{done[n] ? ' ✓' : ''}</option>)}
+            </select>
+          </label>
+        </div>
+        <details className="fw-project">
+          <summary className="btn ghost sm">{t.project}</summary>
+          <div className="fw-project-body">
+            <label>{t.titleLabel}
+              <input className="fw-title" value={p.title} placeholder={t.untitled} onChange={(e) => set({ title: e.target.value })} />
+            </label>
+            <div className="fw-bar-actions">
+              <button type="button" className="btn ghost sm" onClick={() => replace(EXAMPLE[lang], t.exampleConfirm)}>{t.example}</button>
+              <button type="button" className="btn ghost sm" onClick={() => fileRef.current?.click()}>{t.open}</button>
+              <button type="button" className="btn ghost sm" onClick={() => replace(emptyProject(lang), t.freshConfirm)}>{t.fresh}</button>
+            </div>
+          </div>
+        </details>
+        <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) openFile(f); e.target.value = ''; }} />
       </div>
       {notice && <p className="fw-notice" role="alert">{notice}</p>}
       {handoff && (
@@ -214,30 +225,21 @@ export default function FlowWorkbench({ t, lang, locale, destination, labels }: 
         </div>
       )}
 
-      <div className="flow-stage">
-        <label>{t.stageLabel}
-          <select value={step} onChange={e => go(Number(e.target.value) as Step)}>
-            {STEPS.map(n => <option key={n} value={n}>{n}. {stepName(n)}{done[n] ? ' ✓' : ''}</option>)}
-          </select>
-        </label>
-        <span className="small muted">{meta[step]}</span>
-      </div>
-
       <div className="fw-main">
         <section className="fw-work" aria-label={stepName(step)}>
-          {step === 1 && <StepQuestions t={t} p={p} set={set} setQ={setQ} locale={locale} />}
+          {step === 1 && <StepQuestions t={t} p={p} set={set} setQ={setQ} locale={locale} openExample={() => replace(EXAMPLE[lang], t.exampleConfirm)} />}
           {step === 2 && <StepCheck t={t} p={p} setQ={setQ} setP={setP} issuesOf={issuesOf} need={need} />}
           {step === 3 && <StepModel t={t} p={p} setP={setP} setC={setC} setPr={setPr} allGaps={allGaps} idle={idle} />}
           {step === 4 && <StepQuery t={t} p={p} setP={setP} setQ={setQ} res={res} running={running} run={run} reason={reason} setReason={setReason} runnable={runnable} goModel={() => go(3)} />}
           <div className="fw-nav">
             {step > 1 && <button type="button" className="btn ghost" onClick={() => go((step - 1) as Step)}>← {t.prev}</button>}
-            {step < 4 && <button type="button" className="btn" onClick={() => go((step + 1) as Step)}>{fill(t.next, { step: stepName((step + 1) as Step) })} <span aria-hidden="true">→</span></button>}
+            {step < 4 && <button type="button" className="btn" disabled={step === 1 && !p.questions.some(q => q.text.trim())} onClick={() => go((step + 1) as Step)}>{fill(t.next, { step: stepName((step + 1) as Step) })} <span aria-hidden="true">→</span></button>}
           </div>
         </section>
 
-        <aside className="fw-side">
-          <div className="fw-card">
-            <h3>{t.progress}</h3>
+        <div className="fw-secondary">
+          {p.questions.length > 0 && <details className="fw-disclosure">
+            <summary>{t.progress} <span>{meta[step]}</span></summary>
             <StageBar t={t} counts={countStages(p.questions.map(stage))} names={stName} />
             <ul className="fw-qlist">
               {p.questions.map((q) => {
@@ -253,21 +255,23 @@ export default function FlowWorkbench({ t, lang, locale, destination, labels }: 
                 );
               })}
             </ul>
-          </div>
-          <div className="fw-card">
-            <h3>{t.exportTitle}</h3>
-            <p className="small muted">{t.exportNote}</p>
+          </details>}
+          <details className="fw-disclosure" key={step === 4 ? 'final' : 'work'} open={step === 4}>
+            <summary>{t.exportTitle}</summary>
             <div className="fw-exports">
-              <button type="button" className="btn sm" onClick={() => download(`${slug(p)}.axioth.project.json`, serialize(p), 'application/json')}>{t.ex_project}</button>
+              <button type="button" className="btn sm" onClick={() => download(`${slug(p)}.axioth.project.json`, serialize(p), 'application/json')}>{t.save}</button>
               <button type="button" className="btn ghost sm" onClick={() => download(`${slug(p)}.ttl`, ontologyTurtle(p), 'text/turtle')}>{t.ex_ontology}</button>
               <button type="button" className="btn ghost sm" disabled={!shapesTurtle(p).count} onClick={() => download(`${slug(p)}-shapes.ttl`, shapesTurtle(p).turtle, 'text/turtle')}>{t.ex_shapes}</button>
               <button type="button" className="btn ghost sm" disabled={!p.things.length} onClick={() => download(`${slug(p)}-data.ttl`, dataTurtle(p), 'text/turtle')}>{t.ex_data}</button>
               <button type="button" className="btn ghost sm" disabled={!p.questions.length} onClick={() => download('questions.json', boardFiles(p).questions, 'application/json')}>{t.ex_questions}</button>
               <button type="button" className="btn ghost sm" disabled={!p.questions.length} onClick={toBoard}>{t.toBoard} →</button>
             </div>
-            <p className="small muted fw-privacy">{t.privacy}</p>
-          </div>
-        </aside>
+            <div className="fw-transfer">
+              {loaded && <WorkspaceTransfer origin={destination} locale={locale} snapshot={() => serialize(p)} labels={labels} />}
+              <p className="small muted fw-privacy">{t.privacy}</p>
+            </div>
+          </details>
+        </div>
       </div>
     </div>
   );
@@ -310,7 +314,7 @@ function PrioritySelect({ t, value, onChange }: { t: FlowText; value: Priority; 
 }
 
 // ---------------- 1. 질문에서 시작하기 ----------------
-function StepQuestions({ t, p, set, setQ, locale }: { t: FlowText; p: Project; locale: string; set: (x: Partial<Project>) => void; setQ: (id: string, x: Partial<Question>) => void }) {
+function StepQuestions({ t, p, set, setQ, locale, openExample }: { t: FlowText; p: Project; locale: string; set: (x: Partial<Project>) => void; setQ: (id: string, x: Partial<Question>) => void; openExample: () => void }) {
   const [draft, setDraft] = useState('');
   const [paste, setPaste] = useState<string | null>(null);
   const add = (texts: string[]) => {
@@ -321,7 +325,7 @@ function StepQuestions({ t, p, set, setQ, locale }: { t: FlowText; p: Project; l
   return (
     <>
       <Head title={t.purpose} />
-      <Grow className="fw-purpose" value={p.purpose} onChange={(v) => set({ purpose: v })} label={t.purpose} />
+      <Grow className="fw-purpose" placeholder={t.purposeHint} value={p.purpose} onChange={(v) => set({ purpose: v })} label={t.purpose} />
 
       <Head title={t.questions}>
         <button type="button" className="btn ghost sm" onClick={() => setPaste(paste === null ? '' : null)}>{t.paste}</button>
@@ -332,7 +336,7 @@ function StepQuestions({ t, p, set, setQ, locale }: { t: FlowText; p: Project; l
           <button type="button" className="btn sm" disabled={!paste.trim()} onClick={() => { add(paste.split('\n')); setPaste(null); }}>{t.pasteAdd}</button>
         </div>
       )}
-      <ol className="fw-qs">
+      {p.questions.length > 0 && <ol className="fw-qs">
         {p.questions.map((q) => (
           <li key={q.id} className={q.held ? 'held' : ''}>
             <span className="mono fw-qid">{q.id}</span>
@@ -341,23 +345,15 @@ function StepQuestions({ t, p, set, setQ, locale }: { t: FlowText; p: Project; l
             <button type="button" className="fw-x" aria-label={`${t.remove} ${q.id}`} onClick={() => set({ questions: p.questions.filter((x) => x.id !== q.id) })}>×</button>
           </li>
         ))}
-      </ol>
-      {!p.questions.length && <p className="fw-empty">{t.empty1}</p>}
+      </ol>}
       <form className="fw-add" onSubmit={(e) => { e.preventDefault(); if (draft.trim()) { add([draft]); setDraft(''); } }}>
         <input value={draft} placeholder={t.addPlaceholder} onChange={(e) => setDraft(e.target.value)} aria-label={t.addPlaceholder} />
         <button type="submit" className="btn sm" disabled={!draft.trim()}>{t.add}</button>
       </form>
 
-      <div className="fw-sources">
-        <div>
-          <h3>{t.aiTitle}</h3>
-          <p className="small muted">{t.aiNote}</p>
-          <a className="btn ghost sm" href={`/${locale}/make/questions`}>{t.aiGo} →</a>
-        </div>
-        <div>
-          <h3>{t.fileTitle}</h3>
-          <p className="small muted">{t.fileNote}</p>
-        </div>
+      <div className="fw-question-options">
+        {!p.questions.length && <button type="button" className="btn ghost sm" onClick={openExample}>{t.example}</button>}
+        <a className="btn ghost sm" href={`/${locale}/make/questions`}>{t.aiTitle}</a>
       </div>
     </>
   );

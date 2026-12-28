@@ -3,16 +3,16 @@ import type { Project } from '@/lib/flow';
 
 export const TEXT = {
   ko: {
-    stageLabel: '단계', step1: '질문 작성', step2: '질문 검토', step3: '모델 설계', step4: '질의 실행',
+    stageLabel: '단계 이동', stepOf: '{step}/4 단계', project: '프로젝트 설정', step1: '질문 작성', step2: '질문 검토', step3: '모델 설계', step4: '질의 실행',
     step1_meta: '질문 {n}개', step2_meta: '점검 {a}/{b}', step3_meta: '빠진 개념 {n}개', step3_done: '개념 갖춤', step4_meta: '답 {a}/{b}',
     untitled: '이름 없는 프로젝트', titleLabel: '프로젝트 이름', saved: '브라우저에 저장됨', example: '예시 열기', open: '파일 열기', save: '프로젝트 내려받기', fresh: '새로 시작',
     freshConfirm: '지금 프로젝트를 지우고 새로 시작할까요? 내려받지 않은 내용은 사라집니다.', exampleConfirm: '지금 프로젝트를 지우고 예시를 열까요?',
     openError: '프로젝트 파일이나 질문 파일(JSON)이 아닙니다.',
     handoff: '질문에서 시작하기 화면에서 질문 {n}개를 보냈습니다.', handoffOpen: '새 프로젝트로 열기', handoffLater: '두기',
-    next: '{step}', prev: '이전',
+    next: '다음 · {step}', prev: '이전',
 
     // 1
-    purpose: '목적', purposeHint: '이 온톨로지가 무엇에 답해야 하는지 한두 문장으로 적습니다.',
+    purpose: '목적', purposeHint: '예: 도서관의 소장 자료와 대출 현황을 파악합니다.',
     questions: '검증 질문', questionsHint: '온톨로지가 답해야 하는 질문입니다. 한 질문에 하나만 묻습니다.',
     addPlaceholder: '예: 이 회원이 빌린 자료는 무엇인가?', add: '추가', paste: '여러 줄 붙여 넣기', pastePlaceholder: '한 줄에 질문 하나', pasteAdd: '줄마다 질문으로 추가', remove: '지우기',
     pr_must: '반드시', pr_should: '되도록', pr_could: '있으면 좋음', priority: '우선순위',
@@ -62,7 +62,7 @@ export const TEXT = {
     privacy: '모든 계산은 이 브라우저 안에서 합니다. 서버에 저장하지 않습니다.',
   },
   en: {
-    stageLabel: 'Step', step1: 'Write questions', step2: 'Check the questions', step3: 'Build the model', step4: 'Run queries',
+    stageLabel: 'Go to step', stepOf: 'Step {step} of 4', project: 'Project settings', step1: 'Write questions', step2: 'Check the questions', step3: 'Build the model', step4: 'Run queries',
     step1_meta: '{n} questions', step2_meta: '{a}/{b} checked', step3_meta: '{n} missing', step3_done: 'complete', step4_meta: '{a}/{b} answered',
     untitled: 'Untitled project', titleLabel: 'Project name', saved: 'Saved in this browser', example: 'Open example', open: 'Open file', save: 'Download project', fresh: 'Start over',
     freshConfirm: 'Clear this project and start over? Anything not downloaded is lost.', exampleConfirm: 'Clear this project and open the example?',
@@ -70,7 +70,7 @@ export const TEXT = {
     handoff: 'Questions sent from Start from questions: {n}.', handoffOpen: 'Open as a new project', handoffLater: 'Not now',
     next: 'Next: {step}', prev: 'Back',
 
-    purpose: 'Purpose', purposeHint: 'In a sentence or two, what should this ontology answer?',
+    purpose: 'Purpose', purposeHint: 'e.g. Track library holdings and loans.',
     questions: 'Competency questions', questionsHint: 'Questions the ontology must answer. Ask one thing per question.',
     addPlaceholder: 'e.g. Which items has this member borrowed?', add: 'Add', paste: 'Paste several lines', pastePlaceholder: 'One question per line', pasteAdd: 'Add each line as a question', remove: 'Remove',
     pr_must: 'Must', pr_should: 'Should', pr_could: 'Could', priority: 'Priority',

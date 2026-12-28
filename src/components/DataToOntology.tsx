@@ -3,8 +3,8 @@
 // 해석과 생성, 테스트는 모두 브라우저에서 한다. 서버로는 재사용 후보를 찾을 때 이름만, 다듬기를 할 때 스키마(이름·타입·주석)만 보낸다.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import TermGraph, { type TLink, type TNode } from './TermGraph';
-import { parseDdl, type Schema } from '@/lib/ddl';
-import { buildDraft, draftTests, ontologyTurtle, r2rmlTurtle, sampleTriples, SAMPLE_DDL, REUSE_CLASS, propIssues, type Brings, type DClass, type DProp, type Draft, type DTest, type PropIssue, type Reuse } from '@/lib/draft';
+import { parseDdl, type Schema } from '@axioth/core/ddl';
+import { buildDraft, draftTests, ontologyTurtle, r2rmlTurtle, sampleTriples, SAMPLE_DDL, REUSE_CLASS, propIssues, type Brings, type DClass, type DProp, type Draft, type DTest, type PropIssue, type Reuse } from '@axioth/core/draft';
 import { makeStore, runQuery, type Outcome } from '@/lib/rdfrun';
 import { adviseDraft, applyAdvice, type Advice } from '@/lib/advise';
 import { FOUNDATION_NAME } from '@/lib/foundation-names';

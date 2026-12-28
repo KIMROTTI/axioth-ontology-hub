@@ -12,6 +12,8 @@ export const SITE_URL = (
 export const WORKSPACE_URL = process.env.NEXT_PUBLIC_WORKSPACE_URL || 'https://workspace.axioth.com/';
 export const SITE_NAME = 'Axioth Ontology Hub';
 export const REPO_URL = 'https://github.com/KIMROTTI/axioth-ontology-hub';
+/** axioth 프로그램과 @axioth/core의 저장소. */
+export const ENGINE_URL = 'https://github.com/axioth-ontology/axioth-engine';
 export const CONTACT_EMAIL = 'kimrotti6239@gmail.com';
 // 수업·용어집·사례처럼 사이트가 쓴 글이 실제로 있는 언어. 나머지 언어는 영어로 대체되므로 색인에서 뺀다 (기획 문서 7.10절).
 export const WRITTEN_LOCALES: Locale[] = ['en', 'ko'];

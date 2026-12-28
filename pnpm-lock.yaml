@@ -11,6 +11,9 @@ importers:
 
   .:
     dependencies:
+      '@axioth/core':
+        specifier: github:axioth-ontology/axioth-engine#1642350c3a01ab6e4e2a69dc7d30d78cb1cda786&path:/packages/core
+        version: https://codeload.github.com/axioth-ontology/axioth-engine/tar.gz/1642350c3a01ab6e4e2a69dc7d30d78cb1cda786#path:/packages/core(@tpluscode/rdf-ns-builders@7.0.0)
       '@vercel/analytics':
         specifier: ^2.0.1
         version: 2.0.1(next@16.4.6(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
@@ -68,6 +71,11 @@ importers:
         version: 7.0.2
 
 packages:
+
+  '@axioth/core@https://codeload.github.com/axioth-ontology/axioth-engine/tar.gz/1642350c3a01ab6e4e2a69dc7d30d78cb1cda786#path:/packages/core':
+    resolution: {path: /packages/core, tarball: https://codeload.github.com/axioth-ontology/axioth-engine/tar.gz/1642350c3a01ab6e4e2a69dc7d30d78cb1cda786}
+    version: 0.0.0
+    engines: {node: '>=22'}
 
   '@emnapi/runtime@1.11.3':
     resolution: {integrity: sha512-Xz4Tpyki7XyrpbUK1jR1AhdAdaXyhhY4lZ3neLodmhpuWfy2PAQN5B46sAiU4liOXGLkHypn/qU+jvfWSCYYLA==}
@@ -729,7 +737,6 @@ packages:
 
   rdf-dataset-ext@1.1.0:
     resolution: {integrity: sha512-CH85RfRKN9aSlbju8T7aM8hgCSWMBsh2eh/tGxUUtWMN+waxi6iFDt8/r4PAEmKaEA82guimZJ4ISbmJ2rvWQg==}
-    deprecated: rdf-dataset-ext is deprecated. Switching to rdf-ext is recommended.
 
   rdf-literal@2.1.0:
     resolution: {integrity: sha512-44EIZ0BCxl/1pHIdtUHu9I+Zj7O3G9p7fRAu+WMBlO5zmG1UmaNdy/4h7kHFceJ5E4T5JYYZG7IRKwQScKPwrw==}
@@ -865,6 +872,15 @@ packages:
     resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
 
 snapshots:
+
+  '@axioth/core@https://codeload.github.com/axioth-ontology/axioth-engine/tar.gz/1642350c3a01ab6e4e2a69dc7d30d78cb1cda786#path:/packages/core(@tpluscode/rdf-ns-builders@7.0.0)':
+    dependencies:
+      n3: 2.13.12
+      rdf-validate-shacl: 0.7.0(@tpluscode/rdf-ns-builders@7.0.0)
+      rdfxml-streaming-parser: 3.3.0
+    transitivePeerDependencies:
+      - '@tpluscode/rdf-ns-builders'
+      - supports-color
 
   '@emnapi/runtime@1.11.3':
     dependencies:

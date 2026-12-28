@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import type { Brings } from '@/lib/draft';
+import type { Brings } from '@axioth/core/draft';
 import { searchTerms } from '@/lib/hubapi';
 import { askJson, getLlm } from '@/lib/llm';
 import { allowCheap, allowPlan, clientIp, paused, readBody, sameSite, type Refusal } from '@/lib/cqguard';

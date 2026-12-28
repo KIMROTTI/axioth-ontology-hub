@@ -231,7 +231,9 @@ The catalogue holds 2,628 entries: 862 from LOV, 713 from Bioregistry, 644 from 
 | `content/reading.ts` | Further reading below the lesson list, with details taken from the Crossref and DataCite records of each DOI |
 | `content/walks.ts` | Code-along steps for the lessons: the lines written into the side panel and what each one changes. The graph, inferences and query results are computed from that code by `src/lib/walk.ts`, with queries run by the small SPARQL engine in `src/lib/sparql.ts` (OPTIONAL, FILTER, UNION, aggregates, property paths, ASK, CONSTRUCT) |
 | `src/app/[locale]/make/board/`, `src/components/QuestionBoard.tsx` | The question board page: an example board built from the tool's library fixture, and the same board from your own files, computed in the browser |
-| `packages/axioth/` | `axioth cq`, a command-line question board: reads a project's competency questions, queries, ontology and constraints, and reports which questions are answerable, which concepts are still missing and which terms no question reaches. Runs locally, sends nothing ([README](packages/axioth/README.md), Korean) |
+| [`@axioth/core`](https://github.com/axioth-ontology/axioth-engine/tree/dev/packages/core) (dependency) | The calculations the site shares with the `axioth` command line: SQL DDL parser, ontology and R2RML draft, question board. It lives in the [axioth-engine](https://github.com/axioth-ontology/axioth-engine) repository; `package.json` pins one commit of it. To take a newer one, change the commit there and run `pnpm install` |
+| `content/board-library/` | The library example the question board page shows |
+| `scripts/validate/licenses.mjs` | Dependency licence check, run in CI (`pnpm run licenses`): an allow-list, with exceptions listed with their reasons |
 | `docs/adr/` | Decision records: what was decided and why (Korean) |
 | `docs/data-sources.md` | Every data source: status, what it returned, API keys, and how fields are assigned (Korean) |
 | `docs/data-source-candidates.md` | Candidate sources not collected yet, surveyed on 2026-12-15: registered counts, overlap with the catalogue, and a suggested order (Korean) |

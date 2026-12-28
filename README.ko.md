@@ -208,7 +208,9 @@ Vercel 빌드는 프로젝트에 연결된 Blob 저장소로 인증합니다. �
 | `scripts/store/blob.mjs` | `data/` 를 묶음 하나로 압축해 Vercel Blob 저장소에 올리고 내려받음 |
 | `scripts/eval/cq.mjs` | 역량 질문 초안을 공개된 질문 모음과 비교하는 평가 |
 | `src/app/[locale]/make/board/`, `src/components/QuestionBoard.tsx` | 질문 보드 화면: 도구의 도서관 예제로 만든 예시 보드와, 내 파일을 넣어 브라우저 안에서 만드는 같은 보드 |
-| `packages/axioth/` | 명령줄 질문 보드 `axioth cq`. 프로젝트의 역량 질문, 질의, 온톨로지, 제약을 읽어 답할 수 있는 질문, 아직 없는 개념, 어떤 질문도 닿지 않는 용어를 알려 준다. 내 컴퓨터에서만 돌고 아무것도 보내지 않는다([README](packages/axioth/README.md)) |
+| [`@axioth/core`](https://github.com/axioth-ontology/axioth-engine/tree/dev/packages/core) (의존성) | 사이트가 `axioth` 명령줄 도구와 함께 쓰는 계산: SQL DDL 파서, 온톨로지와 R2RML 초안, 질문 보드. [axioth-engine](https://github.com/axioth-ontology/axioth-engine) 저장소에 있고, `package.json`이 그 커밋 하나에 고정한다. 새것을 쓰려면 거기 적힌 커밋을 바꾸고 `pnpm install`을 한다 |
+| `content/board-library/` | 질문 보드 화면이 보여 주는 도서관 예제 |
+| `scripts/validate/licenses.mjs` | 의존성 라이선스 점검. CI에서 돈다(`pnpm run licenses`). 허용 목록을 쓰고 예외는 이유와 함께 적는다 |
 | `docs/adr/` | 설계 결정 기록: 무엇을 왜 정했는가 |
 | `scripts/build-messages.py` | UI 메시지 원본 표. `messages/{locale}.json` 을 생성 |
 | `scripts/validate/messages.mjs` | 모든 locale의 키와 매개변수가 같은지 검사 |
