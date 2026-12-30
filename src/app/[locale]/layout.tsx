@@ -75,7 +75,7 @@ export default async function LocaleLayout({ children, params }: Props) {
         <a className="skip" href="#main">{t('nav.skip')}</a>
         <header className="site-head">
           <div className="wrap">
-            <Link className="brand" href={`/${locale}`} prefetch={false} aria-label="Axioth Ontology Hub">
+            <Link className="brand" href={`/${locale}`} prefetch={false}>
               <svg width="20" height="20" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 3L19 18H3z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" /><circle cx="11" cy="3" r="2.6" fill="currentColor" /><circle cx="19" cy="18" r="2.6" fill="currentColor" /><circle cx="3" cy="18" r="2.6" fill="currentColor" /></svg>
               <span className="brand-a">axioth</span>
               <span className="brand-sep" aria-hidden="true">/</span>

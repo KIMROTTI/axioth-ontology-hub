@@ -153,3 +153,9 @@ body:has(.lm) .site-head { position: fixed; left: 0; right: 0; }
 .hn-statement { margin: 0; max-width: 26em; font-size: clamp(1.5rem, 2.6vw, 2.125rem); line-height: 1.45; letter-spacing: -0.025em; font-weight: 500; color: var(--fg-2); text-wrap: balance; }
 .hn-statement a { color: var(--fg); font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-decoration-color: var(--border-2); text-underline-offset: 6px; font-variant-numeric: tabular-nums; transition: text-decoration-color 0.2s; }
 .hn-statement a:hover { text-decoration-color: var(--fg); }
+
+@media (max-width: 600px) {
+  .lm { min-height: 0; }
+  .lm-copy { padding-top: clamp(200px, 30svh, 260px); padding-bottom: 68px; }
+  .lm-body, .lm-search { margin-top: 16px; }
+}

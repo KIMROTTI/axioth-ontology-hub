@@ -325,7 +325,7 @@ export default function OntologyMap({ locale, mode, strings, labels }: { locale:
               <label className="label" htmlFor="map-q">{strings.find}</label>
               <input id="map-q" className="field" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={strings.findPlaceholder} />
               <div className="area-head">
-                <h4 style={{ margin: 0 }}>{strings.areas.replace('{count}', String(areas.length))}</h4>
+                <h2 style={{ margin: 0, fontSize: "1rem" }}>{strings.areas.replace('{count}', String(areas.length))}</h2>
                 {(picked.size > 0 || nq) && <button type="button" className="btn ghost sm" onClick={() => { setPicked(new Set()); setQ(''); setKw(null); }}>{strings.showAll}</button>}
               </div>
               {active && <p className="small muted" style={{ margin: '0 0 6px' }}>{strings.matches.replace('{count}', String(active.count))}</p>}
@@ -350,18 +350,18 @@ export default function OntologyMap({ locale, mode, strings, labels }: { locale:
           {selNode && model && (
             <>
               <button type="button" className="btn ghost sm" onClick={() => setSel(null)} style={{ marginBottom: 12 }}>← {strings.back}</button>
-              <h3>{selNode.name}</h3>
+              <h2 style={{ fontSize: "1.1rem" }}>{selNode.name}</h2>
               <p className="small muted"><span className="dot" style={{ background: selNode.color }} />{model.areas[selNode.area].label}</p>
               {details?.info[selNode.i][0] && <p className="small" lang="en">{details.info[selNode.i][0]}{details.info[selNode.i][0].length > 260 ? '…' : ''}</p>}
               <Link className="btn sm" href={`/${locale}/ontologies/${selNode.id}`}>{strings.open}</Link>
-              <h4>{strings.verified} ({relList.length})</h4>
+              <h3 style={{ fontSize: "1rem" }}>{strings.verified} ({relList.length})</h3>
               {relList.length === 0 && <p className="small muted">{strings.none}</p>}
               <ul className="small" style={{ paddingLeft: 18, margin: 0 }}>
                 {relList.slice(0, 14).map(([j, t, out], i) => (
                   <li key={i}><button type="button" className="term" onClick={() => setSel(j)}>{model.all[j].name}</button> <span className="muted">{out ? '→' : '←'} {labels[`rel.${REL[t]}`]}</span></li>
                 ))}
               </ul>
-              <h4>{strings.candidates} ({simList.length})</h4>
+              <h3 style={{ fontSize: "1rem" }}>{strings.candidates} ({simList.length})</h3>
               {simList.length === 0 && <p className="small muted">{strings.none}</p>}
               <ul className="small" style={{ paddingLeft: 18, margin: 0 }}>
                 {simList.slice(0, 14).map(([j, score], i) => (
