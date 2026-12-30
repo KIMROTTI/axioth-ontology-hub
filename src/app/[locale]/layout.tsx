@@ -8,7 +8,7 @@ import { Suspense } from 'react';
 import '../globals.css';
 import { CompareTray } from '@/components/Compare';
 import LangSwitch from '@/components/LangSwitch';
-import ThemeToggle from '@/components/ThemeToggle';
+import ThemeToggle, { ThemeInit } from '@/components/ThemeToggle';
 import ToolLinks from '@/components/ToolLinks';
 import './make/tools.css';
 import NavMenu from '@/components/NavMenu';
@@ -68,8 +68,7 @@ export default async function LocaleLayout({ children, params }: Props) {
   return (
     <html lang={locale} className={`${sans.variable} ${mono.variable}`} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
-        {/* 고른 밝기를 첫 그림 전에 적용한다. 늦으면 밝은 화면이 잠깐 보였다가 어두워진다. */}
-        <script dangerouslySetInnerHTML={{ __html: "try{var t=localStorage.getItem('theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}" }} />
+        <ThemeInit />
       </head>
       <body>
         <a className="skip" href="#main">{t('nav.skip')}</a>

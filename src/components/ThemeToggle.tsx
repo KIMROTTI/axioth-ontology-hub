@@ -1,7 +1,26 @@
 'use client';
 // 밝은 화면과 어두운 화면을 바꾸는 버튼. 고르지 않으면 기기 설정을 따른다.
 // 고른 값은 <html data-theme>에 적고 이 브라우저에 남긴다. 캔버스로 그리는 그림이 다시 그리도록 themechange 사건을 낸다.
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useServerInsertedHTML } from 'next/navigation';
+
+// 정상 진입은 첫 페인트 전에, 서버 HTML 없이 렌더링되는 404는 마운트 시에 복원한다.
+export function ThemeInit() {
+  const inserted = useRef(false);
+  useServerInsertedHTML(() => {
+    if (inserted.current) return null;
+    inserted.current = true;
+    return <script dangerouslySetInnerHTML={{ __html: "try{var t=localStorage.getItem('theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}" }} />;
+  });
+  useLayoutEffect(() => {
+    if (document.documentElement.dataset.theme) return;
+    try {
+      const theme = localStorage.getItem('theme');
+      if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+    } catch { /* 저장이 막힌 브라우저에서는 기기 설정을 따른다. */ }
+  }, []);
+  return null;
+}
 
 export const isDark = () => {
   const chosen = document.documentElement.dataset.theme;
