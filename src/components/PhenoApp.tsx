@@ -123,7 +123,7 @@ export default function PhenoApp({ locale }: { locale: string }) {
               <thead><tr><th>{T.patients}</th><th>{T.phenotypes}</th><th>{T.c_exact}</th><th>{T.c_onto}</th><th>{T.c_status}</th></tr></thead>
               <tbody>{cases.map((c) => (
                 <tr key={c.p.id} className="click" onClick={() => { setSel(c.p.id); if (c.top) setOpen(c.top.r.id); go('match'); }}>
-                  <td className="pf-nw"><b>{c.p.id}</b><br /><span className="ak-dim small">{fill(T.age, { n: c.p.age })}</span></td>
+                  <td className="pf-nw"><button type="button" className="ak-row-action"><b>{c.p.id}</b><br /><span className="ak-dim small">{fill(T.age, { n: c.p.age })}</span></button></td>
                   <td lang="en">{c.p.terms.map((t) => <span key={t} className="fb-q">{label(t)}</span>)}</td>
                   <td>{c.exactTop ? c.exactTop.r.name[lang] : <span className="ak-dim">{T.c_nothing}</span>}</td>
                   <td>{c.top && c.top.score > 0 ? <><b>{c.top.r.name[lang]}</b><span className="ph-bar"><span style={{ width: `${c.top.score * 100}%` }} /></span><span className="ak-dim small">{Math.round(c.top.score * 100)}</span></> : <span className="ak-dim">{T.c_nothing}</span>}</td>
@@ -157,7 +157,7 @@ export default function PhenoApp({ locale }: { locale: string }) {
               <section className="ak-panel"><div className="ak-panel-h"><h2>{T.ranking} · {cur.id}</h2><span className="fb-onto">{T.o_isa}</span><button type="button" className={`ak-btn${reviewed[cur.id] ? '' : ' primary'}`} onClick={() => setReviewed((r) => ({ ...r, [cur.id]: !r[cur.id] }))}>{reviewed[cur.id] ? T.st_done : T.mark}</button></div>
                 <div className="ak-scroll"><table className="ak-table">
                   <thead><tr><th>{T.nav_profiles}</th><th className="num">{T.exact}</th><th>{T.onto}</th></tr></thead>
-                  <tbody>{rank.map((x) => <tr key={x.r.id} className={`click${x.r.id === detail.r.id ? ' on' : ''}`} onClick={() => setOpen(x.r.id)}><td>{x.r.name[lang]} <span className="ak-dim ak-mono">{x.r.id}</span></td><td className="num">{x.exact}</td><td><span className="ph-bar"><span style={{ width: `${x.score * 100}%` }} /></span> <span className="ph-pct">{Math.round(x.score * 100)}</span></td></tr>)}</tbody>
+                  <tbody>{rank.map((x) => <tr key={x.r.id} className={`click${x.r.id === detail.r.id ? ' on' : ''}`} onClick={() => setOpen(x.r.id)}><td><button type="button" className="ak-row-action">{x.r.name[lang]} <span className="ak-dim ak-mono">{x.r.id}</span></button></td><td className="num">{x.exact}</td><td><span className="ph-bar"><span style={{ width: `${x.score * 100}%` }} /></span> <span className="ph-pct">{Math.round(x.score * 100)}</span></td></tr>)}</tbody>
                 </table></div>
               </section>
               <section className="ak-panel"><div className="ak-panel-h"><h2>{T.why}</h2><span className="ak-fine">{detail.r.name[lang]}</span></div>

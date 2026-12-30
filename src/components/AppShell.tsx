@@ -1,6 +1,6 @@
 'use client';
 // 사례 앱의 공통 틀: 창, 사이드바 또는 위쪽 메뉴, 머리줄. 색과 배치는 앱마다 theme와 layout으로 바꾼다.
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import CaseModal from './CaseModal';
 
 const ICONS: Record<string, string> = {
@@ -30,7 +30,15 @@ export default function AppShell({ locale, theme, layout = 'side', brand, worksp
   const items = nav.flatMap((g) => g.items);
   const title = items.find((i) => i.id === page)?.label || '';
   const Brand = () => <div className="ak-brand"><span className="ak-logo" aria-hidden="true">{brand[0]}</span><span className="ak-brand-t"><strong>{brand}</strong><span>{workspace}</span></span></div>;
-  const Links = () => (
+  const main = useRef<HTMLDivElement>(null);
+  useEffect(() => { main.current?.scrollTo(0, 0); }, [page]);
+  // A selected row or the start button can disappear even without a route change.
+  useEffect(() => {
+    if (document.activeElement === document.body && main.current?.closest('dialog[open]')) {
+      main.current.focus({ preventScroll: true });
+    }
+  });
+  const links = (
     <>
       {nav.map((g, i) => (
         <div className="ak-group" key={i}>
@@ -43,13 +51,13 @@ export default function AppShell({ locale, theme, layout = 'side', brand, worksp
   return (
     <CaseModal locale={locale} label={brand} className={`ak ak-${layout} ${theme}`}>
       {layout === 'side' ? (
-        <aside className="ak-side"><Brand /><nav aria-label={brand}><Links /></nav><div className="ak-user"><span className="ak-avatar" aria-hidden="true">{user}</span><span className="ak-badge-demo">{badge}</span></div></aside>
+        <aside className="ak-side"><Brand /><nav aria-label={brand}>{links}</nav><div className="ak-user"><span className="ak-avatar" aria-hidden="true">{user}</span><span className="ak-badge-demo">{badge}</span></div></aside>
       ) : (
-        <header className="ak-topnav"><Brand /><nav aria-label={brand}><Links /></nav><span className="ak-badge-demo">{badge}</span><span className="ak-avatar" aria-hidden="true">{user}</span><a className="ak-close" href={`/${locale}/cases`} aria-label={close} title={close}><span aria-hidden="true">×</span></a></header>
+        <header className="ak-topnav"><Brand /><nav aria-label={brand}>{links}</nav><span className="ak-badge-demo">{badge}</span><span className="ak-avatar" aria-hidden="true">{user}</span><a className="ak-close" href={`/${locale}/cases`} aria-label={close} title={close}><span aria-hidden="true">×</span></a></header>
       )}
       <div className="ak-body">
         {layout === 'side' && <header className="ak-bar"><h1>{title}</h1><div className="ak-bar-r">{actions}<a className="ak-close" href={`/${locale}/cases`} aria-label={close} title={close}><span aria-hidden="true">×</span></a></div></header>}
-        <div className="ak-main"><div className="ak-page">{layout === 'top' && <div className="ak-pagehead"><h1>{title}</h1>{actions}</div>}{children}</div></div>
+        <div ref={main} className="ak-main" role="region" aria-label={title} tabIndex={0}><div className="ak-page">{layout === 'top' && <div className="ak-pagehead"><h1>{title}</h1>{actions}</div>}{children}</div></div>
       </div>
     </CaseModal>
   );

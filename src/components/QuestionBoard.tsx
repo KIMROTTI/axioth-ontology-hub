@@ -178,8 +178,8 @@ export default function QuestionBoard({ s, lang, locale, css, tokens, client, ex
 
           <div className={`qb-drop${over ? ' over' : ''}`} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={drop}>
             <strong className="qb-drop-title">{s.need}</strong>
-            <label className="qb-btn primary">{s.pickFiles}<input type="file" multiple accept=".json,.rq,.sparql,.ttl,.owl,.rdf,.nt" hidden onChange={(e) => { void add([...(e.target.files || [])]); e.target.value = ''; }} /></label>
-            <label className="qb-btn">{s.pickFolder}<input ref={folder} type="file" multiple hidden onChange={(e) => { void add([...(e.target.files || [])]); e.target.value = ''; }} /></label>
+            <label className="qb-btn primary">{s.pickFiles}<input type="file" multiple accept=".json,.rq,.sparql,.ttl,.owl,.rdf,.nt" className="sr-only" onChange={(e) => { void add([...(e.target.files || [])]); e.target.value = ''; }} /></label>
+            <label className="qb-btn">{s.pickFolder}<input ref={folder} type="file" multiple className="sr-only" onChange={(e) => { void add([...(e.target.files || [])]); e.target.value = ''; }} /></label>
             <span className="muted small">{s.drop}</span>
           </div>
           <p className="muted small qb-fine">{s.formats} · {s.privacy}</p>
@@ -221,8 +221,8 @@ export default function QuestionBoard({ s, lang, locale, css, tokens, client, ex
 
           <div className={`qb-drop${over ? ' over' : ''}`} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={drop}>
             <strong className="qb-drop-title">{s.need}</strong>
-            <label className="qb-btn primary">{s.pickFiles}<input type="file" multiple accept=".json,.rq,.sparql,.ttl,.owl,.rdf,.nt" hidden onChange={(e) => { void add([...(e.target.files || [])]); e.target.value = ''; }} /></label>
-            <label className="qb-btn">{s.pickFolder}<input ref={folder} type="file" multiple hidden onChange={(e) => { void add([...(e.target.files || [])]); e.target.value = ''; }} /></label>
+            <label className="qb-btn primary">{s.pickFiles}<input type="file" multiple accept=".json,.rq,.sparql,.ttl,.owl,.rdf,.nt" className="sr-only" onChange={(e) => { void add([...(e.target.files || [])]); e.target.value = ''; }} /></label>
+            <label className="qb-btn">{s.pickFolder}<input ref={folder} type="file" multiple className="sr-only" onChange={(e) => { void add([...(e.target.files || [])]); e.target.value = ''; }} /></label>
             <span className="muted small">{s.drop}</span>
           </div>
           <p className="muted small qb-fine">{s.formats} · {s.privacy}</p>

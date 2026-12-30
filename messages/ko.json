@@ -1079,6 +1079,8 @@
   "map.candidates": "유사도 후보",
   "map.clearKeyword": "키워드 해제",
   "map.cluster": "분야별로 모으기",
+  "map.nearby": "누른 곳 주변의 온톨로지",
+  "map.keys": "방향키로 점 선택 · Enter로 상세 보기 · Esc로 돌아가기",
   "map.fallback": "온톨로지와 관계를 나타낸 그래프입니다. 같은 정보를 온톨로지 목록에서도 볼 수 있습니다.",
   "map.find": "온톨로지 찾기",
   "map.findPlaceholder": "이름 또는 접두어",

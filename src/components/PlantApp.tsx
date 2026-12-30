@@ -179,7 +179,7 @@ export default function PlantApp({ s, c, a, p, locale }: { s: S; c: S; a: S; p: 
       <tbody>{rows.map((x) => { const closed = x.status === 'resolved' || x.status === 'dismissed'; return (
         <tr key={x.id} className={`click${selAlert === x.id && page === 'alerts' ? ' on' : ''}${closed ? ' pl-closed' : ''}`} onClick={() => (page === 'alerts' ? (setSelAlert(x.id), setSelEquip(x.m.eq)) : openAlert(x.id, x.m.eq))}>
           <td><Sev r={x.m.rule} /></td>
-          <td><b>{s[`rule_${x.m.rule}`]}</b><br /><span className="ak-dim"><span className="ak-mono">{clock(x.at)}</span> {alertTitle(x)}</span></td>
+          <td><button type="button" className="ak-row-action"><b>{s[`rule_${x.m.rule}`]}</b><br /><span className="ak-dim"><span className="ak-mono">{clock(x.at)}</span> {alertTitle(x)}</span></button></td>
           <td><span className={`ak-tag ${x.status === 'new' ? 'red' : x.status === 'resolved' ? 'green' : ''}`}>{s[`st_${x.status}`]}</span>{x.doneAt != null && <span className="ak-mono ak-dim"> {clock(x.doneAt)}</span>}</td>
           <td onClick={(e) => e.stopPropagation()}><span className="pl-acts">{x.status === 'new' && <button type="button" className="ak-btn" onClick={() => setMarks((m) => ({ ...m, [x.id]: 'ack' }))}>{s.ack}</button>}{(x.status === 'new' || x.status === 'ack') && <button type="button" className="ak-btn" onClick={() => setMarks((m) => ({ ...m, [x.id]: 'dismissed' }))}>{x.m.rule === 'hold' ? s.release : s.dismiss}</button>}</span></td>
         </tr>

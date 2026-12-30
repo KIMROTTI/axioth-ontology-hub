@@ -237,7 +237,7 @@ export default function MedApp({ s, a, locale }: { s: S; a: S; locale: string })
             <tbody>{sorted.map((x) => { const closed = x.status === 'resolved' || x.status === 'dismissed'; return (
               <tr key={x.id} className={`click${selAlert === x.id ? ' on' : ''}${closed ? ' pl-closed' : ''}`} onClick={() => { setSelAlert(x.id); setSelPatient(x.m.patient); }}>
                 <td><Sev r={x.m.rule} /></td>
-                <td><b>{s[`rule.${x.m.rule}.name`]}</b><br /><span className="ak-dim"><span className="ak-mono">{clock(x.at)}</span> {x.m.patient}, {drugOf(x)}</span></td>
+                <td><button type="button" className="ak-row-action"><b>{s[`rule.${x.m.rule}.name`]}</b><br /><span className="ak-dim"><span className="ak-mono">{clock(x.at)}</span> {x.m.patient}, {drugOf(x)}</span></button></td>
                 <td><span className={`ak-tag ${x.status === 'new' ? 'red' : x.status === 'resolved' ? 'green' : ''}`}>{s[`st_${x.status}`]}</span>{x.doneAt != null && <span className="ak-mono ak-dim"> {clock(x.doneAt)}</span>}</td>
                 <td onClick={(e) => e.stopPropagation()}><span className="pl-acts">{x.status === 'new' && <button type="button" className="ak-btn" onClick={() => setMarks((m) => ({ ...m, [x.id]: 'ack' }))}>{s.ack}</button>}{(x.status === 'new' || x.status === 'ack') && <button type="button" className="ak-btn" onClick={() => setMarks((m) => ({ ...m, [x.id]: 'dismissed' }))}>{s.dismiss}</button>}</span></td>
               </tr>
@@ -254,7 +254,7 @@ export default function MedApp({ s, a, locale }: { s: S; a: S; locale: string })
         </div>
       ))}
 
-      {page === 'log' && <section className="ak-panel">{seen.length === 0 ? <p className="ak-empty">{s.noEvents}</p> : <table className="ak-table"><tbody>{[...seen].reverse().map((e, i) => <tr key={i} className="click" onClick={() => openChart(e.patient)}><td className="ak-mono ak-dim" style={{ width: 64 }}>{clock(e.t)}</td><td className="ak-mono" style={{ width: 80 }}>{e.patient}</td><td>{eventText(e)}</td></tr>)}</tbody></table>}</section>}
+      {page === 'log' && <section className="ak-panel">{seen.length === 0 ? <p className="ak-empty">{s.noEvents}</p> : <table className="ak-table"><tbody>{[...seen].reverse().map((e, i) => <tr key={i} className="click" onClick={() => openChart(e.patient)}><td className="ak-mono ak-dim" style={{ width: 64 }}>{clock(e.t)}</td><td className="ak-mono" style={{ width: 80 }}><button type="button" className="ak-row-action">{e.patient}</button></td><td>{eventText(e)}</td></tr>)}</tbody></table>}</section>}
 
       {page === 'rules' && RULES.map((r) => (
         <section key={r.id} className="ak-panel">

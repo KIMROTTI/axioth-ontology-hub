@@ -319,7 +319,7 @@ export default function FactbaseApp({ locale }: { locale: string }) {
               ))}</div>
             </section>
             <section className="ak-panel"><div className="ak-panel-h"><h2>{T.usedBy}</h2></div>
-              {(() => { const refs = items.flatMap((it) => it.statements.filter((s) => 'item' in s.v && s.v.item === cur.id && rankOf(s) !== 'deprecated').map((s) => ({ it, s }))); return refs.length === 0 ? <p className="ak-empty">{T.none}</p> : <table className="ak-table"><tbody>{refs.map(({ it, s }, i) => <tr key={i} className="click" onClick={() => setSel(it.id)}><td>{it.label[lang]}</td><td className="ak-dim">{PROPS[s.p].label[lang]}</td><td>{cur.label[lang]}</td></tr>)}</tbody></table>; })()}
+              {(() => { const refs = items.flatMap((it) => it.statements.filter((s) => 'item' in s.v && s.v.item === cur.id && rankOf(s) !== 'deprecated').map((s) => ({ it, s }))); return refs.length === 0 ? <p className="ak-empty">{T.none}</p> : <table className="ak-table"><tbody>{refs.map(({ it, s }, i) => <tr key={i} className="click" onClick={() => setSel(it.id)}><td><button type="button" className="ak-row-action">{it.label[lang]}</button></td><td className="ak-dim">{PROPS[s.p].label[lang]}</td><td>{cur.label[lang]}</td></tr>)}</tbody></table>; })()}
             </section>
           </div>
         </div>
@@ -341,7 +341,7 @@ export default function FactbaseApp({ locale }: { locale: string }) {
             <div className="ak-stack">
               <section className="ak-panel">
                 <div className="ak-panel-h"><h2>{fill(T.q_results, { n: found.length })}</h2><span className="ak-fine">{fill(T.q_compare, { a: hits(qcls, false).length, b: hits(qcls, true).length })}</span></div>
-                {found.length === 0 ? <p className="ak-empty">{T.none}</p> : <table className="ak-table"><tbody>{found.map((it) => <tr key={it.id} className="click" onClick={() => open(it.id)}><td>{it.label[lang]}</td><td className="ak-dim">{(qmode === 'work' ? ids(it.id, 'P1') : ids(it.id, 'P10')).map((c) => name(c)).join(', ')}</td><td className="ak-dim">{qmode === 'work' ? ids(it.id, 'P4').map((a) => name(a)).join(', ') : ''}</td></tr>)}</tbody></table>}
+                {found.length === 0 ? <p className="ak-empty">{T.none}</p> : <table className="ak-table"><tbody>{found.map((it) => <tr key={it.id} className="click" onClick={() => open(it.id)}><td><button type="button" className="ak-row-action">{it.label[lang]}</button></td><td className="ak-dim">{(qmode === 'work' ? ids(it.id, 'P1') : ids(it.id, 'P10')).map((c) => name(c)).join(', ')}</td><td className="ak-dim">{qmode === 'work' ? ids(it.id, 'P4').map((a) => name(a)).join(', ') : ''}</td></tr>)}</tbody></table>}
               </section>
               <section className="ak-panel"><div className="ak-panel-h"><h2>{T.q_text}</h2></div><pre className="ak-code" lang="en"><code>{sparql}</code></pre></section>
             </div>

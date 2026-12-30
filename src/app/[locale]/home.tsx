@@ -151,6 +151,7 @@ export async function Home({ params }: { params: Promise<{ locale: string }> }) 
   const ways = [['find', '/ontologies'], ['connect', '/make/check'], ['read', '/ontologies/prov-o'], ['ask', '/make/questions']] as const;
   // 히어로의 문구. 브라우저에서 값을 끼워 넣는 자리({n}, {prefix})는 그대로 남겨 넘긴다.
   const hero: LivingMapText = {
+    keys: t('map.keys'),
     eyebrow: t('hm.pill', { date }), title: t('hm.title', { count: cat.resources.length }).split('|'), body: t('hm.body'),
     search: t('hm.search'), searchLabel: t('hm.searchLabel'), go: t('hm.go'), scroll: t('hm.scroll'),
     links: t('hm.links', { n: '{n}' }), linked: t('hm.linked', { n: '{n}' }), neighbours: t('hm.neighbours'), open: t('hm.open', { prefix: '{prefix}' }),
