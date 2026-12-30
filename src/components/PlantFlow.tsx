@@ -92,7 +92,7 @@ export function DashboardPage({ p, prop, dec, openInc, go }: { p: S; prop: (key:
             <tbody>{INCIDENTS.map((i) => (
               <tr key={i.id} className="click" onClick={() => openInc(i.id)}>
                 <td><span className={`ak-tag ${kindTag(i.kind)}`}>{p[`k_${i.kind}`]}</span><br /><span className="ak-dim small">{prop(i.key)}</span></td>
-                <td className="pf-nw"><b>{i.eq}</b> <span className="ak-dim ak-mono small">{i.sensor}</span></td>
+                <td className="pf-nw"><button type="button" className="ak-row-action"><b>{i.eq}</b> <span className="ak-dim ak-mono small">{i.sensor}</span></button></td>
                 <td className="ak-mono">{clock(i.from)}–{clock(i.to)}</td>
                 <td className="ak-mono">{i.lots.map((l) => l.lot.batch).join(', ')}</td>
                 <td className="pf-nw"><span className={`ak-tag ${status(i) === 'done' ? 'green' : 'amber'}`}>{p[`st_${status(i)}`]}</span></td>

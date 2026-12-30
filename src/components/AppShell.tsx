@@ -31,10 +31,13 @@ export default function AppShell({ locale, theme, layout = 'side', brand, worksp
   const title = items.find((i) => i.id === page)?.label || '';
   const Brand = () => <div className="ak-brand"><span className="ak-logo" aria-hidden="true">{brand[0]}</span><span className="ak-brand-t"><strong>{brand}</strong><span>{workspace}</span></span></div>;
   const main = useRef<HTMLDivElement>(null);
+  useEffect(() => { main.current?.scrollTo(0, 0); }, [page]);
+  // A selected row or the start button can disappear even without a route change.
   useEffect(() => {
-    main.current?.scrollTo(0, 0);
-    if (document.activeElement === document.body) main.current?.focus();
-  }, [page]);
+    if (document.activeElement === document.body && main.current?.closest('dialog[open]')) {
+      main.current.focus({ preventScroll: true });
+    }
+  });
   const links = (
     <>
       {nav.map((g, i) => (

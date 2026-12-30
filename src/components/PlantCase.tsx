@@ -31,7 +31,7 @@ export function DataStage({ s, c, f, locale, part }: { s: S; c: S; f: F; locale:
   // 단위가 재는 양 가운데, 여기서 쓰는 다른 단위와 가장 많이 겹치는 것을 보여 준다.
   const kindOf = (u: string) => [...UNITS[u].kinds].sort((x, y) => used.filter((o) => UNITS[o].kinds.includes(y)).length - used.filter((o) => UNITS[o].kinds.includes(x)).length)[0];
   const downloadNt = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ONTO.ntriples], { type: 'application/n-triples' })); a.download = 'factory-ontology-excerpt.nt'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
-  const Vocab = () => (
+  if (part === 'vocab') return (
     <>
       <h2>{c.codes_title}</h2>
       <p className="pc-note">{c.codes_note}</p>
@@ -53,7 +53,6 @@ export function DataStage({ s, c, f, locale, part }: { s: S; c: S; f: F; locale:
       <p><button type="button" className="btn ghost sm" onClick={downloadNt}>{s.downloadNt}</button></p>
     </>
   );
-  if (part === 'vocab') return <Vocab />;
   return (
     <>
       <h2>{c.src_title}</h2>
