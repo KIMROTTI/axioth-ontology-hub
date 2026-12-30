@@ -51,7 +51,8 @@ export default async function Compare({ params, searchParams }: Props) {
   return (
     <div className="wrap">
       <div className="page-head"><h1>{t('resource.compare')}</h1><p>{t('compare.lede')}</p></div>
-      <div className="table-scroll">
+      <p className="compare-hint small muted">{t('compare.scroll')}</p>
+      <div className="table-scroll compare-grid" tabIndex={0} role="region" aria-label={t('resource.compare')}>
         <table>
           <thead><tr><th />{rs.map((r) => <th key={r.slug} style={{ whiteSpace: 'normal', minWidth: 200 }}><Link href={`/${locale}/ontologies/${r.slug}`} lang="en">{r.name}</Link><span className="prefix">{r.prefix}</span></th>)}</tr></thead>
           <tbody>{rows.map(([label, fn]) => <tr key={label}><th scope="row">{label}</th>{rs.map((r) => <td key={r.slug}>{fn(r)}</td>)}</tr>)}</tbody>

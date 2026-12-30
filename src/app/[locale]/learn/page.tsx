@@ -35,6 +35,10 @@ export default async function Learn({ params }: Props) {
       <JsonLd data={breadcrumb([['Axioth Ontology Hub', `/${locale}`], [t('learn.title'), `/${locale}/learn`]])} />
       <div className="page-head"><h1>{t('learn.title')}</h1><p>{t('learn.lede')}</p><p className="small" style={{ marginTop: 8 }}><Link href={`/${locale}/blog/why-ontology`}>{PAGE_NAV[locale].why} →</Link></p></div>
       {locale !== lang && <p className="notice">{t('translation.fallback', { language: LOCALE_NAMES[lang] })}</p>}
+      <nav className="jump-links" aria-label={t('learn.title')}>
+        {PARTS.map((part) => <a key={part} href={`#part-${part}`}>{t(`learn.part.${part}`)}</a>)}
+        <a href="#reading">{t('learn.reading')}</a>
+      </nav>
       <LearnTutor lang={lang} s={tutorText} lessonUrls={LADDER_SLUGS.map((slug) => abs(`/${lang}/learn/${slug}`))} />
       <p className="gloss-strip">
         <span><strong>{t('glossary.title')}</strong> · {t('glossary.terms', { count: termCount })}</span>
@@ -46,7 +50,7 @@ export default async function Learn({ params }: Props) {
         const list = LESSONS[lang].filter((l) => l.part === part);
         const first = LESSONS[lang].findIndex((l) => l.part === part);
         return (
-          <section className="section" key={part} style={{ paddingTop: part === PARTS[0] ? 20 : 40 }}>
+          <section id={`part-${part}`} className="section" key={part} style={{ paddingTop: part === PARTS[0] ? 20 : 40 }}>
             <h2>{t(`learn.part.${part}`)}</h2>
             <p className="section-note">{t(`learn.part.${part}.note`)}</p>
             <ol className="lesson-list" lang={lang} start={first + 1} style={{ counterReset: `l ${first}`, marginTop: 0 }}>
