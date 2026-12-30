@@ -1079,6 +1079,8 @@
   "map.candidates": "類似候補",
   "map.clearKeyword": "キーワード解除",
   "map.cluster": "分野ごとにまとめる",
+  "map.nearby": "この地点付近のオントロジー",
+  "map.keys": "矢印キーで選択 · Enterで詳細を開く · Escで戻る",
   "map.fallback": "オントロジーとその関係のグラフ。同じ情報は「オントロジー」の一覧でも確認できます。",
   "map.find": "オントロジーを探す",
   "map.findPlaceholder": "名称または接頭辞",

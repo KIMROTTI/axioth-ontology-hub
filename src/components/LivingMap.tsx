@@ -6,6 +6,7 @@
 //     이웃을 누르면 그쪽으로 건너가고, 빈 곳이나 Esc, "전체 지도로"를 누르면 다시 물러난다.
 // 스크롤은 페이지를 내릴 뿐이다. 스크롤로 확대하거나 화면을 붙잡아 두지 않는다.
 // 움직임을 줄이도록 설정한 기기에서는 흔들림을 빼고 카메라를 바로 옮긴다. 화면에 보이고 바뀔 때만 그린다.
+import { labelSpace, stepNode } from '@/lib/mapNavigation';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isDark } from '@/components/ThemeToggle';
@@ -15,11 +16,11 @@ import { areaColor } from '@/lib/domains';
 type RawMap = { areas: [string, string, number][]; nodes: [string, string, string, number, number, number, number, number, number][]; rel: [number, number, number][] };
 type Node = { slug: string; prefix: string; name: string; deg: number; x: number; y: number; near: number[]; color: string; tint: string; domain: string };
 export type LegendItem = { code: string; label: string; count: number; color: string };
-type Model = { nodes: Node[]; rel: [number, number][]; labelled: number[]; bounds: { x0: number; x1: number; y0: number; y1: number } };
+type Model = { nodes: Node[]; rel: [number, number][]; order: number[]; labelled: number[]; bounds: { x0: number; x1: number; y0: number; y1: number } };
 export type LivingMapText = {
   // eyebrow: 위쪽 알약의 글. 로고를 되풀이하지 않고 사실 하나를 말한다(수집한 곳과 날짜).
   eyebrow: string; title: string[]; body: string; search: string; searchLabel: string; go: string; scroll: string;
-  links: string; linked: string; neighbours: string; open: string; back: string; picked: string; fields: string;
+  keys: string; links: string; linked: string; neighbours: string; open: string; back: string; picked: string; fields: string;
 };
 
 // 밝기마다의 색.
@@ -47,7 +48,7 @@ function toModel(raw: RawMap): Model {
   const xs = nodes.map((n) => n.x), ys = nodes.map((n) => n.y);
   const bounds = { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
   const byDeg = nodes.map((_, i) => i).sort((a, c) => nodes[c].deg - nodes[a].deg);
-  return { nodes, rel, labelled: byDeg.slice(0, 260), bounds };
+  return { nodes, rel, order: byDeg, labelled: byDeg.slice(0, 260), bounds };
 }
 
 export default function LivingMap({ locale, text, count, legend }: { locale: string; text: LivingMapText; count: number; legend: LegendItem[] }) {
@@ -162,12 +163,14 @@ export default function LivingMap({ locale, text, count, legend }: { locale: str
         ctx.stroke();
       }
       // 점: 연결이 많을수록 크고 밝다. 색은 고른 점과 이웃에만 쓴다.
+      const reserve = labelSpace(W, H);
       const grow = Math.pow(Math.max(1, zoom), 0.42);
       const radius = (deg: number) => (0.7 + Math.sqrt(deg) * 0.34) * grow;
       for (let i = 0; i < nodes.length; i++) {
         const x = sx[i], y = sy[i];
         if (x < -20 || x > W + 20 || y < -20 || y > H + 20) continue;
         const n = nodes[i], r = radius(n.deg), hot = i === focus || i === chosen, warm = lit.has(i);
+        reserve(x - r, y - r, r * 2, r * 2, true);
         if ((c.glow && n.deg > 60) || hot) { ctx.fillStyle = hot ? `rgba(${c.pick},0.14)` : `rgba(${c.ink},${c.glow})`; ctx.beginPath(); ctx.arc(x, y, r * 2.6, 0, 6.2832); ctx.fill(); }
         if (field && !hot) {
           // 범례에서 고른 분야: 그 분야의 점은 제 색으로 또렷하게, 나머지는 흐리게. 어두운 화면에서도 이때는 색을 쓴다.
@@ -186,18 +189,19 @@ export default function LivingMap({ locale, text, count, legend }: { locale: str
       // 이름표: 화면에서 충분히 큰 점, 고른 점, 들어간 뒤의 이웃.
       // 먼저 놓인 이름표와 겹치면 그리지 않는다. 고른 점과 가리킨 점이 먼저, 그다음은 연결이 많은 순서다.
       ctx.font = '500 10.5px ui-monospace, "IBM Plex Mono", Menlo, monospace'; ctx.textBaseline = 'middle';
-      const placed: number[][] = [], named = new Set<number>();
-      const label = (i: number, always = false) => {
+      const named = new Set<number>();
+      const label = (i: number) => {
         if (named.has(i)) return;
         const n = nodes[i], r = radius(n.deg);
         if (sx[i] < 0 || sx[i] > W || sy[i] < 0 || sy[i] > H) return;
-        const x0 = sx[i] + r + 5, y0 = sy[i] - 7, x1 = x0 + n.prefix.length * 6.5 + 4, y1 = sy[i] + 7;
-        if (!always && placed.some((b) => x0 < b[2] && x1 > b[0] && y0 < b[3] && y1 > b[1])) return;
-        placed.push([x0, y0, x1, y1]); named.add(i);
+        const width = ctx.measureText(n.prefix).width + 4;
+        const x0 = [sx[i] + r + 5, sx[i] - r - width - 5].find(x => reserve(x, sy[i] - 7, width, 14));
+        if (x0 === undefined) return;
+        named.add(i);
         ctx.fillStyle = i === focus || i === chosen ? c.strong : lit.has(i) ? c.nearLabel : `rgba(${c.ink},${Math.min(0.7, 0.3 + Math.sqrt(n.deg) * 0.03)})`;
         ctx.fillText(n.prefix, x0, sy[i]);
       };
-      for (const i of [chosen, best]) if (i >= 0) label(i, true);
+      for (const i of [chosen, best]) if (i >= 0) label(i);
       for (const i of labelled) if (radius(nodes[i].deg) > 5.2 || (lit.has(i) && nodes[i].deg > 30)) label(i);
       if (chosen >= 0 && zoom > 3.5) { let shown = 0; for (const j of nodes[chosen].near) { if (shown > 60) break; if (!named.has(j)) { label(j); shown++; } } }
 
@@ -230,7 +234,7 @@ export default function LivingMap({ locale, text, count, legend }: { locale: str
       if (!mouse.on) { at(e); let d = 28 * 28; for (let k = 0; k < m.nodes.length; k++) { const dx = sx[k] - mouse.x, dy = sy[k] - mouse.y, q = dx * dx + dy * dy; if (q < d) { d = q; i = k; } } }
       pick(i >= 0 ? i : -1);
     };
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && picked.current >= 0) pick(-1); };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && picked.current >= 0 && box.contains(e.target as Element)) { pick(-1); cv.focus(); } };
     const ro = new ResizeObserver(size);
     ro.observe(cv);
     const io = new IntersectionObserver(([entry]) => { visible = entry.intersectionRatio > 0.02; run(); }, { threshold: [0, 0.02, 0.05] });
@@ -253,7 +257,19 @@ export default function LivingMap({ locale, text, count, legend }: { locale: str
   const neighbours = model && node ? [...node.near].sort((a, c) => model.nodes[c].deg - model.nodes[a].deg).slice(0, 8) : [];
   return (
     <section className="lm" ref={hero} data-picked={sel >= 0}>
-      <canvas ref={canvas} className="lm-canvas" aria-hidden="true" />
+      <canvas ref={canvas} className="lm-canvas" role="button" tabIndex={0}
+        aria-label={text.picked + ' · ' + text.keys}
+        onKeyDown={(e) => {
+          if (!model || e.altKey || e.metaKey || e.ctrlKey) return;
+          const next = stepNode(model.order, sel, e.key);
+          if (next !== undefined) { e.preventDefault(); pick(next); }
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            if (node) hero.current?.querySelector<HTMLAnchorElement>('.lm-actions a')?.focus();
+            else if (model.order.length) pick(model.order[0]);
+          }
+        }} />
+      <span className="map-keys">{text.keys}</span>
       <div className="lm-shade" aria-hidden="true" />
       <div ref={tip} className="lm-tip" aria-hidden="true" />
       <div className="lm-copy wrap">
@@ -276,12 +292,12 @@ export default function LivingMap({ locale, text, count, legend }: { locale: str
               {neighbours.length > 0 && (
                 <div className="lm-near">
                   <span className="lm-near-label">{text.neighbours}</span>
-                  {neighbours.map((j) => <button key={j} type="button" onClick={() => pick(j)}>{model.nodes[j].prefix}</button>)}
+                  {neighbours.map((j) => <button key={j} type="button" onClick={() => { pick(j); canvas.current?.focus(); }}>{model.nodes[j].prefix}</button>)}
                 </div>
               )}
               <p className="lm-actions">
                 <Link className="lm-btn primary" href={`/${locale}/ontologies/${node.slug}`}>{fill(text.open, { prefix: node.prefix })}<span aria-hidden="true">→</span></Link>
-                <button type="button" className="lm-btn" onClick={() => pick(-1)}><span aria-hidden="true" className="back">←</span>{text.back}</button>
+                <button type="button" className="lm-btn" onClick={() => { pick(-1); canvas.current?.focus(); }}><span aria-hidden="true" className="back">←</span>{text.back}</button>
               </p>
             </>
           )}

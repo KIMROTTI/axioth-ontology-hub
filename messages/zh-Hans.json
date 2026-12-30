@@ -1079,6 +1079,8 @@
   "map.candidates": "相似候选",
   "map.clearKeyword": "取消关键词",
   "map.cluster": "按领域聚集",
+  "map.nearby": "此处附近的本体",
+  "map.keys": "方向键选择节点 · Enter 查看详情 · Esc 返回",
   "map.fallback": "本体及其关系的图。相同信息可在“本体”列表中查看。",
   "map.find": "查找本体",
   "map.findPlaceholder": "名称或前缀",

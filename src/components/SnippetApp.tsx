@@ -124,7 +124,7 @@ export default function SnippetApp({ locale }: { locale: string }) {
           {all.length === 0 ? <p className="ak-empty">{T.a_none}</p> : (
             <div className="ak-scroll"><table className="ak-table">
               <thead><tr><th>{T.a_level}</th><th>{T.a_pages}</th><th>{T.a_where}</th><th>{T.a_code}</th></tr></thead>
-              <tbody>{all.map((i, n) => <tr key={n} className="click" onClick={() => open(i.page.id)}><td><Level i={i} /></td><td>{i.page.title}</td><td className="ak-mono">{i.path}</td><td>{say(i)}</td></tr>)}</tbody>
+              <tbody>{all.map((i, n) => <tr key={n} className="click" onClick={() => open(i.page.id)}><td><Level i={i} /></td><td><button type="button" className="ak-row-action">{i.page.title}</button></td><td className="ak-mono">{i.path}</td><td>{say(i)}</td></tr>)}</tbody>
             </table></div>
           )}
         </section>

@@ -1133,6 +1133,8 @@
   "map.candidates": "Similarity candidates",
   "map.clearKeyword": "Clear keyword",
   "map.cluster": "Group by field",
+  "map.nearby": "Ontologies near this point",
+  "map.keys": "Arrow keys select a node · Enter opens details · Esc goes back",
   "map.fallback": "Graph of ontologies and their relations. The same information is available as a list under Ontologies.",
   "map.find": "Find an ontology",
   "map.findPlaceholder": "Name or prefix",

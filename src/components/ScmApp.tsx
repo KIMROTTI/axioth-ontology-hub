@@ -72,18 +72,25 @@ export default function ScmApp({ locale }: { locale: string }) {
   const detail = (c: Candidate) => c.kind === 'SwitchSupplier' || c.kind === 'QualificationWaiver' ? fill(T.d_switch, { a: c.targetLabel, b: c.lead, c: T[`q_${c.qual}`] }) : c.kind === 'SpotBuy' ? fill(T.d_days, { a: c.days }) : c.kind === 'AirFreight' ? fill(T.d_air, { a: c.days }) : c.kind === 'Reallocate' ? fill(T.d_donor, { a: c.donor, b: c.days, c: c.donorAfter }) : T.d_prio;
 
   // ── 지도 ──
-  const Map = () => {
+  function activate(e: React.KeyboardEvent<SVGGElement>) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      e.currentTarget.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    }
+  }
+  const renderMap = () => {
     const per = REGIONS.map((r) => ({ r, n: MODEL.sites.filter((s) => s.region === r.id).length, hit: affectedRegions.has(r.id), on: r.lon >= W && r.lon <= E && r.lat >= S && r.lat <= N }));
     const kx = Math.cos((22 * Math.PI) / 180); // 위도 22도쯤에서 가로를 줄여 모양을 맞춘다
     return (
       <div className="sc-map">
-        <svg viewBox={`${W * kx} ${-N} ${(E - W) * kx} ${N - S}`} role="img" aria-label={T.map}>
+        <svg viewBox={`${W * kx} ${-N} ${(E - W) * kx} ${N - S}`} role="group" aria-label={T.map}>
           <path d={(land as { d: string }).d} transform={`scale(${kx} 1)`} className="land" />
           {per.filter((x) => x.on).map(({ r, n, hit }) => {
             const x = r.lon * kx, y = -r.lat, rad = 0.5 + Math.sqrt(n) * 0.17;
             const side = LABEL[r.id] || 'r';
             return (
-              <g key={r.id} className={`pin${hit ? ' hit' : ''}${selRegion === r.id ? ' sel' : ''}`} onClick={() => setSelRegion(r.id)}>
+              <g key={r.id} role="button" aria-label={r.name} tabIndex={0} aria-pressed={selRegion === r.id}
+                onKeyDown={activate} className={`pin${hit ? ' hit' : ''}${selRegion === r.id ? ' sel' : ''}`} onClick={() => setSelRegion(r.id)}>
                 {hit && <circle cx={x} cy={y} r={rad + 1.6} className="ring" />}
                 <circle cx={x} cy={y} r={rad} className="dot" />
                 <text x={x} y={y + 0.32} textAnchor="middle" className="n">{n}</text>
@@ -99,7 +106,7 @@ export default function ScmApp({ locale }: { locale: string }) {
   };
 
   // ── 네트워크 ──
-  const Network = () => {
+  const renderNetwork = () => {
     const comps = ev.components.filter((c) => !selC || c === selC);
     const sup = MODEL.supplies.filter((s) => s.share > 0 && affectedSites.has(s.site) && comps.includes(s.component));
     const sites = [...new Set(sup.map((s) => s.site))];
@@ -115,7 +122,7 @@ export default function ScmApp({ locale }: { locale: string }) {
     const hotC = (c: string) => status(c) === 'stop';
     const label = (ci: number, id: string) => (ci === 0 ? REGION.get(id)!.name.split(',')[0] : ci === 1 ? `${SITE.get(id)!.supplierName} ${id.slice(5)}` : ci === 2 ? COMP.get(id)!.name : MODEL.products.find((p) => p.id === id)!.name);
     return (
-      <div className="ak-scroll"><svg className="sc-net" viewBox={`0 0 ${Wd} ${H}`} role="img" aria-label={T.nav_network}>
+      <div className="ak-scroll"><svg className="sc-net" viewBox={`0 0 ${Wd} ${H}`} role="group" aria-label={T.nav_network}>
         {[T.h_region, T.h_site, T.h_component, T.h_product].map((h, i) => <text key={h} x={X[i]} y={12} textAnchor={i === 3 ? 'end' : i === 0 ? 'start' : 'middle'} className="head">{h}</text>)}
         <g className="links">
           {sites.map((s) => link(`0:${SITE.get(s)!.region}`, `1:${s}`, sup.some((x) => x.site === s && hotC(x.component)), 1.2, `rs${s}`))}
@@ -123,7 +130,9 @@ export default function ScmApp({ locale }: { locale: string }) {
           {rows.filter((r) => comps.includes(r.c)).map((r) => link(`2:${r.c}`, `3:${r.product}`, r.lossDays > 0, 1.4, r.c + r.product))}
         </g>
         {cols.map((c, ci) => c.map((id) => { const [x, yy] = pos.get(`${ci}:${id}`)!; const hot = ci === 2 ? hotC(id) : ci === 3 ? now.byProduct.some((p) => p.product === id) : ci === 0; return (
-          <g key={ci + id} className={`node${hot ? ' hot' : ''}${ci === 2 ? ' click' : ''}${selC === id ? ' sel' : ''}`} onClick={ci === 2 ? () => setSelC(selC === id ? null : id) : undefined}>
+          <g key={ci + id} role={ci === 2 ? 'button' : undefined} tabIndex={ci === 2 ? 0 : undefined}
+            aria-pressed={ci === 2 ? selC === id : undefined} onKeyDown={ci === 2 ? activate : undefined}
+            className={`node${hot ? ' hot' : ''}${ci === 2 ? ' click' : ''}${selC === id ? ' sel' : ''}`} onClick={ci === 2 ? () => setSelC(selC === id ? null : id) : undefined}>
             <circle cx={x} cy={yy} r={5} /><text x={ci === 3 ? x - 10 : x + 10} y={yy + 3.5} textAnchor={ci === 3 ? 'end' : 'start'}>{label(ci, id)}</text>
           </g>
         ); }))}
@@ -161,7 +170,7 @@ export default function ScmApp({ locale }: { locale: string }) {
       {page === 'situation' && (
         <>
           <div className="sc-top">
-            <section className="ak-panel"><div className="ak-panel-h"><h2>{T.map}</h2><span className="sc-key"><i className="hit" />{T.hit}<i />{T.safe}</span></div><Map /></section>
+            <section className="ak-panel"><div className="ak-panel-h"><h2>{T.map}</h2><span className="sc-key"><i className="hit" />{T.hit}<i />{T.safe}</span></div>{renderMap()}</section>
             <div className="ak-stack">
               <section className="ak-panel sc-incident"><p className="ak-fine">{T.incident}</p><h2>{T[`e_${meta.kind}`]}</h2><p>{ev.regions.map((r) => r.label).join(', ')}</p><p className="ak-dim">{fill(T.sev, { n: meta.severity })}, {fill(T.recovery, { n: R.recovery[meta.severity] })}</p></section>
               <Kpis x={now} was={ev.summary.total} />
@@ -182,7 +191,7 @@ export default function ScmApp({ locale }: { locale: string }) {
           <section className="ak-panel"><div className="ak-panel-h"><h2>{T.byProduct}</h2></div>
             {now.byProduct.length === 0 ? <p className="ak-empty">{T.none}</p> : <div className="ak-scroll"><table className="ak-table">
               <thead><tr><th>{T.colProduct}</th><th>{T.bottleneck}</th><th className="num">{T.stockoutDay}</th><th className="num">{T.stopDays}</th><th className="num">{T.loss}</th></tr></thead>
-              <tbody>{now.byProduct.map((r) => <tr key={r.product} className="click" onClick={() => { setProduct(r.product); setSelC(r.c); location.hash = '/impact'; }}><td>{r.pl}</td><td>{r.cl} <span className="ak-dim ak-mono">{r.c}</span></td><td className="num">{fill(T.k_in, { n: d1(r.stockout) })}</td><td className="num">{fill(T.days, { n: d1(r.lossDays) })}</td><td className="num"><b>{money(r.loss)}</b></td></tr>)}</tbody>
+              <tbody>{now.byProduct.map((r) => <tr key={r.product} className="click" onClick={() => { setProduct(r.product); setSelC(r.c); location.hash = '/impact'; }}><td><button type="button" className="ak-row-action">{r.pl}</button></td><td>{r.cl} <span className="ak-dim ak-mono">{r.c}</span></td><td className="num">{fill(T.k_in, { n: d1(r.stockout) })}</td><td className="num">{fill(T.days, { n: d1(r.lossDays) })}</td><td className="num"><b>{money(r.loss)}</b></td></tr>)}</tbody>
             </table></div>}
           </section>
           <p className="ak-fine">{T.note}</p>
@@ -235,7 +244,7 @@ export default function ScmApp({ locale }: { locale: string }) {
       {page === 'network' && (
         <>
           <p className="ak-lede">{T.net_note}</p>
-          <section className="ak-panel"><div className="ak-panel-h"><h2>{selC ? COMP.get(selC)!.name : T.nav_network}</h2>{selC && <button type="button" className="ak-btn" onClick={() => setSelC(null)}>{T.showAll}</button>}</div><div className="ak-panel-b"><Network /></div></section>
+          <section className="ak-panel"><div className="ak-panel-h"><h2>{selC ? COMP.get(selC)!.name : T.nav_network}</h2>{selC && <button type="button" className="ak-btn" onClick={() => setSelC(null)}>{T.showAll}</button>}</div><div className="ak-panel-b">{renderNetwork()}</div></section>
         </>
       )}
 
@@ -275,7 +284,7 @@ export default function ScmApp({ locale }: { locale: string }) {
                   <tbody>{shown.map((c) => (
                     <tr key={c.id} className={`click${selR === c.id ? ' on' : ''}`} onClick={() => setSelR(c.id)}>
                       <td><span className={`ak-tag ${c.verdict === 'allowed' ? 'green' : c.verdict === 'approval' ? 'amber' : 'red'}`}>{T[`v_${c.verdict}`]}</span></td>
-                      <td>{T[`kind_${c.kind}`]}<br /><span className="ak-dim">{detail(c)}</span></td><td>{c.cl}</td>
+                      <td><button type="button" className="ak-row-action">{T[`kind_${c.kind}`]}<br /><span className="ak-dim">{detail(c)}</span></button></td><td>{c.cl}</td>
                       <td className="num">{c.avoided > 0 ? <b>{money(c.avoided)}</b> : <span className="ak-dim">$0</span>}</td><td className="num">{usd(c.cost)}</td>
                       <td onClick={(e) => e.stopPropagation()}>{isDone(c) ? <span className="ak-tag">{T.done}</span> : c.verdict === 'blocked' ? null : c.verdict === 'allowed' ? <button type="button" className="ak-btn primary" onClick={() => setDone((d) => [...d, { c, by: signed.has(c.id) ? T.by_approver : T.by_auto }])}>{T.run}</button> : c.reasons.includes('needsSignoff') ? <button type="button" className="ak-btn" onClick={() => setSigned((s) => new Set(s).add(c.id))}>{T.sign}</button> : <button type="button" className="ak-btn" onClick={() => setDone((d) => [...d, { c, by: T.by_approver }])}>{T.approve}</button>}</td>
                     </tr>
