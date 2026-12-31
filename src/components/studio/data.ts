@@ -1,76 +1,94 @@
-// Synthetic snapshots. Each source record contributes to at most one review reason.
+// Synthetic source data for the three Studio examples.
 export const scenarios = ['manufacturing', 'supply-chain', 'royalties'] as const;
-export type Scenario = typeof scenarios[number];
-type Row = {
-  id: string;
-  group: string;
-  reason: string | null;
-  priority?: string;
-  facts: [string, string][];
-};
+export type Scenario = (typeof scenarios)[number];
 
-export function records(scenario: Scenario, locale: string): Row[] {
-  const number = (value: number) => value.toLocaleString(locale, { maximumFractionDigits: 1 });
-  if (scenario === 'manufacturing') {
-    // One monitored signal per machine, vibration in mm/s or temperature in °C.
-    const readings = [
-      ['A', 'vibration', 8.4], ['A', 'heat', 92], ['A', 'heat', 79],
-      ['B', 'vibration', 7.7], ['B', 'heat', 75], ['B', 'vibration', 7],
-      ['C', 'heat', 80], ['C', 'vibration', 5.8], ['C', 'heat', 62],
-    ] as const;
-    return readings.map<Row & { excess: number }>(([group, signal, value], i) => {
-      const [limit, unit] = signal === 'heat' ? [80, '°C'] : [7, 'mm/s'];
-      const excess = (value - limit) / limit;
-      const priority = excess.toLocaleString(locale, { style: 'percent', maximumFractionDigits: 1 });
+const machines = [
+  ['P-101', 'A', 7, [4, 4.4, 5.2, 5, 6.1, 7.3, 8.1, 9.8]],
+  ['P-204', 'B', 6, [3, 3.6, 4, 4.4, 5.1, 6.6, 6.9, 7.2]],
+  ['P-103', 'A', 5, [4.5, 4.2, 4, 4.7, 4.9, 4.2, 4.7, 5.4]],
+  ['P-205', 'B', 7, [4, 3, 3.5, 4, 5, 4.2, 5.5, 6]],
+  ['P-302', 'C', 6, [3, 2, 2.7, 3, 4, 4.2, 4, 3.9]],
+  ['P-301', 'C', 7, [5, 5.5, 4, 3, 4, 4, 3, 3]],
+] as const;
+
+const parts = {
+  motor: { supplier: 'sejin', arrival: 12 },
+  gear: { supplier: 'haram', arrival: 10 },
+};
+const orders = [
+  ['O-162', 'incheon', 'motor', 8],
+  ['O-165', 'busan', 'motor', 10],
+  ['O-183', 'incheon', 'gear', 9],
+  ['O-192', 'busan', 'gear', 11],
+  ['O-201', 'incheon', 'motor', 13],
+] as const;
+
+const listings = [
+  ['L-301', '2024', 12000, [9600]],
+  ['L-302', '2024', 7500, []],
+  ['L-303', '2025', 15000, [15000, 13500]],
+  ['L-304', '2025', 4800, [4800]],
+  ['L-305', '2025', 8400, [8400]],
+  ['L-306', '2024', 5200, [5200]],
+  ['L-307', '2025', 2100, [2100]],
+] as const;
+
+const data = {
+  manufacturing: machines
+    .map(([id, group, limit, values]) => {
+      const latest = values[values.length - 1];
       return {
-        priority,
-        id: 'P-' + (101 + i), group, excess, reason: excess > 0 ? signal : null,
-        facts: [
-          ['reading', number(value) + ' ' + unit],
-          ['limit', number(limit) + ' ' + unit],
-          ['excess', priority],
-        ],
+        kind: 'manufacturing' as const,
+        id,
+        group,
+        limit,
+        values,
+        latest,
+        sensor: 'V-' + id.slice(2),
+        excess: (latest - limit) / limit,
+        flag: latest > limit,
+        reason: latest > limit ? 'vibration' : 'normal',
       };
-    }).sort((a, b) => b.excess - a.excess);
-  }
-  if (scenario === 'supply-chain') {
-    // Required and expected receipt days in June 2026, linked production orders.
-    const purchases = [
-      ['A', 4, 7, ['MO-41', 'MO-43']], ['A', 6, null, ['MO-45']],
-      ['A', 9, 9, ['MO-46']], ['A', 12, 11, ['MO-47']],
-      ['B', 15, 17, ['MO-52']], ['B', 18, 19, ['MO-54', 'MO-55']],
-      ['B', 21, 20, ['MO-56']], ['B', 23, 21, ['MO-57']],
-    ] as const;
-    const date = (day: number) => new Date(Date.UTC(2026, 5, day)).toLocaleDateString(locale, { timeZone: 'UTC' });
-    return purchases.map(([group, due, eta, orders], i) => ({
-      id: 'PO-' + (201 + i), group,
-      reason: eta === null ? 'unknown' : eta > due ? 'late' : null,
-      facts: [['due', date(due)], ['eta', eta === null ? '—' : date(eta)], ['orders', orders.join(', ')]],
-    }));
-  }
-  // Listings marked filled. One matching filled offer is expected per listing.
-  const listings = [
-    ['2024', [false, false]], ['2024', [true, true]], ['2024', [true]],
-    ['2025', [true, false]], ['2025', [true]], ['2025', [true, false, false]],
-    ['2025', [false, true]],
-  ] as const;
-  return listings.map(([group, offers], i) => {
-    const filled = offers.filter(Boolean).length;
-    const facts: Row['facts'] = [['filled', number(filled)]];
-    offers.forEach((yes, j) => facts.push([yes ? 'matched' : 'unfilled', 'OF-' + (310 + i * 10 + j)]));
-    return { id: 'L-' + (301 + i), group, reason: !filled ? 'missing' : filled > 1 ? 'multiple' : null, facts };
-  });
+    })
+    .sort((a, b) => b.excess - a.excess),
+  'supply-chain': orders
+    .map(([id, group, part, start]) => {
+      const { supplier, arrival } = parts[part];
+      const delay = Math.max(0, arrival - start);
+      return {
+        kind: 'supply-chain' as const,
+        id,
+        group,
+        part,
+        start,
+        supplier,
+        arrival,
+        delay,
+        flag: delay > 0,
+        reason: delay ? 'late' : 'onTime',
+      };
+    })
+    .sort((a, b) => b.delay - a.delay),
+  royalties: listings.map(([id, group, amount, offers]) => {
+    const difference = offers.length === 1 ? Math.abs(amount - offers[0]) : null;
+    const reason = !offers.length ? 'missing' : offers.length > 1 ? 'multiple' : difference ? 'mismatch' : 'match';
+    return { kind: 'royalties' as const, id, group, amount, offers, difference, flag: difference !== 0, reason };
+  }),
+};
+export type Row = (typeof data)[Scenario][number];
+export function records(scenario: Scenario): readonly Row[] {
+  return data[scenario];
 }
 
-export function review(rows: Row[], group: string, reason: string) {
-  const scoped = rows.filter(row => !group || row.group === group);
-  const flagged = scoped.filter((row): row is Row & { reason: string } => row.reason !== null);
-  const bars = [...new Set(rows.map(row => row.reason))].filter(key => key !== null).map(key => {
-    const count = flagged.filter(row => row.reason === key).length;
-    return { key, count, share: flagged.length ? count / flagged.length : 0 };
-  });
-  return {
-    total: scoped.length, flagged: flagged.length, bars,
-    list: flagged.filter(row => !reason || row.reason === reason),
-  };
+export function review(rows: readonly Row[], group: string, only: boolean, id: string) {
+  const all = rows.filter((row) => !group || row.group === group);
+  const flagged = all.filter((row) => row.flag);
+  const list = only ? flagged : all;
+  const current = list.find((row) => row.id === id) ?? list[0];
+  const peers = all.filter((row) =>
+    current?.kind === 'supply-chain'
+      ? row.kind === 'supply-chain' && row.part === current.part
+      : row.group === current?.group,
+  );
+  return { all, flagged, list, current, peers };
 }
