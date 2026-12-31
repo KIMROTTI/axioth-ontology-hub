@@ -1,39 +1,85 @@
 .links { margin: 24px 0; }
 .links h3 { margin-bottom: 12px; }
 .links a:focus-visible { outline-offset: -3px; }
-.studio { margin: 40px 0 64px; font-size: .9375rem; scroll-margin-top: 80px; }
-.heading, .tools, .studio nav { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
-.heading, .tools { justify-content: space-between; }
-.heading h2 { margin: 0; }
-.studio p, .heading span, .detail dt { color: var(--fg-2); }
-.studio nav { gap: 8px; margin: 20px 0; }
-.studio nav a[aria-current], .line[aria-pressed=true] { background: var(--accent-soft); border-color: var(--accent); }
-.studio > h3 { font-size: 1.25rem; letter-spacing: -.02em; margin: 0; }
-.studio p { margin: 4px 0 14px; }
-.board { border: 1px solid var(--border-2); border-radius: var(--r-l); font-variant-numeric: tabular-nums; }
-.board h3 { margin: 0 0 8px; font-size: 1rem; }
-.board p { font-size: .875rem; margin: 0 0 10px; }
-.tools, .split > div { padding: 18px 24px; }
-.tools select { margin-left: 10px; padding: 0 10px; background: var(--bg); border: 1px solid color-mix(in srgb, var(--fg) 32%, transparent); height: var(--ctl); border-radius: var(--r); }
-.split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--border); }
-.metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-self: center; text-align: center; font-size: .875rem; }
-.metrics strong { display: block; font-size: clamp(2.25rem, 4vw, 3.25rem); line-height: 1.25; letter-spacing: -.04em; }
-.metrics > :nth-child(2) strong, .detail b { color: var(--warn); }
-.line { width: 100%; display: flex; align-items: center; gap: 10px; justify-content: space-between; background: transparent; border: 1px solid transparent; border-radius: var(--r-s); padding: 6px 8px; min-height: var(--ctl); cursor: pointer; text-align: start; }
-.line:hover { background: var(--bg-2); border-color: var(--border-2); }
-.track { flex: 1; height: 9px; background: var(--bg-3); }
-.track span { display: block; height: 100%; background: var(--fg-3); }
-.line[aria-pressed=true] .track span { background: var(--accent); }
-.detail { border-left: 1px solid var(--border); background: var(--bg-2); border-bottom-right-radius: var(--r-l); }
-.detail dl { padding-bottom: 12px; border-bottom: 1px solid var(--border); margin: 0 0 12px; }
-.detail dl div { display: flex; justify-content: space-between; gap: 8px; }
-.detail dd { margin: 0; text-align: right; }
-.action { margin-top: 16px; text-align: right; }
-@media (max-width: 760px) {
-  .split, .links > div { grid-template-columns: minmax(0, 1fr); }
-  .tools, .split > div { padding: 14px; }
-  .detail { border-left: 0; border-top: 1px solid var(--border); border-bottom-left-radius: var(--r-l); }
-  .studio nav { flex-wrap: nowrap; overflow-x: auto; padding: 4px; position: relative; }
-  .studio nav a { padding: 0 9px; font-size: .875rem; }
-  .line { font-size: .875rem; }
+.studio {
+  --ink: color-mix(in srgb,var(--accent) 75%,var(--fg));
+  scroll-margin-top:80px;
+  margin:16px 0 40px;
+  font-variant-numeric:tabular-nums;
+  font-size:.875rem;
+  overflow-wrap:anywhere;
 }
+.flex,.tools,.footer,.tools>div,.studio nav {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.flex,.footer {justify-content:space-between}
+.studio> .flex {border-bottom:1px solid var(--border)}
+.studio nav {gap:24px}
+.studio nav a {padding:10px 0;border-bottom:3px solid transparent;color:var(--fg-2);font-weight:600;text-decoration:none}
+.studio nav a[aria-current],.studio nav a:hover {color:var(--ink);border-color:var(--accent)}
+.studio h1 {font-size:clamp(1.5rem,3vw,2.2rem);margin:22px 0 6px;line-height:1.32}
+.studio h2,.studio h3 {font-size:1rem}
+.studio small,.studio p,.footer details,.list>div,.dense>div {color:var(--fg-2)}
+.studio small {font-size:.8125rem;font-weight:400;letter-spacing:normal}
+.studio p {margin:5px 0 14px}
+.tools {margin:20px 0 10px;gap:10px 20px}
+.tools h2 {margin-right:auto}
+.studio button,.studio select,.graph div>b {min-height:34px;padding:5px 10px;background:var(--bg);border:1px solid var(--border-2);border-radius:var(--r);cursor:pointer;font-size:.8125rem}
+.studio button:hover {background:var(--bg-3)}
+.studio :focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+.tools .views {gap:0;background:var(--bg-3);padding:2px;border-radius:var(--r)}
+.views button {background:transparent;border-color:transparent}
+.views button[aria-pressed=true] {background:var(--bg);border-color:var(--border-2);font-weight:600}
+.metrics {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-block:1px solid var(--border);padding:14px 0;margin-bottom:20px;color:var(--fg-2);font-size:.8125rem}
+.metrics div+div {border-left:1px solid var(--border);padding-left:10%}
+.metrics strong {display:block;font-size:clamp(1.25rem,3vw,2.1rem);letter-spacing:-.04em;line-height:1.3;color:var(--fg)}
+.studio .warn {color:var(--warn)}
+.ok {color:color-mix(in srgb,var(--ok) 80%,var(--fg))}
+.panel {display:grid;grid-template-columns:minmax(0,1.9fr) minmax(258px,1fr);border:1px solid var(--border-2);border-radius:var(--r-l)}
+.panel>div,.panel aside {padding:20px;min-width:0}
+.panel aside {background:var(--bg-2);border-left:1px solid var(--border);border-radius:0 var(--r-l) var(--r-l) 0}
+.panel aside strong {font-size:.8125rem;background:var(--warn-soft);border-radius:var(--r-s);padding:4px 7px}
+.panel aside .ok {background:var(--ok-soft)}
+.panel dl {margin:16px 0 20px}
+.panel dl div {display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid var(--border);font-size:.8125rem}
+.panel dd {text-align:right;margin:0;font-weight:600}
+.panel aside p:first-of-type,.graph+p,.bars p {font-size:.8125rem}
+.list,.dense {margin-top:12px}
+.studio .row {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;width:100%;text-align:left;border:0;border-top:1px solid var(--border);border-radius:0;padding:11px 9px;gap:6px;font-size:.8125rem}
+.dense .row {grid-template-columns:repeat(4,minmax(0,1fr))}
+.row>:last-child {text-align:right}
+.studio .row[aria-pressed=true],.graph button[aria-pressed=true] {background:var(--accent-soft);border-inline-start:3px solid var(--accent)}
+.panel button[aria-pressed=true] b {color:var(--ink)}
+.plot {display:block;width:100%;margin:5px 0;fill:var(--fg-2);font-size:13px}
+.bars,.graph {margin:14px 0}
+.bars>div,.bars button {width:100%;display:grid;grid-template-columns:23% 1fr 26%;align-items:center;gap:6px;text-align:right;font-size:.8125rem;min-height:34px;border:0;padding:2px}
+.bars i {height:10px;background:var(--accent);border-radius:2px}
+.bars button[aria-pressed=false] i,.bars>div+div i {background:color-mix(in srgb,var(--accent) 35%,var(--border))}
+.graph {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:26px;font-size:.8125rem;text-align:center}
+.graph>div {position:relative;display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+.graph>div+div:before {content:'→';position:absolute;top:50%;left:-22px;color:var(--ink);font-size:1rem}
+.graph div>b {cursor:default}
+.graph button b {display:block}
+.footer {margin-top:18px}
+.footer details {flex:1 1 320px}
+.footer summary {cursor:pointer;min-height:32px;line-height:32px;font-weight:600}
+@media(max-width:800px){
+ .panel {display:block}
+ .panel>div,.panel aside {padding:14px}
+ .panel aside {border-left:0;border-top:1px solid var(--border);border-radius:0 0 var(--r-l) var(--r-l);scroll-margin-top:80px}
+ .studio nav {gap:12px;font-size:.8125rem}
+ .studio>.flex small {order:-1;width:100%}
+ .tools h2 {width:100%}
+ .studio .row {padding:10px 3px}
+ .dense .row {grid-template-columns:repeat(3,minmax(0,1fr))}
+ .dense .row>:nth-child(2){display:none}
+ .graph {gap:16px}
+ .graph>div+div:before {left:-15px;font-size:.8125rem}
+ .graph button,.graph div>b {padding:8px 1px}
+ .footer a {width:100%;justify-content:center}
+ .links>div {grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:420px){
+ .views button {padding-inline:6px}
+ .metrics div+div {padding-left:5%}
+ .plot {font-size:17px}
+}
+.studio h1 {scroll-margin-top:110px}

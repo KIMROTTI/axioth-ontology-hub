@@ -36,10 +36,11 @@ export default async function Examples({ params, searchParams }: Props) {
     if (!e.items.some((i) => i.slug === r.slug)) e.items.push({ slug: r.slug, prefix: r.prefix, description: u.description });
     byUser.set(key, e);
   }
-  const q = norm((sp.q || '').slice(0, 100));
+  const search = typeof sp.q === 'string' ? sp.q.slice(0, 100) : '';
+  const q = norm(search);
   const reported = [...byUser.values()].filter((e) => !q || norm(e.url).includes(q) || e.items.some((i) => norm(i.prefix) === q || norm(i.description || '').includes(q))).sort((a, b) => b.items.length - a.items.length || a.url.localeCompare(b.url));
   const pages = Math.max(1, Math.ceil(reported.length / PER));
-  const page = Math.min(pages, Math.max(1, Number(sp.page) || 1));
+  const page = Math.min(pages, Math.max(1, Math.floor(Number(sp.page)) || 1));
   const scenario = scenarios.find(id => id === sp.case) ?? scenarios[0];
   const host = (u: string) => u.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
   // 데모 카드의 온톨로지: 데이터베이스에서 센 클래스 수(뼈대)를 함께 적고, 그 온톨로지의 클래스 그래프로 바로 간다.
@@ -52,16 +53,15 @@ export default async function Examples({ params, searchParams }: Props) {
         itemListElement: cases.map((c, i) => ({ '@type': 'ListItem', position: i + 1, item: { '@type': 'CreativeWork', name: c.name, description: `${c.built} ${c.meaning}`, creator: c.who, url: abs(`/${lang}/cases#${c.slug}`), sameAs: c.links[0]?.url, inLanguage: lang } })),
       }} />
       <JsonLd data={breadcrumb([['Axioth Ontology Hub', `/${locale}`], [t('nav.cases'), `/${locale}/cases`]])} />
-      <div className="page-head"><h1>{t('examples.title')}</h1><p>{t('examples.lede')}</p></div>
-      {locale !== lang && <p className="notice">{t('translation.fallback', { language: LOCALE_NAMES[lang] })}</p>}
+      <StudioBoard key={scenario} locale={locale} labels={await getLabels(locale, ['studioCase.'])}
+        initial={scenario} query={{ ...(q && { q }), ...(page > 1 && { page }) }} />
       <nav className="jump-links" aria-label={t('examples.title')}>
         <a href="#studio">{t('studioCase.title')}</a>
         <a href="#demos-h">{t('cases.demosTitle')}</a>
         <a href="#examples">{t('cases.othersTitle')}</a>
         <a href="#reported">{t('examples.registryTitle')}</a>
       </nav>
-      <StudioBoard key={scenario} locale={locale} labels={await getLabels(locale, ['studioCase.'])}
-        initial={scenario} query={{ ...(q && { q }), ...(page > 1 && { page }) }} />
+      {locale !== lang && <p className="notice">{t('translation.fallback', { language: LOCALE_NAMES[lang] })}</p>}
       <section className="demos" aria-labelledby="demos-h">
         <h2 id="demos-h">{t('cases.demosTitle')}</h2>
         <p className="section-note">{t('cases.demosNote')}</p>
@@ -122,7 +122,7 @@ export default async function Examples({ params, searchParams }: Props) {
         <p className="section-note">{t('examples.registryNote', { count: byUser.size })}</p>
         <form className="filters" role="search" action="#reported">
           {sp.case && <input type="hidden" name="case" value={scenario} />}
-          <label style={{ flex: '1 1 260px' }}>{t('search.label')}<input type="search" name="q" defaultValue={sp.q || ''} placeholder={t('examples.placeholder')} /></label>
+          <label style={{ flex: '1 1 260px' }}>{t('search.label')}<input type="search" name="q" defaultValue={search} placeholder={t('examples.placeholder')} /></label>
           <button className="btn" type="submit">{t('search.submit')}</button>
         </form>
         <p className="small muted" aria-live="polite">{t('search.count', { count: reported.length })}</p>
