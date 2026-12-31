@@ -1,0 +1,24 @@
+.contact { max-width: 760px; padding-bottom: 48px; }
+.contact fieldset { display: grid; min-width: 0; gap: 20px; border: 0; padding: 0; margin: 24px 0 0; }
+.contact-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.contact label { min-width: 0; font-size: .9375rem; font-weight: 500; }
+.contact small { color: var(--fg-2); font-size: .875rem; font-weight: 400; }
+.contact-count { float: right; font-variant-numeric: tabular-nums; }
+.contact form :where(input:not([hidden]), select, textarea) {
+  display: block; width: 100%; margin-top: 6px; padding: 0 12px; height: var(--ctl);
+  font: 400 1rem/1.6 var(--sans); background: var(--bg); color: var(--fg);
+  border: 1px solid color-mix(in srgb, var(--fg) 32%, transparent); border-radius: var(--r);
+}
+.contact :is(input, select, textarea):hover { border-color: color-mix(in srgb, var(--fg) 55%, transparent); }
+.contact :is(input, select, textarea):focus { border-color: var(--fg); outline: 3px solid var(--accent-soft); }
+.contact :is(input, select, textarea):focus-visible { outline: 2px solid var(--accent); }
+.contact form textarea { height: 160px; padding: 12px; resize: vertical; }
+.contact .btn { justify-self: start; justify-content: center; }
+.contact [role=status]:not(:empty) { margin-top: 12px; color: var(--danger); }
+.contact [role=status][data-success=true] { color: var(--ok); }
+@media (max-width: 759px) {
+  .contact .page-head { padding-bottom: 0; }
+  .contact fieldset { margin-top: 16px; gap: 16px; }
+  .contact-pair { grid-template-columns: 1fr; }
+  .contact .btn { width: 100%; }
+}

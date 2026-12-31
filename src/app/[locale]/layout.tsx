@@ -1,4 +1,3 @@
-import WorkspaceLink from '@/components/WorkspaceLink';
 import SiteAnalytics from '@/components/SiteAnalytics';
 import type { Metadata, Viewport } from 'next';
 import { IBM_Plex_Mono, IBM_Plex_Sans } from 'next/font/google';
@@ -17,7 +16,7 @@ import { getCatalog } from '@/lib/catalog';
 import { formatDate, getT, isLocale } from '@/lib/i18n';
 import { LOCALES } from '@/lib/locales';
 import { PAGE_NAV } from '../../../content/pages';
-import { CONTACT_EMAIL, REPO_URL, SITE_NAME, SITE_URL, WORKSPACE_URL } from '@/lib/site';
+import { CONTACT_EMAIL, REPO_URL, SITE_NAME, SITE_URL } from '@/lib/site';
 
 type Props = { children: React.ReactNode; params: Promise<{ locale: string }> };
 const sans = IBM_Plex_Sans({ subsets: ['latin'], variable: '--plex-sans' });
@@ -54,8 +53,6 @@ export default async function LocaleLayout({ children, params }: Props) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const [t, cat] = await Promise.all([getT(locale), getCatalog()]);
-  const workspace = new URL(WORKSPACE_URL);
-  workspace.searchParams.set('locale', locale);
   const L = (path: string) => `/${locale}${path}`;
   const learn = [
     { href: L('/learn'), label: t('nav.learn'), note: t('nav.learn.note') },
@@ -94,7 +91,7 @@ export default async function LocaleLayout({ children, params }: Props) {
             <div className="head-actions">
               <Suspense><LangSwitch locale={locale} label={t('nav.language')} /></Suspense>
               <ThemeToggle toDark={t('nav.theme.toDark')} toLight={t('nav.theme.toLight')} />
-              <WorkspaceLink href={workspace.href} login={t('nav.login')} open={t('nav.openWorkspace')} />
+              <Link className="btn" href={L('/contact')}>{t('contact.nav')}</Link>
             </div>
           </div>
         </header>
