@@ -148,7 +148,7 @@ body:has(.lm) .site-head { position: fixed; left: 0; right: 0; }
 .hn-rows .go { font-size: 0.9375rem; font-weight: 500; white-space: nowrap; }
 .hn-rows .go span { display: inline-block; transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
 .hn-rows a:hover .go span { transform: translateX(3px); }
-@media (max-width: 900px) { .hn-rows a { grid-template-columns: 112px minmax(0, 1fr); gap: 6px 20px; } .hn-rows .cell-art { width: 112px; height: 56px; grid-row: span 3; align-self: start; } .hn-rows h3 { font-size: 1.125rem; } .hn-rows .go { margin-top: 4px; } }
+@media (max-width: 900px) { .hn-rows a { grid-template-columns: 112px minmax(0, 1fr); gap: 6px 20px; } .hn-rows .cell-art { width: 112px; height: 56px; grid-row: span 3; align-self: start; } .hn-rows h3 { font-size: 1.125rem; } .hn-rows .go { margin-top: 4px; white-space: normal; } }
 /* ---- 숫자: 한 문장 ---- */
 .hn-statement { margin: 0; max-width: 26em; font-size: clamp(1.5rem, 2.6vw, 2.125rem); line-height: 1.45; letter-spacing: -0.025em; font-weight: 500; color: var(--fg-2); text-wrap: balance; }
 .hn-statement a { color: var(--fg); font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-decoration-color: var(--border-2); text-underline-offset: 6px; font-variant-numeric: tabular-nums; transition: text-decoration-color 0.2s; }
