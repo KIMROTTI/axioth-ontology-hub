@@ -8,7 +8,7 @@ import { Suspense } from 'react';
 import '../globals.css';
 import { CompareTray } from '@/components/Compare';
 import LangSwitch from '@/components/LangSwitch';
-import ThemeToggle from '@/components/ThemeToggle';
+import ThemeToggle, { ThemeInit } from '@/components/ThemeToggle';
 import ToolLinks from '@/components/ToolLinks';
 import './make/tools.css';
 import NavMenu from '@/components/NavMenu';
@@ -54,6 +54,8 @@ export default async function LocaleLayout({ children, params }: Props) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const [t, cat] = await Promise.all([getT(locale), getCatalog()]);
+  const workspace = new URL(WORKSPACE_URL);
+  workspace.searchParams.set('locale', locale);
   const L = (path: string) => `/${locale}${path}`;
   const learn = [
     { href: L('/learn'), label: t('nav.learn'), note: t('nav.learn.note') },
@@ -68,14 +70,13 @@ export default async function LocaleLayout({ children, params }: Props) {
   return (
     <html lang={locale} className={`${sans.variable} ${mono.variable}`} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
-        {/* 고른 밝기를 첫 그림 전에 적용한다. 늦으면 밝은 화면이 잠깐 보였다가 어두워진다. */}
-        <script dangerouslySetInnerHTML={{ __html: "try{var t=localStorage.getItem('theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}" }} />
+        <ThemeInit />
       </head>
       <body>
         <a className="skip" href="#main">{t('nav.skip')}</a>
         <header className="site-head">
           <div className="wrap">
-            <Link className="brand" href={`/${locale}`} prefetch={false} aria-label="Axioth Ontology Hub">
+            <Link className="brand" href={`/${locale}`} prefetch={false}>
               <svg width="20" height="20" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 3L19 18H3z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" /><circle cx="11" cy="3" r="2.6" fill="currentColor" /><circle cx="19" cy="18" r="2.6" fill="currentColor" /><circle cx="3" cy="18" r="2.6" fill="currentColor" /></svg>
               <span className="brand-a">axioth</span>
               <span className="brand-sep" aria-hidden="true">/</span>
@@ -93,7 +94,7 @@ export default async function LocaleLayout({ children, params }: Props) {
             <div className="head-actions">
               <Suspense><LangSwitch locale={locale} label={t('nav.language')} /></Suspense>
               <ThemeToggle toDark={t('nav.theme.toDark')} toLight={t('nav.theme.toLight')} />
-              <WorkspaceLink href={WORKSPACE_URL} login={t('nav.login')} open={t('nav.openWorkspace')} />
+              <WorkspaceLink href={workspace.href} login={t('nav.login')} open={t('nav.openWorkspace')} />
             </div>
           </div>
         </header>

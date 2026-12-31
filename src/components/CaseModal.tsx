@@ -1,6 +1,6 @@
 'use client';
 // 사례 앱을 어두운 바탕 위의 창 하나로 띄운다. 바깥을 누르거나 Esc를 누르면 사례 목록으로 돌아간다. 안의 모양은 앱마다 다르다.
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 
 export function useHashPage<T extends string>(pages: readonly T[], onChange?: () => void): [T, (p: T) => void] {
   const [page, setPage] = useState<T>(pages[0]);
@@ -14,11 +14,19 @@ export function useHashPage<T extends string>(pages: readonly T[], onChange?: ()
 
 export default function CaseModal({ locale, label, className, children }: { locale: string; label: string; className: string; children: ReactNode }) {
   const close = useCallback(() => { location.href = `/${locale}/cases`; }, [locale]);
-  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [close]);
-  useEffect(() => { const el = document.documentElement; const was = el.style.overflow; el.style.overflow = 'hidden'; return () => { el.style.overflow = was; }; }, []);
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const el = dialog.current!;
+    const root = document.documentElement;
+    const was = root.style.overflow;
+    root.style.overflow = 'hidden';
+    el.showModal();
+    return () => { el.close(); root.style.overflow = was; };
+  }, []);
   return (
-    <div className="cm-scrim" onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
-      <div className={`cm-win ${className}`} role="dialog" aria-modal="true" aria-label={label}>{children}</div>
-    </div>
+    <dialog ref={dialog} className="cm-scrim" aria-label={label} onCancel={close}
+      onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
+      <div className={`cm-win ${className}`}>{children}</div>
+    </dialog>
   );
 }

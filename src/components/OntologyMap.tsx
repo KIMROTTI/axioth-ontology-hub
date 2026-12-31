@@ -1,4 +1,5 @@
 'use client';
+import { labelSpace, stepNode } from '@/lib/mapNavigation';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -12,7 +13,7 @@ type RawMap = { areas: [string, string, number][]; nodes: [string, string, strin
 type RawDetails = { info: [string, string[], string[]][]; sim: [number, number, number][] };
 type Node = { i: number; id: string; prefix: string; name: string; area: number; deg: number; r: number; color: string; fx: number; fy: number; cx: number; cy: number };
 type Area = { code: string; label: string; color: string; count: number; domain: string; domainLabel: string };
-type Strings = Record<'open' | 'verified' | 'candidates' | 'showCandidates' | 'zoomIn' | 'zoomOut' | 'reset' | 'none' | 'fallback' | 'cluster' | 'areas' | 'areasNote' | 'showAll' | 'find' | 'findPlaceholder' | 'back' | 'matches' | 'listTitle' | 'keywords' | 'autoTerms' | 'noKeywords' | 'keywordFilter' | 'clearKeyword' | 'more' | 'onMap' | 'listHint' | 'loading' | 'loadError', string>;
+type Strings = Record<'nearby' | 'keys' | 'open' | 'verified' | 'candidates' | 'showCandidates' | 'zoomIn' | 'zoomOut' | 'reset' | 'none' | 'fallback' | 'cluster' | 'areas' | 'areasNote' | 'showAll' | 'find' | 'findPlaceholder' | 'back' | 'matches' | 'listTitle' | 'keywords' | 'autoTerms' | 'noKeywords' | 'keywordFilter' | 'clearKeyword' | 'more' | 'onMap' | 'listHint' | 'loading' | 'loadError', string>;
 const REL = ['imports', 'depends_on', 'reuses_terms'];
 const norm = (s: string) => s.normalize('NFKC').toLowerCase().replace(/\s+/g, '');
 
@@ -24,6 +25,7 @@ export default function OntologyMap({ locale, mode, strings, labels }: { locale:
   const [details, setDetails] = useState<RawDetails | null>(null);
   const [failed, setFailed] = useState(false);
   const [hover, setHover] = useState<number | null>(null);
+  const [nearby, setNearby] = useState<number[]>([]);
   const [sel, setSel] = useState<number | null>(null);
   const [showSim, setShowSim] = useState(false);
   const [clustered, setClustered] = useState(mode === 'full');
@@ -139,7 +141,7 @@ export default function OntologyMap({ locale, mode, strings, labels }: { locale:
     const C = { line: v('--graph-line'), weak: v('--graph-line-weak'), fg: v('--fg'), bg: v('--bg'), labelBg: v('--graph-label-bg') };
     const { x: vx, y: vy, k } = view.current;
     const X = (n: Node) => (clustered ? n.cx : n.fx) * k + vx, Y = (n: Node) => (clustered ? n.cy : n.fy) * k + vy;
-    const R = (n: Node) => Math.max(2.5, n.r * Math.min(1.6, Math.max(0.8, k)));
+    const R = (n: Node) => Math.max(1.6, n.r * Math.min(1.6, Math.max(0.46, k)));
     const on = (i: number) => !active || active.mask[i] === 1;
     const inView = (x: number, y: number) => x > -20 && x < w + 20 && y > -20 && y < h + 20;
     const hero = mode === 'hero';
@@ -159,14 +161,20 @@ export default function OntologyMap({ locale, mode, strings, labels }: { locale:
       g.setLineDash(dashed ? [3, 4] : []);
       g.strokeStyle = style; g.lineWidth = 1; g.stroke();
     };
+    g.globalAlpha = clustered ? 0.35 : 1;
     path(model.rel, false, clustered || focus !== null ? C.weak : C.line);
     if (showSim && details) path(details.sim, true, C.weak);
-    g.setLineDash([]);
+    g.setLineDash([]); g.globalAlpha = 1;
 
     // 2) 점: 색별로 모아 한 번에. 걸러진 점은 옅게.
+    const reserve = labelSpace(w, h);
+    const tools = box.current?.querySelector<HTMLElement>('.tools');
+    if (tools) reserve(0, 0, tools.offsetWidth + 16, tools.offsetHeight + 16, true);
     const buckets = new Map<string, Node[]>(), faded = new Map<string, Node[]>();
     for (const n of model.shown) {
       if (!inView(X(n), Y(n))) continue;
+      const r = R(n);
+      if (on(n.i)) reserve(X(n) - r, Y(n) - r, 2 * r, 2 * r, true);
       const m = on(n.i) ? buckets : faded;
       (m.get(n.color) || m.set(n.color, []).get(n.color)!).push(n);
     }
@@ -184,11 +192,12 @@ export default function OntologyMap({ locale, mode, strings, labels }: { locale:
     dots(buckets, focus !== null ? 0.3 : 1, focus === null);
 
     // 3) 강조: 가리킨 점과 그 이웃만 위에 다시 그린다.
-    const placed: [number, number, number][] = [];
-    const put = (x: number, y: number, text: string, strong: boolean) => {
+    const put = (x: number, y: number, text: string, strong: boolean, gap = 0) => {
       const tw = g.measureText(text).width + 8;
-      if (placed.some(([px, py, pw]) => Math.abs(py - y) < 17 && x < px + pw && px < x + tw)) return;
-      placed.push([x, y, tw]);
+      const offsets = strong ? [[0, 0], [0, -20], [0, -40], [-16, -20], [16, -20]] : [[gap, 0], [-tw - gap, 0], [-tw / 2, -gap - 10], [-tw / 2, gap + 10]];
+      const slot = offsets.find(([dx, dy]) => reserve(x + dx, y + dy - 10, tw, 20));
+      if (!slot) return;
+      x += slot[0]; y += slot[1];
       g.fillStyle = strong ? C.fg : C.labelBg; g.fillRect(x, y - 9, tw, 18);
       g.fillStyle = strong ? C.bg : C.fg; g.fillText(text, x + 4, y);
     };
@@ -198,16 +207,18 @@ export default function OntologyMap({ locale, mode, strings, labels }: { locale:
       const near: Node[] = [f];
       g.beginPath();
       for (const [j] of model.adj[focus]) { const n = model.all[j]; if (hero && n.deg === 0) continue; near.push(n); g.moveTo(X(f), Y(f)); g.lineTo(X(n), Y(n)); }
+      g.globalAlpha = near.length > 40 ? 0.3 : 0.8;
       g.strokeStyle = C.fg; g.lineWidth = 1.5; g.stroke();
       if (showSim && simAdj) {
         g.beginPath(); g.setLineDash([3, 4]);
         for (const [j] of simAdj[focus]) { const n = model.all[j]; near.push(n); g.moveTo(X(f), Y(f)); g.lineTo(X(n), Y(n)); }
         g.stroke(); g.setLineDash([]);
       }
-      for (const n of near) { g.beginPath(); g.arc(X(n), Y(n), R(n), 0, Math.PI * 2); g.fillStyle = n.color; g.fill(); g.strokeStyle = n === f ? C.fg : C.bg; g.lineWidth = n === f ? 2 : 1; g.stroke(); }
+      g.globalAlpha = 1;
+      for (const n of near.slice().reverse()) { g.beginPath(); g.arc(X(n), Y(n), R(n), 0, Math.PI * 2); g.fillStyle = n.color; g.fill(); g.strokeStyle = n === f ? C.fg : C.bg; g.lineWidth = n === f ? 2 : 1; g.stroke(); }
       g.font = '500 11px "IBM Plex Sans", "IBM Plex Sans KR", sans-serif';
-      put(X(f) + 7, Y(f), f.prefix, false);
-      for (const n of near.slice(1, 40)) put(X(n) + 7, Y(n), n.prefix, false);
+      put(X(f), Y(f), f.prefix, false, R(f) + 3);
+      for (const n of near.slice(1, 40)) put(X(n), Y(n), n.prefix, false, R(n) + 3);
       return;
     }
     // 4) 이름표: 분야 이름(모아 보기)과, 연결이 많은 점의 접두어
@@ -226,21 +237,25 @@ export default function OntologyMap({ locale, mode, strings, labels }: { locale:
     g.font = '500 11px "IBM Plex Sans", "IBM Plex Sans KR", sans-serif';
     const few = active && active.count <= 60;
     const cand = model.shown.filter((n) => on(n.i) && (few || n.deg >= 25 || k > 2.2) && inView(X(n), Y(n))).sort((a, b) => b.deg - a.deg).slice(0, 80);
-    for (const n of cand) put(X(n) + 7, Y(n), n.prefix, false);
+    for (const n of cand) put(X(n), Y(n), n.prefix, false, R(n) + 3);
   };
   useEffect(schedule);
 
-  const hit = (e: React.PointerEvent): number | null => {
+  const hit = (e: React.PointerEvent, collect = false): number | null => {
     if (!model) return null;
     const rect = canvas.current!.getBoundingClientRect();
     const mx = e.clientX - rect.left, my = e.clientY - rect.top, { x: vx, y: vy, k } = view.current;
-    let best: number | null = null, bd = 14 * 14;
+    const radius = e.pointerType === 'touch' ? 22 : 14;
+    const hits: [number, number][] = [];
+    let best: number | null = null, bd = radius * radius;
     for (const n of model.shown) {
       if (active && !active.mask[n.i]) continue;
       const dx = (clustered ? n.cx : n.fx) * k + vx - mx, dy = (clustered ? n.cy : n.fy) * k + vy - my;
       const d = dx * dx + dy * dy;
+      if (collect && d < radius * radius) hits.push([n.i, d]);
       if (d < bd) { bd = d; best = n.i; }
     }
+    if (collect) setNearby(hits.sort((a, b) => a[1] - b[1]).map(([id]) => id));
     return best;
   };
   const zoom = (f: number) => { const { w, h } = size.current, v = view.current; view.current = { k: v.k * f, x: w / 2 - (w / 2 - v.x) * f, y: h / 2 - (h / 2 - v.y) * f }; schedule(); };
@@ -260,6 +275,17 @@ export default function OntologyMap({ locale, mode, strings, labels }: { locale:
     return { tags: count(1).slice(0, 28), terms: count(2).filter(([, c]) => c > 1 || inArea.length < 8).slice(0, 24), list };
   }, [model, picked, kw, details]);
 
+  const order = useMemo(() => model?.shown.filter(n => !active || active.mask[n.i])
+    .sort((a, b) => b.deg - a.deg).map(n => n.i) ?? [], [model, active]);
+  function select(id: number | null) {
+    setHover(null);
+    setSel(id);
+    if (id === null || !model) return;
+    const n = model.all[id], { w, h } = size.current;
+    const k = Math.max(view.current.k, 2.5);
+    view.current = { k, x: w / 2 - k * (clustered ? n.cx : n.fx), y: h / 2 - k * (clustered ? n.cy : n.fy) };
+    schedule();
+  }
   const selNode = model && sel !== null ? model.all[sel] : null;
   const hoverNode = model && hover !== null ? model.all[hover] : null;
   // 지도 위에서 굴리면 페이지가 아니라 지도만 확대·축소되게 한다. React의 onWheel은 수동(passive)이라 기본 동작을 막을 수 없어 직접 붙인다.
@@ -278,15 +304,26 @@ export default function OntologyMap({ locale, mode, strings, labels }: { locale:
         <div className="tools">
           <button type="button" onClick={() => zoom(1.3)} aria-label={strings.zoomIn}>+</button>
           <button type="button" onClick={() => zoom(1 / 1.3)} aria-label={strings.zoomOut}>−</button>
-          <button type="button" onClick={fit}>{strings.reset}</button>
-          <label><input type="checkbox" checked={clustered} onChange={(e) => setClustered(e.target.checked)} /> {strings.cluster}</label>
+          <button type="button" onClick={() => { select(null); fit(); }}>{strings.reset}</button>
+          <label><input type="checkbox" checked={clustered} onChange={(e) => { select(null); setClustered(e.target.checked); }} /> {strings.cluster}</label>
           <label><input type="checkbox" checked={showSim} onChange={(e) => setShowSim(e.target.checked)} /> {strings.showCandidates}</label>
         </div>
       )}
       <canvas
         ref={canvas}
-        role="img"
-        aria-label={strings.fallback}
+        role="button" tabIndex={0}
+        aria-label={strings.fallback + ' ' + strings.keys}
+        onKeyDown={(e) => {
+          if (e.altKey || e.metaKey || e.ctrlKey) return;
+          const next = stepNode(order, sel, e.key);
+          if (next !== undefined) { e.preventDefault(); select(next); }
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            if (selNode) box.current?.parentElement?.querySelector<HTMLAnchorElement>('aside a.btn')?.focus();
+            else if (order.length) select(order[0]);
+          }
+        }}
+        onPointerCancel={() => { drag.current = null; setHover(null); }}
         style={{ cursor: hover !== null ? 'pointer' : 'grab' }}
         onPointerDown={(e) => { drag.current = { x: e.clientX, y: e.clientY, moved: false }; (e.target as Element).setPointerCapture(e.pointerId); }}
         onPointerMove={(e) => {
@@ -299,12 +336,13 @@ export default function OntologyMap({ locale, mode, strings, labels }: { locale:
         }}
         onPointerUp={(e) => {
           const d = drag.current; drag.current = null;
-          if (d?.moved) return;
-          const id = hit(e);
-          if (mode === 'hero') { if (id !== null && model) router.push(`/${locale}/ontologies/${model.all[id].id}`); } else setSel(id);
+          if (!d || d.moved) return;
+          const id = hit(e, true);
+          if (mode === 'hero') { if (id !== null && model) router.push(`/${locale}/ontologies/${model.all[id].id}`); } else select(id);
         }}
         onPointerLeave={() => { drag.current = null; setHover(null); }}
       />
+      <span className="map-keys">{strings.keys}</span>
       {!model && <p className="map-status" aria-live="polite">{failed ? strings.loadError : strings.loading}</p>}
       {hoverNode && model && <div className="hero-tip">{hoverNode.name} <span style={{ opacity: 0.6 }}>{model.areas[hoverNode.area].label}</span></div>}
     </div>
@@ -317,18 +355,23 @@ export default function OntologyMap({ locale, mode, strings, labels }: { locale:
   const simList = selNode && simAdj ? simAdj[selNode.i] : [];
   return (
     <>
-      <div className="graph map">
+      <div className="graph map" onKeyDown={(e) => {
+        if (e.key === 'Escape' && sel !== null) { select(null); fit(); canvas.current?.focus(); }
+      }}>
         {canvasEl}
-        <aside aria-live="polite">
+        <span className="sr-only" role="status">{selNode?.name}</span>
+        <aside>
           {!selNode && (
             <>
               <label className="label" htmlFor="map-q">{strings.find}</label>
-              <input id="map-q" className="field" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={strings.findPlaceholder} />
+              <input id="map-q" onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.nativeEvent.isComposing && order.length) { select(order[0]); canvas.current?.focus(); }
+              }} className="field" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={strings.findPlaceholder} />
               <div className="area-head">
-                <h4 style={{ margin: 0 }}>{strings.areas.replace('{count}', String(areas.length))}</h4>
+                <h2 style={{ margin: 0, fontSize: "1rem" }}>{strings.areas.replace('{count}', String(areas.length))}</h2>
                 {(picked.size > 0 || nq) && <button type="button" className="btn ghost sm" onClick={() => { setPicked(new Set()); setQ(''); setKw(null); }}>{strings.showAll}</button>}
               </div>
-              {active && <p className="small muted" style={{ margin: '0 0 6px' }}>{strings.matches.replace('{count}', String(active.count))}</p>}
+              {active && <p role="status" className="small muted" style={{ margin: '0 0 6px' }}>{strings.matches.replace('{count}', String(active.count))}</p>}
               <div className="area-list">
                 {domains.map((d) => {
                   const subs = areas.filter((a) => a.domain === d);
@@ -349,23 +392,31 @@ export default function OntologyMap({ locale, mode, strings, labels }: { locale:
           )}
           {selNode && model && (
             <>
-              <button type="button" className="btn ghost sm" onClick={() => setSel(null)} style={{ marginBottom: 12 }}>← {strings.back}</button>
-              <h3>{selNode.name}</h3>
+              <button type="button" className="btn ghost sm" onClick={() => { select(null); fit(); canvas.current?.focus(); }} style={{ marginBottom: 12 }}>← {strings.back}</button>
+              <h2 style={{ fontSize: "1.1rem" }}>{selNode.name}</h2>
               <p className="small muted"><span className="dot" style={{ background: selNode.color }} />{model.areas[selNode.area].label}</p>
               {details?.info[selNode.i][0] && <p className="small" lang="en">{details.info[selNode.i][0]}{details.info[selNode.i][0].length > 260 ? '…' : ''}</p>}
               <Link className="btn sm" href={`/${locale}/ontologies/${selNode.id}`}>{strings.open}</Link>
-              <h4>{strings.verified} ({relList.length})</h4>
+              {nearby.length > 1 && nearby.includes(selNode.i) && (
+                <label className="label" style={{ display: 'block', marginTop: 12 }}>
+                  {strings.nearby} ({nearby.length})
+                  <select className="field" value={selNode.i} onChange={e => select(Number(e.target.value))}>
+                    {nearby.map(i => <option key={i} value={i}>{model.all[i].name} ({model.all[i].prefix})</option>)}
+                  </select>
+                </label>
+              )}
+              <h3 style={{ fontSize: "1rem" }}>{strings.verified} ({relList.length})</h3>
               {relList.length === 0 && <p className="small muted">{strings.none}</p>}
               <ul className="small" style={{ paddingLeft: 18, margin: 0 }}>
                 {relList.slice(0, 14).map(([j, t, out], i) => (
-                  <li key={i}><button type="button" className="term" onClick={() => setSel(j)}>{model.all[j].name}</button> <span className="muted">{out ? '→' : '←'} {labels[`rel.${REL[t]}`]}</span></li>
+                  <li key={i}><button type="button" className="term" onClick={() => { select(j); canvas.current?.focus(); }}>{model.all[j].name}</button> <span className="muted">{out ? '→' : '←'} {labels[`rel.${REL[t]}`]}</span></li>
                 ))}
               </ul>
-              <h4>{strings.candidates} ({simList.length})</h4>
+              <h3 style={{ fontSize: "1rem" }}>{strings.candidates} ({simList.length})</h3>
               {simList.length === 0 && <p className="small muted">{strings.none}</p>}
               <ul className="small" style={{ paddingLeft: 18, margin: 0 }}>
                 {simList.slice(0, 14).map(([j, score], i) => (
-                  <li key={i}><button type="button" className="term" onClick={() => setSel(j)}>{model.all[j].name}</button> <span className="muted">{labels['rel.similar']} {(score / 100).toFixed(2)}</span></li>
+                  <li key={i}><button type="button" className="term" onClick={() => { select(j); canvas.current?.focus(); }}>{model.all[j].name}</button> <span className="muted">{labels['rel.similar']} {(score / 100).toFixed(2)}</span></li>
                 ))}
               </ul>
             </>
@@ -406,7 +457,7 @@ export default function OntologyMap({ locale, mode, strings, labels }: { locale:
                     </div>
                   </div>
                   <div className="side">
-                    <button type="button" className="btn ghost sm" onClick={() => { setSel(n.i); box.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }}>{strings.onMap}</button>
+                    <button type="button" className="btn ghost sm" onClick={() => { select(n.i); canvas.current?.focus(); }}>{strings.onMap}</button>
                   </div>
                 </li>
               );

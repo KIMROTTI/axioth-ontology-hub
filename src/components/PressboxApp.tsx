@@ -80,7 +80,7 @@ export default function PressboxApp({ locale }: { locale: string }) {
                 {suggestions.length > 0 && <div className="ak-panel-b pb-suggest"><p className="ak-fine">{T.suggested}</p>{suggestions.map((e) => <p key={e.id}><b>{e.name[lang]}</b> <span className="ak-dim">{T[`kind_${e.kind}`]}</span><span><button type="button" className="ak-btn primary" onClick={() => setTag(cur.id, e.id, 'about')}>{T.addAbout}</button><button type="button" className="ak-btn" onClick={() => setTag(cur.id, e.id, 'mentions')}>{T.addMention}</button></span></p>)}</div>}
               </section>
               <section className="ak-panel"><div className="ak-panel-h"><h2>{T.placements}</h2><span className="ak-tag">{placements.filter((p) => p.a.id === cur.id).length}</span></div>
-                {placements.filter((p) => p.a.id === cur.id).length === 0 ? <p className="ak-empty">{T.none}</p> : <table className="ak-table"><tbody>{placements.filter((p) => p.a.id === cur.id).sort((x, y) => x.path.length - y.path.length).map((p) => <tr key={p.page} className="click" onClick={() => { setTopic(p.page); location.hash = '/pages'; }}><td>{name(p.page)}<br /><span className="ak-dim">{T[`kind_${E.get(p.page)!.kind}`]}</span></td><td>{p.path.length ? <span className="pb-path">{p.path.join(' › ')}</span> : <span className="ak-tag">{T.direct}</span>}</td></tr>)}</tbody></table>}
+                {placements.filter((p) => p.a.id === cur.id).length === 0 ? <p className="ak-empty">{T.none}</p> : <table className="ak-table"><tbody>{placements.filter((p) => p.a.id === cur.id).sort((x, y) => x.path.length - y.path.length).map((p) => <tr key={p.page} className="click" onClick={() => { setTopic(p.page); location.hash = '/pages'; }}><td><button type="button" className="ak-row-action">{name(p.page)}<br /><span className="ak-dim">{T[`kind_${E.get(p.page)!.kind}`]}</span></button></td><td>{p.path.length ? <span className="pb-path">{p.path.join(' › ')}</span> : <span className="ak-tag">{T.direct}</span>}</td></tr>)}</tbody></table>}
               </section>
             </div>
           </div>
@@ -113,7 +113,7 @@ export default function PressboxApp({ locale }: { locale: string }) {
           <section className="ak-panel"><div className="ak-scroll"><table className="ak-table">
             <thead><tr><th>{T.page}</th><th /><th className="num">{T.cov_direct}</th><th className="num">{T.cov_inferred}</th><th>{T.cov_total}</th></tr></thead>
             <tbody>{ENTITIES.map((e) => { const ps = onPage(e.id); const d = ps.filter((p) => !p.path.length).length, inf = ps.length - d; return (
-              <tr key={e.id} className="click" onClick={() => { setTopic(e.id); location.hash = '/pages'; }}><td>{e.name[lang]}</td><td className="ak-dim">{T[`kind_${e.kind}`]}</td><td className="num">{d}</td><td className="num">{inf}</td>
+              <tr key={e.id} className="click" onClick={() => { setTopic(e.id); location.hash = '/pages'; }}><td><button type="button" className="ak-row-action">{e.name[lang]}</button></td><td className="ak-dim">{T[`kind_${e.kind}`]}</td><td className="num">{d}</td><td className="num">{inf}</td>
                 <td>{ps.length === 0 ? <span className="ak-tag amber">{T.cov_gap}</span> : <span className="pb-cov"><span style={{ width: `${d * 22}px` }} /><i style={{ width: `${inf * 22}px` }} /> <b>{ps.length}</b></span>}</td></tr>
             ); })}</tbody>
           </table></div></section>

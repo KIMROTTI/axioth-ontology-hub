@@ -1387,7 +1387,7 @@ nav.tags .tag:hover { text-decoration-color: var(--fg); }
 .filters input:focus, .filters select:focus { border-color: var(--fg); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--fg) 10%, transparent); }
 .ontology-filters {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px 12px;
   margin: 24px 0 0;
   padding: 20px;
@@ -1396,7 +1396,7 @@ nav.tags .tag:hover { text-decoration-color: var(--fg); }
   background: var(--bg-2);
 }
 .ontology-filters .ontology-search input,
-.ontology-filters > .btn { height: 46px; }
+.ontology-filters .btn { height: 46px; }
 .ontology-filters .ontology-search input { font-size: 1rem; }
 .ontology-filter-options {
   grid-column: 1 / -1;
@@ -1651,7 +1651,10 @@ nav.tags .tag:hover { text-decoration-color: var(--fg); }
 @media (max-width: 900px) { .pa { inset: 0; border-radius: 0; } .pa-close { position: absolute; top: 10px; right: 10px; } .pa-clock { margin-right: 40px; } }
 
 /* 사례 앱을 띄우는 창(공통). 안의 모양은 앱마다 다르다. */
-.cm-scrim { position: fixed; inset: 0; z-index: 100; background: rgba(0, 0, 0, 0.86); animation: pa-fade 0.18s ease-out; }
+.cm-scrim::backdrop { background: transparent; }
+.cm-scrim .ak-row-action { font: inherit; text-align: inherit; color: inherit; padding: 0; border: 0; background: none; cursor: pointer; }
+.cm-scrim :focus-visible, .map canvas:focus-visible, .lm-canvas:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+.cm-scrim { margin: 0; padding: 0; width: 100%; height: 100%; max-width: none; max-height: none; color: inherit; border: none; position: fixed; inset: 0; z-index: 100; background: rgba(0, 0, 0, 0.86); animation: pa-fade 0.18s ease-out; }
 .cm-win { position: absolute; inset: 28px; border-radius: var(--r-l); overflow: hidden; box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5); animation: pa-in 0.22s cubic-bezier(0.16, 1, 0.3, 1); }
 @media (max-width: 900px) { .cm-win { inset: 0; border-radius: 0; } }
 @media (prefers-reduced-motion: reduce) { .cm-scrim, .cm-win { animation: none; } }
@@ -2425,4 +2428,46 @@ select.fw-cell { border-color: var(--border); background: var(--bg); }
 @media (max-width: 540px) {
   .workspace-link span:first-child { display: none; }
   .workspace-link span:last-child { display: inline; }
+}
+
+/* 긴 목록과 표에서 현재 위치와 비교 기준을 유지한다. */
+.jump-links, .filter-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.jump-links { margin: 16px 0; }
+.jump-links a { padding-block: 10px; font-size: .9375rem; }
+.filter-actions { justify-content: flex-end; }
+.compare-grid th:first-child { position: sticky; left: 0; background: var(--bg-2); box-shadow: 1px 0 var(--border); }
+.compare-grid th[scope="row"] { min-width: 7rem; max-width: 9rem; white-space: normal; }
+.compare-hint { display: none; }
+@media (max-width: 760px) {
+  .compare-hint { display: block; margin-bottom: 8px; }
+  .tabs.section-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; }
+  .tabs.section-tabs a { justify-content: space-between; gap: 4px; padding: 6px 8px; min-height: 44px; white-space: normal; }
+  .section-tabs .mono { white-space: nowrap; font-size: .75rem; color: var(--fg-2); }
+  .filter-actions .btn[type="submit"] { flex: 1; }
+}
+@media (max-width: 460px) {
+  .tabs.section-tabs a { flex-direction: column; align-items: flex-start; gap: 2px; }
+  html { scroll-padding-top: 118px; }
+  html:lang(en) { scroll-padding-top: 164px; }
+}
+@media (pointer: coarse) {
+  .filters input, .filters select, .filters .btn { min-height: 48px; font-size: 1rem; }
+  .rows .btn.sm, .tool-page .btn.sm, .site-head .nav > a, .site-head .menu > button { min-height: 44px; }
+}
+/* 상태 배지보다 설명 열에 더 많은 공간을 남긴다. */
+.ak-scroll .ak-table td:not(.num) { min-width: 8rem; }
+.sc-respond .ak-table th:first-child, .sc-respond .ak-table td:first-child { min-width: 6rem; }
+.sc-respond .ak-table td:nth-child(2) { min-width: 14rem; }
+.sc-respond .ak-table td:nth-child(3) { min-width: 10rem; }
+
+.map-keys { display: none; position: absolute; z-index: 3; inset: auto 12px 12px; padding: 6px 10px; background: var(--fg); color: var(--bg); border-radius: 8px; font-size: .8125rem; pointer-events: none; }
+canvas:focus-visible + .map-keys { display: block; }
+.ak nav a { scroll-margin-inline: 32px; }
+@media (pointer: coarse) {
+  .ak nav a, .map .tools button, .map .tools label { min-height: 44px; }
+  .map .tools label { display: flex; align-items: center; gap: 4px; }
+}
+.qb-btn:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (pointer: coarse) {
+  .qb-btn, .qb-state button, .ak .ak-btn, .ak .ak-close, .map .tools button { min-height: 44px; min-width: 44px; }
 }

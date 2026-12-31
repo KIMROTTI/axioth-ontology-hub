@@ -66,9 +66,8 @@ export default async function Ontologies({ params, searchParams }: Props) {
         <h1>{t('nav.ontologies')}</h1>
         <p>{t('ontologies.lede')}</p>
       </div>
-      <form className="filters ontology-filters" role="search">
+      <form key={qs(sp)} className="filters ontology-filters" role="search">
         <label className="ontology-search">{t('search.label')}<input type="search" name="q" defaultValue={q} placeholder={t('search.placeholder')} /></label>
-        <button className="btn" type="submit">{t('search.submit')}</button>
         <div className="ontology-filter-options">
           <label>{t('filter.domain')}
             <select name="domain" defaultValue={sp.domain || ''}><option value="">{t('filter.all')}</option>{domains.map(([d, label]) => <option key={d} value={d}>{label}</option>)}</select>
@@ -83,6 +82,10 @@ export default async function Ontologies({ params, searchParams }: Props) {
             <select name="status" defaultValue={sp.status || ''}><option value="">{t('filter.all')}</option><option value="active">{t('filter.activeOnly')}</option><option value="recent">{t('filter.recentOnly')}</option></select>
           </label>
         </div>
+        <div className="filter-actions">
+          <a className="btn ghost" href={`/${locale}/ontologies`}>{t('filter.clear')}</a>
+          <button className="btn" type="submit">{t('search.submit')}</button>
+        </div>
       </form>
       {kit && (
         <section className="kit-panel">
@@ -91,7 +94,7 @@ export default async function Ontologies({ params, searchParams }: Props) {
           <p className="small muted" style={{ margin: '8px 0 0' }}>{t('kits.panelNote')} <Link href={`/${locale}/kits`}>{t('kits.all')}</Link></p>
         </section>
       )}
-      <p className="ontology-result-count" aria-live="polite">{t('search.count', { count: list.length })}</p>
+      <h2 className="ontology-result-count" aria-live="polite">{t('search.count', { count: list.length })}</h2>
       {list.length === 0 && similar.length > 0 ? (
         <p className="notice warn" style={{ marginTop: 12 }}>{t('search.noNameMatch')}</p>
       ) : list.length === 0 ? (

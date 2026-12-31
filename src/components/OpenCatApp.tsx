@@ -77,15 +77,15 @@ export default function OpenCatApp({ locale }: { locale: string }) {
   const Table = ({ rows }: { rows: Dataset[] }) => (
     <div className="ak-scroll"><table className="ak-table fb-tbl">
       <thead><tr><th>{T.title}</th><th>{T.portal}</th><th>{T.theme}</th><th>{T.issued}</th><th>{T.licence}</th><th>{T.format}</th></tr></thead>
-      <tbody>{rows.map((d) => <tr key={d.id} className="click" onClick={() => { setSelDs(d.id); go('export'); }}><td><span lang={d.portal.lang}>{d.title}</span><br /><span className="ak-dim small" lang={d.portal.lang}>{d.description}</span></td><td className="pf-nw">{pname(d.portal)} <span className="oc-lang">{d.portal.lang}</span></td><td><ThemeTag d={d} /></td><td className="ak-mono pf-nw">{d.issued ?? <span className="ak-tag">{T.unmapped}</span>}</td><td className="pf-nw">{d.licence ?? <span className="ak-tag">{T.unmapped}</span>}</td><td className="ak-mono">{d.format}</td></tr>)}</tbody>
+      <tbody>{rows.map((d) => <tr key={d.id} className="click" onClick={() => { setSelDs(d.id); go('export'); }}><td><button type="button" className="ak-row-action"><span lang={d.portal.lang}>{d.title}</span><br /><span className="ak-dim small" lang={d.portal.lang}>{d.description}</span></button></td><td className="pf-nw">{pname(d.portal)} <span className="oc-lang">{d.portal.lang}</span></td><td><ThemeTag d={d} /></td><td className="ak-mono pf-nw">{d.issued ?? <span className="ak-tag">{T.unmapped}</span>}</td><td className="pf-nw">{d.licence ?? <span className="ak-tag">{T.unmapped}</span>}</td><td className="ak-mono">{d.format}</td></tr>)}</tbody>
     </table></div>
   );
-  const IssueRow = ({ x, compact }: { x: Issue & { d: Dataset }; compact?: boolean }) => {
+  const renderIssue = ({ x, compact }: { x: Issue & { d: Dataset }; compact?: boolean }) => {
     const k = issueKey(x.d, x); const p = x.d.portal;
     const mapKind = x.kind === 'themeMiss' ? 'themes' : x.kind === 'licenceMiss' ? 'licences' : null;
     const opts = mapKind === 'themes' ? Object.entries(THEMES).map(([c, v]) => [c, v[lang]]) : Object.keys(LICENCES).map((l) => [l, l]);
     return (
-      <tr>
+      <tr key={k}>
         <td><span className={`ak-tag ${LEVEL[x.kind] === 'mandatory' ? 'red' : LEVEL[x.kind] === 'recommended' ? 'amber' : ''}`}>{T[x.kind]}</span>{!compact && <><br /><span className="ak-dim small">{T.level} {T[`lv_${LEVEL[x.kind]}`]} · <span className="ak-mono">{TARGET.find((t) => t.key === x.field)!.term}</span></span></>}</td>
         <td><span lang={p.lang}>{x.d.title}</span><br /><span className="ak-dim small">{pname(p)}</span></td>
         <td className="ak-mono" lang={p.lang}>{x.kind !== 'required' && x.a ? `"${x.a}"` : '—'}</td>
@@ -132,7 +132,7 @@ export default function OpenCatApp({ locale }: { locale: string }) {
             <div className="ak-scroll"><table className="ak-table">
               <thead><tr><th>{T.h_portal}</th><th>{T.h_lang}</th><th className="num">{T.h_records}</th><th>{T.h_fields}</th><th>{T.h_score}</th><th className="num">{T.h_issues}</th><th>{T.h_last}</th></tr></thead>
               <tbody>{PORTALS.map((p) => { const s = score(p); const n = issues.filter((x) => x.d.portal.id === p.id).length; return (
-                <tr key={p.id} className="click" onClick={() => { setSel(p.id); go('portals'); }}><td><b>{pname(p)}</b></td><td><span className="oc-lang">{p.lang}</span></td><td className="num">{p.records.length}</td><td>{Object.keys(p.fields).length} / {TARGET.length}</td>
+                <tr key={p.id} className="click" onClick={() => { setSel(p.id); go('portals'); }}><td><button type="button" className="ak-row-action"><b>{pname(p)}</b></button></td><td><span className="oc-lang">{p.lang}</span></td><td className="num">{p.records.length}</td><td>{Object.keys(p.fields).length} / {TARGET.length}</td>
                   <td><span className="oc-score"><span className="pf-meter"><span style={{ width: `${s}%`, background: s === 100 ? 'var(--green)' : s >= 85 ? 'var(--a)' : 'var(--amber)' }} /></span><b>{s}%</b></span></td>
                   <td className="num">{n ? <span className="ak-tag amber">{n}</span> : <span className="ak-tag green">0</span>}</td><td className="ak-mono ak-dim">{p.harvested}</td></tr>
               ); })}</tbody>
@@ -141,7 +141,7 @@ export default function OpenCatApp({ locale }: { locale: string }) {
           <div className="pf-dash">
             <section className="ak-panel">
               <div className="ak-panel-h"><h2>{T.open_issues}</h2><Onto k="shacl" /><button type="button" className="linklike" onClick={() => go('quality')}>{T.all}</button></div>
-              {issues.length === 0 ? <p className="ak-empty">{T.ok}</p> : <div className="ak-scroll"><table className="ak-table fb-tbl"><thead><tr><th>{T.i_kind}</th><th>{T.i_dataset}</th><th>{T.i_value}</th></tr></thead><tbody>{issues.map((x, i) => <IssueRow key={i} x={x} compact />)}</tbody></table></div>}
+              {issues.length === 0 ? <p className="ak-empty">{T.ok}</p> : <div className="ak-scroll"><table className="ak-table fb-tbl"><thead><tr><th>{T.i_kind}</th><th>{T.i_dataset}</th><th>{T.i_value}</th></tr></thead><tbody>{issues.map(x => renderIssue({ x, compact: true }))}</tbody></table></div>}
             </section>
             <section className="ak-panel">
               <div className="ak-panel-h"><h2>{T.by_theme}</h2><span className="oc-legend">{PORTALS.map((p, i) => <span key={p.id}><i className={`oc-c${i}`} />{pname(p)}</span>)}</span></div>
@@ -207,7 +207,7 @@ export default function OpenCatApp({ locale }: { locale: string }) {
         <>
           <section className="ak-panel">
             <div className="ak-panel-h"><h2>{T.open_issues}</h2><Onto k="shacl" /></div>
-            {issues.length === 0 ? <p className="ak-empty">{T.ok}</p> : <div className="ak-scroll"><table className="ak-table fb-tbl"><thead><tr><th>{T.i_kind}</th><th>{T.i_dataset}</th><th>{T.i_value}</th><th className="num">{T.i_fix}</th></tr></thead><tbody>{issues.map((x) => <IssueRow key={issueKey(x.d, x)} x={x} />)}</tbody></table></div>}
+            {issues.length === 0 ? <p className="ak-empty">{T.ok}</p> : <div className="ak-scroll"><table className="ak-table fb-tbl"><thead><tr><th>{T.i_kind}</th><th>{T.i_dataset}</th><th>{T.i_value}</th><th className="num">{T.i_fix}</th></tr></thead><tbody>{issues.map((x) => renderIssue({ x }))}</tbody></table></div>}
           </section>
           {reportedList.length > 0 && <section className="ak-panel"><div className="ak-panel-h"><h2>{T.reported}</h2></div><table className="ak-table"><tbody>{reportedList.map((x) => <tr key={issueKey(x.d, x)}><td><span className="ak-tag">{T[x.kind]}</span></td><td lang={x.d.portal.lang}>{x.d.title}</td><td className="ak-dim">{pname(x.d.portal)}</td></tr>)}</tbody></table></section>}
         </>

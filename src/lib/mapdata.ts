@@ -4,7 +4,7 @@ import type { Locale } from './locales';
 
 // 지도에 넘길 문구. 점·선 데이터는 수집할 때 만든 정적 파일(/map/map.json)을 브라우저가 직접 받는다.
 export const mapStrings = (t: T) => ({
-  open: t('map.open'), verified: t('map.verified'), candidates: t('map.candidates'), showCandidates: t('map.showCandidates'),
+  nearby: t('map.nearby'), keys: t('map.keys'), open: t('map.open'), verified: t('map.verified'), candidates: t('map.candidates'), showCandidates: t('map.showCandidates'),
   zoomIn: t('graph.zoomIn'), zoomOut: t('graph.zoomOut'), reset: t('graph.reset'), none: t('common.none'), fallback: t('map.fallback'),
   cluster: t('map.cluster'), areas: t('map.areas', { count: '{count}' }), areasNote: t('map.areasNote'), showAll: t('map.showAll'),
   find: t('map.find'), findPlaceholder: t('map.findPlaceholder'), back: t('map.back'), matches: t('map.matches', { count: '{count}' }),

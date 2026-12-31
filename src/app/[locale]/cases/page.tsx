@@ -51,6 +51,11 @@ export default async function Examples({ params, searchParams }: Props) {
       <JsonLd data={breadcrumb([['Axioth Ontology Hub', `/${locale}`], [t('nav.cases'), `/${locale}/cases`]])} />
       <div className="page-head"><h1>{t('examples.title')}</h1><p>{t('examples.lede')}</p></div>
       {locale !== lang && <p className="notice">{t('translation.fallback', { language: LOCALE_NAMES[lang] })}</p>}
+      <nav className="jump-links" aria-label={t('examples.title')}>
+        <a href="#demos-h">{t('cases.demosTitle')}</a>
+        <a href="#examples">{t('cases.othersTitle')}</a>
+        <a href="#reported">{t('examples.registryTitle')}</a>
+      </nav>
       <section className="demos" aria-labelledby="demos-h">
         <h2 id="demos-h">{t('cases.demosTitle')}</h2>
         <p className="section-note">{t('cases.demosNote')}</p>
@@ -77,7 +82,7 @@ export default async function Examples({ params, searchParams }: Props) {
         </ul>
       </section>
 
-      <h2 className="demos-others">{t('cases.othersTitle')}</h2>
+      <h2 id="examples" className="demos-others">{t('cases.othersTitle')}</h2>
       <p className="notice">{t('examples.note')} {t('examples.artNote')}</p>
       <nav className="tags" aria-label={t('examples.title')} lang={lang}>{cases.map((c) => <a key={c.slug} className="tag" href={`#${c.slug}`}>{c.name}</a>)}</nav>
 
@@ -119,7 +124,9 @@ export default async function Examples({ params, searchParams }: Props) {
             {reported.slice((page - 1) * PER, page * PER).map((e) => (
               <li key={e.url}>
                 <div>
-                  <h3><a className="mono" href={e.url} rel="noopener noreferrer">{host(e.url)}</a></h3>
+                  <h3>{/^https?:\/\//i.test(e.url) && URL.canParse(e.url)
+                    ? <a className="mono" href={e.url} rel="noopener noreferrer">{host(e.url)}</a>
+                    : <span className="mono">{e.url}</span>}</h3>
                   {e.items.filter((i) => i.description).slice(0, 2).map((i) => <p key={i.slug} className="desc" lang="en"><span className="prefix" style={{ marginLeft: 0, marginRight: 8 }}>{i.prefix}</span>{i.description}</p>)}
                   <div className="tags">{e.items.map((i) => <Link key={i.slug} className="tag mono" href={`/${locale}/ontologies/${i.slug}`}>{i.prefix}</Link>)}</div>
                 </div>
