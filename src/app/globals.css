@@ -2424,11 +2424,6 @@ select.fw-cell { border-color: var(--border); background: var(--bg); }
 [data-more='left'] { -webkit-mask-image: linear-gradient(90deg, transparent, #000 32px); mask-image: linear-gradient(90deg, transparent, #000 32px); }
 [data-more='both'] { -webkit-mask-image: linear-gradient(90deg, transparent, #000 32px, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, transparent, #000 32px, #000 calc(100% - 32px), transparent); }
 
-.workspace-link span:last-child { display: none; }
-@media (max-width: 540px) {
-  .workspace-link span:first-child { display: none; }
-  .workspace-link span:last-child { display: inline; }
-}
 
 /* 긴 목록과 표에서 현재 위치와 비교 기준을 유지한다. */
 .jump-links, .filter-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }

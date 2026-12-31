@@ -1839,6 +1839,27 @@ M.update({
  "ma.version": ["Version", "版本", "バージョン", "버전"],
  "ma.noOrders": ["No orders yet.", "尚无医嘱。", "処方はまだありません。", "아직 처방이 없습니다."],
 })
+M.update({
+ "contact.nav": ["CONTACT"] * 4,
+ "contact.title": ["Contact us", "联系我们", "お問い合わせ", "문의하기"],
+ "contact.note": ["We’ll reply to the email address you provide.", "我们会通过您填写的邮箱回复。", "ご記入のメールアドレスに返信します。", "남겨 주신 이메일로 답변드립니다."],
+ "contact.email": ["Email", "电子邮箱", "メールアドレス", "이메일"],
+ "contact.name": ["Name", "姓名", "お名前", "이름"],
+ "contact.optional": ["(optional)", "（选填）", "（任意）", "(선택)"],
+ "contact.case": ["Related case", "相关案例", "関連事例", "관련 사례"],
+ "contact.none": ["None", "无", "選択しない", "선택 안 함"],
+ "contact.manufacturing": ["Manufacturing equipment", "制造设备", "製造設備", "제조 설비"],
+ "contact.supply-chain": ["Supply chain", "供应链", "サプライチェーン", "공급망"],
+ "contact.royalties": ["Royalty agreement reconciliation", "版税协议核对", "ロイヤリティ契約の照合", "로열티 체결 대사"],
+ "contact.message": ["Message", "咨询内容", "お問い合わせ内容", "문의 내용"],
+ "contact.privacy": ["Leave out passwords and sensitive information.", "请勿填写密码或敏感信息。", "パスワードや機密情報は入力しないでください。", "문의 내용에 비밀번호나 민감한 정보를 포함하지 마세요."],
+ "contact.send": ["Send message", "提交咨询", "送信する", "문의 보내기"],
+ "contact.pending": ["Sending…", "正在提交…", "送信中…", "보내는 중…"],
+ "contact.success": ["Message received.", "已收到您的咨询。", "お問い合わせを受け付けました。", "문의를 접수했습니다."],
+ "contact.invalid": ["Check the email address and enter a message.", "请检查邮箱地址并填写咨询内容。", "メールアドレスを確認し、お問い合わせ内容を入力してください。", "이메일 주소를 확인하고 문의 내용을 입력해 주세요."],
+ "contact.error": ["We couldn’t confirm receipt. Please try again later.", "无法确认是否已收到。请稍后重试。", "受付を確認できませんでした。しばらくしてから再度お試しください。", "접수를 확인할 수 없습니다. 잠시 후 다시 시도해 주세요."],
+ "contact.limit": ["Too many attempts. Try again in 10 minutes.", "提交次数过多，请在 10 分钟后重试。", "送信回数が上限に達しました。10分後にお試しください。", "요청이 많습니다. 10분 후 다시 시도해 주세요."],
+})
 for i, loc in enumerate(["en", "zh-Hans", "ja", "ko"]):
     with open(os.path.join(root, f"{loc}.json"), "w", encoding="utf-8") as f:
         json.dump({k: v[i] for k, v in sorted(M.items())}, f, ensure_ascii=False, indent=2)
