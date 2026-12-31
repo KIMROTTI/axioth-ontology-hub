@@ -1,16 +1,18 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { EXAMPLES, FLOWS } from '../../../../content/examples';
+import StudioBoard from '@/components/studio/StudioBoard';
+import { scenarios } from '@/components/studio/data';
 import CaseFlow from '@/components/CaseFlow';
 import { DEMO_CARDS, MED_USES, PLANT_USES } from '../../../../content/demos';
 import { norm } from '@/lib/catalog';
-import { getT, isLocale } from '@/lib/i18n';
+import { getT, getLabels, isLocale } from '@/lib/i18n';
 import { abs, breadcrumb, JsonLd, pageMeta, PUBLISHER, WRITTEN_LOCALES } from '@/lib/site';
 import { LOCALE_NAMES } from '@/lib/locales';
 import { Pager, pageContext, qs } from '@/lib/view';
 import { dbOutline } from '@/lib/termdb';
 
-type SP = { q?: string; page?: string };
+type SP = { case?: string; q?: string; page?: string };
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<SP> };
 const PER = 15;
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -38,6 +40,7 @@ export default async function Examples({ params, searchParams }: Props) {
   const reported = [...byUser.values()].filter((e) => !q || norm(e.url).includes(q) || e.items.some((i) => norm(i.prefix) === q || norm(i.description || '').includes(q))).sort((a, b) => b.items.length - a.items.length || a.url.localeCompare(b.url));
   const pages = Math.max(1, Math.ceil(reported.length / PER));
   const page = Math.min(pages, Math.max(1, Number(sp.page) || 1));
+  const scenario = scenarios.find(id => id === sp.case) ?? scenarios[0];
   const host = (u: string) => u.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
   // 데모 카드의 온톨로지: 데이터베이스에서 센 클래스 수(뼈대)를 함께 적고, 그 온톨로지의 클래스 그래프로 바로 간다.
   const demoSlugs = [...new Set([...PLANT_USES, ...DEMO_CARDS.flatMap((d) => d.uses), ...MED_USES])];
@@ -52,10 +55,13 @@ export default async function Examples({ params, searchParams }: Props) {
       <div className="page-head"><h1>{t('examples.title')}</h1><p>{t('examples.lede')}</p></div>
       {locale !== lang && <p className="notice">{t('translation.fallback', { language: LOCALE_NAMES[lang] })}</p>}
       <nav className="jump-links" aria-label={t('examples.title')}>
+        <a href="#studio">{t('studioCase.title')}</a>
         <a href="#demos-h">{t('cases.demosTitle')}</a>
         <a href="#examples">{t('cases.othersTitle')}</a>
         <a href="#reported">{t('examples.registryTitle')}</a>
       </nav>
+      <StudioBoard key={scenario} locale={locale} labels={await getLabels(locale, ['studioCase.'])}
+        initial={scenario} query={{ ...(q && { q }), ...(page > 1 && { page }) }} />
       <section className="demos" aria-labelledby="demos-h">
         <h2 id="demos-h">{t('cases.demosTitle')}</h2>
         <p className="section-note">{t('cases.demosNote')}</p>
@@ -115,6 +121,7 @@ export default async function Examples({ params, searchParams }: Props) {
         <h2>{t('examples.registryTitle')}</h2>
         <p className="section-note">{t('examples.registryNote', { count: byUser.size })}</p>
         <form className="filters" role="search" action="#reported">
+          {sp.case && <input type="hidden" name="case" value={scenario} />}
           <label style={{ flex: '1 1 260px' }}>{t('search.label')}<input type="search" name="q" defaultValue={sp.q || ''} placeholder={t('examples.placeholder')} /></label>
           <button className="btn" type="submit">{t('search.submit')}</button>
         </form>

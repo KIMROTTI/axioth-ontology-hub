@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import StudioLinks from '@/components/studio/StudioLinks';
 import LayerArt from '@/components/LayerArt';
 import LivingMap, { type LivingMapText } from '@/components/LivingMap';
 import { ONTO_RELATIONS } from '@/lib/catalog';
@@ -228,6 +229,7 @@ export async function Home({ params }: { params: Promise<{ locale: string }> }) 
         <div className="wrap">
           <h2>{t('examples.title')}</h2>
           <p className="section-note">{t('examples.lede')}</p>
+          <StudioLinks locale={locale} t={t} />
           <div className="cells hn-cases" lang={lang}>
             {examples.slice(0, 4).map((x) => (
               <Link key={x.slug} className="cell-link" href={L(`/cases#${x.slug}`)}>
